@@ -26,7 +26,7 @@ flow for it. Update the status table when a finding is resolved.
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | open |
-| R8 | Seam B (render) is the least-tested layer | P2 | open |
+| R8 | Seam B (render) is the least-tested layer | P2 | ✅ fixed 2026-07-03 — render androidTests wired into the nightly + coordinate/zoom contracts added; 17 render tests green on `arm_test`, nightly confirmation pending |
 | R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | open |
 | R10 | `QUERY_ALL_PACKAGES` distribution constraint undocumented | P4 | open |
 
@@ -365,6 +365,27 @@ coordinate-space bugs found only on device). Contrast: `domain` 27, `app` 38 uni
 transform in `cr3_bridge` fails a test instead of a device session.
 
 **Effort.** ~2 sessions.
+
+**Resolution (2026-07-03).** Root finding: the render androidTests already existed and **already pass
+on `arm_test`** (the api-30 x86_64 google_apis AVD runs the arm64 crengine/MuPDF `.so` via ARM
+translation — the "only real Boox" comment was stale) — they were simply **never in the nightly**,
+which filters to `-Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci`. So Seam
+B had coverage that never ran under R1's green bar.
+1. **Wired into the nightly** (`.github/workflows/integration.yml`): a second gradle invocation
+   `:render-core:connectedDebugAndroidTest :render-crengine:connectedDebugAndroidTest` **without** the
+   `com.komgareader.app.ci` package filter (that filter would exclude the `com.komgareader.render.*`
+   tests and silently run zero). Self-contained (bundled assets, no Docker fixtures).
+2. **Coordinate contract hardened** (`CrengineWordBookmarkInstrumentedTest`): beyond the existing
+   point→xpointer→rect round-trip, it now asserts `wordAt`'s measured rect **equals** `rectsFor`'s drawn
+   rect for the same xpointer and lies within the viewport — exactly the "saved but no/offset marker"
+   class of bug that bit three times on device; a broken coordinate transform now fails a test.
+3. **render-core render contract** (`MupdfRenderInstrumentedTest`): added `pageSize` positivity + linear
+   zoom-scaling (zoom=2 ≈ double edge length) + pixel-buffer/size consistency (render-core's first
+   assertion beyond the smoke test). render-core has no JVM-pure logic to unit-test (it is a thin JNI
+   wrapper), so the instrumented tier is its coverage.
+
+Verified: 17 render tests green on `arm_test` (`:render-core` 4, `:render-crengine` 13). **Open:** the
+first scheduled nightly confirming the render step runs green in CI (same AVD image, so expected).
 
 ---
 

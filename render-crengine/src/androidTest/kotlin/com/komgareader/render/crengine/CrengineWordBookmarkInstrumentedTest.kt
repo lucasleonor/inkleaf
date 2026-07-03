@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.komgareader.domain.render.Hyphenation
 import com.komgareader.domain.render.ReflowConfig
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,9 +16,14 @@ import java.io.File
  *     ein nicht-leeres WordHit (xpointer + Wort + Rect).
  *  2. [CrengineDocument.rectsFor] findet genau diesen xpointer auf der aktuellen
  *     Seite wieder (Round-Trip Punkt -> xpointer -> Rect).
+ *  3. Koordinaten-Contract: das Rect, das [CrengineDocument.wordAt] beim Setzen misst,
+ *     ist identisch mit dem, das [CrengineDocument.rectsFor] beim Zeichnen liefert, und
+ *     liegt im Viewport. Bewacht genau die Klasse der drei Koordinaten-Raum-Bugs, die
+ *     nur auf dem Gerät auffielen ("gespeichert aber kein/versetzter Marker").
  *
- * Gerätegebunden: die `cr3bridge`-`.so` wird nur für arm64 gebaut, daher läuft
- * dieser Test ausschließlich auf einer echten Boox, nicht auf dem x86_64-Emulator.
+ * Die `cr3bridge`-`.so` ist arm64-only; der Test läuft daher auf einer echten Boox
+ * **und** auf dem `arm_test`-AVD (api-30 x86_64 Google-APIs mit ARM-Translation lädt
+ * die arm64-`.so`) — nicht auf reinem x86_64.
  *
  * Voraussetzung: die gebündelten Lese-Fonts und die `*.pattern`-Trennmuster
  * liegen in den Test-Assets (`fonts/`, `hyph/`), plus `sample.epub`.
@@ -91,6 +97,21 @@ class CrengineWordBookmarkInstrumentedTest {
             assertTrue(
                 "rectsFor enthält den xpointer des Treffers, vorhanden: ${rects.keys}",
                 rects.containsKey(word.xpointer),
+            )
+
+            // Koordinaten-Contract: das beim Setzen (wordAt) gemessene Rect und das beim
+            // Zeichnen (rectsFor) gelieferte müssen für DENSELBEN xpointer identisch sein —
+            // sonst zeichnet der Marker versetzt oder gar nicht (die drei Gerätebugs).
+            val drawnRect = rects.getValue(word.xpointer)
+            assertEquals("wordAt-Rect == rectsFor-Rect (kein Koordinaten-Raum-Versatz)", word.rect, drawnRect)
+
+            // Und es liegt im sichtbaren Viewport (nicht negativ, nicht jenseits der Seite;
+            // nicht-degeneriert). Ein doppelt gezählter Seiten-Offset fiele hier durch.
+            val r = word.rect
+            assertTrue(
+                "Wort-Rect im Viewport + nicht-degeneriert, war $r",
+                r.left in 0..viewportW && r.right in (r.left + 1)..viewportW &&
+                    r.top in 0..viewportH && r.bottom in (r.top + 1)..viewportH,
             )
         }
     }

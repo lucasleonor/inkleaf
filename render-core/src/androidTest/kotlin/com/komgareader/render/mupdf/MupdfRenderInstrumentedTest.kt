@@ -35,4 +35,23 @@ class MupdfRenderInstrumentedTest {
     @Test fun rendert_cbz() = renderFirstPage("sample.cbz", ".cbz")
     @Test fun rendert_pdf() = renderFirstPage("sample.pdf", ".pdf")
     @Test fun rendert_epub() = renderFirstPage("sample.epub", ".epub")
+
+    /**
+     * Render-Contract: [MupdfDocument.pageSize] liefert positive Maße, und der Zoom
+     * skaliert die Bitmap-Kanten linear (zoom=2 ≈ doppelte Kantenlänge, ± Rundung). Ein
+     * gebrochener Zoom-/Bounds-Pfad fiele hier durch statt erst im Reader. PDF als
+     * Vektor-Fixture → deterministische Maße.
+     */
+    @Test fun pageSize_und_zoom_skalieren_deterministisch() {
+        factory.open(assetBytes("sample.pdf"), ".pdf").use { doc ->
+            val size = doc.pageSize(0)
+            assertTrue("pageSize positiv, war ${size.width}x${size.height}", size.width > 0 && size.height > 0)
+
+            val at1 = doc.renderPage(index = 0, zoom = 1f, rotation = 0)
+            val at2 = doc.renderPage(index = 0, zoom = 2f, rotation = 0)
+            assertTrue("Breite skaliert ~x2 mit Zoom, war ${at1.width}->${at2.width}", Math.abs(at1.width * 2 - at2.width) <= 2)
+            assertTrue("Höhe skaliert ~x2 mit Zoom, war ${at1.height}->${at2.height}", Math.abs(at1.height * 2 - at2.height) <= 2)
+            assertTrue("Pixelpuffer passt zu den Maßen", at2.pixels.size == at2.width * at2.height)
+        }
+    }
 }

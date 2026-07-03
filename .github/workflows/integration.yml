@@ -91,6 +91,11 @@ jobs:
             adb shell settings put secure show_ime_with_hard_keyboard 0 || true
             for ime in $(adb shell ime list -s 2>/dev/null | tr -d '\r'); do adb shell ime disable "$ime" || true; done
             ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci
+            # Seam B (render) device-tier: MuPDF + crengine JNI run on this AVD via ARM translation
+            # (api-30 x86_64 google_apis). Self-contained (bundled assets, no fixtures), so a separate
+            # invocation WITHOUT the com.komgareader.app.ci package filter — that filter would exclude
+            # the com.komgareader.render.* tests and silently run zero.
+            ./gradlew :render-core:connectedDebugAndroidTest :render-crengine:connectedDebugAndroidTest --no-daemon --stacktrace
       - name: Tear down fixtures
         if: always()
         run: tools/ci-fixtures/down.sh
