@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                         composable("home") {
                             HomeScreen(
                                 onOpenSeries = { seriesId, sourceId -> nav.navigate("series/$seriesId/$sourceId") },
-                                onOpenGroup = { shelfId, _ -> nav.navigate("group/$shelfId") },
+                                onOpenGroup = { shelfId -> nav.navigate("group/$shelfId") },
                             )
                         }
                         composable(

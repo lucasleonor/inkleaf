@@ -8,6 +8,8 @@ import com.komgareader.app.data.KomgaSourceProvider
 import com.komgareader.app.data.SourceRegistration
 import com.komgareader.data.db.AppDatabase
 import com.komgareader.data.repository.RoomServerRepository
+import com.komgareader.data.repository.RoomSettingsRepository
+import com.komgareader.data.repository.RoomShelfRepository
 import com.komgareader.data.security.KeystoreCredentialStore
 import com.komgareader.domain.repository.ServerConfig
 import com.komgareader.domain.source.SourceManager
@@ -32,6 +34,11 @@ class CiSourceStack {
     private val registration = SourceRegistration(sources, KomgaSourceProvider(), PluginHost(ctx), ctx)
 
     val activeSource = ActiveSource(sources, repo, registration)
+
+    /** Server-/Shelf-/Settings-Repos auf derselben inMemory-DB — für VM-Seam-Tests (z. B. Groups). */
+    val serverRepository = repo
+    val shelfRepository = RoomShelfRepository(db.shelfDao())
+    val settingsRepository = RoomSettingsRepository(db.settingsDao())
 
     // Collection-Sync-Verdrahtung (identisch zu CollectionSyncManager-Produktion / CollectionSyncLiveTest).
     val collectionRepo = com.komgareader.data.repository.RoomCollectionRepository(db.collectionDao())

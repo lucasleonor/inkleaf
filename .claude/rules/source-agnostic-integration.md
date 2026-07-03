@@ -51,7 +51,9 @@ aktive" Quelle auf, sondern **die des konkreten Werks** über `ActiveSource.get(
 `LibraryViewModel` aggregiert über `all()`. Die `sourceId` wird **durch die Navigation gefädelt**
 (`series/{seriesId}/{sourceId}`, `reader/{bookId}/{sourceId}/…`) — Callbacks tragen `series.sourceId`/
 `book.sourceId`. **Lackmustest verschärft:** funktioniert das Feature, wenn **zwei** Quellen
-gleichzeitig aktiv sind und das Werk zur **zweiten** gehört? `current()` als Werk-Resolver = Bug.
+gleichzeitig aktiv sind und das Werk zur **zweiten** gehört? „Die erste/aktive Quelle" als
+Werk-Resolver = Bug — darum ist die frühere `ActiveSource.current()`-Abkürzung **entfernt**
+(2026-07-03, R2). Consumer nehmen `get(item.sourceId)` (pro Werk) oder aggregieren über `all()`.
 Settings verwaltet eine Server-Liste (Hinzufügen/Einzel-Entfernen). **Ist (2026-06-09): OPDS als
 zweite Live-Quelle live gemischt verifiziert** — Komga-REST + OPDS gleichzeitig registriert,
 `ActiveSource.all()` liefert beide, OPDS-Werk über `downloadFile` geladen (whole-file-Pfad; seit
@@ -61,21 +63,23 @@ und `SourceRegistration` aus `ServerConfig.username`/`.password` durchgereicht.
 Test: `app/src/androidTest/.../MixedSourcesLiveTest.kt`.
 
 ```kotlin
-// Ist (verdrahtet): ActiveSource resolvt die aktive Quelle agnostisch als BrowsableSource.
+// Ist (verdrahtet): ActiveSource resolvt Quellen agnostisch als BrowsableSource — pro Werk über
+// get(sourceId), nie „die erste/aktive" (keine current()-Abkürzung; s. o.).
 @Singleton
 class ActiveSource @Inject constructor(
     private val sources: SourceManager,            // verdrahtete Registry
     private val servers: ServerRepository,
-    private val registration: SourceRegistration,  // registriert die Config-Quelle; Komga-Typ NUR hier
+    private val registration: SourceRegistration,  // registriert die Config-Quellen; Komga-Typ NUR hier
 ) {
-    suspend fun current(): BrowsableSource? {
-        val id = registration.activate(servers.config.first()) ?: return null
-        return sources.get(id) as? BrowsableSource
+    suspend fun get(sourceId: Long): BrowsableSource? {
+        registration.sync(servers.configs.first())
+        return sources.get(sourceId) as? BrowsableSource
     }
+    suspend fun all(): List<BrowsableSource> = /* alle konfigurierten Quellen registrieren + auflösen */
 }
 
 class XViewModel @Inject constructor(private val active: ActiveSource, ...) {
-    val s = active.current() ?: return            // BrowsableSource, kein Komga-Typ im VM
+    val s = active.get(item.sourceId) ?: return   // BrowsableSource des KONKRETEN Werks, kein Komga-Typ im VM
     val books = runCatching { s.books(seriesId) }.getOrNull().orEmpty()
     // Seiten-/Cover-Bild: Coil-Fetcher ruft s.openPage(ref) / s.coverBytes(...) — keine URL/Auth im VM.
 }

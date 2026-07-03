@@ -132,8 +132,10 @@ zentrale Design-Entscheidung (Spec §3) — sie darf nie aufgeweicht werden.
   mehrere/große Downloads sprengten den ~256-MB-E-Ink-Heap (`OutOfMemoryError` bei 4 parallelen ~58-MB-CBZ,
   auf echter Boox 2026-06-24). `downloadFile` bleibt für die In-RAM-Konsumenten (Reader-Render, Screensaver).
 - **Multi-Source verdrahtet (2026-06-09, #7 P2/P3):** N Quellen gleichzeitig, gemischt.
-  `ActiveSource` bietet `all()` (Aggregation) + `get(sourceId)` (genau die Quelle eines Werks);
-  `current()` bleibt nur Übergangs-API. Die `sourceId` jedes Werks wird **durch die Navigation
+  `ActiveSource` bietet `all()` (Aggregation) + `get(sourceId)` (genau die Quelle eines Werks).
+  Die frühere `current()`-Übergangs-API ist **entfernt** (2026-07-03, R2): sie band Werke/Gruppen an
+  die erste Quelle (Werk-Resolver-Bug) — die letzten Consumer (`Groups` container-picker + creation,
+  `ColorFilter`-Vorschau) sind auf `all()`/`get()` umgestellt. Die `sourceId` jedes Werks wird **durch die Navigation
   gefädelt** (`series/{seriesId}/{sourceId}`, `reader/{bookId}/{sourceId}/…`), und alle Consumer
   lösen **pro Werk** über `get(item.sourceId)` auf statt „die erste/aktive" (`LibraryViewModel`
   aggregiert über `all()`; `SeriesDetail`/`Reader`/`Novel`/`GroupBrowse`/`Groups` via `get`).

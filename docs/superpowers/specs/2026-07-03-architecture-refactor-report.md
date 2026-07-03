@@ -20,7 +20,7 @@ flow for it. Update the status table when a finding is resolved.
 | ID | Finding | Priority | Status |
 |----|---------|----------|--------|
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
-| R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | open |
+| R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | open |
 | R4 | God screens violate own clean-code rules | P2 | open |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
@@ -153,6 +153,38 @@ real definition of done.
 Grep proves `current()` gone.
 
 **Effort.** ~1 session incl. UI picker.
+
+**Resolution (2026-07-03, branch `fix/r2-groups-multi-source`).** Root finding: `GroupBrowseViewModel`
+was already fully multi-source (`shelf.sources` → `active.get`), and the `sourceId` passed to
+`onOpenGroup` was a **dead nav param** (`MainActivity: { shelfId, _ -> … }`) — the single-source
+leak lived only in the group **creation** modal + the two `current()` reads. Fixed under IDD
+(integration-RED first, cross-component seam = source resolution + persistence):
+1. **Container picker aggregates all sources.** `GroupsViewModel.loadContainers()` now walks
+   `active.all()`, tagging each container with its `sourceId` via the new `ContainerOption(sourceId,
+   sourceName, container)` (`container == null` = a container-less source's "whole source" row). The
+   modal groups options by source; selection is per (source, container).
+2. **Creation carries the explicit source choice.** `saveGroup(id, name, selected: List<ContainerOption>,
+   type)` builds `List<ShelfSource>` via the pure `buildShelfSources` (groups by sourceId; whole-source
+   → empty containerIds). A group created against source #2 persists `ShelfSource(sourceId #2)`. The
+   `Shelf` model was already multi-source; only the creation UI collapsed it.
+3. **ColorFilter preview** iterates `all()` (first reachable source) instead of `current()`.
+4. **`ActiveSource.current()` deleted** (+ its test-fake overrides; `ActiveSourceTest` re-expressed on
+   `all().firstOrNull()`). Grep confirms it is gone (only the unrelated `PanelSourceProvider.current()`
+   remains). `onOpenGroup`/`HomeScreen`/`MainActivity` dropped the dead `sourceId` param.
+
+Verified (three tiers, all green on `arm_test` against real mixed Komga+OPDS fixtures):
+- **Unit** — `:app:testDebugUnitTest`, new `GroupsViewModelTest` (source-#2 persistence + picker
+  aggregation + pure `buildShelfSources`). RED proven by mutating the grouping key → C1/C3 fail on
+  assertion, reverted.
+- **Seam E2E** — `BlockAMixedSourcesTest.a7`: real Komga is a `ContainerSource` with real libraries,
+  real OPDS is whole-source, a shelf persisted at the OPDS source round-trips its id — not Komga's.
+- **UI E2E** — `BlockAGroupsUiTest.a8`: through the real app UI (compact/drawer CI width), the
+  create-library modal lists **both** sources (Komga source header + OPDS whole-source row), a group
+  is created against the **OPDS** (second) source, the modal closes and the group appears in the list.
+
+Rules `architecture-seams.md` + `source-agnostic-integration.md` updated (`docs-match-code`). The UI
+E2E deliberately stops at "group created"; that the opened shelf then *renders* the OPDS content is
+`GroupBrowseViewModel`'s already-multi-source browse path (unchanged by R2), covered by the seam test.
 
 ---
 

@@ -59,8 +59,6 @@ import com.komgareader.ui.icons.AppIcons
 import com.komgareader.ui.theme.EinkTokens
 import com.komgareader.domain.model.ContentType
 import com.komgareader.domain.model.Shelf
-import com.komgareader.domain.repository.ServerConfig
-import com.komgareader.domain.source.SourceContainer
 
 /**
  * Bibliotheken-Tab. Drei Ansichten über den geteilten [ViewModeToggle] (Liste · Kachel · große
@@ -70,7 +68,7 @@ import com.komgareader.domain.source.SourceContainer
  */
 @Composable
 fun GroupsScreen(
-    onOpenGroup: (shelfId: Long, serverSourceId: Long) -> Unit,
+    onOpenGroup: (shelfId: Long) -> Unit,
     showCreateDialog: Boolean,
     onDismissCreate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -78,7 +76,7 @@ fun GroupsScreen(
 ) {
     val s = LocalStrings.current
     val state by viewModel.state.collectAsState()
-    val containers by viewModel.containers.collectAsState()
+    val options by viewModel.options.collectAsState()
     val covers by viewModel.covers.collectAsState()
     val viewModeStr by viewModel.viewMode.collectAsState()
     val viewMode = tileViewModeOf(viewModeStr, TileViewMode.LIST)
@@ -101,9 +99,9 @@ fun GroupsScreen(
     } else {
         Column(modifier.fillMaxSize()) {
             // Ansichts-Umschalter liegt in der Home-TopBar (rotierender Button rechts).
-            val openGroup: (Shelf) -> Unit = { shelf ->
-                state.serverSourceId?.let { onOpenGroup(shelf.id, it) }
-            }
+            // Öffnen ist quellen-agnostisch: GroupBrowse löst die Regal-Quellen selbst auf
+            // (multi-source, inkl. Offline/lokal) — keine „aktive Quelle" nötig.
+            val openGroup: (Shelf) -> Unit = { shelf -> onOpenGroup(shelf.id) }
             val cols = viewMode.columns
             if (cols == null) {
                 LazyColumn(
@@ -143,10 +141,10 @@ fun GroupsScreen(
         }
         LibraryEditDialog(
             existing = editing,
-            containers = containers,
-            serverName = state.serverConfig?.name,
-            onSave = { id, name, containerIds, type ->
-                viewModel.saveGroup(id, name, containerIds, type)
+            options = options,
+            hasAnyServer = state.serverConfig != null,
+            onSave = { id, name, selected, type ->
+                viewModel.saveGroup(id, name, selected, type)
                 dismiss()
             },
             onDismiss = dismiss,
@@ -249,19 +247,33 @@ private fun CornerAction(
     }
 }
 
+private fun optionKey(o: ContainerOption): String = "${o.sourceId}|${o.container?.id ?: ""}"
+
 @Composable
 private fun LibraryEditDialog(
     existing: Shelf?,
-    containers: List<SourceContainer>,
-    serverName: String?,
-    onSave: (id: Long, name: String, containerIds: List<String>, type: ContentType?) -> Unit,
+    options: List<ContainerOption>,
+    hasAnyServer: Boolean,
+    onSave: (id: Long, name: String, selected: List<ContainerOption>, type: ContentType?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val s = LocalStrings.current
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
-    val preselected = existing?.sources?.firstOrNull()?.containerIds ?: emptyList()
-    val selected = remember(existing?.id) { mutableStateListOf<String>().apply { addAll(preselected) } }
+    // Vorauswahl aus den ShelfSources des bestehenden Regals: eine Option ist gewählt, wenn ihre
+    // Quelle referenziert ist UND (der Container in deren containerIds liegt ODER die Option „ganze
+    // Quelle" ist und containerIds leer ist). Options laden asynchron → auf `options` gekeyt.
+    val preselected = remember(existing?.id, options) {
+        val byId = existing?.sources.orEmpty().associateBy { it.sourceId }
+        options.filter { o ->
+            val ss = byId[o.sourceId] ?: return@filter false
+            if (o.container == null) ss.containerIds.isEmpty() else o.container.id in ss.containerIds
+        }.map(::optionKey).toSet()
+    }
+    val selected = remember(existing?.id, options) {
+        mutableStateListOf<String>().apply { addAll(preselected) }
+    }
     var selectedType by remember(existing?.id) { mutableStateOf(existing?.defaultContentType) }
+    val multiSource = options.map { it.sourceId }.distinct().size > 1
 
     val typeOptions: List<Pair<ContentType?, String>> = listOf(
         null to s.tagAuto,
@@ -276,11 +288,11 @@ private fun LibraryEditDialog(
         onDismiss = onDismiss,
         confirmLabel = if (existing == null) s.create else s.save,
         onConfirm = {
-            if (name.isNotBlank() && serverName != null) {
-                onSave(existing?.id ?: 0L, name, selected.toList(), selectedType)
+            if (name.isNotBlank() && selected.isNotEmpty()) {
+                onSave(existing?.id ?: 0L, name, options.filter { optionKey(it) in selected }, selectedType)
             }
         },
-        confirmEnabled = name.isNotBlank() && serverName != null,
+        confirmEnabled = name.isNotBlank() && selected.isNotEmpty(),
         dismissLabel = s.cancel,
     ) {
         OutlinedTextField(
@@ -291,11 +303,11 @@ private fun LibraryEditDialog(
             modifier = Modifier.fillMaxWidth(),
         )
         FieldCaption(s.selectLibraries)
-        if (containers.isEmpty()) {
+        if (options.isEmpty()) {
             Text(
-                text = serverName ?: s.noServerHint,
+                text = s.noServerHint,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (serverName != null) {
+                color = if (hasAnyServer) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
                     MaterialTheme.colorScheme.error
@@ -303,17 +315,24 @@ private fun LibraryEditDialog(
             )
         } else {
             // Mehrfachauswahl als ChoiceRow-Liste (Häkchen = gewählt) — kein nacktes Material-Checkbox.
+            // Bei mehreren Quellen: je Quelle mit Containern eine Überschrift; eine „ganze Quelle"-Zeile
+            // trägt den Quellennamen selbst als Label (keine doppelte Überschrift).
             Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                containers.forEach { container ->
-                    ChoiceRow(
-                        label = container.name,
-                        selected = container.id in selected,
-                        dense = true,
-                        onSelect = {
-                            if (container.id in selected) selected.remove(container.id)
-                            else selected.add(container.id)
-                        },
-                    )
+                options.groupBy { it.sourceId }.forEach { (_, group) ->
+                    if (multiSource && group.any { it.container != null }) {
+                        FieldCaption(group.first().sourceName)
+                    }
+                    group.forEach { option ->
+                        val key = optionKey(option)
+                        ChoiceRow(
+                            label = option.container?.name ?: option.sourceName,
+                            selected = key in selected,
+                            dense = true,
+                            onSelect = {
+                                if (key in selected) selected.remove(key) else selected.add(key)
+                            },
+                        )
+                    }
                 }
             }
         }

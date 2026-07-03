@@ -29,8 +29,29 @@ import javax.inject.Inject
 data class GroupsUiState(
     val shelves: List<Shelf> = emptyList(),
     val serverConfig: ServerConfig? = null,
-    val serverSourceId: Long? = null,
 )
+
+/**
+ * Eine im Bibliotheks-Modal wählbare Container-Option, quellen-getaggt. [container] `null` = die
+ * ganze Quelle (Quellen ohne auflistbare Container, z. B. OPDS/lokal). So kann eine App-Bibliothek
+ * Container **mehrerer** Quellen bündeln (Naht A: `Shelf.sources` ist eine Liste) — nicht nur der
+ * ersten. Siehe R2 / source-agnostic-integration.
+ */
+data class ContainerOption(
+    val sourceId: Long,
+    val sourceName: String,
+    val container: SourceContainer?,
+)
+
+/**
+ * Reine Abbildung der im Modal gewählten [ContainerOption]s auf [ShelfSource]s: nach `sourceId`
+ * gruppiert, eine „ganze Quelle"-Option (container == null) ergibt eine leere `containerIds`-Liste
+ * (= ganze Quelle). Reihenfolge stabil nach erster Nennung je Quelle.
+ */
+internal fun buildShelfSources(selected: List<ContainerOption>): List<ShelfSource> =
+    selected.groupBy { it.sourceId }.map { (sourceId, opts) ->
+        ShelfSource(sourceId = sourceId, containerIds = opts.mapNotNull { it.container?.id })
+    }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -52,22 +73,12 @@ class GroupsViewModel @Inject constructor(
         serverRepository.config,
     ) { shelves, config -> shelves to config }
         .flatMapLatest { (shelves, config) ->
-            flow {
-                // Echte id der aktiven Quelle (Naht A, beliebige Quellenart) — kein
-                // KOMGA-only-Nachrechnen. Neue Gruppen hängen an dieser Quelle.
-                emit(
-                    GroupsUiState(
-                        shelves = shelves,
-                        serverConfig = config,
-                        serverSourceId = active.current()?.id,
-                    ),
-                )
-            }
+            flow { emit(GroupsUiState(shelves = shelves, serverConfig = config)) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupsUiState())
 
-    private val _containers = MutableStateFlow<List<SourceContainer>>(emptyList())
-    val containers: StateFlow<List<SourceContainer>> = _containers
+    private val _options = MutableStateFlow<List<ContainerOption>>(emptyList())
+    val options: StateFlow<List<ContainerOption>> = _options
 
     /** Erste bis zu 4 Cover je Bibliothek (shelfId → Cover) für das Collage-Grid. */
     private val _covers = MutableStateFlow<Map<Long, List<SourceCover>>>(emptyMap())
@@ -95,26 +106,41 @@ class GroupsViewModel @Inject constructor(
         }
     }
 
-    /** Lädt die Library-Liste der verbundenen Quelle (für das Modal). */
+    /**
+     * Sammelt die Container **aller** aktiven Quellen (Naht A) für das Modal — jede getaggt mit
+     * ihrer `sourceId`. Eine Quelle ohne auflistbare Container ([ContainerSource] nicht implementiert)
+     * steuert eine „ganze Quelle"-Option bei (container == null). So kann eine Bibliothek Container
+     * mehrerer Quellen bündeln, statt nur an der ersten zu hängen.
+     */
     fun loadContainers() {
         viewModelScope.launch {
-            val source = active.current()
-            _containers.value = if (source is ContainerSource) {
-                runCatching { source.listContainers() }.getOrDefault(emptyList())
-            } else {
-                emptyList()
+            _options.value = active.all().flatMap { source ->
+                val containers = if (source is ContainerSource) {
+                    runCatching { source.listContainers() }.getOrDefault(emptyList())
+                } else {
+                    emptyList()
+                }
+                if (containers.isEmpty()) {
+                    listOf(ContainerOption(source.id, source.name, container = null))
+                } else {
+                    containers.map { ContainerOption(source.id, source.name, it) }
+                }
             }
         }
     }
 
-    /** Erstellt (id == 0) oder aktualisiert eine App-Bibliothek. */
-    fun saveGroup(id: Long, name: String, containerIds: List<String>, defaultContentType: ContentType?) {
-        val sourceId = state.value.serverSourceId ?: return
+    /**
+     * Erstellt (id == 0) oder aktualisiert eine App-Bibliothek aus den gewählten [ContainerOption]s.
+     * Die Quellenzuordnung folgt der Auswahl (pro Quelle eine [ShelfSource]) — nicht der ersten Quelle.
+     */
+    fun saveGroup(id: Long, name: String, selected: List<ContainerOption>, defaultContentType: ContentType?) {
+        val sources = buildShelfSources(selected)
+        if (sources.isEmpty()) return
         viewModelScope.launch {
             val shelf = Shelf(
                 id = id,
                 name = name.trim(),
-                sources = listOf(ShelfSource(sourceId = sourceId, containerIds = containerIds)),
+                sources = sources,
                 defaultContentType = defaultContentType,
             )
             if (id == 0L) shelfRepository.add(shelf) else shelfRepository.update(shelf)

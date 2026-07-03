@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -32,15 +31,15 @@ class ActiveSourceTest {
     }
 
     @Test
-    fun `current liefert aktive Quelle als BrowsableSource`() = runBlocking {
+    fun `all liefert konfigurierte Quelle als BrowsableSource`() = runBlocking {
         val active = activeSource(ServerConfig(name = "Heim", baseUrl = "http://h", apiKey = "k"))
 
-        assertTrue(active.current() is BrowsableSource)
+        assertTrue(active.all().firstOrNull() is BrowsableSource)
     }
 
     @Test
-    fun `current ist null ohne server`() = runBlocking {
-        assertNull(activeSource().current())
+    fun `all ist leer ohne server`() = runBlocking {
+        assertTrue(activeSource().all().isEmpty())
     }
 
     @Test

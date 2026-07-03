@@ -51,7 +51,7 @@ class SourceRegistrationTest {
 
     @Test
     fun `wiederholtes activate mit gleicher config registriert NICHT neu (kein Churn)`() {
-        // Schutz gegen die Race: current() ruft activate() bei jedem Aufruf. Solange die Config
+        // Schutz gegen die Race: ActiveSource.get()/all() ruft sync/activate bei jedem Aufruf. Solange die Config
         // unverändert ist, darf die Quelle NICHT ab- und neu registriert werden — sonst gibt es
         // ein Fenster, in dem der Coil-Fetcher sources.get(id) == null sieht.
         val sources = SourceManager()

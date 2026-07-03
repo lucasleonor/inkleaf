@@ -99,7 +99,7 @@ private const val TAB_SETTINGS = 4
 @Composable
 fun HomeScreen(
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
-    onOpenGroup: (shelfId: Long, serverSourceId: Long) -> Unit,
+    onOpenGroup: (shelfId: Long) -> Unit,
 ) {
     val s = LocalStrings.current
     var selected by rememberSaveable { mutableIntStateOf(TAB_LIBRARY) }

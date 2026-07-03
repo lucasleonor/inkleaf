@@ -63,13 +63,17 @@ class ColorFilterViewModel @Inject constructor(
 
     init { loadPreviewCover() }
 
+    // Kosmetisch: ein beliebiges Cover als Filter-Vorschau. Über alle Quellen (Naht A) gehen und
+    // die erste erreichbare mit Treffern nehmen — nicht an „die erste Quelle" gebunden.
     private fun loadPreviewCover() = viewModelScope.launch {
-        val source = activeSource.current() ?: return@launch
-        candidates = runCatching { source.browse(0, SourceFilter()).items }
-            .getOrNull()
-            ?.map { SourceCover(it.sourceId, it.remoteId, isSeries = true) }
-            ?: emptyList()
-        candidates.randomOrNull()?.let { _preview.value = it }
+        for (source in activeSource.all()) {
+            val items = runCatching { source.browse(0, SourceFilter()).items }.getOrNull().orEmpty()
+            if (items.isNotEmpty()) {
+                candidates = items.map { SourceCover(it.sourceId, it.remoteId, isSeries = true) }
+                candidates.randomOrNull()?.let { _preview.value = it }
+                return@launch
+            }
+        }
     }
 
     /** Nächstes, zufällig anderes Vorschau-Cover; das aktuelle wandert in den Verlauf. */

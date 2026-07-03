@@ -1,10 +1,17 @@
 package com.komgareader.app.ci
 
+import com.komgareader.app.ui.groups.ContainerOption
+import com.komgareader.app.ui.groups.buildShelfSources
+import com.komgareader.domain.model.Shelf
 import com.komgareader.domain.model.SourceKind
 import com.komgareader.domain.source.BrowsableSource
+import com.komgareader.domain.source.ContainerSource
 import com.komgareader.domain.source.SourceFilter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,5 +61,42 @@ class BlockAMixedSourcesTest {
             assertTrue("Quelle ${s.kind} muss agnostisch browsebar sein", items.isNotEmpty())
             agnostic(s)
         }
+    }
+
+    /**
+     * R2: eine App-Bibliothek (Gruppe), die an der ZWEITEN Quelle erstellt wird, muss deren
+     * `sourceId` tragen — nicht die der ersten (der Bug des entfernten `ActiveSource.current()`).
+     * Gegen echte gemischte Quellen: Komga ist eine [ContainerSource] mit echten Libraries, OPDS
+     * nicht (→ „ganze Quelle"). Container-Optionen aggregieren über ALLE Quellen; der persistierte
+     * [Shelf] trägt die gewählte OPDS-Quelle, round-trip über die (inMemory-)Room-Persistenz.
+     */
+    @Test fun a7_gruppe_traegt_gewaehlte_quelle_nicht_die_erste() = runTest {
+        stack.register(CiKomga.A, CiKomga.A_OPDS)
+        val all = stack.activeSource.all()
+        val komga = all.first { it.kind == SourceKind.KOMGA }
+        val opds = all.first { it.kind == SourceKind.OPDS }
+
+        assertTrue("Komga muss eine ContainerSource sein", komga is ContainerSource)
+        val komgaLibs = (komga as ContainerSource).listContainers()
+        assertTrue("Komga muss mind. eine Library liefern", komgaLibs.isNotEmpty())
+        assertFalse("OPDS ist keine ContainerSource → ganze Quelle", opds is ContainerSource)
+
+        // Container-Optionen wie das Bibliotheks-Modal sie sieht: über ALLE Quellen aggregiert.
+        val options = all.flatMap { source ->
+            val libs = (source as? ContainerSource)
+                ?.let { runCatching { it.listContainers() }.getOrDefault(emptyList()) }
+                .orEmpty()
+            if (libs.isEmpty()) listOf(ContainerOption(source.id, source.name, null))
+            else libs.map { ContainerOption(source.id, source.name, it) }
+        }
+        assertTrue("Optionen müssen Komga-Container tragen", options.any { it.sourceId == komga.id && it.container != null })
+        assertTrue("Optionen müssen die OPDS-Ganz-Quelle tragen", options.any { it.sourceId == opds.id && it.container == null })
+
+        // Gruppe an der zweiten (OPDS-)Quelle: persistierter Shelf trägt OPDS-Id, nicht Komga.
+        val shelfSources = buildShelfSources(options.filter { it.sourceId == opds.id })
+        val shelfId = stack.shelfRepository.add(Shelf(id = 0L, name = "Nur OPDS", sources = shelfSources))
+        val persisted = stack.shelfRepository.shelves.first().first { it.id == shelfId }
+        assertEquals(listOf(opds.id), persisted.sources.map { it.sourceId })
+        assertNotEquals("Darf NICHT an der ersten Quelle (Komga) hängen", komga.id, persisted.sources.single().sourceId)
     }
 }

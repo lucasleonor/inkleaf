@@ -96,7 +96,6 @@ class ReaderViewModelTest {
         registration = SourceRegistration(SourceManager(), KomgaSourceProvider(), mockk(relaxed = true), mockk(relaxed = true)),
     ) {
         constructor(source: BrowsableSource?) : this(listOfNotNull(source))
-        override suspend fun current(): BrowsableSource? = sources.firstOrNull()
         override suspend fun get(sourceId: Long): BrowsableSource? = sources.firstOrNull { it.id == sourceId }
         override suspend fun all(): List<BrowsableSource> = sources
     }

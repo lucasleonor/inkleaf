@@ -71,7 +71,6 @@ class EpubBytesLoaderTest {
         servers = FakeServerRepository(),
         registration = SourceRegistration(SourceManager(), KomgaSourceProvider(), mockk(relaxed = true), mockk(relaxed = true)),
     ) {
-        override suspend fun current(): BrowsableSource? = source
         override suspend fun get(sourceId: Long): BrowsableSource? = source?.takeIf { it.id == sourceId }
         override suspend fun all(): List<BrowsableSource> = listOfNotNull(source)
     }

@@ -15,7 +15,9 @@ import javax.inject.Singleton
  *  **Multi-Source (generisch):** Es können beliebig viele Verbindungen gleichzeitig konfiguriert
  *  sein (n Komga, OPDS, später Plugin-Server, gemischt). [all] liefert alle aktiven Quellen für
  *  die Bibliotheks-Aggregation, [get] genau die zu einer `sourceId` (für ein bestimmtes Werk).
- *  [current] (erste Quelle) bleibt als Übergangs-API für noch single-source denkende Consumer.
+ *  Es gibt bewusst **keine** „erste/aktive Quelle"-Abkürzung: `current()` war ein Werk-Resolver-Bug
+ *  (band alles an die erste Quelle) und ist entfernt — Consumer lösen pro Werk über [get] auf oder
+ *  aggregieren über [all].
  *
  *  `open`, damit Konsumenten im Unit-Test eine feste Quelle liefern können, ohne eine echte
  *  (netz-gebundene) Quelle aufzubauen. */
@@ -36,9 +38,6 @@ open class ActiveSource @Inject constructor(
         val ids = syncAll()
         return ids.mapNotNull { sources.get(it) as? BrowsableSource }
     }
-
-    /** Übergangs-API: die erste aktive Quelle (oder null). Neue Consumer nutzen [all]/[get]. */
-    open suspend fun current(): BrowsableSource? = all().firstOrNull()
 
     /** Quelle als Schreib-Capability, oder null wenn sie keine Collections schreiben kann. */
     open suspend fun collectionSource(sourceId: Long): CollectionSyncSource? {
