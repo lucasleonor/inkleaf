@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.komgareader.app.data.ActiveSource
-import com.komgareader.app.data.RenderedPageStore
+import com.komgareader.data.render.RenderedPageStore
 import com.komgareader.app.di.ApplicationScope
 import com.komgareader.app.data.coil.RenderedPageImage
 import com.komgareader.app.data.coil.SourceImage

@@ -5,7 +5,7 @@ import android.os.Build
 import coil.ImageLoader
 import com.komgareader.plugin.host.PluginHost
 import com.komgareader.app.data.LocalCoverRenderer
-import com.komgareader.app.data.RenderedPageStore
+import com.komgareader.data.render.RenderedPageStore
 import com.komgareader.app.data.coil.RenderedPageFetcher
 import com.komgareader.app.data.coil.SourceCoverFetcher
 import com.komgareader.app.data.coil.SourcePageFetcher

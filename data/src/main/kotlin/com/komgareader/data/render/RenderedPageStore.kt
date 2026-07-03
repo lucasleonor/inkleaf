@@ -1,4 +1,4 @@
-package com.komgareader.app.data
+package com.komgareader.data.render
 
 import android.graphics.Bitmap
 import com.komgareader.data.download.LocalBookBytes
@@ -17,7 +17,7 @@ import javax.inject.Singleton
 /**
  * Renders pages of a **whole-file** document (downloaded book, local PDF/CBR, OPDS without PSE)
  * via the MuPDF [DocumentFactory], so the COMIC/WEBTOON/paged readers can show such books through
- * the same Coil page-model path as streamed sources (see [com.komgareader.app.data.coil.RenderedPageImage]).
+ * the same Coil page-model path as streamed sources (see `com.komgareader.app.data.coil.RenderedPageImage`).
  *
  * Holds **one open document at a time** (a reader reads one book): the first [prepare]/[render]
  * for a book opens + caches it; subsequent page renders reuse the same handle (no re-parsing the
@@ -26,8 +26,12 @@ import javax.inject.Singleton
  * several pages concurrently (prefetch).
  *
  * Bytes are resolved seam-respectingly: a local download via [LocalBookBytes], otherwise the
- * source's own `downloadFile` (whole-file). The owning [com.komgareader.app.ui.reader.ReaderViewModel]
- * calls [prepare] once to learn the page count, then Coil drives [render] per visible page.
+ * source's own `downloadFile` (whole-file). The owning `ReaderViewModel` calls [prepare] once to
+ * learn the page count, then Coil drives [render] per visible page.
+ *
+ * Lives in `:data` (not `:app`): it depends only on the domain render/repository/source interfaces
+ * plus the `:data` `LocalBookBytes`, so it is orchestration, not UI wiring — moved here to keep
+ * `app/data` the thin wiring layer (R3, following the `LocalCoverStore`/`ContentTypeDetector` moves).
  */
 @Singleton
 class RenderedPageStore @Inject constructor(

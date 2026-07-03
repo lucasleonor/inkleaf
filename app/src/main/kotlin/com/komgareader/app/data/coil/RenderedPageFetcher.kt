@@ -7,7 +7,7 @@ import coil.fetch.DrawableResult
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.request.Options
-import com.komgareader.app.data.RenderedPageStore
+import com.komgareader.data.render.RenderedPageStore
 
 /**
  * Coil-2 [Fetcher] that resolves a [RenderedPageImage] by rendering the page through the shared

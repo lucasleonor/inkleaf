@@ -24,7 +24,7 @@ sealed interface ReaderPageImage {
  * A page of a whole-file/downloaded document (CBZ/CBR/PDF), rendered by the MuPDF
  * [com.komgareader.domain.render.DocumentFactory]. [pageIndex] is 0-based; [ext] is the file
  * extension (e.g. `.cbz`) needed to open the document. Resolved by [RenderedPageFetcher] via the
- * shared [com.komgareader.app.data.RenderedPageStore] (opens the document once, renders many pages).
+ * shared [com.komgareader.data.render.RenderedPageStore] (opens the document once, renders many pages).
  */
 data class RenderedPageImage(
     val sourceId: Long,

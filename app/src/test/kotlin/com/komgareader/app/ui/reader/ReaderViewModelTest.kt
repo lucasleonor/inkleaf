@@ -3,7 +3,7 @@ package com.komgareader.app.ui.reader
 import androidx.lifecycle.SavedStateHandle
 import com.komgareader.app.data.ActiveSource
 import com.komgareader.app.data.KomgaSourceProvider
-import com.komgareader.app.data.RenderedPageStore
+import com.komgareader.data.render.RenderedPageStore
 import com.komgareader.app.data.SourceRegistration
 import com.komgareader.plugin.host.PluginHost
 import io.mockk.mockk
