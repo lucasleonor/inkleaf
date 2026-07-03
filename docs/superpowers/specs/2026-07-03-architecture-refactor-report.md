@@ -22,7 +22,7 @@ flow for it. Update the status table when a finding is resolved.
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | open |
-| R4 | God screens violate own clean-code rules | P2 | open |
+| R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→915 (connection modals extracted to `ConnectionModals.kt`, behaviour-verified); other god screens remain |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
@@ -255,6 +255,17 @@ split pattern already worked once). Pure refactor, no behavior change, existing 
 ~600 lines as a soft target (i18n `Strings.kt` exempt — see R5).
 
 **Effort.** ~2–3 sessions. Good candidate to combine with R3 touch-points.
+
+**Resolution (2026-07-03, partial — first increment).** Split the largest cleanly-bounded unit the
+finding names: the **connection modals** out of `SettingsContent.kt` (1229 → 915 lines). `AddConnectionModal`,
+`EditConnectionModal`, `CredentialsFields`, `ServerRow` moved verbatim to a new `ConnectionModals.kt`
+(same package, `private` → `internal` so `ConnectionSettingsContent` still calls them); 9 now-unused
+imports removed from `SettingsContent.kt`. Pure behaviour-preserving move — verified by `:app`
+compile + the existing integration net `BlockAServerUiTest` (a1 add-server / a4 remove-server) green
+on `arm_test`. **Remaining (multi-session, one screen per PR as the finding prescribes):**
+`SeriesDetailScreen.kt` (1313 → hero/grid/dialog cluster), the rest of `SettingsContent.kt` (one file
+per section), and the ViewModel god-classes (`NovelReaderViewModel`/`SeriesDetailViewModel` → extract
+pure planning to `domain/usecase` per the `buildWebtoonStrip` precedent). Status stays 🟡.
 
 ---
 
