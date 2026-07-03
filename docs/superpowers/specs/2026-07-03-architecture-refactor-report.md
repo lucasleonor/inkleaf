@@ -23,7 +23,7 @@ flow for it. Update the status table when a finding is resolved.
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` moved `app/data` → `:data` (20→19); incremental, one class per PR as prescribed |
 | R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→915 (connection modals extracted to `ConnectionModals.kt`, behaviour-verified); other god screens remain |
-| R5 | Hand-rolled i18n scales linearly badly | P3 | open |
+| R5 | Hand-rolled i18n scales linearly badly | P3 | 🔎 assessed 2026-07-03 — findings sharpened; codegen deferred to its own spec round (risky to rush across 1189 user-facing strings) |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
 | R8 | Seam B (render) is the least-tested layer | P2 | ✅ fixed 2026-07-03 — render androidTests wired into the nightly + coordinate/zoom contracts added; 17 render tests green on `arm_test`, nightly confirmation pending |
@@ -301,6 +301,28 @@ Plural support: decide explicitly (separate keys per plural form is acceptable a
 language plugins still resolve (MapBackedStrings contract unchanged).
 
 **Effort.** ~1–2 sessions for the codegen route.
+
+**Assessment (2026-07-03) — sharpened, implementation deferred to its own spec round.** Read the
+actual shape before committing to an approach:
+- **`Strings` (the interface) has 396 `val`s + 11 `fun`s** (the "1189 vals" is 396 × the interface +
+  `StringsDe` + `StringsEn`). **DE/EN parity is already compile-enforced** — both objects `: Strings`,
+  so a missing key is a compile error today. So codegen's value here is **not** a parity check (that
+  exists); it is **eliminating the mechanical boilerplate**.
+- **`MapBackedStrings.kt` is the real pain**: a hand-maintained mirror where all 396 vals are the pure
+  pattern `override val x get() = overrides["x"] ?: fallback.x`. That 396-line block is a perfect
+  codegen target (it even claims "GENERIERT aus Strings.kt" but is hand-written). The **11 functions**
+  interpolate placeholders (`{count}`/`{name}`/…) with bespoke bodies — a generator must special-case
+  them (or a marker-delimited region generates only the val block, funcs stay hand-written).
+- **Recommended increment for the spec round** (lowest risk, highest payoff): a `tools/i18n` generator
+  (icon-generator precedent) that regenerates the `MapBackedStrings` val-mirror block from
+  `Strings.kt`. Proof of correctness is free — generate, and `git diff` must be ~empty against the
+  current hand-written block. That kills the largest edit site without touching the 1189 strings'
+  content. Full single-source TOML→generated-interface is the larger option; the plural-form decision
+  (separate keys) rides with it.
+
+Deliberately **not** rushed inside this autonomous sweep: a codegen pass over 1189 user-facing strings
+is exactly where a tail-of-run parsing slip becomes a visible i18n regression, and no test guards the
+content. It gets its own focused round. Status 🔎 (assessed, not started).
 
 ---
 
