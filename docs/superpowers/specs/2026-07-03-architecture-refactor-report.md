@@ -21,7 +21,7 @@ flow for it. Update the status table when a finding is resolved.
 |----|---------|----------|--------|
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
-| R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | open |
+| R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` moved `app/data` → `:data` (20→19); incremental, one class per PR as prescribed |
 | R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→915 (connection modals extracted to `ConnectionModals.kt`, behaviour-verified); other god screens remain |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
@@ -227,6 +227,18 @@ tests as the net. Do NOT big-bang.
 JVM tests where Android deps drop away), `app/data` shrinks toward the wiring trio.
 
 **Effort.** ~3–5 sessions spread out; ideal filler work between features.
+
+**Resolution (2026-07-03, partial — first move).** Picked the cleanest class-(b) candidate and moved it,
+following the `LocalCoverStore` precedent. `ContentTypeDetector` depended only on the
+`SeriesAutoTypeRepository` domain interface (plus domain use-cases + Android `BitmapFactory`) — zero
+app-level coupling — so it moved `app/data` → `:data` (`com.komgareader.data.content`, 20 → 19
+`@Singleton`s in `app/data`). Its single consumer (`SeriesDetailViewModel`) updated its import; Hilt
+resolves the constructor-injected binding across modules (verified: `hiltJavaCompileDebug` +
+`:app:testDebugUnitTest` green, no `MissingBinding`). Behaviour-preserving — only the module location
+changed. **Remaining (incremental, one class per PR):** the other orchestration singletons the finding
+lists (`RenderedPageStore`, `LocalDownloadSync`, `CollectionSyncManager`, `SyncCoordinator`, the
+prewarmers, `ReadingSessionTracker`, …); the three genuine wiring classes (`ActiveSource`,
+`SourceRegistration`, `KomgaSourceProvider`) stay. Status 🟡.
 
 ---
 

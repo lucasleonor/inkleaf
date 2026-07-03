@@ -5,7 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.komgareader.app.data.ActiveSource
-import com.komgareader.app.data.ContentTypeDetector
+import com.komgareader.data.content.ContentTypeDetector
 import com.komgareader.app.data.localBooks
 import com.komgareader.app.data.localSeriesDetail
 import com.komgareader.app.ui.common.ErrorKind

@@ -1,4 +1,4 @@
-package com.komgareader.app.data
+package com.komgareader.data.content
 
 import android.graphics.BitmapFactory
 import com.komgareader.domain.model.Book
@@ -21,6 +21,10 @@ import javax.inject.Singleton
  * measures grayscale fraction + aspect via the pure domain helpers, and persists the
  * [SuggestContentType] verdict. Idempotent: skips when a fresh-version row already exists.
  * Runs off the read path (caller launches it in the background).
+ *
+ * Lives in `:data` (not `:app`): it depends only on the domain repository/source interfaces, so it
+ * is orchestration, not UI wiring — moved here to keep `app/data` the thin wiring layer (R3, same
+ * move already applied to `LocalCoverStore`).
  */
 @Singleton
 class ContentTypeDetector @Inject constructor(
