@@ -25,7 +25,7 @@ flow for it. Update the status table when a finding is resolved.
 | R4 | God screens violate own clean-code rules | P2 | open |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
-| R7 | `ui-api` contract unfrozen while growing | P3 | open |
+| R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
 | R8 | Seam B (render) is the least-tested layer | P2 | ✅ fixed 2026-07-03 — render androidTests wired into the nightly + coordinate/zoom contracts added; 17 render tests green on `arm_test`, nightly confirmation pending |
 | R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | open |
 | R10 | `QUERY_ALL_PACKAGES` distribution constraint undocumented | P4 | open |
@@ -339,6 +339,23 @@ compat guard); (3) decide and document the freeze trigger (first external code p
 documented additive pattern.
 
 **Effort.** ~1 session.
+
+**Resolution (2026-07-03).** Did the cheap hardening, held YAGNI on the freeze (confirmed: no external
+consumer links `:ui-api` yet — data-only UI packs depend on the JSON `ui_pack.json` schema, not these
+Kotlin types; only `:app` links them in-process).
+1. **`ui-api/COMPAT.md`** — states who links `:ui-api` today, the **additive growth rule** (append at
+   end, always with a default, never reorder/remove/rename; update the guard + doc in the same change),
+   and the **freeze trigger** (first external *code* UI pack → add a `UiApiAbi` integer gate +
+   `ConfigField`-style reflection binary guards; until then reflection guards would be ceremony).
+2. **`ContractGrowthGuardTest`** (`:ui-api` unit) — a source-level tripwire for the growth-prone
+   surfaces (`UiSlotPack`, `ResolvedSlots`, `ReaderScaffoldState`, `AppShellState`): each is constructed
+   with all params named (a rename/remove/reorder breaks compilation loudly), `UiSlotPack()` must stay
+   no-arg constructible with every region defaulting to null (adding a non-default region breaks it),
+   and the mixed surfaces assert their optional defaults hold. Green.
+
+Deliberately **not** done (per the finding's own guidance): the integer ABI gate and reflection binary
+guards — those belong to the freeze, which the first external code pack triggers. The doc records that
+decision so the trap stays disarmed.
 
 ---
 
