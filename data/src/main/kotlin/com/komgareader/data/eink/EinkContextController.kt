@@ -1,4 +1,4 @@
-package com.komgareader.app.data
+package com.komgareader.data.eink
 
 import com.komgareader.domain.eink.EinkContext
 import com.komgareader.domain.eink.EinkController

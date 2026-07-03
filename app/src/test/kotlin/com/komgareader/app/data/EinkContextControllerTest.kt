@@ -1,6 +1,7 @@
 package com.komgareader.app.data
 
 import com.komgareader.app.eink.RecordingEinkController
+import com.komgareader.data.eink.EinkContextController
 import com.komgareader.domain.eink.EinkContext
 import com.komgareader.domain.eink.EinkContextProfile
 import com.komgareader.domain.eink.EinkController

@@ -21,7 +21,7 @@ flow for it. Update the status table when a finding is resolved.
 |----|---------|----------|--------|
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
-| R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` + `RenderedPageStore` moved `app/data` → `:data` (20→18); incremental, one class per PR as prescribed |
+| R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` + `RenderedPageStore` + `EinkContextController` moved `app/data` → `:data` (20→17); incremental, one class per PR as prescribed. Constraint found: candidates injecting `ActiveSource` (`CollectionSyncManager`, `LocalDownloadSync`, both prewarmers) **cannot** move — `:data` can't depend on `:app`-resident wiring |
 | R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→715 (connection modals → `ConnectionModals.kt`, About/Update cluster → `AboutContent.kt`, behaviour-verified); other god screens remain |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | 🔎 assessed 2026-07-03 — findings sharpened; codegen deferred to its own spec round (risky to rush across 1189 user-facing strings) |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
@@ -239,10 +239,19 @@ changed. **Second move (same session):** `RenderedPageStore` → `:data` (`com.k
 19 → 18) — it too has zero app coupling (domain render/repo/source interfaces + the `:data`
 `LocalBookBytes`); its consumers (`AppModule`, `ReaderViewModel`, `RenderedPageFetcher`,
 `ReaderPageImage` KDoc, `ReaderViewModelTest`) updated their imports; `:app:testDebugUnitTest`
-(incl. `ReaderViewModelTest`) green. **Remaining (incremental, one class per PR):** the other
-orchestration singletons the finding lists (`LocalDownloadSync`, `CollectionSyncManager`,
-`SyncCoordinator`, the prewarmers, `ReadingSessionTracker`, …); the three genuine wiring classes
-(`ActiveSource`, `SourceRegistration`, `KomgaSourceProvider`) stay. Status 🟡.
+(incl. `ReaderViewModelTest`) green. **Third move (same round):** `EinkContextController` → `:data`
+(`com.komgareader.data.eink`, 18 → 17) — it injects only the `EinkController` + `SettingsRepository`
+domain interfaces (zero app coupling); its consumer (`EinkContextEffect`) + the KDoc ref in
+`NovelReaderScreen` updated their imports, and `EinkContextControllerTest` stayed in `:app` (it uses the
+`:app` `RecordingEinkController` fake, and `:app` depends on `:data` so it still exercises the moved
+class — `ReaderViewModelTest` precedent) with an explicit import added. `:app:testDebugUnitTest` green.
+**Constraint discovered (prunes the candidate list):** the finding's remaining candidates that inject
+`ActiveSource` — `CollectionSyncManager`, `LocalDownloadSync`, `CollectionCoverPrewarmer`,
+`DownloadCoverPrewarmer` (and transitively `SyncCoordinator`, which orchestrates them) — **cannot** move
+to `:data`: `ActiveSource` is genuine `:app` wiring and `:data` must not depend on `:app`. The still-movable
+ones are those whose deps are domain/`:data` only (e.g. `ReadingSessionTracker`, modulo relocating the
+`@ApplicationScope` qualifier out of `app/di`). The three genuine wiring classes (`ActiveSource`,
+`SourceRegistration`, `KomgaSourceProvider`) stay. Status 🟡.
 
 ---
 

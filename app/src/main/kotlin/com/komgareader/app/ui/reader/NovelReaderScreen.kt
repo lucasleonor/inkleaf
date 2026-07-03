@@ -68,7 +68,7 @@ import com.komgareader.ui.slots.ReaderTapZones
  *
  * **Keine Animation:** Der Seitenwechsel ist ein sofortiger State-Wechsel
  * (currentPage). Der Refresh läuft — wie im Paged-Reader — über den geteilten
- * Refresh-Verhalten wird dynamisch über den [com.komgareader.app.data.EinkContextController]
+ * Refresh-Verhalten wird dynamisch über den [com.komgareader.data.eink.EinkContextController]
  * gesteuert (E-Ink, `animation-gating`).
  */
 @Composable
