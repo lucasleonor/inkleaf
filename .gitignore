@@ -23,3 +23,13 @@ tools/icons/node_modules/
 /plugin/
 keystore.properties
 *.jks
+
+# Kotlin compiler working dir (build artifact)
+.kotlin/
+
+# understand-anything: only the config (.understandignore) is tracked; the generated graph JSONs
+# are derived artifacts that drift on every analysis run — regenerate locally via the understand
+# skill. Consistent with .codegraph/ (only its .gitignore is tracked, the DB is local).
+.understand-anything/fingerprints.json
+.understand-anything/knowledge-graph.json
+.understand-anything/meta.json

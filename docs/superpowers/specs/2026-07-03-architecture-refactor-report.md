@@ -27,7 +27,7 @@ flow for it. Update the status table when a finding is resolved.
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
 | R8 | Seam B (render) is the least-tested layer | P2 | ✅ fixed 2026-07-03 — render androidTests wired into the nightly + coordinate/zoom contracts added; 17 render tests green on `arm_test`, nightly confirmation pending |
-| R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | open |
+| R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | 🟡 partial 2026-07-03 — 11 merged branches + stale remote pruned, graph artifacts decided (ignored); rules diet (`architecture-seams.md`) deferred as its own careful pass |
 | R10 | `QUERY_ALL_PACKAGES` distribution constraint undocumented | P4 | ✅ fixed 2026-07-03 — documented in README (Distribution) + `big-picture-and-goals.md` Nogo table |
 
 ---
@@ -430,6 +430,27 @@ again (target: well under half its current size with zero information loss — h
 not deleted).
 
 **Effort.** ~1 session (the rules rewrite is the bulk; do it with the doc-sync skill).
+
+**Resolution (2026-07-03, partial).** Did the two safe, mechanical parts; deferred the risky one.
+1. **Branches/worktrees.** `git branch --merged main` → 11 merged local branches deleted
+   (frontlight, nightly-ci-fix, the local-* set, opds-pse, rendered-reader-modes, source-local,
+   novel-progress-bar, novel-reader-wide-panel-ui, the merged novel-word-bookmarks worktree branch);
+   the one stale merged remote (`origin/feat/novel-progress-bar`) pruned. Left alone (deliberately):
+   `feat/lucide-icons` + `worktree-suwayomi-plugin` (unmerged — not verified superseded, don't drop
+   unverified work) and the two live agent worktrees (possible parallel sessions — never touch another
+   session's worktree).
+2. **Graph artifacts (decided: ignored).** `.understand-anything/`'s generated JSONs
+   (`fingerprints`/`knowledge-graph`/`meta`) drifted on every run and dirtied `git status` every
+   session. Untracked them + added to `.gitignore`, keeping only the `.understandignore` config —
+   consistent with `.codegraph/` (config tracked, DB local). The graph is a derived artifact,
+   regenerated locally via the understand skill.
+
+**Deferred (by design):** the **rules diet** — rewriting the ~850-line `architecture-seams.md` (and the
+same tendency in `big-picture-and-goals.md`) from a dated "Ist" changelog into a current-state contract,
+history linked to git/specs. This is a large, judgment-heavy edit to a **binding** rule file where
+"zero information loss" must be guaranteed and no test can guard it; doing it recklessly inside an
+autonomous sweep would risk exactly the architectural-info loss the rules exist to prevent. It gets its
+own focused pass with the doc-sync skill. Status stays 🟡 until then.
 
 ---
 
