@@ -22,7 +22,7 @@ flow for it. Update the status table when a finding is resolved.
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` + `RenderedPageStore` + `EinkContextController` + `ExternalBookOpener` moved `app/data` → `:data` (20→16); incremental, one class per PR as prescribed. Constraint found: candidates injecting `ActiveSource`/`SourceManager` or app types (`CollectionSyncManager`, `LocalDownloadSync`, both prewarmers, `ScreenSaverCoverResolver`, `AppUpdateController`) **cannot** move — `:data` can't depend on `:app`-resident wiring |
-| R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→715 (connection modals → `ConnectionModals.kt`, About/Update → `AboutContent.kt`); `SeriesDetailScreen.kt` 1313→472 (chapters cluster → `SeriesDetailChapters.kt`, hero cluster → `SeriesDetailHero.kt`); all behaviour-verified. Remaining: rest of `SettingsContent`, the ViewModel god-classes |
+| R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→405 (connection modals → `ConnectionModals.kt`, About/Update → `AboutContent.kt`, reader-settings scopes → `ReaderSettingsContent.kt`); `SeriesDetailScreen.kt` 1313→472 (chapters + hero clusters extracted); all behaviour-verified. Remaining: `SettingsContent` appearance/downloads/language sections, the ViewModel god-classes |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | 🔎 assessed 2026-07-03 — findings sharpened; codegen deferred to its own spec round (risky to rush across 1189 user-facing strings) |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
@@ -313,8 +313,16 @@ green. **Third cut (SeriesDetailScreen, same finding, one increment):** split th
 green, and the relevant androidTest `BlockCReaderDispatchUiTest` (navigates library → series-detail →
 reader through the split screen) green on `arm_test` — c11 in the combined run, c9 in isolation (its
 combined-run timeout is a pre-existing load flake: it passes alone, and c11 already exercises the same
-split series-detail path). **Remaining (multi-session, one screen per PR as the finding prescribes):**
-the rest of `SettingsContent.kt` (one file per section), and the ViewModel god-classes
+split series-detail path). **Fourth cut (SettingsContent, same finding):** extracted the **reader-settings
+scope cluster** — `ReaderSettingsContent` + its `GeneralScope`/`NovelScope`/`WebtoonScope`/`ComicScope`
+(and the `OVERLAP_*` constants only they use) → `ReaderSettingsContent.kt` (same package, 715 → 405).
+`ReaderSettingsContent` stays public (the section builder in another file calls it); the four scopes stay
+`private`; the one cross-cluster helper `treeUriToDisplayPath` (also used by the Downloads section) became
+`internal` and stayed in `SettingsContent.kt`; 21 orphaned imports trimmed. Verbatim move, no behaviour
+change. Verified: `:app` compile + `:app:testDebugUnitTest` green, and `BlockAServerUiTest` (a1/a4 — renders
+`SettingsScreen`, exercising `buildSettingsSections` → the relocated section) green on `arm_test`.
+**Remaining (multi-session, one screen per PR as the finding prescribes):**
+the rest of `SettingsContent.kt` (appearance/downloads/language sections), and the ViewModel god-classes
 (`NovelReaderViewModel`/`SeriesDetailViewModel` → extract pure planning to `domain/usecase` per the
 `buildWebtoonStrip` precedent). Status stays 🟡.
 
