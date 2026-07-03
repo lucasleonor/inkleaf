@@ -49,6 +49,13 @@ heißt „bau es noch nicht", nicht „mach es unmöglich".
 - Chrome (Overlay/Header/Buttons/Navigation/Tiles/Settings) hart in den Compose-Baum verdrahten, statt hinter adressierbare, austauschbare Grenzen (`ui-modularity` unten).
 - Verbindliche Doku, die nicht-existierende Typen als real darstellt (`docs-match-code`).
 - „Später agnostisch/erweiterbar machen" als Rechtfertigung für eine zumauernde Abkürzung.
+- **Annehmen, die App käme in den Google Play Store, ohne den `QUERY_ALL_PACKAGES`-Trade-off zu
+  kennen.** Der Plugin-Host entdeckt installierte Plugin-/Pack-APKs über `QUERY_ALL_PACKAGES`
+  (bewusst 2026-06-11, hält den Plugin-Vertrag minimal). Play beschränkt die Permission → die App
+  ist in dieser Form **dauerhaft Play-inkompatibel**. Distribution = GitHub-Releases / F-Droid-Stil
+  (Sideload), passend zur AGPL. Play würde die Discovery auf `<queries>`-Intent-Filter umstellen
+  müssen (ändert den Plugin-Manifest-Vertrag — bekannter, bepreister Trade-off, kein Versehen).
+  Kein Code-Change nötig; nur nicht versehentlich „für Play kompatibel machen" ohne diese Entscheidung.
 
 ## Geräteklassen sind nicht binär
 

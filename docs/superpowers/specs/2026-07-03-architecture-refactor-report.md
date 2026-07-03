@@ -28,7 +28,7 @@ flow for it. Update the status table when a finding is resolved.
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
 | R8 | Seam B (render) is the least-tested layer | P2 | ✅ fixed 2026-07-03 — render androidTests wired into the nightly + coordinate/zoom contracts added; 17 render tests green on `arm_test`, nightly confirmation pending |
 | R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | open |
-| R10 | `QUERY_ALL_PACKAGES` distribution constraint undocumented | P4 | open |
+| R10 | `QUERY_ALL_PACKAGES` distribution constraint undocumented | P4 | ✅ fixed 2026-07-03 — documented in README (Distribution) + `big-picture-and-goals.md` Nogo table |
 
 ---
 
@@ -449,6 +449,13 @@ trade-off, not an oversight). No code change now.
 **Verification.** The constraint is findable in README + rules; decision recorded with rationale.
 
 **Effort.** ~0.5 session.
+
+**Resolution (2026-07-03).** Documented in two places so a future "let's put it on Play" idea meets the
+decision where it would look: **README → Distribution** (sideload via GitHub Releases / F-Droid;
+not Play-compatible because `QUERY_ALL_PACKAGES` is restricted; Play would require replacing plugin
+discovery with `<queries>` intent filters, changing the plugin manifest contract — a priced trade-off),
+and the **`big-picture-and-goals.md` Nogo table** (same, as an explicit Nogo: don't "make it Play
+compatible" without accepting that trade-off). No code change.
 
 ---
 

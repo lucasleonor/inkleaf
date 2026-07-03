@@ -139,6 +139,20 @@ MuPDF is pulled as a prebuilt Maven artifact (`com.artifex.mupdf:fitz`) from the
 Maven repo; the Onyx Boox SDK comes from `repo.boox.com`. Both repositories are declared in
 `settings.gradle.kts`.
 
+### Distribution
+
+The app is distributed by **sideload** — GitHub Releases (signed APK) and F‑Droid‑style channels,
+matching its AGPL, source‑available nature.
+
+**It is intentionally not Google Play compatible in its current form.** The runtime plugin host
+discovers installed plugin/pack APKs via the `QUERY_ALL_PACKAGES` permission (a deliberate
+2026‑06‑11 decision that keeps the plugin manifest contract minimal — a plugin declares only
+metadata, no discovery component). Google Play restricts `QUERY_ALL_PACKAGES` to a narrow set of
+use cases. Shipping on Play would require **replacing plugin discovery with `<queries>` intent
+filters**, which changes the plugin manifest contract (every plugin would have to declare a
+discovery intent) — a known, priced trade‑off, not an oversight. Until someone accepts that
+trade‑off, distribution stays off‑Play.
+
 ### Run the tests
 
 ```bash
