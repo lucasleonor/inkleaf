@@ -22,7 +22,7 @@ flow for it. Update the status table when a finding is resolved.
 | R1 | Nightly integration CI permanently red | **P0** | ✅ fixed 2026-07-03 (branch `ci-fix/nightly-integration-red`) — full `ci` suite green locally (100%, 0 failures); pending nightly confirmation |
 | R2 | `ActiveSource.current()` breaks multi-source in Groups | **P1** | ✅ fixed 2026-07-03 (branch `fix/r2-groups-multi-source`) — `current()` deleted; Groups picker aggregates all sources; unit + on-device seam + UI E2E green |
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | 🟡 partial 2026-07-03 — `ContentTypeDetector` + `RenderedPageStore` + `EinkContextController` moved `app/data` → `:data` (20→17); incremental, one class per PR as prescribed. Constraint found: candidates injecting `ActiveSource` (`CollectionSyncManager`, `LocalDownloadSync`, both prewarmers) **cannot** move — `:data` can't depend on `:app`-resident wiring |
-| R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→715 (connection modals → `ConnectionModals.kt`, About/Update cluster → `AboutContent.kt`, behaviour-verified); other god screens remain |
+| R4 | God screens violate own clean-code rules | P2 | 🟡 partial 2026-07-03 — `SettingsContent.kt` 1229→715 (connection modals → `ConnectionModals.kt`, About/Update → `AboutContent.kt`); `SeriesDetailScreen.kt` 1313→472 (chapters cluster → `SeriesDetailChapters.kt`, hero cluster → `SeriesDetailHero.kt`); all behaviour-verified. Remaining: rest of `SettingsContent`, the ViewModel god-classes |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | 🔎 assessed 2026-07-03 — findings sharpened; codegen deferred to its own spec round (risky to rush across 1189 user-facing strings) |
 | R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | ✅ fixed 2026-07-03 — `ui-api/COMPAT.md` (additive growth rule + freeze trigger) + `ContractGrowthGuardTest` source-level tripwire for the growth-prone surfaces |
@@ -291,10 +291,23 @@ on `arm_test`. **Second cut (same session):** the About/Update cluster (`AboutCo
 `AboutLinkRow`/`UpdateSection`/`UpdateStatusLine`/`AboutRow`) → `AboutContent.kt` (same package;
 `AboutContent` stays public, the helpers stay `private`), 11 now-unused imports dropped —
 `SettingsContent.kt` 915 → 715 (1229 → 715 across both cuts). `:app` compile + `:app:testDebugUnitTest`
-green. **Remaining (multi-session, one screen per PR as the finding prescribes):**
-`SeriesDetailScreen.kt` (1313 → hero/grid/dialog cluster), the rest of `SettingsContent.kt` (one file
-per section), and the ViewModel god-classes (`NovelReaderViewModel`/`SeriesDetailViewModel` → extract
-pure planning to `domain/usecase` per the `buildWebtoonStrip` precedent). Status stays 🟡.
+green. **Third cut (SeriesDetailScreen, same finding, one increment):** split the 1313-line
+`SeriesDetailScreen.kt` along its two self-contained composable clusters — the **chapter list/grid**
+(`ChaptersSectionHeader`/`ChapterRow`/`ChapterTile`/`CoverBadge`/`EinkActionMenu`/`readPercent` →
+`SeriesDetailChapters.kt`) and the **hero card** (`SeriesHeroCard`/`ChapterInfoHero`/`TypeChip`/
+`HeroTypeRow`/`AutoBadge`/`GenreChips`/`TruncatedDescription`/`DescriptionModal` + `HERO_COVER_*` →
+`SeriesDetailHero.kt`). Same package; the three composables called from `SeriesDetailContent`
+(`SeriesHeroCard`/`ChapterInfoHero`/`ChaptersSectionHeader`/`ChapterRow`/`ChapterTile`) became
+`internal`, the intra-cluster helpers stayed `private`; orphaned imports trimmed from each file.
+`TypeMenu`/`LocalDelete`/`SeriesDetailContent`/`SeriesDetailScreen` stay in the main file
+(1313 → 472). Pure verbatim relocation, no behaviour change. Verified: `:app` compile + `:app:testDebugUnitTest`
+green, and the relevant androidTest `BlockCReaderDispatchUiTest` (navigates library → series-detail →
+reader through the split screen) green on `arm_test` — c11 in the combined run, c9 in isolation (its
+combined-run timeout is a pre-existing load flake: it passes alone, and c11 already exercises the same
+split series-detail path). **Remaining (multi-session, one screen per PR as the finding prescribes):**
+the rest of `SettingsContent.kt` (one file per section), and the ViewModel god-classes
+(`NovelReaderViewModel`/`SeriesDetailViewModel` → extract pure planning to `domain/usecase` per the
+`buildWebtoonStrip` precedent). Status stays 🟡.
 
 ---
 
