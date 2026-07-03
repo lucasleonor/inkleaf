@@ -24,7 +24,7 @@ flow for it. Update the status table when a finding is resolved.
 | R3 | `app/data` singleton sprawl (20 @Singletons) | P2 | open |
 | R4 | God screens violate own clean-code rules | P2 | open |
 | R5 | Hand-rolled i18n scales linearly badly | P3 | open |
-| R6 | Device-bound verification debt has no ledger | P2 | open |
+| R6 | Device-bound verification debt has no ledger | P2 | ✅ fixed 2026-07-03 (branch `docs/r6-device-verification-ledger`) — `docs/DEVICE-VERIFICATION.md` created + ledger rule added; burn-down session still open |
 | R7 | `ui-api` contract unfrozen while growing | P3 | open |
 | R8 | Seam B (render) is the least-tested layer | P2 | open |
 | R9 | Repo hygiene: stale branches, changelog-ified rules | P3 | open |
@@ -269,6 +269,19 @@ the current list.
 "noch nicht auf echter", "device-bound"); next device session closes ≥ half the rows.
 
 **Effort.** ~0.5 session for the ledger + 1 device session for the burn-down.
+
+**Resolution (2026-07-03, branch `docs/r6-device-verification-ledger`).** Created
+`docs/DEVICE-VERIFICATION.md`: an **Open** table (feature → what exactly is unverified → how to verify
+with adb/fixtures → since-date) populated by grepping the current docs for
+`gerätegebunden`/`noch nicht auf echter`/`arm64-only`/`Soll`, plus a **Verified on device** reference
+section so closed items don't reappear. Five open rows distilled (deduped against claims already
+verified on Boox): wide-panel novel settings sheet, novel bottom-sheet swipe, whole-file comic/webtoon
+mode dispatch, external "Open with" handler, offline collections full-E2E. Nuance captured: the novel
+word-bookmark tap/marker itself **was** verified on Boox (only the wide-panel redesign is open), and the
+`arm_test` ARM-translation AVD now covers crengine/MuPDF JNI loading (not real E-Ink/gestures). Added an
+Arbeits-Invariante in `roadmap-and-invariants.md`: any new "device-bound open" claim must add/update a
+ledger row in the same change (same `docs-match-code` discipline). **Open (by design):** the actual Boox
+burn-down session that closes ≥ half the rows — the ledger is the checklist for it, not the session itself.
 
 ---
 
