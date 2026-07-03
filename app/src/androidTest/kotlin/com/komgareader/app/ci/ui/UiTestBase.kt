@@ -7,6 +7,7 @@ import com.komgareader.domain.repository.ServerConfig
 import com.komgareader.domain.repository.ServerRepository
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Rule
 import javax.inject.Inject
 
@@ -22,6 +23,8 @@ abstract class UiTestBase {
 
     @Inject lateinit var servers: ServerRepository
 
+    private var scenario: ActivityScenario<MainActivity>? = null
+
     /** Injiziert den Hilt-Graphen. In @Before VOR dem Seeden aufrufen. */
     fun inject() = hiltRule.inject()
 
@@ -29,5 +32,17 @@ abstract class UiTestBase {
         runBlocking { configs.forEach { servers.save(it) } }
 
     /** Startet MainActivity — erst NACH dem Seeden aufrufen. */
-    fun launch() { ActivityScenario.launch(MainActivity::class.java) }
+    fun launch() { scenario = ActivityScenario.launch(MainActivity::class.java) }
+
+    /**
+     * Schließt die Activity nach jedem Test. Ohne das leakt jede Test-`MainActivity` über die
+     * ganze Suite; eine noch aktive (animierende/ladende) Activity hält die prozess-globale
+     * Compose-Espresso-Idling-Resource dauerhaft „busy" → spätere Tests werfen bei ihrer ersten
+     * Interaktion `ComposeNotIdleException`. Das Schließen zerstört den Compose-Owner und gibt die
+     * Idling-Resource frei.
+     */
+    @After fun closeActivity() {
+        scenario?.close()
+        scenario = null
+    }
 }

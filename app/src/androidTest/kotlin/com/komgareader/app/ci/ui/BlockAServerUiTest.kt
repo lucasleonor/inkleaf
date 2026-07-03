@@ -1,6 +1,7 @@
 package com.komgareader.app.ci.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +20,35 @@ import org.junit.runner.RunWith
 class BlockAServerUiTest : UiTestBase() {
 
     /**
+     * Öffnet Einstellungen → Verbindungs-Sektion **layout-agnostisch**. Die `settings`-Slot-Region
+     * rendert adaptiv nach Breite (`DefaultSettings`): schmal (CI-Default, < 600 dp) als Accordion,
+     * breit als Master-Detail. In **beiden** Layouts ist die Verbindungs-Sektion (`CONNECTION`, die
+     * erste) schon offen bzw. default-selektiert — der „Server hinzufügen"-Button ist also bereits
+     * sichtbar. Ein Klick auf die schon offene Accordion-Sektion würde sie wieder **zuklappen** und
+     * den Button verbergen (genau die Ursache des früheren Nightly-Fails). Darum nur klicken, wenn
+     * die Sektion noch nicht sichtbar ist.
+     */
+    private fun openConnectionSettings() {
+        composeRule.onNodeWithText("Einstellungen").performClick()
+        // Auf die Sektionsliste warten (nicht waitForIdle: ein laufender Lade-Spinner hielte
+        // Compose dauerhaft „busy" → ComposeNotIdleException). Polling auf konkrete Nodes wie der
+        // Rest der Suite.
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodesWithText("Verbindung").fetchSemanticsNodes().isNotEmpty()
+        }
+        val alreadyOpen = composeRule
+            .onAllNodesWithContentDescription("Server hinzufügen")
+            .fetchSemanticsNodes().isNotEmpty()
+        if (!alreadyOpen) {
+            composeRule.onNodeWithText("Verbindung").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithContentDescription("Server hinzufügen")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+    }
+
+    /**
      * A1: Nutzer fügt über das UI einen Server hinzu (Felder ausfüllen → Speichern) und sieht
      * danach die Live-Bibliothek. Kein DB-Seeding — der echte Add-Server-Flow IST der Test.
      */
@@ -26,8 +56,7 @@ class BlockAServerUiTest : UiTestBase() {
         inject(); launch()   // ohne Seed starten — leere Bibliothek
 
         // Zu den Einstellungen → Verbindung → "+".
-        composeRule.onNodeWithText("Einstellungen").performClick()
-        composeRule.onNodeWithText("Verbindung").performClick()
+        openConnectionSettings()
         composeRule.onNodeWithContentDescription("Server hinzufügen").performClick()
 
         // Felder ausfüllen (Basic Auth gegen CI-Komga-A).
@@ -59,8 +88,7 @@ class BlockAServerUiTest : UiTestBase() {
             composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Einstellungen").performClick()
-        composeRule.onNodeWithText("Verbindung").performClick()
+        openConnectionSettings()
         composeRule.onNodeWithContentDescription("Entfernen").performClick()
 
         // Zurück zur Bibliothek → Leerzustand-Text.

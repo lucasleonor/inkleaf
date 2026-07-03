@@ -76,11 +76,20 @@ jobs:
           # Wake the device + dismiss the keyguard before tests: Compose UI tests otherwise flake
           # with "Failed to inject touch input" when taps land on the lock screen / an unfocused
           # window on a headless emulator. Disable the lock screen entirely for good measure.
+          #
+          # Disable the soft keyboard (IME): the only test that types into fields (BlockA's
+          # add-server form, performTextInput) otherwise brings up the on-screen IME, whose
+          # inset-animation keeps Compose perpetually "busy due to pending measure/layout" on the
+          # loaded headless emulator → the test hangs until timeout with ComposeNotIdleException.
+          # performTextInput injects text via the semantics tree, so it works fine without a visible
+          # keyboard. This is an emulator-config fix, not an app change.
           script: |
             adb shell input keyevent KEYCODE_WAKEUP || true
             adb shell wm dismiss-keyguard || true
             adb shell locksettings set-disabled true || true
             adb shell settings put secure user_setup_complete 1 || true
+            adb shell settings put secure show_ime_with_hard_keyboard 0 || true
+            for ime in $(adb shell ime list -s 2>/dev/null | tr -d '\r'); do adb shell ime disable "$ime" || true; done
             ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci
       - name: Tear down fixtures
         if: always()
