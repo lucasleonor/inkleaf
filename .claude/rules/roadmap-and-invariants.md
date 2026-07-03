@@ -71,6 +71,11 @@ prüfen, ob eine Entscheidung eine spätere Phase verbaut** — wenn ja, hinter 
 - **TDD:** Domain/Mapper sind pure Funktionen → Unit-Test zuerst (gesetzt **und** leer/null). Red-Green-Refactor.
 - **E2E pro Feature:** kleines Script gegen die lokale Test-Komga (Docker, [[local-test-komga]]) ODER
   Emulator/Boox-Screenshot. Behauptung „fertig" nur mit gezeigtem Beweis (Build grün + sichtbares Verhalten).
+- **Device-Verifikations-Ledger:** Wer „gerätegebunden offen / noch nicht auf echter Boox verifiziert"
+  (o. Ä.) in eine Regel oder einen Commit schreibt, trägt im **selben** Change eine Zeile in
+  `docs/DEVICE-VERIFICATION.md` nach (Feature · was genau offen ist · wie verifizieren · seit wann);
+  eine echte Geräte-Session hakt Zeilen ab und verschiebt sie nach „Verified". Gleiche `docs-match-code`-
+  Disziplin — der Ledger ist die eine Stelle, die „was ist derzeit ungetestet auf dem Gerät?" beantwortet.
 - **Autonom durcharbeiten:** Phasen/Pläne ohne Rückfrage durchziehen, nur bei echten Design-Forks fragen
   (siehe [[autonomous-execution-directive]]). Umgebungs-Setup (Gradle/SDK/NDK, Docker, AVD) selbst erledigen.
 - **Verifikations-Setup:** lokale Test-Komga + Emulator `eink_test` (auf Boox-Maße 1264×1680@300) sind
