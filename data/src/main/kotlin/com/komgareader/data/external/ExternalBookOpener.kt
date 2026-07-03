@@ -1,4 +1,4 @@
-package com.komgareader.app.data
+package com.komgareader.data.external
 
 import android.content.Context
 import android.net.Uri

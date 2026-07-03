@@ -36,8 +36,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
-import com.komgareader.app.data.ExternalBookOpener
-import com.komgareader.app.data.ExternalOpenTarget
+import com.komgareader.data.external.ExternalBookOpener
+import com.komgareader.data.external.ExternalOpenTarget
 import com.komgareader.app.eink.HardwareButtonBus
 import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.i18n.resolveStrings

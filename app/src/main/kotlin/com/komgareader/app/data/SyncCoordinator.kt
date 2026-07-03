@@ -1,5 +1,6 @@
 package com.komgareader.app.data
 
+import com.komgareader.data.external.ExternalBookOpener
 import com.komgareader.domain.repository.SettingsRepository
 import com.komgareader.domain.usecase.VanishedCollection
 import kotlinx.coroutines.flow.first
