@@ -359,6 +359,11 @@ interface Strings {
     val settingsScopeNovel: String
     val settingsScopeWebtoon: String
     val settingsScopeComic: String
+    val settingsScopePaged: String
+    val pagedSpreadMode: String
+    val pagedSpreadOff: String
+    val pagedSpreadOn: String
+    val pagedSpreadOffset: String
     val novelTextHeading: String
     // Roman-Typografie-Panel
     val novelTypography: String
@@ -813,6 +818,11 @@ object StringsDe : Strings {
     override val settingsScopeNovel = "Roman-Reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (Guided)"
+    override val settingsScopePaged = "Comic/Manga (Paged)"
+    override val pagedSpreadMode = "Doppelseiten"
+    override val pagedSpreadOff = "Aus"
+    override val pagedSpreadOn = "An"
+    override val pagedSpreadOffset = "Cover allein (Offset)"
     override val novelTextHeading = "Schrift"
     override val novelTypography = "Typografie"
     override val novelFontSize = "Schriftgröße"
@@ -1248,6 +1258,11 @@ object StringsEn : Strings {
     override val settingsScopeNovel = "Novel reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (guided)"
+    override val settingsScopePaged = "Comic/Manga (paged)"
+    override val pagedSpreadMode = "Double-page spreads"
+    override val pagedSpreadOff = "Off"
+    override val pagedSpreadOn = "On"
+    override val pagedSpreadOffset = "Cover page solo (offset)"
     override val novelTextHeading = "Text"
     override val novelTypography = "Typography"
     override val novelFontSize = "Font size"

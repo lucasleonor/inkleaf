@@ -17,6 +17,7 @@ import com.komgareader.domain.eink.HardwareButton
 import com.komgareader.domain.model.BookFormat
 import com.komgareader.domain.model.DisplayMode
 import com.komgareader.domain.model.ReadProgress
+import com.komgareader.domain.model.ReadingDirection
 import com.komgareader.domain.reader.WebtoonChapter
 import com.komgareader.domain.repository.DownloadRepository
 import com.komgareader.domain.repository.SettingsRepository
@@ -99,6 +100,37 @@ class ReaderViewModel @Inject constructor(
 
     val viewerMode = MutableStateFlow(initialViewerMode)
 
+    /** Doppelseiten-Modus im PAGED-Reader: "OFF" | "AUTO" | "ON". */
+    val pagedSpreadMode: StateFlow<String> = settings.pagedSpreadMode
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
+
+    /** true = Cover (Seite 0) steht allein, Paarung beginnt bei Seite 1. */
+    val pagedSpreadOffset: StateFlow<Boolean> = settings.pagedSpreadOffset
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Session-Override für Doppelseiten im Reader (null = globaler Modus gilt). */
+    private val _spreadOverride = MutableStateFlow<Boolean?>(null)
+    val spreadOverride: StateFlow<Boolean?> = _spreadOverride.asStateFlow()
+
+    fun toggleSpreadOverride() {
+        _spreadOverride.value = !(_spreadOverride.value ?: effectiveSpreadDefault())
+    }
+
+    private fun effectiveSpreadDefault(): Boolean = pagedSpreadMode.value != "OFF"
+
+    /** RTL für diesen Titel, aus den Serien-Metadaten der Quelle aufgelöst. */
+    private val _isRtl = MutableStateFlow(false)
+    val isRtl: StateFlow<Boolean> = _isRtl.asStateFlow()
+
+    private fun resolveRtl(source: BrowsableSource?) {
+        if (source == null) return
+        viewModelScope.launch {
+            _isRtl.value = runCatching {
+                source.seriesDetail(source.seriesIdOf(bookId))?.readingDirection == ReadingDirection.RTL
+            }.getOrDefault(false)
+        }
+    }
+
     /** App-weiter Anzeige-Modus (EINK/SMARTPHONE) für den Reader. */
     val displayMode: StateFlow<DisplayMode> = settings.displayMode
         .map { runCatching { DisplayMode.valueOf(it) }.getOrDefault(DisplayMode.EINK) }
@@ -144,12 +176,15 @@ class ReaderViewModel @Inject constructor(
             // Zuerst prüfen ob lokal vorhanden — außer wenn forceStream gesetzt ist.
             // Lokaler Download = whole-file → MuPDF-Render, unabhängig vom Modus.
             if (!forceStream && downloadRepository.get(bookId) != null) {
-                loadRendered(active.get(routeSourceId))
+                val src = active.get(routeSourceId)
+                resolveRtl(src)
+                loadRendered(src)
                 return@launch
             }
 
             // Kein lokaler Download (oder forceStream) → Stream über die Quelle dieses Werks.
             val source = active.get(routeSourceId)
+            resolveRtl(source)
             if (source == null) {
                 _content.value = ReaderContent.Error(UiError(ErrorKind.NO_CONNECTION, ""))
                 return@launch

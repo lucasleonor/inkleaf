@@ -1,7 +1,9 @@
 package com.komgareader.app.ui.reader
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -9,6 +11,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,10 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.IntSize
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImagePainter
@@ -29,9 +35,12 @@ import coil.imageLoader
 import com.komgareader.app.data.coil.ReaderPageImage
 import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.ui.components.FilteredReaderAsyncImage
+import com.komgareader.domain.model.ReaderKind
+import com.komgareader.domain.reader.SpreadSlot
+import com.komgareader.domain.reader.buildSpreadSlots
+import com.komgareader.domain.reader.slotIndexForPage
 import com.komgareader.ui.icons.AppIcons
 import coil.request.ImageRequest
-import com.komgareader.domain.model.ReaderKind
 
 @Composable
 fun PagedReaderScreen(
@@ -47,74 +56,155 @@ fun PagedReaderScreen(
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
+    val spreadMode by viewModel.pagedSpreadMode.collectAsState()
+    val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
+    val spreadOverride by viewModel.spreadOverride.collectAsState()
+    val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
 
     val pageCount = pages.size
     if (pageCount == 0) return
 
-    val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = maxWidth > maxHeight
+        // AUTO = Doppelseiten nur im Landscape (großer E-Ink-Screen); ON/OFF hart.
+        val spreadActive = spreadOverride
+            ?: (spreadMode == "ON" || (spreadMode == "AUTO" && landscape))
 
-    ReadingSessionEffect(readerKind, bookRemoteId, sourceId, pagerState.currentPage)
-
-    // Button-Navigation: angeforderte Seite vom ViewModel scrollen
-    LaunchedEffect(requestedPage) {
-        if (requestedPage >= 0 && requestedPage != pagerState.currentPage) {
-            pagerState.animateScrollToPage(requestedPage)
+        // Intrinsic sizes per page, once Coil has decoded the image — used for wide-page
+        // (finished double spread) detection. Unknown pages are treated as portrait.
+        var pageSizes by remember { mutableStateOf<Map<Int, IntSize>>(emptyMap()) }
+        val onPageSize: (Int, IntSize) -> Unit = { idx, size ->
+            if (pageSizes[idx] != size) pageSizes = pageSizes + (idx to size)
         }
-    }
 
-    // Report page settle for progress tracking
-    LaunchedEffect(pagerState.currentPage) {
-        viewModel.onPageSettled(pagerState.currentPage)
-    }
-
-    // Prefetch: warm the next few pages into Coil's cache so a streamed source (OPDS-PSE,
-    // Komga) serves the next page-turn from cache instead of a fresh network round-trip.
-    // Pure decode/cache work — no UI motion, so E-Ink-safe (no gating needed).
-    LaunchedEffect(pagerState.currentPage, pageCount) {
-        val loader = ctx.imageLoader
-        prefetchIndices(pagerState.currentPage, pageCount).forEach { idx ->
-            loader.enqueue(ImageRequest.Builder(ctx).data(pages[idx]).build())
-        }
-    }
-
-    ReaderScaffold(
-        modifier = Modifier.testTag("reader_paged"),
-        chrome = viewModel,
-        title = "${pagerState.currentPage + 1} / $pageCount",
-        onBack = onBack,
-        onHome = onHome,
-        onSettings = onSettings,
-        onPrev = { viewModel.navigateTo((pagerState.currentPage - 1).coerceAtLeast(0)) },
-        onNext = { viewModel.navigateTo((pagerState.currentPage + 1).coerceAtMost(pageCount - 1)) },
-        actions = { ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln") },
-        footer = { ReaderStatusBar("${pagerState.currentPage + 1} / $pageCount", dark = true) },
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { pageIndex ->
-            val pageImage = pages[pageIndex]
-            val request = remember(pageImage) {
-                ImageRequest.Builder(ctx)
-                    .data(pageImage)
-                    .crossfade(false)
-                    .build()
-            }
-            // Track the load result so a failed page (e.g. server 500) shows a message
-            // instead of a silent black screen.
-            var failed by remember(pageImage) { mutableStateOf(false) }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                FilteredReaderAsyncImage(
-                    model = request,
-                    contentDescription = "Seite ${pageIndex + 1}",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                    onState = { failed = it is AsyncImagePainter.State.Error },
+        val slots = remember(spreadActive, spreadOffset, pageSizes, pageCount) {
+            if (spreadActive) {
+                buildSpreadSlots(
+                    pageCount,
+                    isWide = { idx -> pageSizes[idx]?.let { it.width > it.height } == true },
+                    offset = spreadOffset,
                 )
-                if (failed) ReaderPageError()
+            } else {
+                (0 until pageCount).map { SpreadSlot(listOf(it)) }
             }
         }
+
+        val pagerState = rememberPagerState(
+            initialPage = slotIndexForPage(slots, initialPage).coerceIn(0, slots.lastIndex),
+        ) { slots.size }
+
+        ReadingSessionEffect(readerKind, bookRemoteId, sourceId, slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
+
+        // Button-Navigation: angeforderte Seite → Slot scrollen
+        LaunchedEffect(requestedPage) {
+            if (requestedPage >= 0) {
+                val slot = slotIndexForPage(slots, requestedPage)
+                if (slot != pagerState.currentPage) pagerState.animateScrollToPage(slot)
+            }
+        }
+
+        // Report page settle for progress tracking (erste Seite des Slots)
+        LaunchedEffect(pagerState.currentPage) {
+            viewModel.onPageSettled(slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
+        }
+
+        // Prefetch: Seiten der nächsten Slots in Coil-Cache wärmen (streaming-sicher, kein UI-Motion).
+        LaunchedEffect(pagerState.currentPage, slots) {
+            val loader = ctx.imageLoader
+            val current = pagerState.currentPage
+            ((current + 1)..(current + 3).coerceAtMost(slots.lastIndex)).forEach { s ->
+                slots[s].pages.forEach { idx ->
+                    loader.enqueue(ImageRequest.Builder(ctx).data(pages[idx]).build())
+                }
+            }
+        }
+
+        val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
+        val title = "${currentSlot.firstPage + 1} / $pageCount"
+
+        ReaderScaffold(
+            modifier = Modifier.testTag("reader_paged"),
+            chrome = viewModel,
+            title = title,
+            onBack = onBack,
+            onHome = onHome,
+            onSettings = onSettings,
+            onPrev = {
+                val s = (pagerState.currentPage - 1).coerceAtLeast(0)
+                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+            },
+            onNext = {
+                val s = (pagerState.currentPage + 1).coerceAtMost(slots.lastIndex)
+                viewModel.navigateTo(slots[s].firstPage)
+            },
+            actions = {
+                ReaderModeAction(viewModel::toggleSpreadOverride, "Doppelseiten umschalten")
+                ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
+            },
+            footer = { ReaderStatusBar(title, dark = true) },
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                reverseLayout = isRtl,
+                modifier = Modifier.fillMaxSize(),
+            ) { slotIndex ->
+                val slot = slots[slotIndex]
+                if (slot.pages.size == 1) {
+                    PageImage(pageIndex = slot.pages[0], pages = pages, onSize = onPageSize)
+                } else {
+                    // RTL: erste Seite des Slots steht rechts (LayoutDirection kehrt die Row um).
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    ) {
+                        Row(Modifier.fillMaxSize()) {
+                            slot.pages.forEach { pageIndex ->
+                                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    PageImage(pageIndex = pageIndex, pages = pages, onSize = onPageSize)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Einzelne Seite: lädt das Bild (Fit), meldet Fehler und — sobald dekodiert — die intrinsische
+ * Größe zurück (Basis für die Wide-Spread-Erkennung im Slot-Plan).
+ */
+@Composable
+private fun PageImage(
+    pageIndex: Int,
+    pages: List<ReaderPageImage>,
+    onSize: (Int, IntSize) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val pageImage = pages[pageIndex]
+    val request = remember(pageImage) {
+        ImageRequest.Builder(ctx)
+            .data(pageImage)
+            .crossfade(false)
+            .build()
+    }
+    var failed by remember(pageImage) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        FilteredReaderAsyncImage(
+            model = request,
+            contentDescription = "Seite ${pageIndex + 1}",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+            onState = { state ->
+                failed = state is AsyncImagePainter.State.Error
+                if (state is AsyncImagePainter.State.Success) {
+                    val size = state.painter.intrinsicSize
+                    if (size.width > 0 && size.height > 0) onSize(pageIndex, IntSize(size.width.toInt(), size.height.toInt()))
+                }
+            },
+        )
+        if (failed) ReaderPageError()
     }
 }
 
