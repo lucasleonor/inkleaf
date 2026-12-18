@@ -44,6 +44,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
+        with:
+          # Neueste cmdline-tools (16.0) brechen auf ubuntu-latest (sdkmanager exit 1) —
+          # auf die letzte stabile 11.x pinning.
+          cmdline-tools-version: 11076708
+          accept-android-sdk-licenses: true
       - name: Install pinned NDK + CMake (render-crengine arm64 JNI)
         run: sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
