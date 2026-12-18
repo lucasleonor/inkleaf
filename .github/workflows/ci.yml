@@ -48,6 +48,7 @@ jobs:
       # deshalb kein Action-Step, sondern direkt sdkmanager des vorinstallierten SDK.
       - name: Accept SDK licenses + install pinned NDK + CMake (render-crengine arm64 JNI)
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           yes | sdkmanager --licenses
           sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
