@@ -34,12 +34,12 @@ class NovelSettingsTest {
         assertEquals(MarginPercents(2, 2, 2, 2), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset NORMAL ergibt 4/5-prozentige Raender`() {
+    @Test fun `margin-preset NORMAL ergibt 4-5-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = "NORMAL").toReflowConfig()
         assertEquals(MarginPercents(4, 4, 5, 5), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset WIDE ergibt 8/9-prozentige Raender`() {
+    @Test fun `margin-preset WIDE ergibt 8-9-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = "WIDE").toReflowConfig()
         assertEquals(MarginPercents(8, 8, 9, 9), cfg.marginPercent)
     }
@@ -49,12 +49,12 @@ class NovelSettingsTest {
         assertEquals(MarginPercents(3, 3, 3, 3), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset RELAXED ergibt 6/7-prozentige Raender`() {
+    @Test fun `margin-preset RELAXED ergibt 6-7-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = NovelSettings.MARGIN_RELAXED).toReflowConfig()
         assertEquals(MarginPercents(6, 6, 7, 7), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset XWIDE ergibt 12/14-prozentige Raender`() {
+    @Test fun `margin-preset XWIDE ergibt 12-14-prozentige Raender`() {
         // 100 = a clearly "extra wide" margin (60 was device-confirmed listed but only marginally
         // wider than WIDE=50); 100 is a standard crengine-listed value.
         val cfg = NovelSettings(marginPreset = NovelSettings.MARGIN_XWIDE).toReflowConfig()
