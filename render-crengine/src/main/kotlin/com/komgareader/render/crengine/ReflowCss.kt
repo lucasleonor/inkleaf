@@ -118,7 +118,10 @@ object ReflowCss {
         // Kapitelgrenzen — anders als ein h1/h2/h3-Selektor, der bei vielen Büchern nicht passt
         // (Titel ist kein h-Tag). Bewährter Ansatz (KOReader „render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Farben immer setzen (Dark Mode braucht sie unabhängig vom Verlags-Stylesheet).
+        val colors = "body { background-color: ${cfg.colors.background}; color: ${cfg.colors.foreground}; }\n"
+        if (!cfg.overrideStyles) return "$colors$chapterBreaks"
+        return "body { text-align: $align }\n$colors$chapterBreaks"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

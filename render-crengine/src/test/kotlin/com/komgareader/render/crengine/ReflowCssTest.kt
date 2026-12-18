@@ -2,6 +2,7 @@ package com.komgareader.render.crengine
 
 import com.komgareader.domain.render.Hyphenation
 import com.komgareader.domain.render.Margins
+import com.komgareader.domain.render.ReaderColors
 import com.komgareader.domain.render.ReflowConfig
 import com.komgareader.domain.render.TextAlign
 import kotlin.test.Test
@@ -137,5 +138,20 @@ class ReflowCssTest {
         val css = ReflowCss.toUserCss(ReflowConfig())
         assertTrue(css.contains("DocFragment"), "DocFragment-Selektor fehlt: $css")
         assertTrue(css.contains("page-break-before: always"), "war: $css")
+    }
+
+    @Test
+    fun colors_werden_als_body_css_gesetzt() {
+        val css = ReflowCss.toUserCss(ReflowConfig(colors = ReaderColors.DARK))
+        assertTrue(css.contains("background-color: #121212"), "war: $css")
+        assertTrue(css.contains("color: #E8E8E8"), "war: $css")
+    }
+
+    @Test
+    fun overrideStyles_auslaesst_typografie_css_aber_haelt_farben_und_kapitelumbruch() {
+        val css = ReflowCss.toUserCss(ReflowConfig(textAlign = TextAlign.LEFT, overrideStyles = false, colors = ReaderColors.TRUE_BLACK))
+        assertFalse(css.contains("text-align"), "war: $css")
+        assertTrue(css.contains("background-color: #000000"), "war: $css")
+        assertTrue(css.contains("DocFragment"), "war: $css")
     }
 }

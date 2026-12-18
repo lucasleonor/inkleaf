@@ -29,6 +29,32 @@ data class ReflowConfig(
     val hyphenation: Hyphenation = Hyphenation.Off,
     /** Grundstärke der Schrift (crengine `font.face.base.weight`): 400 = normal, höher = dicker. */
     val fontWeight: Int = 400,
+    /** Farbschema des Inhalts (Hintergrund/Text). */
+    val colors: ReaderColors = ReaderColors.LIGHT,
+    /** false = Verlags-Stylesheets respektieren (keine Typografie-Überschreibung per User-CSS). */
+    val overrideStyles: Boolean = true,
 ) {
     companion object { val DEFAULT = ReflowConfig() }
+}
+
+/**
+ * Farbschema des Reader-Inhalts (Hintergrund/Vordergrund als #RRGGBB).
+ * Per-Theme-Presets; die Engine setzt sie als User-CSS auf body.
+ */
+data class ReaderColors(val background: String, val foreground: String) {
+    companion object {
+        val LIGHT = ReaderColors("#FFFFFF", "#000000")
+        val SEPIA = ReaderColors("#F4ECD8", "#5B4636")
+        val GRAY = ReaderColors("#D8D8D8", "#1A1A1A")
+        val DARK = ReaderColors("#121212", "#E8E8E8")
+        val TRUE_BLACK = ReaderColors("#000000", "#FFFFFF")
+
+        fun byName(name: String): ReaderColors = when (name) {
+            "SEPIA" -> SEPIA
+            "GRAY" -> GRAY
+            "DARK" -> DARK
+            "TRUE_BLACK" -> TRUE_BLACK
+            else -> LIGHT
+        }
+    }
 }

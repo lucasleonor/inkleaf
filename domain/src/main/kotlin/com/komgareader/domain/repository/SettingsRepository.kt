@@ -34,6 +34,8 @@ interface SettingsRepository {
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
     val novelHyphenationLang: Flow<String>    // "" = aus, sonst Sprachcode ("de"/"en")
     val novelFontWeight: Flow<Int>            // Grund-Schriftstärke (400 = normal, höher = dicker)
+    val novelTheme: Flow<String>              // "LIGHT" | "SEPIA" | "GRAY" | "DARK" | "TRUE_BLACK"
+    val novelOverrideStyles: Flow<Boolean>    // false = Verlags-Stylesheets respektieren
     /** Ob das offizielle Plugin-Repo im Browser geladen wird (Default true). */
     val officialRepoEnabled: Flow<Boolean>
     /** packageName des aktiven UI-Packs (data-only Plugin-Kategorie UI_PACK); "" = keiner (Host-Default). */
@@ -72,6 +74,8 @@ interface SettingsRepository {
     suspend fun setNovelTextAlign(align: String)
     suspend fun setNovelHyphenationLang(lang: String)
     suspend fun setNovelFontWeight(value: Int)
+    suspend fun setNovelTheme(theme: String)
+    suspend fun setNovelOverrideStyles(override: Boolean)
     suspend fun setOfficialRepoEnabled(enabled: Boolean)
     suspend fun setActiveUiPack(packageName: String)
     suspend fun setLastSeenVersion(version: String)
