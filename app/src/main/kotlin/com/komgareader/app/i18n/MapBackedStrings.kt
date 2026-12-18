@@ -355,6 +355,9 @@ class MapBackedStrings(
     override val novelTypography: String get() = overrides["novelTypography"] ?: fallback.novelTypography
     override val novelFontSize: String get() = overrides["novelFontSize"] ?: fallback.novelFontSize
     override val novelLineHeight: String get() = overrides["novelLineHeight"] ?: fallback.novelLineHeight
+    override val novelWordSpacing: String get() = overrides["novelWordSpacing"] ?: fallback.novelWordSpacing
+    override val novelLetterSpacing: String get() = overrides["novelLetterSpacing"] ?: fallback.novelLetterSpacing
+    override val novelParagraphIndent: String get() = overrides["novelParagraphIndent"] ?: fallback.novelParagraphIndent
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow

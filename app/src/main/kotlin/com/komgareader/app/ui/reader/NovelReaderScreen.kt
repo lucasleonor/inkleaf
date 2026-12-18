@@ -318,7 +318,7 @@ fun NovelReaderScreen(
                                 currentPage = state.currentPage,
                                 layoutGeneration = state.layoutGeneration,
                                 highlightedXpointer = highlightedBookmark,
-                                marginLeftPx = reflowConfig.margin.left,
+                                marginLeftPx = reflowConfig.marginPercent.toPx(bmp.width, bmp.height).left,
                             )
                         } else {
                             LoadingIndicator()

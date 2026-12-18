@@ -15,7 +15,7 @@ class NovelSettingsTest {
         val cfg = NovelSettings().toReflowConfig()
         assertEquals(1.0f, cfg.fontSizeEm)
         assertEquals(1.0f, cfg.lineHeight)
-        assertEquals(Margins.NORMAL, cfg.margin)
+        assertEquals(MarginPercents.NORMAL, cfg.marginPercent)
         // Default = registrierter Familienname der ersten gebündelten Schrift ("DejaVu Sans").
         assertEquals(NovelFonts.DEFAULT, cfg.fontFamily)
         assertEquals("DejaVu Sans", cfg.fontFamily)
@@ -29,53 +29,53 @@ class NovelSettingsTest {
         assertEquals(1.5f, cfg.lineHeight)
     }
 
-    @Test fun `margin-preset NARROW ergibt schmale Raender`() {
+    @Test fun `margin-preset NARROW ergibt 2-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = "NARROW").toReflowConfig()
-        assertEquals(Margins(12, 12, 12, 12), cfg.margin)
+        assertEquals(MarginPercents(2, 2, 2, 2), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset NORMAL ergibt normale Raender`() {
+    @Test fun `margin-preset NORMAL ergibt 4/5-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = "NORMAL").toReflowConfig()
-        assertEquals(Margins(25, 25, 25, 25), cfg.margin)
+        assertEquals(MarginPercents(4, 4, 5, 5), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset WIDE ergibt breite Raender`() {
+    @Test fun `margin-preset WIDE ergibt 8/9-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = "WIDE").toReflowConfig()
-        assertEquals(Margins(50, 50, 50, 50), cfg.margin)
+        assertEquals(MarginPercents(8, 8, 9, 9), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset SNUG ergibt gelistete 20px-Raender`() {
+    @Test fun `margin-preset SNUG ergibt 3-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = NovelSettings.MARGIN_SNUG).toReflowConfig()
-        assertEquals(Margins(20, 20, 20, 20), cfg.margin)
+        assertEquals(MarginPercents(3, 3, 3, 3), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset RELAXED ergibt gelistete 40px-Raender`() {
+    @Test fun `margin-preset RELAXED ergibt 6/7-prozentige Raender`() {
         val cfg = NovelSettings(marginPreset = NovelSettings.MARGIN_RELAXED).toReflowConfig()
-        assertEquals(Margins(40, 40, 40, 40), cfg.margin)
+        assertEquals(MarginPercents(6, 6, 7, 7), cfg.marginPercent)
     }
 
-    @Test fun `margin-preset XWIDE ergibt 100px-Raender`() {
+    @Test fun `margin-preset XWIDE ergibt 12/14-prozentige Raender`() {
         // 100 = a clearly "extra wide" margin (60 was device-confirmed listed but only marginally
         // wider than WIDE=50); 100 is a standard crengine-listed value.
         val cfg = NovelSettings(marginPreset = NovelSettings.MARGIN_XWIDE).toReflowConfig()
-        assertEquals(Margins(100, 100, 100, 100), cfg.margin)
+        assertEquals(MarginPercents(12, 12, 14, 14), cfg.marginPercent)
     }
 
     @Test fun `unbekanntes margin-preset faellt auf NORMAL zurueck`() {
         val cfg = NovelSettings(marginPreset = "ХYZ").toReflowConfig()
-        assertEquals(Margins.NORMAL, cfg.margin)
+        assertEquals(MarginPercents.NORMAL, cfg.marginPercent)
     }
 
-    @Test fun `MARGIN_STEPS sind aufsteigend nach Rand-px geordnet`() {
-        val px = NovelSettings.MARGIN_STEPS.map { NovelSettings.marginFor(it).left }
-        assertEquals(listOf(12, 20, 25, 40, 50, 100), px)
+    @Test fun `MARGIN_STEPS sind aufsteigend nach Rand-Prozent geordnet`() {
+        val pct = NovelSettings.MARGIN_STEPS.map { NovelSettings.marginPercentFor(it).left }
+        assertEquals(listOf(2, 3, 5, 7, 9, 14), pct)
     }
 
-    @Test fun `jeder MARGIN_STEP mappt auf seinen eigenen gelisteten px-Wert`() {
+    @Test fun `jeder MARGIN_STEP mappt auf seinen eigenen Prozent-Wert`() {
         // Every step resolves to a distinct value via its own when-branch (none silently
         // falls through to the NORMAL default), so the list has as many distinct px as entries.
-        val px = NovelSettings.MARGIN_STEPS.map { NovelSettings.marginFor(it).left }
-        assertEquals(NovelSettings.MARGIN_STEPS.size, px.distinct().size)
+        val pct = NovelSettings.MARGIN_STEPS.map { NovelSettings.marginPercentFor(it).left }
+        assertEquals(NovelSettings.MARGIN_STEPS.size, pct.distinct().size)
     }
 
     @Test fun `landmarks sind eine Teilmenge der MARGIN_STEPS`() {
@@ -94,16 +94,16 @@ class NovelSettingsTest {
         )
     }
 
-    @Test fun `presetForMargin ist die verlustfreie Umkehr von marginFor fuer jeden Step`() {
+    @Test fun `presetForMarginPercent ist die verlustfreie Umkehr von marginPercentFor`() {
         // Round-trip: every step's px maps back to exactly that step (the bug was SNUG/RELAXED/XWIDE
         // round-tripping to NORMAL, so the margin slider snapped back instead of holding the pick).
         NovelSettings.MARGIN_STEPS.forEach { step ->
-            assertEquals(step, NovelSettings.presetForMargin(NovelSettings.marginFor(step)))
+            assertEquals(step, NovelSettings.presetForMarginPercent(NovelSettings.marginPercentFor(step)))
         }
     }
 
-    @Test fun `presetForMargin faellt bei unbekannten px auf NORMAL zurueck`() {
-        assertEquals(NovelSettings.MARGIN_NORMAL, NovelSettings.presetForMargin(Margins(7, 7, 7, 7)))
+    @Test fun `presetForMarginPercent faellt bei unbekannten Prozenten auf NORMAL zurueck`() {
+        assertEquals(NovelSettings.MARGIN_NORMAL, NovelSettings.presetForMarginPercent(MarginPercents(1, 1, 1, 1)))
     }
 
     @Test fun `textAlign LEFT wird zum LEFT-Enum`() {
