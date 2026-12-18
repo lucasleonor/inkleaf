@@ -114,19 +114,22 @@ class NovelReaderViewModel @Inject constructor(
         settings.novelMarginPreset,
         settings.novelFontFamily,
         combine(
-            settings.novelWordSpacingEm,
-            settings.novelLetterSpacingEm,
-            settings.novelParagraphIndentEm,
-        ) { wordSpacing, letterSpacing, paraIndent -> Triple(wordSpacing, letterSpacing, paraIndent) },
-        combine(
-            settings.novelTextAlign,
-            settings.novelHyphenationLang,
-            settings.novelFontWeight,
-            _docLanguage,
-        ) { align, hyph, weight, docLang ->
-            Triple(align, resolveHyphenationLang(hyph, docLang), weight)
-        },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, spacing, alignHyphWeight ->
+            combine(
+                settings.novelWordSpacingEm,
+                settings.novelLetterSpacingEm,
+                settings.novelParagraphIndentEm,
+            ) { wordSpacing, letterSpacing, paraIndent -> Triple(wordSpacing, letterSpacing, paraIndent) },
+            combine(
+                settings.novelTextAlign,
+                settings.novelHyphenationLang,
+                settings.novelFontWeight,
+                _docLanguage,
+            ) { align, hyph, weight, docLang ->
+                Triple(align, resolveHyphenationLang(hyph, docLang), weight)
+            },
+        ) { spacing, alignHyphWeight -> spacing to alignHyphWeight },
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, rest ->
+        val (spacing, alignHyphWeight) = rest
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
