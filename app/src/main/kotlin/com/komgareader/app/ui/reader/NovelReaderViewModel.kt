@@ -117,29 +117,25 @@ class NovelReaderViewModel @Inject constructor(
             settings.novelTextAlign,
             settings.novelHyphenationLang,
             settings.novelFontWeight,
+            _docLanguage,
+        ) { align, hyph, weight, docLang ->
+            Triple(align, resolveHyphenationLang(hyph, docLang), weight)
+        },
+        combine(
             settings.novelTheme,
             settings.novelOverrideStyles,
-            _docLanguage,
-        ) { align, hyph, weight, theme, overrideStyles, docLang ->
-            NovelSettings(
-                textAlign = align,
-                hyphenationLang = resolveHyphenationLang(hyph, docLang),
-                fontWeight = weight,
-                theme = theme,
-                overrideStyles = overrideStyles,
-            )
-        },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphTheme ->
+        ) { theme, overrideStyles -> theme to overrideStyles },
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeight, themeOverride ->
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
             marginPreset = marginPreset,
             fontFamily = fontFamily,
-            textAlign = alignHyphTheme.first,
-            hyphenationLang = alignHyphTheme.second,
-            fontWeight = alignHyphTheme.third,
-            theme = alignHyphTheme.fourth,
-            overrideStyles = alignHyphTheme.fifth,
+            textAlign = alignHyphWeight.first,
+            hyphenationLang = alignHyphWeight.second,
+            fontWeight = alignHyphWeight.third,
+            theme = themeOverride.first,
+            overrideStyles = themeOverride.second,
         ).toReflowConfig()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ReflowConfig.DEFAULT)
 
