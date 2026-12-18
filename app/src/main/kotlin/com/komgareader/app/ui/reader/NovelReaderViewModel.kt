@@ -113,9 +113,11 @@ class NovelReaderViewModel @Inject constructor(
         settings.novelLineHeight,
         settings.novelMarginPreset,
         settings.novelFontFamily,
-        settings.novelWordSpacingEm,
-        settings.novelLetterSpacingEm,
-        settings.novelParagraphIndentEm,
+        combine(
+            settings.novelWordSpacingEm,
+            settings.novelLetterSpacingEm,
+            settings.novelParagraphIndentEm,
+        ) { wordSpacing, letterSpacing, paraIndent -> Triple(wordSpacing, letterSpacing, paraIndent) },
         combine(
             settings.novelTextAlign,
             settings.novelHyphenationLang,
@@ -124,7 +126,7 @@ class NovelReaderViewModel @Inject constructor(
         ) { align, hyph, weight, docLang ->
             Triple(align, resolveHyphenationLang(hyph, docLang), weight)
         },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, wordSpacing, letterSpacing, paraIndent, alignHyphWeight ->
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, spacing, alignHyphWeight ->
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
@@ -133,9 +135,9 @@ class NovelReaderViewModel @Inject constructor(
             textAlign = alignHyphWeight.first,
             hyphenationLang = alignHyphWeight.second,
             fontWeight = alignHyphWeight.third,
-            wordSpacingEm = wordSpacing,
-            letterSpacingEm = letterSpacing,
-            paragraphIndentEm = paraIndent,
+            wordSpacingEm = spacing.first,
+            letterSpacingEm = spacing.second,
+            paragraphIndentEm = spacing.third,
         ).toReflowConfig()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ReflowConfig.DEFAULT)
 
