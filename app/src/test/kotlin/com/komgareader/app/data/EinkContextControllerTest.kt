@@ -47,6 +47,8 @@ class EinkContextControllerTest {
         override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
+        override val pagedSpreadMode: Flow<String> = flowOf("OFF")
+        override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
