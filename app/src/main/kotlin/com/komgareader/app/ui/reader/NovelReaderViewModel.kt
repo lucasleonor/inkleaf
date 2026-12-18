@@ -114,18 +114,21 @@ class NovelReaderViewModel @Inject constructor(
         settings.novelMarginPreset,
         settings.novelFontFamily,
         combine(
-            settings.novelTextAlign,
-            settings.novelHyphenationLang,
-            settings.novelFontWeight,
-            _docLanguage,
-        ) { align, hyph, weight, docLang ->
-            Triple(align, resolveHyphenationLang(hyph, docLang), weight)
-        },
-        combine(
-            settings.novelTheme,
-            settings.novelOverrideStyles,
-        ) { theme, overrideStyles -> theme to overrideStyles },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeight, themeOverride ->
+            combine(
+                settings.novelTextAlign,
+                settings.novelHyphenationLang,
+                settings.novelFontWeight,
+                _docLanguage,
+            ) { align, hyph, weight, docLang ->
+                Triple(align, resolveHyphenationLang(hyph, docLang), weight)
+            },
+            combine(
+                settings.novelTheme,
+                settings.novelOverrideStyles,
+            ) { theme, overrideStyles -> theme to overrideStyles },
+        ) { alignHyphWeight, themeOverride -> alignHyphWeight to themeOverride },
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, rest ->
+        val (alignHyphWeight, themeOverride) = rest
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
