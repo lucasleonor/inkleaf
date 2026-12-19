@@ -47,6 +47,9 @@ class EinkContextControllerTest {
         override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
+        override val novelWordSpacingEm: Flow<Float> = flowOf(0f)
+        override val novelLetterSpacingEm: Flow<Float> = flowOf(0f)
+        override val novelParagraphIndentEm: Flow<Float> = flowOf(0f)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -75,6 +78,9 @@ class EinkContextControllerTest {
         override suspend fun setNovelTextAlign(align: String) {}
         override suspend fun setNovelHyphenationLang(lang: String) {}
         override suspend fun setNovelFontWeight(value: Int) {}
+        override suspend fun setNovelWordSpacingEm(value: Float) {}
+        override suspend fun setNovelLetterSpacingEm(value: Float) {}
+        override suspend fun setNovelParagraphIndentEm(value: Float) {}
         override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
         override suspend fun setActiveUiPack(packageName: String) {}
         override suspend fun setLastSeenVersion(version: String) {}

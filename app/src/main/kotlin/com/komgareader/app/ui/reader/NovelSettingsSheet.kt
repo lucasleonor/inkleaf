@@ -99,7 +99,7 @@ fun NovelSettingsSheet(
                         onLineHeight = onLineHeight,
                         fontWeight = config.fontWeight,
                         onFontWeight = onFontWeight,
-                        marginPreset = NovelSettings.presetForMargin(config.margin),
+                        marginPreset = NovelSettings.presetForMarginPercent(config.marginPercent),
                         onMargin = onMargin,
                         textAlign = if (config.textAlign == TextAlign.LEFT) "LEFT" else "JUSTIFY",
                         onTextAlign = onTextAlign,

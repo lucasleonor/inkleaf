@@ -89,13 +89,18 @@ object ReflowCss {
      * und der Viewport-Geometrie berechnet und über `setFontSize` gesetzt, nicht
      * über eine Property.
      */
-    fun toProperties(cfg: ReflowConfig): Map<String, String> {
+    fun toProperties(
+        cfg: ReflowConfig,
+        viewportWidth: Int = 800,
+        viewportHeight: Int = 1200,
+    ): Map<String, String> {
         val props = LinkedHashMap<String, String>()
+        val margins = cfg.marginPercent.toPx(viewportWidth, viewportHeight)
         props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
-        props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
-        props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
-        props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
-        props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
+        props[PROP_PAGE_MARGIN_TOP] = margins.top.toString()
+        props[PROP_PAGE_MARGIN_BOTTOM] = margins.bottom.toString()
+        props[PROP_PAGE_MARGIN_LEFT] = margins.left.toString()
+        props[PROP_PAGE_MARGIN_RIGHT] = margins.right.toString()
         props[PROP_FONT_FACE] = cfg.fontFamily
         props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
         applyHyphenation(props, cfg.hyphenation)
@@ -118,7 +123,15 @@ object ReflowCss {
         // Kapitelgrenzen — anders als ein h1/h2/h3-Selektor, der bei vielen Büchern nicht passt
         // (Titel ist kein h-Tag). Bewährter Ansatz (KOReader „render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Zusätzliche Typografie (Wort-/Buchstabenabstand, Erstzeileneinzug, Huren/Schusterjungen)
+        // als User-CSS — crengine hat dafür keine Properties. 0 = Buch-Default.
+        val spacing = buildString {
+            if (cfg.wordSpacingEm != 0f) append(" word-spacing: ${cfg.wordSpacingEm}em;")
+            if (cfg.letterSpacingEm != 0f) append(" letter-spacing: ${cfg.letterSpacingEm}em;")
+        }
+        val indent = if (cfg.paragraphIndentEm != 0f) "p { text-indent: ${cfg.paragraphIndentEm}em; }\n" else ""
+        val widowOrphan = "p { widows: 2; orphans: 2; }\n"
+        return "body { text-align: $align;$spacing }\n$chapterBreaks$indent$widowOrphan"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

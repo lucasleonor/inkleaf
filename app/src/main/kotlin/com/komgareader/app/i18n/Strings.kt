@@ -365,6 +365,9 @@ interface Strings {
     val novelFontSize: String
     val novelLineHeight: String
     val novelFontWeight: String
+    val novelWordSpacing: String
+    val novelLetterSpacing: String
+    val novelParagraphIndent: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -817,6 +820,9 @@ object StringsDe : Strings {
     override val novelTypography = "Typografie"
     override val novelFontSize = "Schriftgröße"
     override val novelLineHeight = "Zeilenabstand"
+    override val novelWordSpacing = "Wortabstand"
+    override val novelLetterSpacing = "Buchstabenabstand"
+    override val novelParagraphIndent = "Erstzeileneinzug"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1252,6 +1258,9 @@ object StringsEn : Strings {
     override val novelTypography = "Typography"
     override val novelFontSize = "Font size"
     override val novelLineHeight = "Line spacing"
+    override val novelWordSpacing = "Word spacing"
+    override val novelLetterSpacing = "Letter spacing"
+    override val novelParagraphIndent = "Paragraph indent"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"

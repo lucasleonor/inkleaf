@@ -34,6 +34,9 @@ interface SettingsRepository {
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
     val novelHyphenationLang: Flow<String>    // "" = aus, sonst Sprachcode ("de"/"en")
     val novelFontWeight: Flow<Int>            // Grund-Schriftstärke (400 = normal, höher = dicker)
+    val novelWordSpacingEm: Flow<Float>       // Wortabstand in em (0 = Buch-Default)
+    val novelLetterSpacingEm: Flow<Float>     // Buchstabenabstand in em (0 = Buch-Default)
+    val novelParagraphIndentEm: Flow<Float>   // Erstzeileneinzug in em (0 = Buch-Default)
     /** Ob das offizielle Plugin-Repo im Browser geladen wird (Default true). */
     val officialRepoEnabled: Flow<Boolean>
     /** packageName des aktiven UI-Packs (data-only Plugin-Kategorie UI_PACK); "" = keiner (Host-Default). */
@@ -72,6 +75,9 @@ interface SettingsRepository {
     suspend fun setNovelTextAlign(align: String)
     suspend fun setNovelHyphenationLang(lang: String)
     suspend fun setNovelFontWeight(value: Int)
+    suspend fun setNovelWordSpacingEm(value: Float)
+    suspend fun setNovelLetterSpacingEm(value: Float)
+    suspend fun setNovelParagraphIndentEm(value: Float)
     suspend fun setOfficialRepoEnabled(enabled: Boolean)
     suspend fun setActiveUiPack(packageName: String)
     suspend fun setLastSeenVersion(version: String)

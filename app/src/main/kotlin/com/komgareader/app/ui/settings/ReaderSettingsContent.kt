@@ -151,6 +151,9 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val fontSizeEm by viewModel.novelFontSizeEm.collectAsState()
     val lineHeight by viewModel.novelLineHeight.collectAsState()
     val fontWeight by viewModel.novelFontWeight.collectAsState()
+    val wordSpacingEm by viewModel.novelWordSpacingEm.collectAsState()
+    val letterSpacingEm by viewModel.novelLetterSpacingEm.collectAsState()
+    val paragraphIndentEm by viewModel.novelParagraphIndentEm.collectAsState()
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
@@ -192,6 +195,24 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                     valueText = "+${(fontWeight - NovelSettings.FONT_WEIGHT_MIN) / NovelSettings.FONT_WEIGHT_STEP}",
                     onDecrement = { viewModel.setNovelFontWeight((fontWeight - NovelSettings.FONT_WEIGHT_STEP).coerceAtLeast(NovelSettings.FONT_WEIGHT_MIN)) },
                     onIncrement = { viewModel.setNovelFontWeight((fontWeight + NovelSettings.FONT_WEIGHT_STEP).coerceAtMost(NovelSettings.FONT_WEIGHT_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelWordSpacing,
+                    valueText = "${wordSpacingEm} em",
+                    onDecrement = { viewModel.setNovelWordSpacingEm((wordSpacingEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelWordSpacingEm((wordSpacingEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelLetterSpacing,
+                    valueText = "${letterSpacingEm} em",
+                    onDecrement = { viewModel.setNovelLetterSpacingEm((letterSpacingEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelLetterSpacingEm((letterSpacingEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelParagraphIndent,
+                    valueText = "${paragraphIndentEm} em",
+                    onDecrement = { viewModel.setNovelParagraphIndentEm((paragraphIndentEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelParagraphIndentEm((paragraphIndentEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
                 )
             }
             // Ränder/Ausrichtung/Silbentrennung als Inline-Segment-Selektoren.
