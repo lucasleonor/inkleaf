@@ -43,9 +43,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # ubuntu-latest bringt ein vorinstalliertes Android SDK (ANDROID_HOME gesetzt).
-      # setup-android@v2/v3 scheitern auf dem Runner an `sdkmanager tools` (Paket entfernt) —
-      # deshalb kein Action-Step, sondern direkt sdkmanager des vorinstallierten SDK.
+      # ubuntu-latest ships a preinstalled Android SDK (ANDROID_HOME is set).
+      # setup-android@v2/v3 fail on the runner because `sdkmanager tools` exits 1
+      # (the old "tools" package no longer exists) — so no action step; call the
+      # preinstalled SDK's sdkmanager directly.
       - name: Accept SDK licenses + install pinned NDK + CMake (render-crengine arm64 JNI)
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
