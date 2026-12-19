@@ -95,6 +95,10 @@ class SettingsViewModel @Inject constructor(
 
     val webtoonOverlapPercent =
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val novelTheme =
+        settings.novelTheme.stateIn(viewModelScope, SharingStarted.Eagerly, "LIGHT")
+    val novelOverrideStyles =
+        settings.novelOverrideStyles.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     // Roman-Typografie (global). Gespiegelt aus demselben SettingsRepository wie das In-Reader-Panel
     // — eine Quelle, beide Mount-Punkte schreiben hierher (DRY). Defaults = SettingsRepository-Defaults.
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
@@ -259,6 +263,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setWebtoonOverlap(percent: Int) =
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
+    fun setNovelTheme(theme: String) =
+        viewModelScope.launch { settings.setNovelTheme(theme) }.let {}
+    fun setNovelOverrideStyles(override: Boolean) =
+        viewModelScope.launch { settings.setNovelOverrideStyles(override) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}

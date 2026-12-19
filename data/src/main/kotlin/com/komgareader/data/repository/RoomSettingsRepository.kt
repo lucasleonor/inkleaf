@@ -62,6 +62,10 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_NOVEL_HYPHENATION).map { it ?: "auto" }
     override val novelFontWeight: Flow<Int> =
         dao.observe(KEY_NOVEL_FONT_WEIGHT).map { it?.toIntOrNull() ?: 400 }
+    override val novelTheme: Flow<String> =
+        dao.observe(KEY_NOVEL_THEME).map { it ?: "LIGHT" }
+    override val novelOverrideStyles: Flow<Boolean> =
+        dao.observe(KEY_NOVEL_OVERRIDE_STYLES).map { it?.toBooleanStrictOrNull() ?: true }
     // Default true: das offizielle Plugin-Repo wird im Browser standardmäßig geladen.
     override val officialRepoEnabled: Flow<Boolean> =
         dao.observe(KEY_OFFICIAL_REPO_ENABLED).map { it?.toBooleanStrictOrNull() ?: true }
@@ -116,6 +120,10 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_NOVEL_HYPHENATION, lang))
     override suspend fun setNovelFontWeight(value: Int) =
         dao.put(SettingEntity(KEY_NOVEL_FONT_WEIGHT, value.toString()))
+    override suspend fun setNovelTheme(theme: String) =
+        dao.put(SettingEntity(KEY_NOVEL_THEME, theme))
+    override suspend fun setNovelOverrideStyles(override: Boolean) =
+        dao.put(SettingEntity(KEY_NOVEL_OVERRIDE_STYLES, override.toString()))
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) =
         dao.put(SettingEntity(KEY_OFFICIAL_REPO_ENABLED, enabled.toString()))
     override suspend fun setActiveUiPack(packageName: String) =
@@ -164,6 +172,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_NOVEL_TEXT_ALIGN = "novel_text_align"
         const val KEY_NOVEL_HYPHENATION = "novel_hyphenation_lang"
         const val KEY_NOVEL_FONT_WEIGHT = "novel_font_weight"
+        const val KEY_NOVEL_THEME = "novel_theme"
+        const val KEY_NOVEL_OVERRIDE_STYLES = "novel_override_styles"
         const val KEY_OFFICIAL_REPO_ENABLED = "official_repo_enabled"
         const val KEY_ACTIVE_UI_PACK = "active_ui_pack"
         const val KEY_LAST_SEEN_VERSION = "last_seen_version"

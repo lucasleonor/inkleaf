@@ -365,6 +365,13 @@ interface Strings {
     val novelFontSize: String
     val novelLineHeight: String
     val novelFontWeight: String
+    val novelTheme: String
+    val novelThemeLight: String
+    val novelThemeSepia: String
+    val novelThemeGray: String
+    val novelThemeDark: String
+    val novelThemeTrueBlack: String
+    val novelOverrideStyles: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -817,6 +824,13 @@ object StringsDe : Strings {
     override val novelTypography = "Typografie"
     override val novelFontSize = "Schriftgröße"
     override val novelLineHeight = "Zeilenabstand"
+    override val novelTheme = "Farbschema"
+    override val novelThemeLight = "Hell"
+    override val novelThemeSepia = "Sepia"
+    override val novelThemeGray = "Grau"
+    override val novelThemeDark = "Dunkel"
+    override val novelThemeTrueBlack = "Tiefschwarz"
+    override val novelOverrideStyles = "Verlags-Layout überschreiben"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1252,6 +1266,13 @@ object StringsEn : Strings {
     override val novelTypography = "Typography"
     override val novelFontSize = "Font size"
     override val novelLineHeight = "Line spacing"
+    override val novelTheme = "Color theme"
+    override val novelThemeLight = "Light"
+    override val novelThemeSepia = "Sepia"
+    override val novelThemeGray = "Gray"
+    override val novelThemeDark = "Dark"
+    override val novelThemeTrueBlack = "True black"
+    override val novelOverrideStyles = "Override publisher layout"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"
