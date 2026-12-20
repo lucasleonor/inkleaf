@@ -121,7 +121,11 @@ class ReaderViewModelTest {
 
     /** Beweist, dass der VM die **injizierte** [DocumentFactory] (DIP) nutzt, nicht eine selbst gebaute. */
     private class FakeDocumentFactory(private val doc: Document) : DocumentFactory {
-        override fun openFile(path: String, formatHint: String): Document = doc
+        var openedPath: String? = null
+        override fun openFile(path: String, formatHint: String): Document {
+            openedPath = path
+            return doc
+        }
         var openedWith: String? = null
         override fun open(bytes: ByteArray, formatHint: String): Document {
             openedWith = String(bytes); return doc
@@ -313,7 +317,7 @@ class ReaderViewModelTest {
                 RenderedPageImage(sourceId = 42L, bookRemoteId = "b1", pageIndex = 0, ext = ".cbz"),
                 content.pages.first(),
             )
-            assertEquals("BYTES", factory.openedWith)
+            assertEquals(downloadedBook().localPath, factory.openedPath)
         } finally {
             Dispatchers.resetMain()
         }
