@@ -83,9 +83,9 @@ fun LibraryScreen(
     }
 }
 
-@Composable
 private const val PAGE_CELLS = 18 // 3 Spalten x 6 Reihen pro E-Ink-Seite
 
+@Composable
 private fun BrowseTab(
     state: LibraryUiState,
     query: String,
