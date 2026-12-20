@@ -13,7 +13,7 @@ import com.artifex.mupdf.fitz.Document as FitzDocument
  * damit das Domain-Modell Android-frei bleibt. Nicht thread-sicher — pro Lesefluss
  * eine Instanz; [close] gibt die nativen Ressourcen frei.
  */
-class MupdfDocument private constructor(doc: FitzDocument) : Document {
+class MupdfDocument(doc: FitzDocument) : Document {
 
     private val doc: FitzDocument = doc
 

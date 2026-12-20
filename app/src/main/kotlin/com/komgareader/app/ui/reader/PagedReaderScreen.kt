@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -186,13 +187,13 @@ fun PagedReaderScreen(
     }
 }
 
+private const val MAX_DECODE_PX = 2048 // längste Kante dekodierter Seitenbilder (OOM-Schutz, #1)
+
 /**
  * Einzelne Seite: lädt das Bild (Fit), meldet Fehler und — sobald dekodiert — die intrinsische
  * Größe zurück (Basis für die Wide-Spread-Erkennung im Slot-Plan).
  */
 @Composable
-private const val MAX_DECODE_PX = 2048 // längste Kante dekodierter Seitenbilder (OOM-Schutz, #1)
-
 private fun PageImage(
     pageIndex: Int,
     pages: List<ReaderPageImage>,
