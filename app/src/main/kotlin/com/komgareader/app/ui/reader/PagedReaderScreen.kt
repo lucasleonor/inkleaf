@@ -2,6 +2,10 @@ package com.komgareader.app.ui.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -15,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -88,7 +93,30 @@ fun PagedReaderScreen(
         onPrev = { viewModel.navigateTo((pagerState.currentPage - 1).coerceAtLeast(0)) },
         onNext = { viewModel.navigateTo((pagerState.currentPage + 1).coerceAtMost(pageCount - 1)) },
         actions = { ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln") },
-        footer = { ReaderStatusBar("${pagerState.currentPage + 1} / $pageCount", dark = true) },
+        footer = {
+            val prevPage by viewModel.previousPage.collectAsState()
+            Column {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${pagerState.currentPage + 1} / $pageCount", color = Color.White)
+                    Slider(
+                        value = pagerState.currentPage.toFloat(),
+                        onValueChange = { viewModel.navigateTo(it.toInt().coerceIn(0, pageCount - 1)) },
+                        onValueChangeFinished = { viewModel.jumpToPage(pagerState.currentPage, pageCount) },
+                        valueRange = 0f..(pageCount - 1).toFloat(),
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    )
+                }
+                if (prevPage != null) {
+                    Text(
+                        "← Zurück zu Seite ${prevPage + 1}",
+                        color = Color.White,
+                        modifier = Modifier.fillMaxWidth().clickable { viewModel.restorePreviousPage(pageCount) }.padding(8.dp),
+                    )
+                } else {
+                    ReaderStatusBar("${pagerState.currentPage + 1} / $pageCount", dark = true)
+                }
+            }
+        },
     ) {
         HorizontalPager(
             state = pagerState,

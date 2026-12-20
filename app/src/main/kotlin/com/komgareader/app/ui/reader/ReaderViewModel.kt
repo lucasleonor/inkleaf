@@ -97,6 +97,10 @@ class ReaderViewModel @Inject constructor(
 
     private val _currentPage = MutableStateFlow(0)
 
+    private val _previousPage = MutableStateFlow<Int?>(null)
+    /** Position vor dem letzten Sprung via Scrubber (Kindle-"Zurück zu…", #26). */
+    val previousPage: StateFlow<Int?> = _previousPage.asStateFlow()
+
     val viewerMode = MutableStateFlow(initialViewerMode)
 
     /** App-weiter Anzeige-Modus (EINK/SMARTPHONE) für den Reader. */
@@ -295,6 +299,22 @@ class ReaderViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Scrubber-Sprung (#26): merkt sich die aktuelle Position und springt. */
+    fun jumpToPage(page: Int, pageCount: Int) {
+        val target = page.coerceIn(0, pageCount - 1)
+        if (target != _currentPage.value) {
+            _previousPage.value = _currentPage.value
+            navigateTo(target)
+        }
+    }
+
+    /** Kindle-"Zurück zu…": zurück zur gemerkten Position (#26). */
+    fun restorePreviousPage(pageCount: Int) {
+        val prev = _previousPage.value ?: return
+        _previousPage.value = null
+        navigateTo(prev.coerceIn(0, pageCount - 1))
     }
 
     /** Tap-Zonen-Navigation: Seite ansteuern (Pager beobachtet requestedPage). */
