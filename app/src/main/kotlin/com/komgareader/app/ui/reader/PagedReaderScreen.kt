@@ -95,6 +95,7 @@ fun PagedReaderScreen(
         actions = { ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln") },
         footer = {
             val prevPage by viewModel.previousPage.collectAsState()
+            val prev = prevPage
             Column {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${pagerState.currentPage + 1} / $pageCount", color = Color.White)
@@ -106,14 +107,18 @@ fun PagedReaderScreen(
                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
                 }
-                if (prevPage != null) {
+                if (prev != null) {
                     Text(
-                        "← Zurück zu Seite ${prevPage + 1}",
+                        "← Zurück zu Seite ${prev + 1}",
                         color = Color.White,
                         modifier = Modifier.fillMaxWidth().clickable { viewModel.restorePreviousPage(pageCount) }.padding(8.dp),
                     )
                 } else {
-                    ReaderStatusBar("${pagerState.currentPage + 1} / $pageCount", dark = true)
+                    Text(
+                        "${pagerState.currentPage + 1} / $pageCount",
+                        color = Color.White,
+                        modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    )
                 }
             }
         },
