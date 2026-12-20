@@ -154,6 +154,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
+    val readerAutoAdvance by viewModel.readerAutoAdvance.collectAsState()
     val fontFamily by viewModel.novelFontFamily.collectAsState()
     val bookmarkMarkerStyle by viewModel.bookmarkMarkerStyle.collectAsState()
     val availableNovelFonts by viewModel.availableNovelFonts.collectAsState()
@@ -220,6 +221,12 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
             HyphenationPicker(
                 value = hyphenationLang,
                 onValue = { viewModel.setNovelHyphenationLang(it) },
+                query = query,
+            )
+            SwitchRow(
+                label = s.readerAutoAdvance,
+                checked = readerAutoAdvance,
+                onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
             // Global DEFAULT marker for *new* bookmarks (existing bookmarks keep their own style,

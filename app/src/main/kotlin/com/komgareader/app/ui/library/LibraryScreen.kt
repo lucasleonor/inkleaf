@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -72,6 +74,7 @@ fun LibraryScreen(
             typeFilter = typeFilter,
             downloadedOnly = downloadedOnly,
             localSeriesIds = localSeriesIds,
+            eink = viewModel.eink.collectAsState().value,
             onOpenSeries = onOpenSeries,
             onRefresh = viewModel::refresh,
             onDownload = viewModel::downloadSeries,
@@ -81,12 +84,15 @@ fun LibraryScreen(
 }
 
 @Composable
+private const val PAGE_CELLS = 18 // 3 Spalten x 6 Reihen pro E-Ink-Seite
+
 private fun BrowseTab(
     state: LibraryUiState,
     query: String,
     typeFilter: Set<ContentType>,
     downloadedOnly: Boolean,
     localSeriesIds: Set<String>,
+    eink: Boolean,
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
     onRefresh: () -> Unit,
     onDownload: (Series) -> Unit,
@@ -148,6 +154,34 @@ private fun BrowseTab(
                     Text(s.searchNoResults, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
                 }
             } else {
+                if (eink) {
+                    // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
+                    // festen 3x6-Rasterseiten, Wischen blättert ohne Ghosting.
+                    val pages = shown.chunked(PAGE_CELLS)
+                    val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = modifier.padding(horizontal = 4.dp),
+                        contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
+                    ) { pageIndex ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            userScrollEnabled = false,
+                        ) {
+                            items(pages[pageIndex]) { series ->
+                                SeriesTile(
+                                    series = series,
+                                    isLocal = series.remoteId in localSeriesIds,
+                                    onClick = { onOpenSeries(series.remoteId, series.sourceId) },
+                                    onLongClick = { onDownload(series) },
+                                )
+                            }
+                        }
+                    }
+                } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
@@ -166,6 +200,7 @@ private fun BrowseTab(
                             onLongClick = { onDownload(series) },
                         )
                     }
+                }
                 }
             }
         }

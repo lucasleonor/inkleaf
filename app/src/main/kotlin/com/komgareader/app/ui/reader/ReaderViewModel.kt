@@ -14,9 +14,11 @@ import com.komgareader.app.ui.common.ErrorKind
 import com.komgareader.app.ui.common.UiError
 import com.komgareader.app.ui.common.uiErrorOf
 import com.komgareader.domain.eink.HardwareButton
+import com.komgareader.domain.model.Book
 import com.komgareader.domain.model.BookFormat
 import com.komgareader.domain.model.DisplayMode
 import com.komgareader.domain.model.ReadProgress
+import com.komgareader.domain.model.ReadingDirection
 import com.komgareader.domain.reader.WebtoonChapter
 import com.komgareader.domain.repository.DownloadRepository
 import com.komgareader.domain.repository.SettingsRepository
@@ -97,6 +99,21 @@ class ReaderViewModel @Inject constructor(
 
     private val _currentPage = MutableStateFlow(0)
 
+    private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
+    /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
+    val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
+
+    private val _nextBook = MutableStateFlow<Book?>(null)
+    /** Nächstes Buch der Serie (nach der Reihenfolge von books(seriesId)) — für Auto-Advance am Ende. */
+    val nextBook: StateFlow<Book?> = _nextBook.asStateFlow()
+
+    /** Einmaliges Event: zum nächsten Buch wechseln (Auto-Advance am Buchende). */
+    private val _advanceToNext = MutableSharedFlow<Book>(extraBufferCapacity = 1)
+    val advanceToNext: SharedFlow<Book> = _advanceToNext.asSharedFlow()
+
+    val autoAdvance: StateFlow<Boolean> = settings.readerAutoAdvance
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     val viewerMode = MutableStateFlow(initialViewerMode)
 
     /** App-weiter Anzeige-Modus (EINK/SMARTPHONE) für den Reader. */
@@ -138,6 +155,7 @@ class ReaderViewModel @Inject constructor(
             // denselben Mechanismus (lokaler Download oder Stream). Kein MuPDF.
             if (format == BookFormat.EPUB) {
                 _content.value = ReaderContent.Novel
+                resolveSeriesMeta(active.get(routeSourceId))
                 return@launch
             }
 
@@ -158,6 +176,7 @@ class ReaderViewModel @Inject constructor(
             if (initialViewerMode == ViewerMode.WEBTOON) {
                 loadWebtoonStrip(source)
             } else {
+                resolveSeriesMeta(source)
                 val pages = source.pages(bookId)
                 if (pages.isEmpty()) {
                     // Source cannot stream pages (OPDS without PSE, LocalSource PDF/CBR)
@@ -186,7 +205,23 @@ class ReaderViewModel @Inject constructor(
      * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
      * book. [source] may be null for a purely local/offline download (progress then starts at 0).
      */
+    /**
+     * Liest Serien-Metadaten (Leserichtung) und das nächste Buch der Serie —
+     * failed nicht den Reader, wenn die Quelle das nicht kann.
+     */
+    private suspend fun resolveSeriesMeta(source: BrowsableSource?) {
+        if (source == null) return
+        runCatching {
+            val seriesId = source.seriesIdOf(bookId)
+            _readingDirection.value = source.seriesDetail(seriesId)?.readingDirection
+            val books = source.books(seriesId)
+            val idx = books.indexOfFirst { it.remoteId == bookId }
+            _nextBook.value = if (idx >= 0 && idx < books.size - 1) books[idx + 1] else null
+        }
+    }
+
     private suspend fun loadRendered(source: BrowsableSource?) {
+        resolveSeriesMeta(source)
         val ext = ".${format.name.lowercase()}"
         val pageCount = renderedPages.prepare(routeSourceId, bookId, ext)
         val startPage = runCatching {
@@ -274,10 +309,21 @@ class ReaderViewModel @Inject constructor(
                 val pos = c.strip.locate(index)
                 val chapterPages = c.strip.chapters[pos.chapterIndex].pageCount
                 pushProgress(pos.bookRemoteId, page = pos.pageInChapter + 1, totalPages = chapterPages)
+                maybeAdvanceAtEnd(pos.pageInChapter + 1 >= chapterPages)
             }
-            is ReaderContent.Pages -> pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
+            is ReaderContent.Pages -> {
+                pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
+                maybeAdvanceAtEnd(index >= c.pages.size - 1)
+            }
             else -> Unit
         }
+    }
+
+    /** Am Ende des letzten Buchs: automatisch zum nächsten Buch der Serie wechseln (#18). */
+    private fun maybeAdvanceAtEnd(atEnd: Boolean) {
+        if (!atEnd || !autoAdvance.value) return
+        val next = _nextBook.value ?: return
+        _advanceToNext.tryEmit(next)
     }
 
     private fun pushProgress(targetBookId: String, page: Int, totalPages: Int) {

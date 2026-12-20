@@ -47,11 +47,14 @@ fun PagedReaderScreen(
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
+    val readingDirection by viewModel.readingDirection.collectAsState()
     val ctx = LocalContext.current
 
     val pageCount = pages.size
     if (pageCount == 0) return
 
+    // RTL (Manga): Seite 0 liegt rechts, Wischen/Tap folgen der japanischen Leserichtung (#20).
+    val isRtl = readingDirection == com.komgareader.domain.model.ReadingDirection.RTL
     val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
 
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, pagerState.currentPage)
@@ -92,6 +95,7 @@ fun PagedReaderScreen(
     ) {
         HorizontalPager(
             state = pagerState,
+            reverseLayout = isRtl,
             modifier = Modifier.fillMaxSize(),
         ) { pageIndex ->
             val pageImage = pages[pageIndex]

@@ -40,11 +40,19 @@ fun ReaderRoute(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
+    onAdvanceToBook: (bookId: String, pageCount: Int, format: String) -> Unit = { _, _, _ -> },
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val content by viewModel.content.collectAsState()
     val mode by viewModel.viewerMode.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
+
+    // Auto-Advance am Buchende (#18): zum nächsten Buch der Serie navigieren.
+    LaunchedEffect(Unit) {
+        viewModel.advanceToNext.collect { book ->
+            onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
+        }
+    }
 
     // Declare the current reader context so the E-Ink controller applies the right profile.
     // Re-evaluated on mode toggle and content change (Novel/Webtoon/Comic/Paged).

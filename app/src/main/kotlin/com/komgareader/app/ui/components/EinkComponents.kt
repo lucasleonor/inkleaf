@@ -412,7 +412,7 @@ private fun StepperButton(
     val tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp)
             .border(EinkTokens.hairline, tint, RoundedCornerShape(6.dp))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -501,7 +501,7 @@ fun CompactStepperRow(
     onIncrement: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -527,7 +527,7 @@ fun CompactIconButton(icon: ImageVector, contentDescription: String, onClick: ()
         icon,
         contentDescription = contentDescription,
         modifier = Modifier
-            .size(36.dp)
+            .size(48.dp)
             .clip(RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .padding(6.dp),

@@ -294,6 +294,10 @@ class MainActivity : ComponentActivity() {
                             ),
                         ) {
                             ReaderRoute(
+                                onAdvanceToBook = { bookId, pageCount, format ->
+                                    val src = nav.currentBackStackEntry?.arguments?.getLong("sourceId") ?: 0L
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/false")
+                                },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
                                 // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
@@ -323,6 +327,10 @@ class MainActivity : ComponentActivity() {
                             ),
                         ) {
                             ReaderRoute(
+                                onAdvanceToBook = { bookId, pageCount, format ->
+                                    val src = nav.currentBackStackEntry?.arguments?.getLong("sourceId") ?: 0L
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/false")
+                                },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
                                 // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
