@@ -71,7 +71,7 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: `ðŸ“¦ **Debug APK ready:** download the \`debug-apk\` artifact from [this run's artifacts](${url}) (valid 14 days). Install on an arm64 device: `adb install app/build/outputs/apk/debug/*.apk``
+              body: `**Debug APK ready:** download the \`debug-apk\` artifact from [this run artifacts](${url}) (valid 14 days). Install on an arm64 device: adb install app/build/outputs/apk/debug/*.apk`
             });
 
 # The heavy integration suite (ci.* androidTest against Komga/Kavita Docker fixtures on an emulator)
