@@ -181,6 +181,8 @@ fun PagedReaderScreen(
  * Größe zurück (Basis für die Wide-Spread-Erkennung im Slot-Plan).
  */
 @Composable
+private const val MAX_DECODE_PX = 2048 // längste Kante dekodierter Seitenbilder (OOM-Schutz, #1)
+
 private fun PageImage(
     pageIndex: Int,
     pages: List<ReaderPageImage>,
@@ -192,6 +194,8 @@ private fun PageImage(
         ImageRequest.Builder(ctx)
             .data(pageImage)
             .crossfade(false)
+            // Decode deckeln: volle Scan-Auflösung kann >200MB pro Seite allozieren (OOM, #1).
+            .size(MAX_DECODE_PX, MAX_DECODE_PX)
             .build()
     }
     var failed by remember(pageImage) { mutableStateOf(false) }
