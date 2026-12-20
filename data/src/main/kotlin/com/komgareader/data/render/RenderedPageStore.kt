@@ -54,7 +54,13 @@ class RenderedPageStore @Inject constructor(
     suspend fun render(sourceId: Long, bookRemoteId: String, index: Int, ext: String): Bitmap =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                val rendered = document(sourceId, bookRemoteId, ext).renderPage(index, zoom = 2f, rotation = 0)
+                val doc = document(sourceId, bookRemoteId, ext)
+                // Zoom deckeln: volle 2x-Auflösung erzeugt bei großen Seiten >200MB-Bitmaps
+                // (OOM beim Doppelseiten-Spread, #1). Ziel: längste Kante <= MAX_RENDER_PX.
+                val size = doc.pageSize(index)
+                val maxDim = maxOf(size.width, size.height).coerceAtLeast(1)
+                val zoom = minOf(2f, MAX_RENDER_PX.toFloat() / maxDim)
+                val rendered = doc.renderPage(index, zoom = zoom, rotation = 0)
                 Bitmap.createBitmap(rendered.pixels, rendered.width, rendered.height, Bitmap.Config.ARGB_8888)
             }
         }
@@ -85,5 +91,10 @@ class RenderedPageStore @Inject constructor(
         val source = sources.get(sourceId) as? BrowsableSource
             ?: error("Source $sourceId not registered for whole-file render")
         return source.downloadFile(bookRemoteId)
+    }
+
+    private companion object {
+        /** Längste Kante einer gerenderten Seite in px — verhindert OOM bei großen PDFs (#1). */
+        const val MAX_RENDER_PX = 2048
     }
 }
