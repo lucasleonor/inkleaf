@@ -158,8 +158,13 @@ fun PagedReaderScreen(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
                         Row(Modifier.fillMaxSize()) {
-                            slot.pages.forEach { pageIndex ->
-                                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
+                            slot.pages.forEachIndexed { i, pageIndex ->
+                                // Seiten stoßen in der Mitte zusammen (nicht zentriert je Hälfte):
+                                // erste Seite am rechten, zweite am linken Rand ihrer Box.
+                                Box(
+                                    Modifier.weight(1f).fillMaxSize(),
+                                    contentAlignment = if (i == 0) Alignment.CenterEnd else Alignment.CenterStart,
+                                ) {
                                     PageImage(pageIndex = pageIndex, pages = pages, onSize = onPageSize)
                                 }
                             }
