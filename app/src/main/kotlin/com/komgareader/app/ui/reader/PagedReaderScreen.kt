@@ -1,6 +1,8 @@
 package com.komgareader.app.ui.reader
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -157,20 +159,23 @@ fun PagedReaderScreen(
                     CompositionLocalProvider(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
-                        Row(Modifier.fillMaxSize()) {
-                            slot.pages.forEachIndexed { i, pageIndex ->
-                                // Seiten stoßen in der Mitte zusammen (nicht zentriert je Hälfte):
-                                // erste Seite am rechten, zweite am linken Rand ihrer Box.
-                                Box(
-                                    Modifier.weight(1f).fillMaxSize(),
-                                    contentAlignment = if (i == 0) Alignment.CenterEnd else Alignment.CenterStart,
-                                ) {
-                                    PageImage(
-                                        pageIndex = pageIndex,
-                                        pages = pages,
-                                        onSize = onPageSize,
-                                        contentAlignment = if (i == 0) Alignment.CenterEnd else Alignment.CenterStart,
-                                    )
+                        // Reihe zentriert, jede Seite exakt nach ihrem Seitenverhältnis skaliert —
+                        // so stoßen die beiden Seiten in der Mitte zusammen (kein schwarzer Balken).
+                        Row(
+                            Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            slot.pages.forEach { pageIndex ->
+                                val size = pageSizes[pageIndex]
+                                val aspect = if (size != null && size.height > 0) size.width.toFloat() / size.height else null
+                                val modifier = if (aspect != null) {
+                                    Modifier.fillMaxHeight().aspectRatio(aspect)
+                                } else {
+                                    Modifier.fillMaxSize().weight(1f)
+                                }
+                                Box(modifier) {
+                                    PageImage(pageIndex = pageIndex, pages = pages, onSize = onPageSize)
                                 }
                             }
                         }
@@ -192,7 +197,6 @@ private fun PageImage(
     pageIndex: Int,
     pages: List<ReaderPageImage>,
     onSize: (Int, IntSize) -> Unit,
-    contentAlignment: Alignment = Alignment.Center,
 ) {
     val ctx = LocalContext.current
     val pageImage = pages[pageIndex]
@@ -205,7 +209,7 @@ private fun PageImage(
             .build()
     }
     var failed by remember(pageImage) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize(), contentAlignment = contentAlignment) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FilteredReaderAsyncImage(
             model = request,
             contentDescription = "Seite ${pageIndex + 1}",
