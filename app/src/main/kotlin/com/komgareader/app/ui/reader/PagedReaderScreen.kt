@@ -165,7 +165,12 @@ fun PagedReaderScreen(
                                     Modifier.weight(1f).fillMaxSize(),
                                     contentAlignment = if (i == 0) Alignment.CenterEnd else Alignment.CenterStart,
                                 ) {
-                                    PageImage(pageIndex = pageIndex, pages = pages, onSize = onPageSize)
+                                    PageImage(
+                                        pageIndex = pageIndex,
+                                        pages = pages,
+                                        onSize = onPageSize,
+                                        contentAlignment = if (i == 0) Alignment.CenterEnd else Alignment.CenterStart,
+                                    )
                                 }
                             }
                         }
@@ -187,6 +192,7 @@ private fun PageImage(
     pageIndex: Int,
     pages: List<ReaderPageImage>,
     onSize: (Int, IntSize) -> Unit,
+    contentAlignment: Alignment = Alignment.Center,
 ) {
     val ctx = LocalContext.current
     val pageImage = pages[pageIndex]
@@ -199,7 +205,7 @@ private fun PageImage(
             .build()
     }
     var failed by remember(pageImage) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize(), contentAlignment = contentAlignment) {
         FilteredReaderAsyncImage(
             model = request,
             contentDescription = "Seite ${pageIndex + 1}",
