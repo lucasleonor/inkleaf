@@ -59,6 +59,20 @@ jobs:
         with:
           name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      # Comment on PRs with a direct link to the debug APK artifact of this run.
+      - name: Comment APK download link on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}/artifacts`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `ðŸ“¦ **Debug APK ready:** download the \`debug-apk\` artifact from [this run's artifacts](${url}) (valid 14 days). Install on an arm64 device: `adb install app/build/outputs/apk/debug/*.apk``
+            });
 
 # The heavy integration suite (ci.* androidTest against Komga/Kavita Docker fixtures on an emulator)
 # lives in its own scheduled pipeline — see .github/workflows/integration.yml. It runs nightly + on
