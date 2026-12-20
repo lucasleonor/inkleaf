@@ -121,6 +121,7 @@ class ReaderViewModelTest {
 
     /** Beweist, dass der VM die **injizierte** [DocumentFactory] (DIP) nutzt, nicht eine selbst gebaute. */
     private class FakeDocumentFactory(private val doc: Document) : DocumentFactory {
+        override fun openFile(path: String, formatHint: String): Document = doc
         var openedWith: String? = null
         override fun open(bytes: ByteArray, formatHint: String): Document {
             openedWith = String(bytes); return doc

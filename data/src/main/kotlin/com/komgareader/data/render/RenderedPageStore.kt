@@ -80,7 +80,8 @@ class RenderedPageStore @Inject constructor(
         openDoc?.close()
         openDoc = null
         openKey = null
-        val opened = documentFactory.open(loadBytes(sourceId, bookRemoteId), ext)
+        val opened = downloads.get(bookRemoteId)?.let { documentFactory.openFile(it.localPath, ext) }
+            ?: documentFactory.open(loadBytes(sourceId, bookRemoteId), ext)
         openDoc = opened
         openKey = k
         return opened
