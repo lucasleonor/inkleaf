@@ -8,8 +8,8 @@ plugins {
 // Geshadetes Single-Jar-SDK für externe Plugin-Autoren.
 // Bündelt die Klassen von :domain, :source-api und :plugin-api in einem einzigen Jar –
 // ohne Paket-Relocation, ohne Drittanbieter-Libs (kotlin-stdlib, kotlinx-coroutines).
-// Ein Plugin-APK linkt nur noch: compileOnly("com.komgareader:plugin-sdk:0.1.0")
-group = "com.komgareader"
+// Ein Plugin-APK linkt nur noch: compileOnly("com.inkleaf:plugin-sdk:0.1.0")
+group = "com.inkleaf"
 version = "0.1.0"
 
 dependencies {

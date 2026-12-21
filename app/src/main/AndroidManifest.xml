@@ -28,9 +28,9 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <application
-        android:name=".KomgaReaderApp"
+        android:name=".InkLeafApp"
         android:allowBackup="false"
-        android:label="Komga Reader"
+        android:label="InkLeaf"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         tools:replace="android:allowBackup,android:label,android:icon,android:roundIcon"
