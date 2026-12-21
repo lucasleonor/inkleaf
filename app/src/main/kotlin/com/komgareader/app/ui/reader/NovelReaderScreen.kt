@@ -283,7 +283,7 @@ fun NovelReaderScreen(
                     // (Typo-Änderung) ist der Render-Cache geleert; ohne den
                     // Generations-Key behielte produceState die alte Bitmap-Referenz,
                     // selbst wenn der Seitenindex gleich bleibt -> frisch rendern.
-                    @SuppressLint("ProduceStateDoesNotAssignValue") // value wird im Producer gesetzt (Lint-Fehlalarm)
+                    @SuppressLint("ProduceStateDoesNotAssignValue") // value is assigned in the producer (lint false positive)
                     val bmp by produceState<Bitmap?>(
                         initialValue = null,
                         key1 = state.currentPage,
@@ -452,7 +452,7 @@ private fun BookmarkMarkers(
     highlightedXpointer: String?,
     marginLeftPx: Int,
 ) {
-    @SuppressLint("ProduceStateDoesNotAssignValue") // value wird im Producer gesetzt (Lint-Fehlalarm)
+    @SuppressLint("ProduceStateDoesNotAssignValue") // value is assigned in the producer (lint false positive)
     val rects by produceState(
         initialValue = emptyMap<String, IntRect>(),
         currentPage,

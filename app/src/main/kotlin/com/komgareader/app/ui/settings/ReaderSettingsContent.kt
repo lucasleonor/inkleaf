@@ -285,7 +285,7 @@ private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope „Comic/Manga (Paged)": Doppelseiten-Modus + Cover-Offset. */
+/** Scope "Comic/Manga (Paged)": spread mode + cover offset. */
 @Composable
 private fun PagedScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current

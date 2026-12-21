@@ -38,10 +38,10 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         .map { it?.toLongOrNull() }
     override val webtoonOverlapPercent: Flow<Int> =
         dao.observe(KEY_WEBTOON_OVERLAP).map { it?.toIntOrNull() ?: 25 }
-    // Default AUTO: Doppelseiten auf großen/landscape Screens aktiv, sonst aus.
+    // Default AUTO: spreads active on large/landscape screens, off otherwise.
     override val pagedSpreadMode: Flow<String> =
         dao.observe(KEY_PAGED_SPREAD_MODE).map { it ?: "AUTO" }
-    // Default true: Cover allein, Paarung ab Seite 1 (manga-typisch).
+    // Default true: cover alone, pairing from page 1 (manga-typical).
     override val pagedSpreadOffset: Flow<Boolean> =
         dao.observe(KEY_PAGED_SPREAD_OFFSET).map { it?.toBooleanStrictOrNull() ?: true }
     // Default GRID: Kapitel als Cover-Kacheln (nutzt die Buch-Covers).

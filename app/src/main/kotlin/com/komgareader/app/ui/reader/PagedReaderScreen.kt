@@ -70,7 +70,7 @@ fun PagedReaderScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
-        // AUTO = Doppelseiten nur im Landscape (großer E-Ink-Screen); ON/OFF hart.
+        // AUTO = spreads only in landscape; ON/OFF are hard.
         val spreadActive = spreadOverride
             ?: (spreadMode == "ON" || (spreadMode == "AUTO" && landscape))
 
@@ -99,7 +99,7 @@ fun PagedReaderScreen(
 
         ReadingSessionEffect(readerKind, bookRemoteId, sourceId, slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
 
-        // Button-Navigation: angeforderte Seite → Slot scrollen
+        // Button navigation: scroll to the slot of the requested page
         LaunchedEffect(requestedPage) {
             if (requestedPage >= 0) {
                 val slot = slotIndexForPage(slots, requestedPage)
@@ -107,12 +107,12 @@ fun PagedReaderScreen(
             }
         }
 
-        // Report page settle for progress tracking (erste Seite des Slots)
+        // Report page settle for progress tracking (first page of the slot)
         LaunchedEffect(pagerState.currentPage) {
             viewModel.onPageSettled(slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
         }
 
-        // Prefetch: Seiten der nächsten Slots in Coil-Cache wärmen (streaming-sicher, kein UI-Motion).
+        // Prefetch: warm the next slots' pages in the Coil cache (streaming-safe, no UI motion).
         LaunchedEffect(pagerState.currentPage, slots) {
             val loader = ctx.imageLoader
             val current = pagerState.currentPage
@@ -156,12 +156,12 @@ fun PagedReaderScreen(
                 if (slot.pages.size == 1) {
                     PageImage(pageIndex = slot.pages[0], pages = pages, onSize = onPageSize)
                 } else {
-                    // RTL: erste Seite des Slots steht rechts (LayoutDirection kehrt die Row um).
+                    // RTL: first page of the slot sits on the right (LayoutDirection mirrors the row).
                     CompositionLocalProvider(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
-                        // Reihe zentriert, jede Seite exakt nach ihrem Seitenverhältnis skaliert —
-                        // so stoßen die beiden Seiten in der Mitte zusammen (kein schwarzer Balken).
+                        // Centered row, each page scaled exactly by its aspect ratio —
+                        // so the two pages meet in the middle (no black bar).
                         Row(
                             Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.Center,
@@ -187,11 +187,11 @@ fun PagedReaderScreen(
     }
 }
 
-private const val MAX_DECODE_PX = 2048 // längste Kante dekodierter Seitenbilder (OOM-Schutz, #1)
+private const val MAX_DECODE_PX = 2048 // longest edge of decoded page images (OOM guard, #1)
 
 /**
- * Einzelne Seite: lädt das Bild (Fit), meldet Fehler und — sobald dekodiert — die intrinsische
- * Größe zurück (Basis für die Wide-Spread-Erkennung im Slot-Plan).
+ * Single page: loads the image (fit), reports errors and — once decoded — its intrinsic
+ * size (basis for wide-spread detection in the slot plan).
  */
 @Composable
 private fun PageImage(
@@ -205,7 +205,7 @@ private fun PageImage(
         ImageRequest.Builder(ctx)
             .data(pageImage)
             .crossfade(false)
-            // Decode deckeln: volle Scan-Auflösung kann >200MB pro Seite allozieren (OOM, #1).
+            // Cap decode: full scan resolution can allocate >200MB per page (OOM, #1).
             .size(MAX_DECODE_PX, MAX_DECODE_PX)
             .build()
     }

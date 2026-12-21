@@ -1,21 +1,21 @@
 package com.komgareader.domain.reader
 
 /**
- * Ein Pager-Slot im Doppelseiten-Modus: eine Liste von Seitenindizes in Leserichtung.
- * Ein Slot mit zwei Seiten wird nebeneinander (Landscape) gerendert, ein Slot mit einer
- * Seite (Cover, wide spread) allein.
+ * A pager slot in spread mode: a list of page indices in reading order.
+ * A slot with two pages is rendered side by side (landscape); a slot with a single
+ * page (cover, wide spread) is shown alone.
  */
 data class SpreadSlot(val pages: List<Int>) {
     val firstPage: Int get() = pages.first()
 }
 
 /**
- * Baut die Slot-Liste für den Doppelseiten-Modus.
+ * Builds the slot list for spread mode.
  *
- * - [isWide] = Seite ist einQuerformat (fertige Doppelseite) → eigener Slot, nie in ein Paar gequetscht.
- * - [offset] = true: Seite 0 (Cover) steht allein rechts, Paarung beginnt bei Seite 1
- *   (typisch für RTL-Manga mit Cover/Colorpages). false: Paarung ab Seite 0.
- * - Nach einer breiten Seite wird die Paarung am nächsten Index fortgesetzt.
+ * - [isWide] = page is landscape (a finished double spread) → own slot, never squeezed into a pair.
+ * - [offset] = true: page 0 (cover) stands alone on the right, pairing starts at page 1
+ *   (typical for RTL manga with cover/color pages). false: pairing starts at page 0.
+ * - After a wide page, pairing continues at the next index.
  */
 fun buildSpreadSlots(
     pageCount: Int,
@@ -44,6 +44,6 @@ fun buildSpreadSlots(
     return slots
 }
 
-/** Slot-Index, der [pageIndex] enthält, oder 0 wenn leer. */
+/** Index of the slot containing [pageIndex], or 0 if the list is empty. */
 fun slotIndexForPage(slots: List<SpreadSlot>, pageIndex: Int): Int =
     slots.indexOfFirst { pageIndex in it.pages }.let { if (it < 0) 0 else it }

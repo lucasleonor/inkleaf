@@ -100,15 +100,15 @@ class ReaderViewModel @Inject constructor(
 
     val viewerMode = MutableStateFlow(initialViewerMode)
 
-    /** Doppelseiten-Modus im PAGED-Reader: "OFF" | "AUTO" | "ON". */
+    /** Spread mode in the PAGED reader: "OFF" | "AUTO" | "ON". */
     val pagedSpreadMode: StateFlow<String> = settings.pagedSpreadMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
 
-    /** true = Cover (Seite 0) steht allein, Paarung beginnt bei Seite 1. */
+    /** true = cover (page 0) stands alone, pairing starts at page 1. */
     val pagedSpreadOffset: StateFlow<Boolean> = settings.pagedSpreadOffset
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Session-Override für Doppelseiten im Reader (null = globaler Modus gilt). */
+    /** Session override for spreads in the reader (null = global mode applies). */
     private val _spreadOverride = MutableStateFlow<Boolean?>(null)
     val spreadOverride: StateFlow<Boolean?> = _spreadOverride.asStateFlow()
 
@@ -118,7 +118,7 @@ class ReaderViewModel @Inject constructor(
 
     private fun effectiveSpreadDefault(): Boolean = pagedSpreadMode.value != "OFF"
 
-    /** RTL für diesen Titel, aus den Serien-Metadaten der Quelle aufgelöst. */
+    /** RTL for this title, resolved from the source's series metadata. */
     private val _isRtl = MutableStateFlow(false)
     val isRtl: StateFlow<Boolean> = _isRtl.asStateFlow()
 

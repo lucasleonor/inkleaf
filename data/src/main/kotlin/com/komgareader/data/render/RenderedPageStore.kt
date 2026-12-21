@@ -55,8 +55,8 @@ class RenderedPageStore @Inject constructor(
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 val doc = document(sourceId, bookRemoteId, ext)
-                // Zoom deckeln: volle 2x-Auflösung erzeugt bei großen Seiten >200MB-Bitmaps
-                // (OOM beim Doppelseiten-Spread, #1). Ziel: längste Kante <= MAX_RENDER_PX.
+                // Cap zoom: full 2x resolution produces >200MB bitmaps on large pages
+                // (OOM in spread mode, #1). Goal: longest edge <= MAX_RENDER_PX.
                 val size = doc.pageSize(index)
                 val maxDim = maxOf(size.width, size.height).coerceAtLeast(1)
                 val zoom = minOf(2f, MAX_RENDER_PX.toFloat() / maxDim)
@@ -95,7 +95,7 @@ class RenderedPageStore @Inject constructor(
     }
 
     private companion object {
-        /** Längste Kante einer gerenderten Seite in px — verhindert OOM bei großen PDFs (#1). */
+        /** Longest edge of a rendered page in px — prevents OOM on large PDFs (#1). */
         const val MAX_RENDER_PX = 2048
     }
 }

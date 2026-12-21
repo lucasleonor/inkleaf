@@ -33,7 +33,7 @@ interface Document : AutoCloseable {
 interface DocumentFactory {
     fun open(bytes: ByteArray, formatHint: String): Document
 
-    /** Öffnet das Dokument direkt aus einem Dateipfad — vermeidet, die ganze Datei in den Heap zu laden. */
+    /** Opens the document directly from a file path — avoids loading the whole file into the heap. */
     fun openFile(path: String, formatHint: String): Document
 }
 
