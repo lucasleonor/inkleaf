@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Komga Reader" width="200">
+  <img src="assets/logo.png" alt="InkLeaf" width="200">
 </p>
 
-<h1 align="center">Komga Reader</h1>
+<h1 align="center">InkLeaf</h1>
 
 A native Android comic, manga, webtoon and e‑book reader built **E‑Ink‑first** for
 [Onyx Boox](https://onyxboox.com) devices — but **source‑agnostic, device‑agnostic and
@@ -129,8 +129,8 @@ detector when a `PANEL_MODEL` plugin is installed and ML detection is enabled.
 ### Build & install
 
 ```bash
-git clone <this-repo> komga-reader
-cd komga-reader
+git clone <this-repo> inkleaf
+cd inkleaf
 ./gradlew :app:assembleDebug          # build the debug APK
 ./gradlew :app:installDebug           # install onto a connected arm64 device
 ```
@@ -173,10 +173,10 @@ Flexibility is the point, so extension is first‑class. See
 `docs/superpowers/specs/`.
 
 - **Add a source** (Komga‑like server): implement `MediaSource` / `BrowsableSource` in a new
-  `source-*` module, or ship it as a **plugin APK** linking only `com.komgareader:plugin-sdk`.
+  `source-*` module, or ship it as a **plugin APK** linking only `com.inkleaf:plugin-sdk`.
 - **Ship a plugin**: source plugins, colour presets, reader presets, language packs,
   **UI packs** and **font packs** install at runtime. The officially supported plugins live in the
-  [`Gabriel-Graf/KomgaReaderPlugins`](https://github.com/Gabriel-Graf/KomgaReaderPlugins)
+  [`Gabriel-Graf/InkLeafPlugins`](https://github.com/Gabriel-Graf/InkLeafPlugins)
   **monorepo** — one source tree, one CI that builds, signs and releases them all, plus the
   `repo.json` index the app reads. Third-party plugins can live in any repo that serves a
   `repo.json`. (The `plugin/` dir in *this* repo is local scratch and is gitignored.) Each `repo.json`

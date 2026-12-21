@@ -1,6 +1,6 @@
 # Architecture
 
-This document is the English, code‑anchored overview of how Komga Reader is built. It
+This document is the English, code‑anchored overview of how InkLeaf is built. It
 summarises the authoritative (and more detailed, German) design specs under
 `docs/superpowers/specs/` and the rule files in `.claude/rules/`. The north‑star goal is
 **maximum flexibility**: every axis of variation — source, device, reading mode, UI — sits
@@ -280,7 +280,7 @@ A runtime plugin mechanism (the Mihon model — OS‑installed APKs, no download
   `PluginCatalog` merges license‑allowed fonts into `allNovelFonts` and registers them with crengine
   (see Render seam). A **hard SPDX allowlist** (`FontLicensePolicy.isLicenseAllowed`: OFL‑1.1, Apache‑2.0,
   CC0‑1.0, MIT, Ubuntu‑1.0) gates both repo install and sideload; the APK manifest license is authoritative.
-- **Distribution:** officially supported plugins live in the `Gabriel-Graf/KomgaReaderPlugins`
+- **Distribution:** officially supported plugins live in the `Gabriel-Graf/InkLeafPlugins`
   **monorepo** (one source tree + one CI that builds, signs and releases all of them) and are
   published through its `repo.json` index. The in‑app repo browser installs from there and verifies
   the cert fingerprint against the index before installing. Third‑party plugins can be hosted in any
