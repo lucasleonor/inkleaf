@@ -64,6 +64,7 @@ fun PagedReaderScreen(
     val spreadOverride by viewModel.spreadOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
+    val s = LocalStrings.current
 
     val pageCount = pages.size
     if (pageCount == 0) return
@@ -80,6 +81,10 @@ fun PagedReaderScreen(
         val onPageSize: (Int, IntSize) -> Unit = { idx, size ->
             if (pageSizes[idx] != size) pageSizes = pageSizes + (idx to size)
         }
+
+        // Current page (first page of the current slot), tracked across slot-plan recomputes
+        // so a late wide-page detection or a spread toggle never skips a page.
+        var currentPage by remember { mutableStateOf(initialPage) }
 
         val slots = remember(spreadActive, spreadOffset, pageSizes, pageCount) {
             if (spreadActive) {
@@ -109,7 +114,16 @@ fun PagedReaderScreen(
 
         // Report page settle for progress tracking (first page of the slot)
         LaunchedEffect(pagerState.currentPage) {
-            viewModel.onPageSettled(slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
+            val page = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage
+            currentPage = page
+            viewModel.onPageSettled(page)
+        }
+
+        // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
+        // the same page instead of letting the slot index point at a different slot.
+        LaunchedEffect(slots) {
+            val target = slotIndexForPage(slots, currentPage)
+            if (target != pagerState.currentPage) pagerState.scrollToPage(target)
         }
 
         // Prefetch: warm the next slots' pages in the Coil cache (streaming-safe, no UI motion).
@@ -142,7 +156,7 @@ fun PagedReaderScreen(
                 viewModel.navigateTo(slots[s].firstPage)
             },
             actions = {
-                ReaderModeAction(viewModel::toggleSpreadOverride, "Doppelseiten umschalten")
+                ReaderModeAction(viewModel::toggleSpreadOverride, s.readerToggleSpread)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             footer = { ReaderStatusBar(title, dark = true) },

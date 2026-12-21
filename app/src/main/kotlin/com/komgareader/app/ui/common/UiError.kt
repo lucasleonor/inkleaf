@@ -11,10 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.i18n.Strings
+import com.komgareader.domain.render.DocumentOpenException
+import java.io.FileNotFoundException
 import java.io.IOException
 
 /** Semantische Fehlerklasse für nutzerfreundliche Meldungen. */
-enum class ErrorKind { NO_CONNECTION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVER, UNKNOWN }
+enum class ErrorKind { NO_CONNECTION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVER, FILE_ERROR, UNKNOWN }
 
 /** Klare Klasse + rohe technische Detailzeile (z. B. "HTTP 401 Unauthorized"). */
 data class UiError(val kind: ErrorKind, val detail: String)
@@ -36,6 +38,9 @@ fun uiErrorOf(t: Throwable?): UiError {
         code == 404 -> ErrorKind.NOT_FOUND
         code != null && code >= 500 -> ErrorKind.SERVER
         code != null -> ErrorKind.UNKNOWN // sonstige 4xx
+        // FileNotFoundException is an IOException — check it before the connection-error branch.
+        hasCause(t) { it is FileNotFoundException } -> ErrorKind.NOT_FOUND
+        hasCause(t) { it is DocumentOpenException } -> ErrorKind.FILE_ERROR
         isConnectionError(t) -> ErrorKind.NO_CONNECTION
         else -> ErrorKind.UNKNOWN
     }
@@ -45,6 +50,9 @@ fun uiErrorOf(t: Throwable?): UiError {
 private fun isConnectionError(t: Throwable): Boolean =
     generateSequence(t) { it.cause }.any { it is IOException }
 
+private fun hasCause(t: Throwable, predicate: (Throwable) -> Boolean): Boolean =
+    generateSequence(t) { it.cause }.any(predicate)
+
 /** Lokalisierte, klare Meldung für die [ErrorKind] — ohne Compose (z. B. für Snackbars). */
 fun ErrorKind.label(s: Strings): String =
     when (this) {
@@ -53,6 +61,7 @@ fun ErrorKind.label(s: Strings): String =
         ErrorKind.FORBIDDEN -> s.errorForbidden
         ErrorKind.NOT_FOUND -> s.errorNotFound
         ErrorKind.SERVER -> s.errorServer
+        ErrorKind.FILE_ERROR -> s.errorFileError
         ErrorKind.UNKNOWN -> s.errorUnknown
     }
 
@@ -70,6 +79,7 @@ fun ErrorKind.label(): String {
         ErrorKind.FORBIDDEN -> s.errorForbidden
         ErrorKind.NOT_FOUND -> s.errorNotFound
         ErrorKind.SERVER -> s.errorServer
+        ErrorKind.FILE_ERROR -> s.errorFileError
         ErrorKind.UNKNOWN -> s.errorUnknown
     }
 }
