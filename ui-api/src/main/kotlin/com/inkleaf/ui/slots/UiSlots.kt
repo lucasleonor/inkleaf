@@ -7,53 +7,53 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * # UI-Slot-Naht (Layout-Ebene der modularen UI) — gebaute Regionen: Header, HomeHeader, Dialog, Settings, Tiles, Overlay, Detail, ReaderChrome
+ * # UI slot seam (layout layer of the modular UI) — built regions: Header, HomeHeader, Dialog, Settings, Tiles, Overlay, Detail, ReaderChrome
  *
- * Die [com.inkleaf.ui.theme.UiPack]-Naht macht den **Look** auswechselbar (Farbe, Typo,
- * Token — „Theme zuerst"). Diese Naht ist das **„Layout danach"** aus `big-picture-and-goals.md`
- * (ui-modularity): adressierbare, **einzeln ersetzbare Chrome-Regionen**. Ein „UI-Pack" füllt eine,
- * mehrere oder alle Regionen; fehlt eine, fällt sie sauber auf das Default-Pack zurück (analog
- * `StubSource` bei den Quellen). Der **Host** rendert und **erzwingt die E-Ink-Invarianten**
- * (Bewegung/Akzent über `LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`) — ein Slot
- * liefert **Inhalt/Struktur, nie die Bewegungs-/Farb-Policy**.
+ * The [com.inkleaf.ui.theme.UiPack] seam makes the **look** swappable (color, typography,
+ * tokens — "theme first"). This seam is the **"layout after that"** from `big-picture-and-goals.md`
+ * (ui-modularity): addressable, **individually replaceable chrome regions**. A "UI pack" fills one,
+ * several or all regions; if one is missing, it cleanly falls back to the default pack (analogous
+ * to `StubSource` for sources). The **host** renders and **enforces the E-Ink invariants**
+ * (motion/accent via `LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`) — a slot
+ * provides **content/structure, never the motion/color policy**.
  *
- * ## Vollständige (konzeptionelle) Slot-Liste
+ * ## Complete (conceptual) slot list
  *
- * Die sechs Chrome-Regionen, die je einzeln auswechselbar sind: **header · homeHeader · overlay ·
- * tiles · settings · dialog**. Dazu die siebte Region **detail**: das **Vollbild-Detail-Gerüst**
- * (Scaffold + Header über den `header`-Slot + optionaler Snackbar + Body) — keine eigene Chrome-
- * Region, sondern das geteilte Gerüst, das die Detail-Routen über den `header`-Slot **komponiert**.
- * Und die achte Region **readerChrome**: das **ganze Reader-Gerüst** (`ReaderScaffold` —
- * Vollbild-Hintergrund, Tap-Zonen, Hints, Status-Fuß, persistentBars, Start-Hinweis und der schon
- * slot-ifizierte `overlay`). Die Reader-**Engines** + die `Viewer`-Naht (Naht B) bleiben **Core,
- * draußen** — ein readerChrome-Pack berührt weder Refresh-Scheduler noch Engine-Navigation.
- * Die ursprünglich genannte Region **nav** ist **kein** Region-Slot: das Navigations-Skelett
- * (Bottom-Bar/Drawer/Side-Rail) gehört dem **Shell-Pack** (`AppShellState`/`DeclarativeShell`
- * + `ShellDescriptor`, Form-Faktor-Naht, siehe `architecture-seams.md`), eine Ebene **über** den
- * Region-Slots — nicht als offener Region-Slot zu behaupten, was dort gelöst ist.
+ * The six chrome regions, each individually replaceable: **header · homeHeader · overlay ·
+ * tiles · settings · dialog**. Plus the seventh region **detail**: the **full-screen detail scaffold**
+ * (Scaffold + header via the `header` slot + optional snackbar + body) — not a chrome region of its
+ * own, but the shared scaffold that the detail routes **compose** via the `header` slot.
+ * And the eighth region **readerChrome**: the **whole reader scaffold** (`ReaderScaffold` —
+ * full-screen background, tap zones, hints, status footer, persistentBars, start hint and the
+ * already slotted `overlay`). The reader **engines** + the `Viewer` seam (seam B) stay **core,
+ * outside** — a readerChrome pack touches neither the refresh scheduler nor engine navigation.
+ * The originally mentioned region **nav** is **not** a region slot: the navigation skeleton
+ * (bottom bar/drawer/side rail) belongs to the **shell pack** (`AppShellState`/`DeclarativeShell`
+ * + `ShellDescriptor`, form-factor seam, see `architecture-seams.md`), one layer **above** the
+ * region slots — don't claim as an open region slot what is solved there.
  *
- * ## Stand: sechs Chrome-Regionen + die detail- + readerChrome-Region gebaut, als `:ui-api`-Modul-Vertrag
+ * ## Status: six chrome regions + the detail and readerChrome regions built, as the `:ui-api` module contract
  *
- * Gebaut sind die sechs Chrome-Regionen — **header** ([HeaderState]-Surface über der
- * zentralisierten `StandardTopAppBar`, mit **optionaler** Such-Capability [HeaderSearch]:
- * Titel↔Suchfeld; suchlose Aufrufer bleiben über den Kompat-Pfad [ResolvedSlots.header] unverändert),
- * **homeHeader** ([HomeHeaderState]-Surface), **dialog** ([DialogState]-Surface, der eine
- * Onyx-Dialog-Rahmen hinter [DialogSlot]), **settings** ([SettingsState]-Surface, das
- * Settings-Skelett — Sidebar-Master-Detail vs. Accordion — hinter [SettingsSlot]), **tiles**
- * ([TileState]-Surface, die Serien-Kachel hinter [TilesSlot], in Bibliothek + Gruppen) und
- * **overlay** ([ReaderOverlayState]-Surface, die toggle­bare Reader-Chrome-Menüleiste hinter
- * [OverlaySlot]) — sowie **detail** ([DetailScaffoldState]-Surface, das Vollbild-Detail-Gerüst
- * hinter [DetailSlot]) und **readerChrome** ([ReaderScaffoldState]-Surface, das ganze Reader-Gerüst
- * hinter [ReaderChromeSlot]). Die Verträge + entkoppelten Surfaces leben seit A1 im Modul `:ui-api`;
- * die **gekoppelten Default-Renderer** (Onyx-Look, an app-i18n/-Komponenten) bleiben in `:app`. Der
- * Vertrag ist **noch nicht eingefroren** (kein ABI-Gate — kommt mit dem Pack-Lader L1/L2).
+ * Built are the six chrome regions — **header** ([HeaderState] surface above the
+ * centralized `StandardTopAppBar`, with **optional** search capability [HeaderSearch]:
+ * title↔search field; search-less callers stay unchanged via the compat path [ResolvedSlots.header]),
+ * **homeHeader** ([HomeHeaderState] surface), **dialog** ([DialogState] surface, the
+ * Onyx dialog frame behind [DialogSlot]), **settings** ([SettingsState] surface, the
+ * settings skeleton — sidebar master-detail vs. accordion — behind [SettingsSlot]), **tiles**
+ * ([TileState] surface, the series tile behind [TilesSlot], in library + groups) and
+ * **overlay** ([ReaderOverlayState] surface, the toggleable reader chrome menu bar behind
+ * [OverlaySlot]) — plus **detail** ([DetailScaffoldState] surface, the full-screen detail scaffold
+ * behind [DetailSlot]) and **readerChrome** ([ReaderScaffoldState] surface, the whole reader scaffold
+ * behind [ReaderChromeSlot]). The contracts + decoupled surfaces have lived in the `:ui-api` module
+ * since A1; the **coupled default renderers** (Onyx look, tied to app i18n/components) stay in
+ * `:app`. The contract is **not yet frozen** (no ABI gate — comes with the pack loader L1/L2).
  */
 
 /**
- * Optionale Such-Fähigkeit eines Headers: Lupe-Toggle ([onOpen]/[onClose]) + Suchfeld-Zustand.
- * Ist [active] gesetzt, zeigt der Header das Suchfeld statt des Titels; sonst eine Lupe vor den
- * [HeaderState.actions]. Vorbild ist die [HomeHeaderSearch]-Capability der homeHeader-Region —
- * der Host besitzt die Logik, der Slot arrangiert nur.
+ * Optional search capability of a header: magnifier toggle ([onOpen]/[onClose]) + search field state.
+ * When [active] is set, the header shows the search field instead of the title; otherwise a magnifier
+ * in front of [HeaderState.actions]. Model is the [HomeHeaderSearch] capability of the homeHeader
+ * region — the host owns the logic, the slot only arranges.
  */
 data class HeaderSearch(
     val active: Boolean,
@@ -62,14 +62,14 @@ data class HeaderSearch(
     val onOpen: () -> Unit,
     val onClose: () -> Unit,
     val placeholder: String? = null,
-    /** Beschreibt die **Aktion** der Lupe (a11y), nicht das Feld. Fällt sonst auf `searchAction` zurück. */
+    /** Describes the **action** of the magnifier (a11y), not the field. Falls back to `searchAction` otherwise. */
     val actionLabel: String? = null,
 )
 
 /**
- * Capability-Surface der Header-Region: Titel + optionaler Zurück + Aktionen + optionale Suche
- * ([search]). Ein Pack rendert daraus die Top-Leiste. Der Look/die E-Ink-Invarianten bleiben
- * host-erzwungen — der Slot liefert nur Inhalt/Struktur.
+ * Capability surface of the header region: title + optional back + actions + optional search
+ * ([search]). A pack renders the top bar from it. Look/E-Ink invariants stay
+ * host-enforced — the slot provides only content/structure.
  */
 data class HeaderState(
     val title: String,
@@ -79,81 +79,81 @@ data class HeaderState(
 )
 
 /**
- * Vertrag der Header-Region. Trägt eine [HeaderState]-Surface (Titel · optionaler Zurück-Pfeil ·
- * rechte Aktions-Icons · optionale [HeaderSearch]) — kein Funktionsverlust gegenüber dem direkten
- * `StandardTopAppBar`-Aufruf. Ein alternatives Pack liefert einen anderen Header mit **derselben**
- * Aufrufform. Die bestehenden suchlosen Aufrufer bleiben über den **Kompat-Pfad**
- * [ResolvedSlots.header] (Extension) unverändert.
+ * Contract of the header region. Carries a [HeaderState] surface (title · optional back arrow ·
+ * right action icons · optional [HeaderSearch]) — no functional loss compared to the direct
+ * `StandardTopAppBar` call. An alternative pack provides a different header with the **same**
+ * call shape. The existing search-less callers stay **unchanged** via the **compat path**
+ * [ResolvedSlots.header] (extension).
  */
 typealias HeaderSlot = @Composable (state: HeaderState) -> Unit
 
 /**
- * Vertrag der Home-Header-Region. Breiter als [HeaderSlot]: der Home-Header trägt Status-Cluster,
- * Suchfeld, generischen Filter-Slot und Tab-spezifische Aktionen — alles in [HomeHeaderState]
- * gekapselt. Ein Pack arrangiert diese Fähigkeiten; der Host (Core) baut die Surface und besitzt
- * die Logik („UI neu, Kernlogik gleich"). E-Ink-Invarianten bleiben host-erzwungen.
+ * Contract of the home-header region. Wider than [HeaderSlot]: the home header carries status
+ * clusters, search field, generic filter slot and tab-specific actions — all encapsulated in
+ * [HomeHeaderState]. A pack arranges these capabilities; the host (core) builds the surface and owns
+ * the logic ("new UI, same core logic"). E-Ink invariants stay host-enforced.
  */
 typealias HomeHeaderSlot = @Composable (state: HomeHeaderState) -> Unit
 
 /**
- * Vertrag der Dialog-Region. Ein Pack rendert den Onyx-Dialog-Rahmen aus der [DialogState]-Surface
- * (Titel · optionale Header-Aktion · scrollender Body · Abbrechen/Bestätigen) — dieselbe Aufrufform,
- * anderer Look. Die E-Ink-Invarianten (keine Animation) bleiben host-erzwungen, nicht Sache des Packs.
+ * Contract of the dialog region. A pack renders the Onyx dialog frame from the [DialogState] surface
+ * (title · optional header action · scrolling body · cancel/confirm) — same call shape,
+ * different look. The E-Ink invariants (no animation) stay host-enforced, not the pack's business.
  */
 typealias DialogSlot = @Composable (state: DialogState) -> Unit
 
 /**
- * Vertrag der Settings-Region. Ein Pack ordnet die host-gebauten Sektionen aus der [SettingsState]-
- * Surface an (Sidebar-Master-Detail, Accordion, flache Liste …) und besitzt den Navigations-State
- * selbst — dieselbe Aufrufform, anderes Skelett. Die Sektions-Inhalte sind host-gebaut, das Pack
- * platziert sie nur. Die E-Ink-Invarianten (gegatete Animation) bleiben host-erzwungen.
+ * Contract of the settings region. A pack arranges the host-built sections from the [SettingsState]
+ * surface (sidebar master-detail, accordion, flat list …) and owns the navigation state itself —
+ * same call shape, different skeleton. The section contents are host-built, the pack only places
+ * them. The E-Ink invariants (gated animation) stay host-enforced.
  */
 typealias SettingsSlot = @Composable (state: SettingsState) -> Unit
 
 /**
- * Vertrag der Tiles-Region. Ein Pack rendert aus der [TileState]-Surface (Werk + Lokal-Status +
- * Navigations-Callbacks) eine **einzelne** Serien-Kachel — dieselbe Aufrufform, anderer Kachel-Look
- * (Badge, Titel-Stil, Rahmen). Das Grid/die Spaltenzahl bleibt Screen-Eigentum; der Slot tauscht nur
- * die Kachel. Der `modifier` trägt den Grid-Item-Layout-Modifier des Aufrufers (anders als
- * dialog/settings, die ganzflächig sind). Das Cover-Laden + der E-Ink-Filter bleiben host-erzwungen.
+ * Contract of the tiles region. A pack renders a **single** series tile from the [TileState] surface
+ * (work + local status + navigation callbacks) — same call shape, different tile look
+ * (badge, title style, frame). The grid/column count stays screen-owned; the slot only swaps the
+ * tile. The `modifier` carries the caller's grid-item layout modifier (unlike dialog/settings, which
+ * are full-screen). Cover loading + the E-Ink filter stay host-enforced.
  */
 typealias TilesSlot = @Composable (state: TileState, modifier: Modifier) -> Unit
 
 /**
- * Vertrag der Overlay-Region: die toggle­bare Reader-Chrome-Menüleiste. **`BoxScope`-Extension**,
- * weil die Leiste sich im Reader-`Box` per `Modifier.align(Alignment.TopCenter)` positioniert (anders
- * als die übrigen Slots). Ein Pack rendert die Leiste aus der [ReaderOverlayState]-Surface (Titel ·
- * Navigations-/Shortcut-Callbacks · reader-spezifische Aktionen) — dieselbe Aufrufform, andere
- * Anordnung (z. B. Burger-Menü, Shortcuts links). Die Sichtbarkeit (chromeVisible) + der E-Ink-Scrim
- * bleiben **host-erzwungen** (das `ReaderScaffold` rendert nur bei `chromeVisible`), nicht Sache des Packs.
+ * Contract of the overlay region: the toggleable reader chrome menu bar. **`BoxScope` extension**,
+ * because the bar positions itself inside the reader `Box` via `Modifier.align(Alignment.TopCenter)`
+ * (unlike the other slots). A pack renders the bar from the [ReaderOverlayState] surface (title ·
+ * navigation/shortcut callbacks · reader-specific actions) — same call shape, different
+ * arrangement (e.g. burger menu, shortcuts on the left). Visibility (chromeVisible) + the E-Ink
+ * scrim stay **host-enforced** (`ReaderScaffold` only renders when `chromeVisible`), not the pack's.
  */
 typealias OverlaySlot = @Composable BoxScope.(state: ReaderOverlayState) -> Unit
 
 /**
- * Vertrag der Detail-Region: das **Vollbild-Detail-Gerüst**. Ein Pack rahmt die host-gebauten Stücke
- * der [DetailScaffoldState]-Surface (Titel + Zurück + Header-Aktionen → header-Slot · optionaler
- * Snackbar-Host · padding-durchgereichter Body) — dieselbe Aufrufform, andere Rahmung (z. B. später
- * Master-Detail auf Tablet). Den Body baut der Host, das Pack platziert ihn nur. Der Header-Look + die
- * E-Ink-Invarianten bleiben über den header-Slot bzw. den Host erzwungen, nicht Sache des Packs.
+ * Contract of the detail region: the **full-screen detail scaffold**. A pack frames the host-built
+ * pieces of the [DetailScaffoldState] surface (title + back + header actions → header slot · optional
+ * snackbar host · padding-passing body) — same call shape, different framing (e.g. later
+ * master-detail on tablets). The host builds the body, the pack only places it. Header look + the
+ * E-Ink invariants stay enforced via the header slot / the host, not the pack's business.
  */
 typealias DetailSlot = @Composable (state: DetailScaffoldState) -> Unit
 
 /**
- * Vertrag der ReaderChrome-Region: das **ganze Reader-Gerüst** (`ReaderScaffold`). Ein Pack
- * arrangiert daraus die Lese-Oberfläche aus den host-gebauten Stücken der [ReaderScaffoldState]-
- * Surface (Vollbild-Hintergrund · Tap-Zonen · Hints · Chrome-Menüleiste über die `overlay`-Region ·
- * Status-Fuß · persistentBars · Start-Hinweis · der eigentliche Inhalt) — dieselbe Aufrufform,
- * andere Anordnung (z. B. Footer oben, anderes Gerüst). Die Reader-**Engines** + die `Viewer`-Naht
- * (Naht B: Refresh-Scheduler, Engine-Navigation) bleiben **Core und außerhalb der Surface** — die
- * Surface trägt nur die abgeleiteten `chromeVisible`/`onToggleChrome`. Der E-Ink-Scrim + die
- * Animation-Gating-Pfade bleiben host-erzwungen, nicht Sache des Packs.
+ * Contract of the readerChrome region: the **whole reader scaffold** (`ReaderScaffold`). A pack
+ * arranges the reading UI from the host-built pieces of the [ReaderScaffoldState]
+ * surface (full-screen background · tap zones · hints · chrome menu bar via the `overlay` region ·
+ * status footer · persistentBars · start hint · the actual content) — same call shape,
+ * different arrangement (e.g. footer on top, different scaffold). The reader **engines** + the
+ * `Viewer` seam (seam B: refresh scheduler, engine navigation) stay **core and outside the
+ * surface** — the surface only carries the derived `chromeVisible`/`onToggleChrome`. The E-Ink
+ * scrim + the animation-gating paths stay host-enforced, not the pack's business.
  */
 typealias ReaderChromeSlot = @Composable (state: ReaderScaffoldState) -> Unit
 
 /**
- * Ein Slot-Pack: pro Region ein optionaler Slot. `null` = diese Region nicht überschreiben → Default.
- * Künftige Regionen kommen als weitere **optionale** Felder hinzu, ohne bestehende Packs zu brechen
- * (additiv).
+ * A slot pack: one optional slot per region. `null` = don't override this region → default.
+ * Future regions are added as further **optional** fields without breaking existing packs
+ * (additive).
  */
 data class UiSlotPack(
     val header: HeaderSlot? = null,
@@ -166,10 +166,10 @@ data class UiSlotPack(
     val readerChrome: ReaderChromeSlot? = null,
 )
 
-/** Aufgelöste Slots: jede Region garantiert non-null (Default eingesetzt, wo das Pack nichts liefert). */
+/** Resolved slots: every region guaranteed non-null (default filled in where the pack provides nothing). */
 data class ResolvedSlots(
-    /** Header-Renderer. Bewusst `headerSlot` (nicht `header`) — sonst kollidiert die Property mit der
-     *  Kompat-Extension [header], über die die suchlosen Aufrufer verbatim weiterlaufen. */
+    /** Header renderer. Deliberately `headerSlot` (not `header`) — otherwise the property collides
+     *  with the compat extension [header] via which the search-less callers keep running verbatim. */
     val headerSlot: HeaderSlot,
     val homeHeader: HomeHeaderSlot,
     val dialog: DialogSlot,
@@ -181,14 +181,14 @@ data class ResolvedSlots(
 )
 
 /**
- * Auflöser der Slot-Naht: pro Region „Pack-Slot **oder** Default". **Pure Funktion** über nullbare
- * Referenzen → unit-testbar ohne Compose-Laufzeit (siehe `SlotFallbackTest`). Reicht die Referenz
- * unverändert durch (keine Wrapper), damit referenzielle Identität trägt.
+ * Resolver of the slot seam: per region "pack slot **or** default". **Pure function** over nullable
+ * references → unit-testable without a Compose runtime (see `SlotFallbackTest`). Passes the
+ * reference through unchanged (no wrappers), so referential identity holds.
  */
 object UiSlots {
     /**
-     * Pure: pro Region „Pack-Slot oder Default". [defaults] liefert der Host (app-`DefaultSlots`),
-     * weil der Onyx-Look an app-i18n/-Komponenten koppelt und daher nicht in `:ui-api` liegt.
+     * Pure: per region "pack slot or default". [defaults] is provided by the host (app `DefaultSlots`),
+     * because the Onyx look couples to app i18n/components and therefore does not live in `:ui-api`.
      */
     fun resolve(pack: UiSlotPack, defaults: ResolvedSlots): ResolvedSlots = ResolvedSlots(
         headerSlot = pack.header ?: defaults.headerSlot,
@@ -203,20 +203,20 @@ object UiSlots {
 }
 
 /**
- * App-weit bereitgestellte, **aufgelöste** Slots. **Error-Default**: der Host
- * ([com.inkleaf.app.ui.theme.KomgaReaderTheme]) stellt das aktive, aufgelöste Pack immer bereit
- * (er kennt die app-`DefaultSlots`, die hier nicht liegen). Consumer lesen
- * `LocalResolvedSlots.current.header(...)` statt eine Top-Bar direkt aufzurufen.
+ * App-wide provided, **resolved** slots. **Error default**: the host
+ * ([com.inkleaf.app.ui.theme.InkLeafTheme]) always provides the active, resolved pack
+ * (it knows the app `DefaultSlots`, which don't live here). Consumers read
+ * `LocalResolvedSlots.current.header(...)` instead of calling a top bar directly.
  */
 val LocalResolvedSlots = staticCompositionLocalOf<ResolvedSlots> {
-    error("Kein ResolvedSlots bereitgestellt — in KomgaReaderTheme wrappen.")
+    error("No ResolvedSlots provided — wrap in InkLeafTheme.")
 }
 
 /**
- * Kompat-Form für Header **ohne** Suche: baut die [HeaderState]-Surface und ruft den
- * [ResolvedSlots.headerSlot]. Hält die bestehenden `current.header(title, onBack){ actions }`-Aufrufer
- * (SubPageScaffold, SettingsRoute, DetailScaffold, Preview) **unverändert**. Der such-fähige Pfad ruft
- * `headerSlot(HeaderState(…, search = …))` direkt (siehe `DefaultDetailScaffold` / `CollectionDetailScreen`).
+ * Compat form for headers **without** search: builds the [HeaderState] surface and calls
+ * [ResolvedSlots.headerSlot]. Keeps the existing `current.header(title, onBack){ actions }` callers
+ * (SubPageScaffold, SettingsRoute, DetailScaffold, Preview) **unchanged**. The search-capable path
+ * calls `headerSlot(HeaderState(…, search = …))` directly (see `DefaultDetailScaffold` / `CollectionDetailScreen`).
  */
 @Composable
 fun ResolvedSlots.header(
