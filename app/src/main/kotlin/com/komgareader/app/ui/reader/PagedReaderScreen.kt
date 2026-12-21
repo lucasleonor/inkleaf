@@ -2,13 +2,12 @@ package com.komgareader.app.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
@@ -174,8 +173,12 @@ fun PagedReaderScreen(
                     CompositionLocalProvider(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
-                        // Centered row, each page scaled exactly by its aspect ratio —
-                        // so the two pages meet in the middle (no black bar).
+                        // Centered row; each page is scaled to fit its share of the row
+                        // (half the width in a pair) — height-driven in landscape,
+                        // width-driven in portrait — so the pair always fits the screen
+                        // and the pages still meet at the center seam (no black bar).
+                        val perPageWidth = maxWidth / slot.pages.size
+                        val screenHeight = maxHeight
                         Row(
                             Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.Center,
@@ -185,7 +188,8 @@ fun PagedReaderScreen(
                                 val size = pageSizes[pageIndex]
                                 val aspect = if (size != null && size.height > 0) size.width.toFloat() / size.height else null
                                 val modifier = if (aspect != null) {
-                                    Modifier.fillMaxHeight().aspectRatio(aspect)
+                                    val (w, h) = fitPageSize(perPageWidth.value, screenHeight.value, aspect)
+                                    Modifier.size(w.dp, h.dp)
                                 } else {
                                     Modifier.fillMaxSize().weight(1f)
                                 }
@@ -202,6 +206,12 @@ fun PagedReaderScreen(
 }
 
 private const val MAX_DECODE_PX = 2048 // longest edge of decoded page images (OOM guard, #1)
+
+/** Largest w×h with w/h = [aspect] that fits into [availW]×[availH] (all in dp). */
+internal fun fitPageSize(availW: Float, availH: Float, aspect: Float): Pair<Float, Float> {
+    val h = minOf(availH, availW / aspect)
+    return (h * aspect) to h
+}
 
 /**
  * Single page: loads the image (fit), reports errors and — once decoded — its intrinsic
