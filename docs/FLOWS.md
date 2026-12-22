@@ -17,32 +17,34 @@ flowchart LR
     D & E & F & G --> H[SourceManager]
     H --> I[ActiveSource resolver]
     I --> J[ViewModels inject ActiveSource only]
-    S[Source offline] --> ST[StubSource placeholder]
-    ST --> H
+    H -->|getOrStub(id, name) when backend missing| ST[StubSource placeholder (not registered)]
 ```
 
 ## 2. Library → open a book → viewer resolution
 
 ```mermaid
 flowchart TD
-    A[Library screen] --> B[SourceManager.browse/search]
+    A[Library screen] --> B[ActiveSource → BrowsableSource.browse/search]
     B --> C[Series list]
     C --> D[Series detail]
     D --> E[books(seriesId)]
     E --> F[Open book]
     F --> G{ResolveViewerType}
-    G -->|series.contentTypeOverride| H[override wins]
-    G -->|book.format == EPUB| N[NOVEL reader]
-    G -->|readingDirection VERTICAL/WEBTOON| W[WEBTOON reader]
-    G -->|library default| L[fallback]
-    G -->|persisted auto suggestion| AU[auto]
-    G -->|CBZ/CBR/PDF| P[PAGED reader]
-    H & L & AU & P --> PAGED
+    G -->|1 series.contentTypeOverride → map()| V{map(ContentType)}
+    G -->|2 book.format == EPUB| N[NOVEL reader]
+    G -->|3 readingDirection VERTICAL/WEBTOON| W[WEBTOON reader]
+    G -->|4 library default → map()| V
+    G -->|5 persisted auto suggestion → map()| V
+    G -->|6 CBZ/CBR/PDF or other format| P[PAGED reader]
+    V -->|MANGA| P
+    V -->|COMIC| CM[COMIC reader: ComicReaderScreen, graphicsLayer zoom]
+    V -->|WEBTOON| W
+    V -->|NOVEL| N
     N --> CR[crengine reflow]
     W --> WT[webtoon strip]
 ```
 
-## 3. Manga / comic paged reading (incl. double-page spreads)
+## 3. Manga / comic paged reading
 
 ```mermaid
 flowchart TD
@@ -53,12 +55,9 @@ flowchart TD
     D --> F[ReaderContent.Pages]
     E --> F
     F --> G[PagedReaderScreen]
-    G --> H{spread active? OFF/AUTO+landscape/ON}
-    H -->|no| SP[Single page slots]
-    H -->|yes| SL[buildSpreadSlots: wide page = solo slot, cover offset]
-    SP & SL --> PG[HorizontalPager over slots, reverseLayout if RTL]
-    PG --> PR[onPageSettled → pushProgress page = first page of slot]
-    PG --> PF[Prefetch next slots into Coil cache]
+    G --> PG[HorizontalPager over pages (1 page per index)]
+    PG --> PR[onPageSettled → pushProgress(bookId, ReadProgress(page = index + 1, totalPages = pages.size))]
+    PG --> PF[prefetchIndices → Coil imageLoader.enqueue]
 ```
 
 ## 4. Book (EPUB) reflow reading (Seam B / crengine)
@@ -70,11 +69,10 @@ flowchart TD
     C --> D[CrengineDocument open native LVDocView]
     D --> E[reflowConfig from settings flows combine]
     E --> F[applyLayout: viewport px + ReflowCss props + user CSS]
-    F --> G[Margins: % of viewport → px snapped to crengine allowed list]
-    F --> H[themes: body background/color CSS]
-    F --> I[typography: line height, word/letter spacing, indent, widows/orphans]
+    F --> G[margins: preset NARROW..XWIDE → fixed crengine-listed px (NovelSettings.marginFor)]
+    F --> H[typography: font size/family/weight, line height, text align, hyphenation]
     E --> J[renderPage → bitmap → Compose image]
-    J --> K[progress: CFI/XPointer anchor → push/pull Komga]
+    J --> K[progress: XPointer anchor saved locally (novel_progress, dirty until synced); fraction → page pushed/pulled via SyncingSource]
 ```
 
 ## 5. Progress sync (bidirectional, automatic)
@@ -86,7 +84,7 @@ sequenceDiagram
     R->>K: pullProgress(bookId) on open
     K-->>R: ReadProgress(page, totalPages)
     loop reading
-        R->>K: pushProgress(bookId, page) on page settle
+        R->>K: pushProgress(bookRemoteId, ReadProgress(page, totalPages, completed)) on page settle
     end
     Note over R,K: read status + progress visible in web UI & other devices
 ```
@@ -95,22 +93,22 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    A[Book detail] --> B[DownloadRepository.enqueue]
-    B --> C[DownloadManager: source.downloadFile/downloadTo]
-    C --> D[Room download state + file on disk SAF/internal]
-    D --> E[Reader prefers local file over stream]
-    E --> F[Manual delete / cleanup — no storage creep]
+    A[Book detail / library] --> B[DownloadManager.store (from Library/SeriesDetail ViewModels)]
+    B --> C[source.downloadTo → file on disk (SAF/internal) + DownloadRepository.put (Room)]
+    C --> D[Reader prefers local file over stream]
+    D --> E[Manual delete / cleanup — no storage creep]
 ```
 
 ## 7. E-Ink refresh & hardware buttons
 
 ```mermaid
 flowchart TD
-    A[EinkContextEffect sets context PAGED/NOVEL/WEBTOON/COMIC] --> B[EinkContextController picks profile]
+    A[EinkContextEffect sets context HOME/PAGED/NOVEL/WEBTOON/COMIC] --> B[EinkContextController picks EinkContextProfile (refreshModeId + colorModeId)]
     B --> C{device?}
-    C -->|Boox| D[OnyxEinkController: refresh mode, full-refresh interval, EinkWise]
+    C -->|Boox| D[OnyxEinkController: applyRefreshMode/applyColorMode, non-full refresh via EinkWise]
     C -->|other| E[NoOp]
-    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G[Paged: navigateTo slot/page]
+    B --> M[manualFullRefresh: manual GC full refresh]
+    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G[Paged: navigateTo(page = current ± 1)]
     F --> H[Webtoon: frameStep pixel scroll]
 ```
 
@@ -120,15 +118,14 @@ flowchart TD
 flowchart LR
     subgraph Manga/Comic (image pages)
         M1[pages = image refs] --> M2[MuPDF bitmap or streamed bytes]
-        M2 --> M3[PAGED pager, optional double-page spread slots]
-        M3 --> M4[progress = page index]
-        M5[RTL typical, auto-rotate spreads]
+        M2 --> M3[PAGED pager (1 page per index)]
+        M3 --> M4[progress = page index (1-based)]
     end
     subgraph Books (EPUB reflow)
         B1[bytes → crengine LVDocView] --> B2[reflow into viewport pages]
-        B2 --> B3[typography: fonts, margins % of screen, spacing, themes]
-        B3 --> B4[progress = CFI/XPointer anchor]
-        B5[LTR typical, bookmarks/highlights as text ranges]
+        B2 --> B3[typography: font size/family/weight, line height, margin preset, align, hyphenation]
+        B3 --> B4[progress: XPointer anchor local-only; fraction → page to server]
+        B5[LTR typical, bookmarks = NovelBookmark(xpointer, snippet, color)]
     end
     M4 --> S[same SyncingSource sync to server]
     B4 --> S
@@ -138,7 +135,7 @@ flowchart LR
 |---|---|---|
 | Content unit | image page | reflowed text page |
 | Render engine | MuPDF bitmap / streamed image | crengine-ng reflow |
-| Layout | fit-to-screen, spread slots | typography-driven pagination |
-| Direction | usually RTL | usually LTR |
-| Progress anchor | page index | CFI/XPointer |
-| Settings | spread mode, offset, zoom | fonts, margins %, themes, hyphenation |
+| Layout | fit-to-screen pager (1 page per index) | typography-driven pagination |
+| Direction | RTL typical — only feeds ResolveViewerType (no reverseLayout in pager) | usually LTR |
+| Progress anchor | page index (1-based) | local XPointer + fraction → page to server |
+| Settings | viewer toggle, zoom (COMIC mode via graphicsLayer) | font size/family/weight, line height, margin preset, align, hyphenation |
