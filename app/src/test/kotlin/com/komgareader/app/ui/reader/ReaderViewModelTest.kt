@@ -10,13 +10,14 @@ import io.mockk.mockk
 import com.komgareader.app.data.coil.RenderedPageImage
 import com.komgareader.app.data.coil.SourceImage
 import com.komgareader.app.eink.HardwareButtonBus
+import com.komgareader.app.ui.common.ErrorKind
 import com.komgareader.domain.eink.ButtonEvent
 import com.komgareader.domain.eink.HardwareButton
-import com.komgareader.data.download.LocalBookBytes
 import com.komgareader.domain.model.Book
 import com.komgareader.domain.model.BookFormat
 import com.komgareader.domain.model.DownloadState
 import com.komgareader.domain.model.ReadProgress
+import com.komgareader.domain.model.ReadingDirection
 import com.komgareader.domain.model.Series
 import com.komgareader.domain.model.SourceKind
 import com.komgareader.domain.repository.DownloadRepository
@@ -61,6 +62,9 @@ class ReaderViewModelTest {
         private val pageCount: Int = 0,
         private val seriesId: String = "",
         private val booksInSeries: List<Book> = emptyList(),
+        private val readingDirection: ReadingDirection = ReadingDirection.LTR,
+        private val downloadBytes: ByteArray = ByteArray(0),
+        private val downloadError: Throwable? = null,
     ) : BrowsableSource, SyncingSource {
         override val name = "Fake"
         override val kind = SourceKind.KOMGA
@@ -74,9 +78,11 @@ class ReaderViewModelTest {
 
         override suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series> = error("not used")
         override suspend fun search(query: String, page: Int): PagedResult<Series> = error("not used")
-        override suspend fun seriesDetail(seriesRemoteId: String): Series? = error("not used")
+        override suspend fun seriesDetail(seriesRemoteId: String): Series =
+            Series(id = 1, sourceId = id, remoteId = seriesRemoteId, title = "Fake", readingDirection = readingDirection)
         override suspend fun openPage(ref: PageRef): ByteArray = error("not used")
-        override suspend fun downloadFile(bookRemoteId: String, onProgress: (Long, Long) -> Unit): ByteArray = error("not used")
+        override suspend fun downloadFile(bookRemoteId: String, onProgress: (Long, Long) -> Unit): ByteArray =
+            downloadError?.let { throw it } ?: downloadBytes
         override suspend fun pushProgress(bookRemoteId: String, progress: ReadProgress) = error("not used")
         override suspend fun setRead(bookRemoteId: String, read: Boolean, pageCount: Int) = error("not used")
     }
@@ -108,10 +114,6 @@ class ReaderViewModelTest {
         override suspend fun removeBySourceId(sourceId: Long) = error("not used")
     }
 
-    private class FakeLocalBookBytes(private val bytes: ByteArray = ByteArray(0)) : LocalBookBytes {
-        override fun bytesOf(book: DownloadedBook): ByteArray = bytes
-    }
-
     private class FakeDocument(private val pages: Int) : Document {
         override fun pageCount(): Int = pages
         override fun pageSize(index: Int) = error("not used")
@@ -121,6 +123,11 @@ class ReaderViewModelTest {
 
     /** Beweist, dass der VM die **injizierte** [DocumentFactory] (DIP) nutzt, nicht eine selbst gebaute. */
     private class FakeDocumentFactory(private val doc: Document) : DocumentFactory {
+        var openedPath: String? = null
+        override fun openFile(path: String, formatHint: String): Document {
+            openedPath = path
+            return doc
+        }
         var openedWith: String? = null
         override fun open(bytes: ByteArray, formatHint: String): Document {
             openedWith = String(bytes); return doc
@@ -140,6 +147,8 @@ class ReaderViewModelTest {
         override val useMlDetection: Flow<Boolean> = flowOf(true)
         override val activeColorProfileId: Flow<Long?> = flowOf(null)
         override val webtoonOverlapPercent: Flow<Int> = flowOf(0)
+        override val pagedSpreadMode: Flow<String> = flowOf("OFF")
+        override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
         override val chapterViewMode: Flow<String> = flowOf("LIST")
         override val librariesViewMode: Flow<String> = flowOf("LIST")
         override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -171,6 +180,8 @@ class ReaderViewModelTest {
         override suspend fun setUseMlDetection(value: Boolean) = error("not used")
         override suspend fun setActiveColorProfileId(id: Long) = error("not used")
         override suspend fun setWebtoonOverlapPercent(percent: Int) = error("not used")
+        override suspend fun setPagedSpreadMode(mode: String) = error("not used")
+        override suspend fun setPagedSpreadOffset(offset: Boolean) = error("not used")
         override suspend fun setChapterViewMode(mode: String) = error("not used")
         override suspend fun setLibrariesViewMode(mode: String) = error("not used")
         override suspend fun setCollectionsViewMode(mode: String) = error("not used")
@@ -202,11 +213,11 @@ class ReaderViewModelTest {
         sourceId: Long = 42L,
         active: ActiveSource = FakeActiveSource(source),
         downloadBook: DownloadedBook? = null,
-        localBytes: ByteArray = ByteArray(0),
         documentFactory: DocumentFactory = FakeDocumentFactory(FakeDocument(0)),
         bus: HardwareButtonBus = HardwareButtonBus(),
     ): ReaderViewModel {
         val downloads = FakeDownloads(downloadBook)
+        val sourceManager = SourceManager().apply { source?.let { register(it) } }
         return ReaderViewModel(
             savedStateHandle = SavedStateHandle(
                 mapOf("bookId" to "b1", "sourceId" to sourceId, "format" to "CBZ", "viewerMode" to mode, "stream" to stream),
@@ -217,8 +228,7 @@ class ReaderViewModelTest {
             renderedPages = RenderedPageStore(
                 documentFactory = documentFactory,
                 downloads = downloads,
-                localBookBytes = FakeLocalBookBytes(localBytes),
-                sources = SourceManager(),
+                sources = sourceManager,
             ),
             settings = FakeSettings(),
             screenSaverScheduler = mockk(relaxed = true),
@@ -226,9 +236,9 @@ class ReaderViewModelTest {
         )
     }
 
-    private fun downloadedBook() = DownloadedBook(
+    private fun downloadedBook(localPath: String = "/tmp/x.cbz") = DownloadedBook(
         bookRemoteId = "b1", sourceId = 42L, seriesRemoteId = "s1",
-        title = "T", format = "cbz", localPath = "/tmp/x.cbz", totalPages = 3,
+        title = "T", format = "cbz", localPath = localPath, totalPages = 3,
     )
 
     @Test
@@ -291,12 +301,12 @@ class ReaderViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val factory = FakeDocumentFactory(FakeDocument(pages = 3))
+            val file = createTempFile(suffix = ".cbz")
             val vm = readerVm(
                 source = FakeSource(),
                 mode = "PAGED",
                 stream = false,
-                downloadBook = downloadedBook(),
-                localBytes = "BYTES".toByteArray(),
+                downloadBook = downloadedBook(file.absolutePath),
                 documentFactory = factory,
             )
 
@@ -308,7 +318,83 @@ class ReaderViewModelTest {
                 RenderedPageImage(sourceId = 42L, bookRemoteId = "b1", pageIndex = 0, ext = ".cbz"),
                 content.pages.first(),
             )
-            assertEquals("BYTES", factory.openedWith)
+            assertEquals(file.absolutePath, factory.openedPath)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `fehlende lokale datei faellt auf den server-download zurueck`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val factory = FakeDocumentFactory(FakeDocument(pages = 3))
+            val vm = readerVm(
+                source = FakeSource(downloadBytes = "BYTES".toByteArray()),
+                mode = "PAGED",
+                stream = false,
+                downloadBook = downloadedBook("/nonexistent/missing.cbz"),
+                documentFactory = factory,
+            )
+
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Pages
+            assertEquals(3, content.pages.size)
+            assertEquals(null, factory.openedPath)   // not opened from a file
+            assertEquals("BYTES", factory.openedWith) // fell back to the source's bytes
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `fehlende lokale datei und server ohne datei wird als NOT_FOUND gemeldet`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(
+                source = FakeSource(downloadError = RuntimeException("HTTP 404 Not Found")),
+                mode = "PAGED",
+                stream = false,
+                downloadBook = downloadedBook("/nonexistent/missing.cbz"),
+            )
+
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
+            assertEquals(ErrorKind.NOT_FOUND, content.error.kind)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `nicht oeffnenbare lokale datei wird als FILE_ERROR gemeldet`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val file = createTempFile(suffix = ".cbz")
+            val brokenFactory = object : DocumentFactory {
+                override fun open(bytes: ByteArray, formatHint: String): Document = error("not used")
+                override fun openFile(path: String, formatHint: String): Document = throw RuntimeException("corrupt")
+            }
+            val vm = readerVm(
+                source = FakeSource(),
+                mode = "PAGED",
+                stream = false,
+                downloadBook = downloadedBook(file.absolutePath),
+                documentFactory = brokenFactory,
+            )
+
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
+            assertEquals(ErrorKind.FILE_ERROR, content.error.kind)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `rtl wird aus den serien-metadaten der quelle aufgeloest`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5, readingDirection = ReadingDirection.RTL), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(true, vm.isRtl.value)
         } finally {
             Dispatchers.resetMain()
         }
@@ -329,6 +415,39 @@ class ReaderViewModelTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(1, vm.requestedPage.value, "Short press must advance requestedPage")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `spread toggle derives from the effective state - AUTO+portrait first tap turns spreads ON`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            // Default AUTO in portrait: spreads are currently OFF (only the screen knows the
+            // orientation) → the first tap must turn the override ON, not stay dead.
+            assertEquals(null, vm.spreadOverride.value)
+            vm.toggleSpreadOverride(currentEffective = false)
+            assertEquals(true, vm.spreadOverride.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `spread toggle from an active spread turns spreads OFF and back ON`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.toggleSpreadOverride(currentEffective = true)
+            assertEquals(false, vm.spreadOverride.value)
+            vm.toggleSpreadOverride(currentEffective = false)
+            assertEquals(true, vm.spreadOverride.value)
         } finally {
             Dispatchers.resetMain()
         }

@@ -118,6 +118,7 @@ interface Strings {
     val tagAuto: String
     val typeUnknown: String
     val readerPageError: String
+    val readerToggleSpread: String
     val assignType: String
     val server: String
     val create: String
@@ -173,6 +174,7 @@ interface Strings {
     val errorForbidden: String
     val errorNotFound: String
     val errorServer: String
+    val errorFileError: String
     val errorUnknown: String
     // Suche
     val searchMediaHint: String
@@ -359,6 +361,11 @@ interface Strings {
     val settingsScopeNovel: String
     val settingsScopeWebtoon: String
     val settingsScopeComic: String
+    val settingsScopePaged: String
+    val pagedSpreadMode: String
+    val pagedSpreadOff: String
+    val pagedSpreadOn: String
+    val pagedSpreadOffset: String
     val novelTextHeading: String
     // Roman-Typografie-Panel
     val novelTypography: String
@@ -575,6 +582,7 @@ object StringsDe : Strings {
     override val tagWebtoon = "Webtoon"
     override val tagAuto = "Auto"
     override val readerPageError = "Seite konnte nicht geladen werden"
+    override val readerToggleSpread = "Doppelseiten umschalten"
     override val server = "Server"
     override val create = "Erstellen"
     override val cancel = "Abbrechen"
@@ -626,6 +634,7 @@ object StringsDe : Strings {
     override val errorForbidden = "Zugriff verweigert"
     override val errorNotFound = "Nicht gefunden"
     override val errorServer = "Serverfehler"
+    override val errorFileError = "Datei konnte nicht geladen werden"
     override val errorUnknown = "Unbekannter Fehler"
     // Suche
     override val searchMediaHint = "Bibliothek durchsuchen"
@@ -813,6 +822,11 @@ object StringsDe : Strings {
     override val settingsScopeNovel = "Roman-Reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (Guided)"
+    override val settingsScopePaged = "Comic/Manga (Paged)"
+    override val pagedSpreadMode = "Doppelseiten"
+    override val pagedSpreadOff = "Aus"
+    override val pagedSpreadOn = "An"
+    override val pagedSpreadOffset = "Cover allein (Offset)"
     override val novelTextHeading = "Schrift"
     override val novelTypography = "Typografie"
     override val novelFontSize = "Schriftgröße"
@@ -1010,6 +1024,7 @@ object StringsEn : Strings {
     override val tagWebtoon = "Webtoon"
     override val tagAuto = "Auto"
     override val readerPageError = "Couldn't load page"
+    override val readerToggleSpread = "Toggle double-page spreads"
     override val server = "Server"
     override val create = "Create"
     override val cancel = "Cancel"
@@ -1061,6 +1076,7 @@ object StringsEn : Strings {
     override val errorForbidden = "Access denied"
     override val errorNotFound = "Not found"
     override val errorServer = "Server error"
+    override val errorFileError = "File could not be loaded"
     override val errorUnknown = "Unknown error"
     // Search
     override val searchMediaHint = "Search library"
@@ -1248,6 +1264,11 @@ object StringsEn : Strings {
     override val settingsScopeNovel = "Novel reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (guided)"
+    override val settingsScopePaged = "Comic/Manga (paged)"
+    override val pagedSpreadMode = "Double-page spreads"
+    override val pagedSpreadOff = "Off"
+    override val pagedSpreadOn = "On"
+    override val pagedSpreadOffset = "Cover page solo (offset)"
     override val novelTextHeading = "Text"
     override val novelTypography = "Typography"
     override val novelFontSize = "Font size"

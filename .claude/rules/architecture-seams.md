@@ -659,10 +659,10 @@ zentrale Design-Entscheidung (Spec §3) — sie darf nie aufgeweicht werden.
     (env-gated `OpdsLiveTest`, `OPDS_LIVE=1`): echtes Komga (`/opds/v1.2/series`) + Kavita
     (`/api/opds/<key>/libraries/1`) navigieren+streamen PSE end-to-end. **Soll:** voller In-App-E2E auf
     Gerät, `browse`-Pagination (nur Seite 0), tiefere Bäume (>1 Nav-Ebene), Komga-OPDS-Serien-Cover.
-  - **Prefetch (Ist, 2026-06-17):** der Paged-Reader (`PagedReaderScreen`) wärmt via `prefetchIndices`
-    (pure, `ReaderPrefetchTest`) + Coil `enqueue` die nächsten 3 Seiten in den Cache → Streaming-
-    Seitenwechsel (OPDS-PSE/Komga) aus Cache statt frischem Roundtrip. Reine Decode-/Cache-Arbeit, keine
-    UI-Bewegung → E-Ink-sicher (kein Gating).
+  - **Prefetch (Ist, 2026-06-17):** der Paged-Reader (`PagedReaderScreen`) wärmt per Coil `enqueue`
+    direkt die Seiten der nächsten 3 Slots in den Cache → Streaming-Seitenwechsel (OPDS-PSE/Komga)
+    aus Cache statt frischem Roundtrip. Reine Decode-/Cache-Arbeit, keine UI-Bewegung → E-Ink-sicher
+    (kein Gating).
 - **Geteilte Chrome-Shortcuts (Ist, 2026-06-10):** `ReaderScaffold`/`ReaderChromeOverlay` tragen
   jetzt `onHome`/`onSettings` und rendern oben rechts an **einer** Stelle die geteilten Buttons
   **[Home][Einstellungen]** (in dieser Reihenfolge), **danach** die reader-spezifischen `actions`

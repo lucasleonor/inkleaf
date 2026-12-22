@@ -1,9 +1,9 @@
 package com.komgareader.data.render
 
 import android.graphics.Bitmap
-import com.komgareader.data.download.LocalBookBytes
 import com.komgareader.domain.render.Document
 import com.komgareader.domain.render.DocumentFactory
+import com.komgareader.domain.render.DocumentOpenException
 import com.komgareader.domain.repository.DownloadRepository
 import com.komgareader.domain.source.BrowsableSource
 import com.komgareader.domain.source.SourceManager
@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,8 +26,8 @@ import javax.inject.Singleton
  * document access is serialized by a [Mutex] because MuPDF is not thread-safe and Coil fetches
  * several pages concurrently (prefetch).
  *
- * Bytes are resolved seam-respectingly: a local download via [LocalBookBytes], otherwise the
- * source's own `downloadFile` (whole-file). The owning `ReaderViewModel` calls [prepare] once to
+ * A local download is opened from its file path; otherwise the source's own `downloadFile`
+ * (whole-file) provides the bytes. The owning `ReaderViewModel` calls [prepare] once to
  * learn the page count, then Coil drives [render] per visible page.
  *
  * Lives in `:data` (not `:app`): it depends only on the domain render/repository/source interfaces
@@ -37,7 +38,6 @@ import javax.inject.Singleton
 class RenderedPageStore @Inject constructor(
     private val documentFactory: DocumentFactory,
     private val downloads: DownloadRepository,
-    private val localBookBytes: LocalBookBytes,
     private val sources: SourceManager,
 ) {
     private val mutex = Mutex()
@@ -54,7 +54,13 @@ class RenderedPageStore @Inject constructor(
     suspend fun render(sourceId: Long, bookRemoteId: String, index: Int, ext: String): Bitmap =
         withContext(Dispatchers.IO) {
             mutex.withLock {
-                val rendered = document(sourceId, bookRemoteId, ext).renderPage(index, zoom = 2f, rotation = 0)
+                val doc = document(sourceId, bookRemoteId, ext)
+                // Cap zoom: full 2x resolution produces >200MB bitmaps on large pages
+                // (OOM in spread mode, #1). Goal: longest edge <= MAX_RENDER_PX.
+                val size = doc.pageSize(index)
+                val maxDim = maxOf(size.width, size.height).coerceAtLeast(1)
+                val zoom = minOf(2f, MAX_RENDER_PX.toFloat() / maxDim)
+                val rendered = doc.renderPage(index, zoom = zoom, rotation = 0)
                 Bitmap.createBitmap(rendered.pixels, rendered.width, rendered.height, Bitmap.Config.ARGB_8888)
             }
         }
@@ -74,16 +80,41 @@ class RenderedPageStore @Inject constructor(
         openDoc?.close()
         openDoc = null
         openKey = null
-        val opened = documentFactory.open(loadBytes(sourceId, bookRemoteId), ext)
+        val opened = openDocument(sourceId, bookRemoteId, ext)
         openDoc = opened
         openKey = k
         return opened
     }
 
-    private suspend fun loadBytes(sourceId: Long, bookRemoteId: String): ByteArray {
-        downloads.get(bookRemoteId)?.let { return localBookBytes.bytesOf(it) }
+    /**
+     * Opens the document for a book: a local download is opened from its file path (no whole-file
+     * heap copy); if that file is gone, we fall back to the source's whole-file download. An
+     * unreadable/corrupt file throws [DocumentOpenException] (→ "file could not be loaded").
+     * Fetch errors from the source (e.g. HTTP 404) propagate unwrapped so `uiErrorOf` can map them.
+     */
+    private suspend fun openDocument(sourceId: Long, bookRemoteId: String, ext: String): Document {
+        val download = downloads.get(bookRemoteId)
+        if (download != null) {
+            val file = File(download.localPath)
+            if (file.exists()) {
+                return runCatching { documentFactory.openFile(file.absolutePath, ext) }
+                    .getOrElse { throw DocumentOpenException("Book file could not be loaded: ${file.absolutePath}", it) }
+            }
+            // Local file deleted externally → fall back to the source's whole-file download.
+        }
+        val bytes = sourceBytes(sourceId, bookRemoteId)
+        return runCatching { documentFactory.open(bytes, ext) }
+            .getOrElse { throw DocumentOpenException("Book file could not be loaded from source $sourceId/$bookRemoteId", it) }
+    }
+
+    private suspend fun sourceBytes(sourceId: Long, bookRemoteId: String): ByteArray {
         val source = sources.get(sourceId) as? BrowsableSource
             ?: error("Source $sourceId not registered for whole-file render")
         return source.downloadFile(bookRemoteId)
+    }
+
+    private companion object {
+        /** Longest edge of a rendered page in px — prevents OOM on large PDFs (#1). */
+        const val MAX_RENDER_PX = 2048
     }
 }
