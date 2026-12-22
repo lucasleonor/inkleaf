@@ -61,6 +61,7 @@ fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
         GeneralScope(viewModel, query)
         NovelScope(viewModel, query)
         WebtoonScope(viewModel, query)
+        PagedScope(viewModel, query)
         ComicScope(viewModel, query)
     }
 }
@@ -288,6 +289,36 @@ private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
                 onDecrement = { viewModel.setWebtoonOverlap(overlap - OVERLAP_STEP) },
                 onIncrement = { viewModel.setWebtoonOverlap(overlap + OVERLAP_STEP) },
                 display = { "$it %" },
+            )
+        }
+    }
+}
+
+/** Scope "Comic/Manga (Paged)": spread mode + cover offset. */
+@Composable
+private fun PagedScope(viewModel: SettingsViewModel, query: String) {
+    val s = LocalStrings.current
+    val spreadMode by viewModel.pagedSpreadMode.collectAsState()
+    val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
+    Column {
+        ScopeHeader(s.settingsScopePaged)
+        Column(Modifier.padding(start = SettingsGroupIndent)) {
+            SegmentedChoiceRow(
+                label = s.pagedSpreadMode,
+                options = listOf(
+                    SegmentOption("OFF", s.pagedSpreadOff),
+                    SegmentOption("AUTO", s.shellLayoutAuto),
+                    SegmentOption("ON", s.pagedSpreadOn),
+                ),
+                selectedKey = spreadMode,
+                onSelect = { viewModel.setPagedSpreadMode(it) },
+                query = query,
+            )
+            SwitchRow(
+                label = s.pagedSpreadOffset,
+                checked = spreadOffset,
+                onCheckedChange = { viewModel.setPagedSpreadOffset(it) },
+                query = query,
             )
         }
     }

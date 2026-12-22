@@ -13,9 +13,9 @@ import com.artifex.mupdf.fitz.Document as FitzDocument
  * damit das Domain-Modell Android-frei bleibt. Nicht thread-sicher — pro Lesefluss
  * eine Instanz; [close] gibt die nativen Ressourcen frei.
  */
-class MupdfDocument(bytes: ByteArray, formatHint: String) : Document {
+class MupdfDocument(doc: FitzDocument) : Document {
 
-    private val doc: FitzDocument = FitzDocument.openDocument(bytes, formatHint)
+    private val doc: FitzDocument = doc
 
     override fun pageCount(): Int = doc.countPages()
 
@@ -53,5 +53,8 @@ class MupdfDocument(bytes: ByteArray, formatHint: String) : Document {
 /** Öffnet MuPDF-Dokumente aus Bytes. */
 class MupdfDocumentFactory : DocumentFactory {
     override fun open(bytes: ByteArray, formatHint: String): Document =
-        MupdfDocument(bytes, formatHint)
+        MupdfDocument(FitzDocument.openDocument(bytes, formatHint))
+
+    override fun openFile(path: String, formatHint: String): Document =
+        MupdfDocument(FitzDocument.openDocument(path))
 }

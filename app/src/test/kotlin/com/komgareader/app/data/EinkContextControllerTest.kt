@@ -48,6 +48,8 @@ class EinkContextControllerTest {
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
+    override val pagedSpreadMode: Flow<String> = flowOf("OFF")
+    override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -66,6 +68,8 @@ class EinkContextControllerTest {
         override suspend fun setUseMlDetection(value: Boolean) {}
         override suspend fun setActiveColorProfileId(id: Long) {}
         override suspend fun setWebtoonOverlapPercent(percent: Int) {}
+        override suspend fun setPagedSpreadMode(mode: String) {}
+        override suspend fun setPagedSpreadOffset(offset: Boolean) {}
         override suspend fun setChapterViewMode(mode: String) {}
         override suspend fun setLibrariesViewMode(mode: String) {}
         override suspend fun setCollectionsViewMode(mode: String) {}

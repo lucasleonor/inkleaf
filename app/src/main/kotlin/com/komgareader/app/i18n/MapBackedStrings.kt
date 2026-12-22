@@ -125,6 +125,7 @@ class MapBackedStrings(
     override val tagAuto: String get() = overrides["tagAuto"] ?: fallback.tagAuto
     override val typeUnknown: String get() = overrides["typeUnknown"] ?: fallback.typeUnknown
     override val readerPageError: String get() = overrides["readerPageError"] ?: fallback.readerPageError
+    override val readerToggleSpread: String get() = overrides["readerToggleSpread"] ?: fallback.readerToggleSpread
     override val assignType: String get() = overrides["assignType"] ?: fallback.assignType
     override val server: String get() = overrides["server"] ?: fallback.server
     override val create: String get() = overrides["create"] ?: fallback.create
@@ -179,6 +180,7 @@ class MapBackedStrings(
     override val errorForbidden: String get() = overrides["errorForbidden"] ?: fallback.errorForbidden
     override val errorNotFound: String get() = overrides["errorNotFound"] ?: fallback.errorNotFound
     override val errorServer: String get() = overrides["errorServer"] ?: fallback.errorServer
+    override val errorFileError: String get() = overrides["errorFileError"] ?: fallback.errorFileError
     override val errorUnknown: String get() = overrides["errorUnknown"] ?: fallback.errorUnknown
     override val searchMediaHint: String get() = overrides["searchMediaHint"] ?: fallback.searchMediaHint
     override val searchSettingsHint: String get() = overrides["searchSettingsHint"] ?: fallback.searchSettingsHint
@@ -351,6 +353,11 @@ class MapBackedStrings(
     override val settingsScopeNovel: String get() = overrides["settingsScopeNovel"] ?: fallback.settingsScopeNovel
     override val settingsScopeWebtoon: String get() = overrides["settingsScopeWebtoon"] ?: fallback.settingsScopeWebtoon
     override val settingsScopeComic: String get() = overrides["settingsScopeComic"] ?: fallback.settingsScopeComic
+    override val settingsScopePaged: String get() = overrides["settingsScopePaged"] ?: fallback.settingsScopePaged
+    override val pagedSpreadMode: String get() = overrides["pagedSpreadMode"] ?: fallback.pagedSpreadMode
+    override val pagedSpreadOff: String get() = overrides["pagedSpreadOff"] ?: fallback.pagedSpreadOff
+    override val pagedSpreadOn: String get() = overrides["pagedSpreadOn"] ?: fallback.pagedSpreadOn
+    override val pagedSpreadOffset: String get() = overrides["pagedSpreadOffset"] ?: fallback.pagedSpreadOffset
     override val novelTextHeading: String get() = overrides["novelTextHeading"] ?: fallback.novelTextHeading
     override val novelTypography: String get() = overrides["novelTypography"] ?: fallback.novelTypography
     override val novelFontSize: String get() = overrides["novelFontSize"] ?: fallback.novelFontSize

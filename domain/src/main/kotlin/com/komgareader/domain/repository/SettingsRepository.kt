@@ -22,6 +22,10 @@ interface SettingsRepository {
     val useMlDetection: Flow<Boolean>
     val activeColorProfileId: Flow<Long?>  // id des aktiven Farbfilter-Profils, null = noch keines gesetzt
     val webtoonOverlapPercent: Flow<Int>  // Überlappung zwischen Webtoon-Streifen in Prozent (0–50)
+    /** Spread mode in the PAGED reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
+    val pagedSpreadMode: Flow<String>
+    /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
+    val pagedSpreadOffset: Flow<Boolean>
     val chapterViewMode: Flow<String>  // "LIST" | "GRID" — Kapitel als Textliste oder Cover-Gitter
     val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — Bibliotheken-Tab (Default LIST)
     val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — Sammlungen-Tab (Default LARGE_TILE)
@@ -63,6 +67,8 @@ interface SettingsRepository {
     suspend fun setUseMlDetection(value: Boolean)
     suspend fun setActiveColorProfileId(id: Long)
     suspend fun setWebtoonOverlapPercent(percent: Int)
+    suspend fun setPagedSpreadMode(mode: String)
+    suspend fun setPagedSpreadOffset(offset: Boolean)
     suspend fun setChapterViewMode(mode: String)
     suspend fun setLibrariesViewMode(mode: String)
     suspend fun setCollectionsViewMode(mode: String)

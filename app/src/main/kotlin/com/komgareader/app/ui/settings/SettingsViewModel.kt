@@ -97,6 +97,10 @@ class SettingsViewModel @Inject constructor(
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
     val readerAutoAdvance =
         settings.readerAutoAdvance.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val pagedSpreadMode =
+        settings.pagedSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
+    val pagedSpreadOffset =
+        settings.pagedSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     // Roman-Typografie (global). Gespiegelt aus demselben SettingsRepository wie das In-Reader-Panel
     // — eine Quelle, beide Mount-Punkte schreiben hierher (DRY). Defaults = SettingsRepository-Defaults.
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
@@ -263,6 +267,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
     fun setReaderAutoAdvance(enabled: Boolean) =
         viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}
+    fun setPagedSpreadMode(mode: String) =
+        viewModelScope.launch { settings.setPagedSpreadMode(mode) }.let {}
+    fun setPagedSpreadOffset(offset: Boolean) =
+        viewModelScope.launch { settings.setPagedSpreadOffset(offset) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}

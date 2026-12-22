@@ -1,7 +1,9 @@
 package com.komgareader.app.ui.common
 
+import com.komgareader.domain.render.DocumentOpenException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.io.FileNotFoundException
 import java.io.IOException
 
 class UiErrorTest {
@@ -55,5 +57,15 @@ class UiErrorTest {
 
     @Test fun `sonstiger 4xx-Code wird UNKNOWN`() {
         assertEquals(ErrorKind.UNKNOWN, uiErrorOf(RuntimeException("HTTP 418 I'm a teapot")).kind)
+    }
+
+    @Test fun `DocumentOpenException mit FileNotFoundException-Ursache wird FILE_ERROR, nicht NOT_FOUND`() {
+        val e = uiErrorOf(DocumentOpenException("cannot open local file", FileNotFoundException("/data/books/1.cbz")))
+        assertEquals(ErrorKind.FILE_ERROR, e.kind)
+    }
+
+    @Test fun `FileNotFoundException ohne DocumentOpenException in der Kette bleibt NOT_FOUND`() {
+        val e = uiErrorOf(RuntimeException("wrapper", FileNotFoundException("missing")))
+        assertEquals(ErrorKind.NOT_FOUND, e.kind)
     }
 }
