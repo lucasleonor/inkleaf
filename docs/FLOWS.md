@@ -17,7 +17,7 @@ flowchart LR
     D & E & F & G --> H[SourceManager]
     H --> I[ActiveSource resolver]
     I --> J[ViewModels inject ActiveSource only]
-    H -->|getOrStub(id, name) when backend missing| ST[StubSource placeholder (not registered)]
+    H -->|"getOrStub(id, name) when backend missing"| ST["StubSource placeholder (not registered)"]
 ```
 
 ## 2. Library → open a book → viewer resolution
@@ -27,14 +27,14 @@ flowchart TD
     A[Library screen] --> B[ActiveSource → BrowsableSource.browse/search]
     B --> C[Series list]
     C --> D[Series detail]
-    D --> E[books(seriesId)]
+    D --> E["books(seriesId)"]
     E --> F[Open book]
     F --> G{ResolveViewerType}
-    G -->|1 series.contentTypeOverride → map()| V{map(ContentType)}
+    G -->|"1 series.contentTypeOverride → map()"| V{"map(ContentType)"}
     G -->|2 book.format == EPUB| N[NOVEL reader]
     G -->|3 readingDirection VERTICAL/WEBTOON| W[WEBTOON reader]
-    G -->|4 library default → map()| V
-    G -->|5 persisted auto suggestion → map()| V
+    G -->|"4 library default → map()"| V
+    G -->|"5 persisted auto suggestion → map()"| V
     G -->|6 CBZ/CBR/PDF or other format| P[PAGED reader]
     V -->|MANGA| P
     V -->|COMIC| CM[COMIC reader: ComicReaderScreen, graphicsLayer zoom]
@@ -55,8 +55,8 @@ flowchart TD
     D --> F[ReaderContent.Pages]
     E --> F
     F --> G[PagedReaderScreen]
-    G --> PG[HorizontalPager over pages (1 page per index)]
-    PG --> PR[onPageSettled → pushProgress(bookId, ReadProgress(page = index + 1, totalPages = pages.size))]
+    G --> PG["HorizontalPager over pages (1 page per index)"]
+    PG --> PR["onPageSettled → pushProgress(bookId, ReadProgress(page = index + 1, totalPages = pages.size))"]
     PG --> PF[prefetchIndices → Coil imageLoader.enqueue]
 ```
 
@@ -69,10 +69,10 @@ flowchart TD
     C --> D[CrengineDocument open native LVDocView]
     D --> E[reflowConfig from settings flows combine]
     E --> F[applyLayout: viewport px + ReflowCss props + user CSS]
-    F --> G[margins: preset NARROW..XWIDE → fixed crengine-listed px (NovelSettings.marginFor)]
+    F --> G["margins: preset NARROW..XWIDE → fixed crengine-listed px (NovelSettings.marginFor)]"]
     F --> H[typography: font size/family/weight, line height, text align, hyphenation]
     E --> J[renderPage → bitmap → Compose image]
-    J --> K[progress: XPointer anchor saved locally (novel_progress, dirty until synced); fraction → page pushed/pulled via SyncingSource]
+    J --> K["progress: XPointer anchor saved locally (novel_progress, dirty until synced); fraction → page pushed/pulled via SyncingSource]"]
 ```
 
 ## 5. Progress sync (bidirectional, automatic)
@@ -93,8 +93,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    A[Book detail / library] --> B[DownloadManager.store (from Library/SeriesDetail ViewModels)]
-    B --> C[source.downloadTo → file on disk (SAF/internal) + DownloadRepository.put (Room)]
+    A[Book detail / library] --> B["DownloadManager.store (from Library/SeriesDetail ViewModels)"]
+    B --> C["source.downloadTo → file on disk (SAF/internal) + DownloadRepository.put (Room)"]
     C --> D[Reader prefers local file over stream]
     D --> E[Manual delete / cleanup — no storage creep]
 ```
@@ -103,12 +103,12 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A[EinkContextEffect sets context HOME/PAGED/NOVEL/WEBTOON/COMIC] --> B[EinkContextController picks EinkContextProfile (refreshModeId + colorModeId)]
+    A[EinkContextEffect sets context HOME/PAGED/NOVEL/WEBTOON/COMIC] --> B["EinkContextController picks EinkContextProfile (refreshModeId + colorModeId)]"]
     B --> C{device?}
     C -->|Boox| D[OnyxEinkController: applyRefreshMode/applyColorMode, non-full refresh via EinkWise]
     C -->|other| E[NoOp]
     B --> M[manualFullRefresh: manual GC full refresh]
-    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G[Paged: navigateTo(page = current ± 1)]
+    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G["Paged: navigateTo(page = current ± 1)"]
     F --> H[Webtoon: frameStep pixel scroll]
 ```
 
@@ -116,16 +116,16 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    subgraph Manga/Comic (image pages)
+    subgraph Manga/Comic ["Manga/Comic (image pages)"]
         M1[pages = image refs] --> M2[MuPDF bitmap or streamed bytes]
-        M2 --> M3[PAGED pager (1 page per index)]
-        M3 --> M4[progress = page index (1-based)]
+        M2 --> M3["PAGED pager (1 page per index)"]
+        M3 --> M4["progress = page index (1-based)"]
     end
-    subgraph Books (EPUB reflow)
+    subgraph Books ["EPUB reflow"]
         B1[bytes → crengine LVDocView] --> B2[reflow into viewport pages]
         B2 --> B3[typography: font size/family/weight, line height, margin preset, align, hyphenation]
         B3 --> B4[progress: XPointer anchor local-only; fraction → page to server]
-        B5[LTR typical, bookmarks = NovelBookmark(xpointer, snippet, color)]
+        B5["LTR typical, bookmarks = NovelBookmark(xpointer, snippet, color)"]
     end
     M4 --> S[same SyncingSource sync to server]
     B4 --> S
