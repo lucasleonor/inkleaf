@@ -295,8 +295,16 @@ class MainActivity : ComponentActivity() {
                         ) {
                             ReaderRoute(
                                 onAdvanceToBook = { bookId, pageCount, format ->
-                                    val src = nav.currentBackStackEntry?.arguments?.getLong("sourceId") ?: 0L
-                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/false")
+                                    val entry = nav.currentBackStackEntry
+                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                    val src = entry?.arguments?.getLong("sourceId")
+                                        ?: error("no sourceId on reader entry")
+                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                    // statt stillschweigend auf PAGED/false zurückzufallen.
+                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
                                 },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
@@ -328,8 +336,16 @@ class MainActivity : ComponentActivity() {
                         ) {
                             ReaderRoute(
                                 onAdvanceToBook = { bookId, pageCount, format ->
-                                    val src = nav.currentBackStackEntry?.arguments?.getLong("sourceId") ?: 0L
-                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/false")
+                                    val entry = nav.currentBackStackEntry
+                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                    val src = entry?.arguments?.getLong("sourceId")
+                                        ?: error("no sourceId on reader entry")
+                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                    // statt stillschweigend auf PAGED/false zurückzufallen.
+                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
                                 },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,

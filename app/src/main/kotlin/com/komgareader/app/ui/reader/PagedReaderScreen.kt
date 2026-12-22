@@ -30,6 +30,7 @@ import com.komgareader.app.data.coil.ReaderPageImage
 import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.ui.components.FilteredReaderAsyncImage
 import com.komgareader.ui.icons.AppIcons
+import com.komgareader.ui.slots.ReaderTapZones
 import coil.request.ImageRequest
 import com.komgareader.domain.model.ReaderKind
 
@@ -81,6 +82,9 @@ fun PagedReaderScreen(
         }
     }
 
+    val onPrev = { viewModel.navigateTo((pagerState.currentPage - 1).coerceAtLeast(0)) }
+    val onNext = { viewModel.navigateTo((pagerState.currentPage + 1).coerceAtMost(pageCount - 1)) }
+
     ReaderScaffold(
         modifier = Modifier.testTag("reader_paged"),
         chrome = viewModel,
@@ -88,8 +92,15 @@ fun PagedReaderScreen(
         onBack = onBack,
         onHome = onHome,
         onSettings = onSettings,
-        onPrev = { viewModel.navigateTo((pagerState.currentPage - 1).coerceAtLeast(0)) },
-        onNext = { viewModel.navigateTo((pagerState.currentPage + 1).coerceAtMost(pageCount - 1)) },
+        onPrev = onPrev,
+        onNext = onNext,
+        // RTL: Seite +1 liegt physisch LINKS (reverseLayout), also sind die Tap-Zonen
+        // gegenüber dem LTR-Default gespiegelt, damit Tap und Swipe übereinstimmen.
+        tapZones = if (isRtl) {
+            ReaderTapZones.HorizontalThirds(onNext, viewModel::toggleChrome, onPrev)
+        } else {
+            ReaderTapZones.HorizontalThirds(onPrev, viewModel::toggleChrome, onNext)
+        },
         actions = { ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln") },
         footer = { ReaderStatusBar("${pagerState.currentPage + 1} / $pageCount", dark = true) },
     ) {

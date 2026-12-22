@@ -176,13 +176,14 @@ class ReaderViewModel @Inject constructor(
             if (initialViewerMode == ViewerMode.WEBTOON) {
                 loadWebtoonStrip(source)
             } else {
-                resolveSeriesMeta(source)
                 val pages = source.pages(bookId)
                 if (pages.isEmpty()) {
                     // Source cannot stream pages (OPDS without PSE, LocalSource PDF/CBR)
-                    // → render whole file via MuPDF.
+                    // → render whole file via MuPDF. loadRendered löst die Serien-Meta selbst
+                    // auf — hier nicht nochmal, sonst doppelte Netzwerk-Fetches.
                     loadRendered(source)
                 } else {
+                    resolveSeriesMeta(source)
                     val startPage = runCatching { (source as? SyncingSource)?.pullProgress(bookId) }
                         .getOrNull()
                         ?.let { progress -> (progress.page - 1).coerceIn(0, pages.size - 1) }
@@ -200,12 +201,6 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Whole-file path (downloaded book, local PDF/CBR, OPDS without PSE): MuPDF renders each page
-     * via the shared [RenderedPageStore], exposed as a list of [RenderedPageImage] so the reader
-     * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
-     * book. [source] may be null for a purely local/offline download (progress then starts at 0).
-     */
-    /**
      * Liest Serien-Metadaten (Leserichtung) und das nächste Buch der Serie —
      * failed nicht den Reader, wenn die Quelle das nicht kann.
      */
@@ -220,6 +215,12 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Whole-file path (downloaded book, local PDF/CBR, OPDS without PSE): MuPDF renders each page
+     * via the shared [RenderedPageStore], exposed as a list of [RenderedPageImage] so the reader
+     * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
+     * book. [source] may be null for a purely local/offline download (progress then starts at 0).
+     */
     private suspend fun loadRendered(source: BrowsableSource?) {
         resolveSeriesMeta(source)
         val ext = ".${format.name.lowercase()}"
@@ -300,6 +301,7 @@ class ReaderViewModel @Inject constructor(
 
     override fun onPageSettled(page: Int) {
         val index = page
+        val previous = _currentPage.value
         _currentPage.value = index
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
@@ -309,11 +311,15 @@ class ReaderViewModel @Inject constructor(
                 val pos = c.strip.locate(index)
                 val chapterPages = c.strip.chapters[pos.chapterIndex].pageCount
                 pushProgress(pos.bookRemoteId, page = pos.pageInChapter + 1, totalPages = chapterPages)
-                maybeAdvanceAtEnd(pos.pageInChapter + 1 >= chapterPages)
+                // Kein Auto-Advance im Webtoon: der Strip läuft nahtlos ins nächste Buch
+                // (Kapitelgrenze ≠ Buchende), und ohne resolveSeriesMeta wäre _nextBook ohnehin null.
             }
             is ReaderContent.Pages -> {
                 pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
-                maybeAdvanceAtEnd(index >= c.pages.size - 1)
+                // Nur bei einem echten Vorwärts-Wechsel auf die letzte Seite auto-advancen —
+                // nicht beim initialen Settle der wiederhergestellten Seite, sonst würde das
+                // bloße Öffnen eines fertigen Buchs sofort zum nächsten springen.
+                maybeAdvanceAtEnd(atEnd = index >= c.pages.size - 1 && previous < index)
             }
             else -> Unit
         }

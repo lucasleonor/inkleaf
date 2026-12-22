@@ -41,6 +41,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -61,6 +62,8 @@ class ReaderViewModelTest {
         private val pageCount: Int = 0,
         private val seriesId: String = "",
         private val booksInSeries: List<Book> = emptyList(),
+        private val detail: Series? = null,
+        private val progress: ReadProgress? = null,
     ) : BrowsableSource, SyncingSource {
         override val name = "Fake"
         override val kind = SourceKind.KOMGA
@@ -70,11 +73,11 @@ class ReaderViewModelTest {
         override suspend fun seriesIdOf(bookRemoteId: String): String = seriesId
         override suspend fun coverBytes(remoteId: String, isSeriesCover: Boolean): ByteArray = error("not used")
         override suspend fun books(seriesRemoteId: String): List<Book> = booksInSeries
-        override suspend fun pullProgress(bookRemoteId: String): ReadProgress? = null
+        override suspend fun pullProgress(bookRemoteId: String): ReadProgress? = progress
 
         override suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series> = error("not used")
         override suspend fun search(query: String, page: Int): PagedResult<Series> = error("not used")
-        override suspend fun seriesDetail(seriesRemoteId: String): Series? = error("not used")
+        override suspend fun seriesDetail(seriesRemoteId: String): Series? = detail
         override suspend fun openPage(ref: PageRef): ByteArray = error("not used")
         override suspend fun downloadFile(bookRemoteId: String, onProgress: (Long, Long) -> Unit): ByteArray = error("not used")
         override suspend fun pushProgress(bookRemoteId: String, progress: ReadProgress) = error("not used")
@@ -331,6 +334,120 @@ class ReaderViewModelTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(1, vm.requestedPage.value, "Short press must advance requestedPage")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    /** Sammelt advanceToNext-Events im Hintergrund (SharedFlow mit replay=0 — wer zu spät
+     *  subscribt, verpasst das Event; daher vor dem Auslöser collecten). */
+    private fun CoroutineScope.collectAdvances(vm: ReaderViewModel, advances: MutableList<Book>, scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
+        launch(UnconfinedTestDispatcher(scheduler)) { vm.advanceToNext.collect { advances.add(it) } }
+
+    @Test
+    fun `initiales settle der wiederhergestellten letzten seite loest keinen auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            // Gespeicherter Fortschritt = letzte Seite: das LaunchedEffect feuert beim
+            // Composition einmal mit der initialen Seite — das darf NICHT auto-advancen,
+            // sonst würde das bloße Öffnen eines fertigen Buchs zum nächsten springen.
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+                progress = ReadProgress(bookId = 0, page = 5, totalPages = 5, updatedAt = 0L),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Pages
+            assertEquals(4, content.initialPage)
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(content.initialPage)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances, "initiales Settle darf nicht auto-advancen")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `vorwaerts-wechsel auf die letzte seite loest auto-advance zum naechsten buch aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(3)
+            vm.onPageSettled(4)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("b2"), advances.map { it.remoteId })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `erneutes settle derselben letzten seite feuert nicht erneut`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(4) // vorwärts auf die letzte Seite → feuert einmal
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf("b2"), advances.map { it.remoteId })
+
+            // Erneutes Settle derselben Seite (previous == index) darf nicht erneut feuern.
+            vm.onPageSettled(4)
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf("b2"), advances.map { it.remoteId }, "erneutes Settle derselben Seite darf nicht erneut feuern")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `webtoon-kapitelgrenze loest keinen auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 2), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "WEBTOON")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            // Webtoon: _nextBook bleibt null (kein resolveSeriesMeta auf diesem Pfad) und eine
+            // Kapitelgrenze ist nicht das Buchende — es darf nie advanceToNext feuern.
+            vm.onPageSettled(1) // letzte Seite von Kapitel 1
+            vm.onPageSettled(4) // letzter globaler Index des Strips
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances)
         } finally {
             Dispatchers.resetMain()
         }

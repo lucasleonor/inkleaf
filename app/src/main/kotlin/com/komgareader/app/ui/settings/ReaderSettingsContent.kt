@@ -72,6 +72,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     val shellLayoutModeStr by viewModel.shellLayoutMode.collectAsState()
     val shellLayoutMode = runCatching { ShellLayoutMode.valueOf(shellLayoutModeStr) }.getOrDefault(ShellLayoutMode.AUTO)
     val presets by viewModel.readerPresets.collectAsState()
+    val readerAutoAdvance by viewModel.readerAutoAdvance.collectAsState()
 
     // Genau EIN Modal gleichzeitig (E-Ink-Invariante): null = zu.
     var showShellLayoutPicker by remember { mutableStateOf(false) }
@@ -92,6 +93,14 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
                 label = s.settingsShellLayout,
                 value = shellLayoutLabel(shellLayoutMode),
                 onClick = { showShellLayoutPicker = true },
+                query = query,
+            )
+            // Auto-Advance wirkt reader-übergreifend (paged/comic/webtoon), nicht im Roman-Reader
+            // (dessen onPageSettled-Zweig feuert nie) → gehört in den Scope „Allgemein“.
+            SwitchRow(
+                label = s.readerAutoAdvance,
+                checked = readerAutoAdvance,
+                onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
             // Reader-Presets: je installierten Preset eine ChoiceRow (analog Sprach-Picker).
@@ -154,7 +163,6 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
-    val readerAutoAdvance by viewModel.readerAutoAdvance.collectAsState()
     val fontFamily by viewModel.novelFontFamily.collectAsState()
     val bookmarkMarkerStyle by viewModel.bookmarkMarkerStyle.collectAsState()
     val availableNovelFonts by viewModel.availableNovelFonts.collectAsState()
@@ -221,12 +229,6 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
             HyphenationPicker(
                 value = hyphenationLang,
                 onValue = { viewModel.setNovelHyphenationLang(it) },
-                query = query,
-            )
-            SwitchRow(
-                label = s.readerAutoAdvance,
-                checked = readerAutoAdvance,
-                onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
             // Global DEFAULT marker for *new* bookmarks (existing bookmarks keep their own style,
