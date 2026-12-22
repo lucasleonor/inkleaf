@@ -9,10 +9,10 @@
         <!-- Debug-only screensaver PoC trigger (see ScreenSaverPocReceiver). Exported so adb can
              fire it; never present in release. -->
         <receiver
-            android:name="com.komgareader.app.debug.ScreenSaverPocReceiver"
+            android:name="com.inkleaf.app.debug.ScreenSaverPocReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.komgareader.app.debug.SET_SCREENSAVER" />
+                <action android:name="com.inkleaf.app.debug.SET_SCREENSAVER" />
             </intent-filter>
         </receiver>
     </application>
