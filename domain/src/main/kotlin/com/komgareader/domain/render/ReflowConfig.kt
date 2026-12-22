@@ -39,7 +39,8 @@ data class ReflowConfig(
 
 /**
  * Farbschema des Reader-Inhalts (Hintergrund/Vordergrund als #RRGGBB).
- * Per-Theme-Presets; die Engine setzt sie als User-CSS auf body.
+ * Per-Theme-Presets; die Engine setzt sie als User-CSS auf `html, body` (Hintergrund)
+ * und gängige Text-Container (Vordergrund).
  */
 data class ReaderColors(val background: String, val foreground: String) {
     companion object {
