@@ -108,7 +108,7 @@ flowchart TD
     C -->|Boox| D[OnyxEinkController: applyRefreshMode/applyColorMode, non-full refresh via EinkWise]
     C -->|other| E[NoOp]
     B --> M[manualFullRefresh: manual GC full refresh]
-    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G["Paged: navigateTo(page = current ± 1)"]
+    F[HardwareButtonBus: PAGE_NEXT/PAGE_PREV] --> G["Paged: button sets currentPage/requestedPage = current ± 1 (coerced)"]
     F --> H[Webtoon: frameStep pixel scroll]
 ```
 
