@@ -42,6 +42,7 @@ import com.komgareader.domain.reader.SpreadSlot
 import com.komgareader.domain.reader.buildSpreadSlots
 import com.komgareader.domain.reader.slotIndexForPage
 import com.komgareader.ui.icons.AppIcons
+import com.komgareader.ui.slots.ReaderTapZones
 import coil.request.ImageRequest
 
 @Composable
@@ -154,6 +155,16 @@ fun PagedReaderScreen(
         val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
         val title = "${currentSlot.firstPage + 1} / $pageCount"
 
+        // Slot-aware prev/next: navigate to the first page of the neighbouring slot.
+        val prevSlot = {
+            val s = (pagerState.currentPage - 1).coerceAtLeast(0)
+            viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+        }
+        val nextSlot = {
+            val s = (pagerState.currentPage + 1).coerceAtMost(slots.lastIndex)
+            viewModel.navigateTo(slots[s].firstPage)
+        }
+
         ReaderScaffold(
             modifier = Modifier.testTag("reader_paged"),
             chrome = viewModel,
@@ -161,18 +172,17 @@ fun PagedReaderScreen(
             onBack = onBack,
             onHome = onHome,
             onSettings = onSettings,
-            onPrev = {
-                val s = (pagerState.currentPage - 1).coerceAtLeast(0)
-                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
-            },
-            onNext = {
-                val s = (pagerState.currentPage + 1).coerceAtMost(slots.lastIndex)
-                viewModel.navigateTo(slots[s].firstPage)
-            },
+            onPrev = prevSlot,
+            onNext = nextSlot,
             actions = {
                 ReaderModeAction({ viewModel.toggleSpreadOverride(spreadActive) }, s.readerToggleSpread, icon = AppIcons.Spread)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
+            // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is
+            // physically on the LEFT — swap the tap zones so taps follow the pager. The hint
+            // arrows are drawn LTR-only, so they are suppressed in RTL instead of mirrored.
+            tapZones = pagedTapZones(isRtl, prev = prevSlot, center = viewModel::toggleChrome, next = nextSlot),
+            showTapZoneHints = !isRtl,
             footer = { ReaderStatusBar(title, dark = true) },
         ) {
             HorizontalPager(
@@ -227,6 +237,25 @@ internal fun fitPageSize(availW: Float, availH: Float, aspect: Float): Pair<Floa
     val h = minOf(availH, availW / aspect)
     return (h * aspect) to h
 }
+
+/**
+ * Tap zones for the paged reader. In RTL the pager runs with `reverseLayout`, so slot 0 sits on
+ * the RIGHT and higher slots extend to the LEFT — the next spread is physically on the left.
+ * The left screen zone must therefore fire [next] (and the right one [prev]); otherwise tap
+ * navigation runs backwards for RTL manga, contradicting both the reversed pager and the
+ * hardware buttons (PAGE_NEXT emits +1, rendered leftward).
+ */
+internal fun pagedTapZones(
+    isRtl: Boolean,
+    prev: () -> Unit,
+    center: () -> Unit,
+    next: () -> Unit,
+): ReaderTapZones.HorizontalThirds =
+    if (isRtl) {
+        ReaderTapZones.HorizontalThirds(left = next, center = center, right = prev)
+    } else {
+        ReaderTapZones.HorizontalThirds(left = prev, center = center, right = next)
+    }
 
 /**
  * Single page: loads the image (fit), reports errors and — once decoded — its intrinsic

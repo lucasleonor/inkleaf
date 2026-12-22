@@ -419,4 +419,37 @@ class ReaderViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `spread toggle derives from the effective state - AUTO+portrait first tap turns spreads ON`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            // Default AUTO in portrait: spreads are currently OFF (only the screen knows the
+            // orientation) → the first tap must turn the override ON, not stay dead.
+            assertEquals(null, vm.spreadOverride.value)
+            vm.toggleSpreadOverride(currentEffective = false)
+            assertEquals(true, vm.spreadOverride.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `spread toggle from an active spread turns spreads OFF and back ON`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.toggleSpreadOverride(currentEffective = true)
+            assertEquals(false, vm.spreadOverride.value)
+            vm.toggleSpreadOverride(currentEffective = false)
+            assertEquals(true, vm.spreadOverride.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 }
