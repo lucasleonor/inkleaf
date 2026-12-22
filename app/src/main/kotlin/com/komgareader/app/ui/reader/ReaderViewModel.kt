@@ -110,6 +110,10 @@ class ReaderViewModel @Inject constructor(
 
     private val _currentPage = MutableStateFlow(0)
 
+    private val _previousPage = MutableStateFlow<Int?>(null)
+    /** Position vor dem letzten Sprung via Scrubber (Kindle-"Zurück zu…", #26). */
+    val previousPage: StateFlow<Int?> = _previousPage.asStateFlow()
+
     private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
     /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
     val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
@@ -404,6 +408,10 @@ class ReaderViewModel @Inject constructor(
         _currentPage.value = index
         // Kein Auto-Advance beim Setteln: das bloße Erreichen der letzten Seite wechselt nicht
         // das Buch — erst ein Vorwärts-Versuch an der Kante (requestNextAtEnd) (#18).
+        // Landet ein Settle auf der gemerkten Seite (z. B. manuell per Tap-Zone/Hardware-Taste
+        // zurückgeblättert), ist die „Zurück zu…"-Affordanz hinfällig — Speicher löschen,
+        // sonst zeigt der Footer eine tote Schaltfläche, während der Nutzer schon dort ist.
+        if (index == _previousPage.value) _previousPage.value = null
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
         when (val c = _content.value) {
@@ -465,6 +473,25 @@ class ReaderViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Scrubber-Sprung (#26): merkt sich die Ausgangsposition und springt. */
+    fun jumpToPage(page: Int, pageCount: Int) {
+        val target = page.coerceIn(0, pageCount - 1)
+        if (target != _currentPage.value) {
+            // Nur der erste Sprung einer Sequenz merkt sich die Ausgangsseite — wiederholte
+            // Sprünge überschreiben sie nicht. Erst das Zurückkehren auf die gemerkte Seite
+            // (onPageSettled / restorePreviousPage) gibt den Speicher für die nächste Sequenz frei.
+            if (_previousPage.value == null) _previousPage.value = _currentPage.value
+            navigateTo(target)
+        }
+    }
+
+    /** Kindle-"Zurück zu…": zurück zur gemerkten Position (#26). */
+    fun restorePreviousPage(pageCount: Int) {
+        val prev = _previousPage.value ?: return
+        _previousPage.value = null
+        navigateTo(prev.coerceIn(0, pageCount - 1))
     }
 
     /** Tap-Zonen-Navigation: Seite ansteuern (Pager beobachtet requestedPage). */

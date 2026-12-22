@@ -283,6 +283,8 @@ class MapBackedStrings(
     override val readerNextPage: String get() = overrides["readerNextPage"] ?: fallback.readerNextPage
     override val readerHome: String get() = overrides["readerHome"] ?: fallback.readerHome
     override val readerSettings: String get() = overrides["readerSettings"] ?: fallback.readerSettings
+    override fun readerBackToPage(page: Int): String =
+        overrides["readerBackToPage"]?.replace("{page}", page.toString()) ?: fallback.readerBackToPage(page)
     override val settingsGuidedDebug: String get() = overrides["settingsGuidedDebug"] ?: fallback.settingsGuidedDebug
     override val readerPanelOverlay: String get() = overrides["readerPanelOverlay"] ?: fallback.readerPanelOverlay
     override val readerUseMlDetection: String get() = overrides["readerUseMlDetection"] ?: fallback.readerUseMlDetection

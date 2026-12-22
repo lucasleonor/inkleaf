@@ -54,6 +54,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
@@ -743,6 +744,26 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `scrubber jump remembers previous page and restore returns there`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            assertEquals(10, vm.previousPage.value, "jump must record the pre-jump page")
+            assertEquals(50, vm.requestedPage.value)
+
+            vm.restorePreviousPage(100)
+            assertNull(vm.previousPage.value, "restore must clear the memory")
+            assertEquals(10, vm.requestedPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `spread toggle derives from the effective state - AUTO+portrait first tap turns spreads ON`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
@@ -754,6 +775,106 @@ class ReaderViewModelTest {
             assertEquals(null, vm.spreadOverride.value)
             vm.toggleSpreadOverride(currentEffective = false)
             assertEquals(true, vm.spreadOverride.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `jump to current page does not record previous`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(10, 100)
+            assertNull(vm.previousPage.value, "no jump happened, so no previous may be recorded")
+            assertEquals(10, vm.requestedPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `jump coerces target into page range`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(150, 100)
+            assertEquals(99, vm.requestedPage.value, "target must be coerced to pageCount - 1")
+            assertEquals(10, vm.previousPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `restore coerces stored page into range when pageCount shrank`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(90)
+            vm.jumpToPage(95, 100)
+            // e.g. a different edition with fewer pages: stored 90 must clamp to 49
+            vm.restorePreviousPage(50)
+            assertEquals(49, vm.requestedPage.value)
+            assertNull(vm.previousPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `settling on the remembered page clears the back-to memory`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            assertEquals(10, vm.previousPage.value, "jump must record the pre-jump page")
+
+            // Settling on the jump target keeps the memory.
+            vm.onPageSettled(50)
+            assertEquals(10, vm.previousPage.value, "settling on the target must keep the memory")
+
+            // The user pages back to page 10 by other means (tap zone / hardware button,
+            // which bypass jumpToPage): the settle on the remembered page must clear it.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "settling on the remembered page must clear it")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `multiple scrubber jumps keep the original previous page until returning to it`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            vm.jumpToPage(70, 100)
+            vm.jumpToPage(30, 100)
+            assertEquals(10, vm.previousPage.value, "repeated jumps must keep the original page, not overwrite it")
+            assertEquals(30, vm.requestedPage.value)
+
+            // Back at the original page: memory clears and the next jump records anew.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "returning to the original page must clear the memory")
+            vm.jumpToPage(80, 100)
+            assertEquals(10, vm.previousPage.value, "after clearing, the next jump records the current page again")
         } finally {
             Dispatchers.resetMain()
         }
