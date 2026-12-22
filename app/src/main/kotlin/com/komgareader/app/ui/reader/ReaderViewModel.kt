@@ -99,11 +99,6 @@ class ReaderViewModel @Inject constructor(
 
     private val _currentPage = MutableStateFlow(0)
 
-    /** Zuletzt GESETTELTE Seite — nur [onPageSettled] schreibt dieses Feld. navigateTo und
-     *  die Hardware-Buttons setzen _currentPage zwar eager, dürfen den Vorher-Vergleich
-     *  aber nicht verfälschen. Startwert -1: das initiale Settle zählt nie als Vorwärts-Wechsel. */
-    private var lastSettledPage = -1
-
     private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
     /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
     val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
@@ -112,12 +107,28 @@ class ReaderViewModel @Inject constructor(
     /** Nächstes Buch der Serie (nach der Reihenfolge von books(seriesId)) — für Auto-Advance am Ende. */
     val nextBook: StateFlow<Book?> = _nextBook.asStateFlow()
 
+    private val _previousBook = MutableStateFlow<Book?>(null)
+    /** Vorheriges Buch der Serie — für „previous auf der ersten Seite". */
+    val previousBook: StateFlow<Book?> = _previousBook.asStateFlow()
+
     /** Einmaliges Event: zum nächsten Buch wechseln (Auto-Advance am Buchende). */
     private val _advanceToNext = MutableSharedFlow<Book>(extraBufferCapacity = 1)
     val advanceToNext: SharedFlow<Book> = _advanceToNext.asSharedFlow()
 
+    /** Einmaliges Event: zum vorherigen Buch wechseln (previous auf der ersten Seite). */
+    private val _goToPrevious = MutableSharedFlow<Book>(extraBufferCapacity = 1)
+    val goToPrevious: SharedFlow<Book> = _goToPrevious.asSharedFlow()
+
+    /** Warnung an den Reader-Host (z. B. „kein nächstes Buch" an der letzten Seite). */
+    private val _notice = MutableSharedFlow<ReaderNotice>(extraBufferCapacity = 1)
+    val notice: SharedFlow<ReaderNotice> = _notice.asSharedFlow()
+
     val autoAdvance: StateFlow<Boolean> = settings.readerAutoAdvance
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Slot-Kanten des Pagers, vom PagedReaderScreen gemeldet (Spread-Aufteilung kennt nur der Screen). */
+    private var atStart = false
+    private var atEnd = false
 
     val viewerMode = MutableStateFlow(initialViewerMode)
 
@@ -258,6 +269,7 @@ class ReaderViewModel @Inject constructor(
             val books = source.books(seriesId)
             val idx = books.indexOfFirst { it.remoteId == bookId }
             _nextBook.value = if (idx >= 0 && idx < books.size - 1) books[idx + 1] else null
+            _previousBook.value = if (idx > 0) books[idx - 1] else null
         }
     }
 
@@ -334,6 +346,16 @@ class ReaderViewModel @Inject constructor(
                 is ReaderContent.Webtoon -> c.pages.size
                 else -> return@collect
             }
+            // An der Kante (erster/letzter Slot — spread-aware vom Screen gemeldet) ist ein
+            // Vorwärts-/Rückwärts-Versuch ein Buch-Wechsel bzw. eine Warnung, keine Seite.
+            if (event.button == HardwareButton.PAGE_NEXT && atEnd) {
+                requestNextAtEnd()
+                return@collect
+            }
+            if (event.button == HardwareButton.PAGE_PREV && atStart) {
+                requestPreviousAtStart()
+                return@collect
+            }
             val next = when (event.button) {
                 HardwareButton.PAGE_NEXT -> (current + 1).coerceAtMost(pageCount - 1)
                 HardwareButton.PAGE_PREV -> (current - 1).coerceAtLeast(0)
@@ -347,13 +369,9 @@ class ReaderViewModel @Inject constructor(
 
     override fun onPageSettled(page: Int) {
         val index = page
-        // previous ist die zuletzt gesettelte Seite — NICHT _currentPage, das navigateTo
-        // (Tap-Zonen) und collectButtonEvents (Hardware-Tasten) schon eager auf die Zielseite
-        // gesetzt haben; sonst wäre previous == index und maybeAdvanceAtEnd würde für
-        // Tap-/Tasten-Wechsel nie feuern.
-        val previous = lastSettledPage
-        lastSettledPage = index
         _currentPage.value = index
+        // Kein Auto-Advance beim Setteln: das bloße Erreichen der letzten Seite wechselt nicht
+        // das Buch — erst ein Vorwärts-Versuch an der Kante (requestNextAtEnd) (#18).
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
         when (val c = _content.value) {
@@ -365,24 +383,39 @@ class ReaderViewModel @Inject constructor(
                 // Kein Auto-Advance im Webtoon: der Strip läuft nahtlos ins nächste Buch
                 // (Kapitelgrenze ≠ Buchende), und ohne resolveSeriesMeta wäre _nextBook ohnehin null.
             }
-            is ReaderContent.Pages -> {
-                pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
-                // Nur bei einem echten Vorwärts-Wechsel auf die letzte Seite auto-advancen —
-                // nicht beim initialen Settle der wiederhergestellten Seite, sonst würde das
-                // bloße Öffnen eines fertigen Buchs sofort zum nächsten springen. `previous in
-                // 0 until index` gilt für Swipes genauso wie für Tap-Zonen/Hardware-Tasten
-                // (previous = lastSettledPage, nicht das eager gesetzte _currentPage).
-                maybeAdvanceAtEnd(atEnd = index >= c.pages.size - 1 && previous in 0 until index)
-            }
+            is ReaderContent.Pages -> pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
             else -> Unit
         }
     }
 
-    /** Am Ende des letzten Buchs: automatisch zum nächsten Buch der Serie wechseln (#18). */
-    private fun maybeAdvanceAtEnd(atEnd: Boolean) {
-        if (!atEnd || !autoAdvance.value) return
-        val next = _nextBook.value ?: return
-        _advanceToNext.tryEmit(next)
+    /**
+     * Vorwärts-Versuch an der letzten Seite / im letzten Spread (Tap-Zone, Swipe oder Taste):
+     * wechselt ins nächste Buch der Serie, wenn Auto-Advance aktiv ist; ohne nächstes Buch
+     * kommt eine Warnung (#18). Wird nie durch das bloße Setteln der letzten Seite ausgelöst.
+     */
+    fun requestNextAtEnd() {
+        val next = _nextBook.value
+        if (next == null) {
+            _notice.tryEmit(ReaderNotice.NO_NEXT_BOOK)
+            return
+        }
+        if (autoAdvance.value) _advanceToNext.tryEmit(next)
+    }
+
+    /** Rückwärts-Versuch an der ersten Seite: wechselt ins vorherige Buch, sonst Warnung. */
+    fun requestPreviousAtStart() {
+        val prev = _previousBook.value
+        if (prev == null) {
+            _notice.tryEmit(ReaderNotice.NO_PREVIOUS_BOOK)
+            return
+        }
+        _goToPrevious.tryEmit(prev)
+    }
+
+    /** Vom PagedReaderScreen gesetzt: der aktuelle Slot ist der erste bzw. letzte. */
+    fun updateEdgeState(atStart: Boolean, atEnd: Boolean) {
+        this.atStart = atStart
+        this.atEnd = atEnd
     }
 
     private fun pushProgress(targetBookId: String, page: Int, totalPages: Int) {

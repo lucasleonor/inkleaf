@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +45,7 @@ import com.komgareader.domain.reader.slotIndexForPage
 import com.komgareader.ui.icons.AppIcons
 import com.komgareader.ui.slots.ReaderTapZones
 import coil.request.ImageRequest
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun PagedReaderScreen(
@@ -122,16 +124,41 @@ fun PagedReaderScreen(
 
         // Report page settle for progress tracking (first page of the slot)
         LaunchedEffect(pagerState.currentPage) {
-            val page = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage
+            val slot = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+            val page = slots[slot].firstPage
             currentPage = page
+            viewModel.updateEdgeState(atStart = slot == 0, atEnd = slot == slots.lastIndex)
             viewModel.onPageSettled(page)
         }
 
         // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
         // the same page instead of letting the slot index point at a different slot.
         LaunchedEffect(slots) {
+            val cur = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+            viewModel.updateEdgeState(atStart = cur == 0, atEnd = cur == slots.lastIndex)
             val target = slotIndexForPage(slots, currentPage)
             if (target != pagerState.currentPage) pagerState.scrollToPage(target)
+        }
+
+        // Swipe-Versuch an der Kante (#18): endet eine Scroll-Session ohne Seitenwechsel, während
+        // der Pager am letzten/ersten Slot steht, war das ein Vorwärts-/Rückwärts-Versuch —
+        // Tap-Zonen und Tasten laufen über prevSlot/nextSlot bzw. updateEdgeState.
+        LaunchedEffect(pagerState, slots) {
+            var scrolled = false
+            var pageAtScrollStart = pagerState.currentPage
+            snapshotFlow { pagerState.isScrollInProgress }.collect { scrolling ->
+                if (scrolling) {
+                    scrolled = true
+                    pageAtScrollStart = pagerState.currentPage
+                } else if (scrolled) {
+                    scrolled = false
+                    val cur = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+                    if (cur == pageAtScrollStart) {
+                        if (cur == slots.lastIndex) viewModel.requestNextAtEnd()
+                        if (cur == 0) viewModel.requestPreviousAtStart()
+                    }
+                }
+            }
         }
 
         // Prefetch: warm the next slots' pages in the Coil cache (streaming-safe, no UI motion).
@@ -155,14 +182,21 @@ fun PagedReaderScreen(
         val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
         val title = "${currentSlot.firstPage + 1} / $pageCount"
 
-        // Slot-aware prev/next: navigate to the first page of the neighbouring slot.
+        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. An der
+        // Kante (erster/letzter Slot) ist der Tap ein Buch-Wechsel bzw. eine Warnung (#18).
         val prevSlot = {
-            val s = (pagerState.currentPage - 1).coerceAtLeast(0)
-            viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+            if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
+            else {
+                val s = pagerState.currentPage - 1
+                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+            }
         }
         val nextSlot = {
-            val s = (pagerState.currentPage + 1).coerceAtMost(slots.lastIndex)
-            viewModel.navigateTo(slots[s].firstPage)
+            if (pagerState.currentPage >= slots.lastIndex) viewModel.requestNextAtEnd()
+            else {
+                val s = pagerState.currentPage + 1
+                viewModel.navigateTo(slots[s].firstPage)
+            }
         }
 
         ReaderScaffold(
