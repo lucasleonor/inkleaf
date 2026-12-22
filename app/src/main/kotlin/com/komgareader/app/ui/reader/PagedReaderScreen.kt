@@ -103,11 +103,19 @@ fun PagedReaderScreen(
 
         ReadingSessionEffect(readerKind, bookRemoteId, sourceId, slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage)
 
-        // Button navigation: scroll to the slot of the requested page
+        // Button navigation: scroll to the slot of the requested page. Hardware buttons emit
+        // raw page indices (_currentPage + 1), so a request landing inside the current 2-page
+        // slot must step to the next slot — otherwise the press is dead (only _currentPage moves).
         LaunchedEffect(requestedPage) {
             if (requestedPage >= 0) {
+                val current = pagerState.currentPage.coerceIn(0, slots.lastIndex)
                 val slot = slotIndexForPage(slots, requestedPage)
-                if (slot != pagerState.currentPage) pagerState.animateScrollToPage(slot)
+                val target = when {
+                    slot != current -> slot
+                    requestedPage > slots[current].firstPage -> (current + 1).coerceAtMost(slots.lastIndex)
+                    else -> current
+                }
+                if (target != current) pagerState.animateScrollToPage(target)
             }
         }
 
@@ -155,7 +163,7 @@ fun PagedReaderScreen(
                 viewModel.navigateTo(slots[s].firstPage)
             },
             actions = {
-                ReaderModeAction(viewModel::toggleSpreadOverride, s.readerToggleSpread)
+                ReaderModeAction(viewModel::toggleSpreadOverride, s.readerToggleSpread, icon = AppIcons.Spread)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             footer = { ReaderStatusBar(title, dark = true) },

@@ -312,11 +312,17 @@ fun BoxScope.ReaderStartHint(text: String, visible: Boolean) {
 /**
  * Standard-Aktions-Icon, das zwischen den Lesemodi umschaltet — von allen Readern
  * im Overlay rechts genutzt. Hält das identische [AppIcons.ReaderMode]-Glyph an
- * einer Stelle.
+ * einer Stelle. Callers that need a visually distinct action (e.g. the spread toggle,
+ * which must not render the same glyph as the mode toggle on the icon-only e-ink
+ * chrome) pass their own [icon].
  */
 @Composable
-internal fun ReaderModeAction(onToggleMode: () -> Unit, contentDescription: String) {
+internal fun ReaderModeAction(
+    onToggleMode: () -> Unit,
+    contentDescription: String,
+    icon: ImageVector = AppIcons.ReaderMode,
+) {
     IconButton(onClick = onToggleMode) {
-        Icon(AppIcons.ReaderMode, contentDescription = contentDescription, tint = Color.White)
+        Icon(icon, contentDescription = contentDescription, tint = Color.White)
     }
 }

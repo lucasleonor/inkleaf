@@ -1,6 +1,6 @@
 # Inkleaf roadmap — prioritized backlog
 
-Source of truth: research canvas (feature research + user requirements). GitHub issues are disabled on this repo, so the backlog is tracked here. Priority order = top first.
+Source of truth: research canvas (feature research + user requirements). The backlog is tracked in GitHub issues (e.g. #1 "P1 Manga: double-page spread mode in PAGED viewer"); this file mirrors the prioritized view. Priority order = top first.
 
 ## P1 — Manga reading (biggest gap on a 13.3" e-ink)
 - [ ] Double-page spread mode in PAGED viewer (landscape, wide-page detection, offset toggle, per-series config)
