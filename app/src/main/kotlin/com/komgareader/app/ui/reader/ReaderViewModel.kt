@@ -475,11 +475,14 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Scrubber-Sprung (#26): merkt sich die aktuelle Position und springt. */
+    /** Scrubber-Sprung (#26): merkt sich die Ausgangsposition und springt. */
     fun jumpToPage(page: Int, pageCount: Int) {
         val target = page.coerceIn(0, pageCount - 1)
         if (target != _currentPage.value) {
-            _previousPage.value = _currentPage.value
+            // Nur der erste Sprung einer Sequenz merkt sich die Ausgangsseite — wiederholte
+            // Sprünge überschreiben sie nicht. Erst das Zurückkehren auf die gemerkte Seite
+            // (onPageSettled / restorePreviousPage) gibt den Speicher für die nächste Sequenz frei.
+            if (_previousPage.value == null) _previousPage.value = _currentPage.value
             navigateTo(target)
         }
     }

@@ -856,6 +856,31 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `multiple scrubber jumps keep the original previous page until returning to it`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            vm.jumpToPage(70, 100)
+            vm.jumpToPage(30, 100)
+            assertEquals(10, vm.previousPage.value, "repeated jumps must keep the original page, not overwrite it")
+            assertEquals(30, vm.requestedPage.value)
+
+            // Back at the original page: memory clears and the next jump records anew.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "returning to the original page must clear the memory")
+            vm.jumpToPage(80, 100)
+            assertEquals(10, vm.previousPage.value, "after clearing, the next jump records the current page again")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun `webtoon-kapitelgrenze loest keinen auto-advance aus`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {

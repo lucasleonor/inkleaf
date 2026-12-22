@@ -240,10 +240,17 @@ fun PagedReaderScreen(
             // recompose/redraw per tick — no ghosting while scrubbing); commit on release/tap.
             val interactionSource = remember { MutableInteractionSource() }
             val dragging by interactionSource.collectIsDraggedAsState()
-            var sliderValue by remember { mutableStateOf(pagerState.currentPage.toFloat()) }
-            var pendingValue by remember { mutableStateOf(pagerState.currentPage.toFloat()) }
-            LaunchedEffect(pagerState.currentPage) {
-                if (!dragging) sliderValue = pagerState.currentPage.toFloat()
+            // Slider läuft im Seitenraum, nicht im Slotraum: bei aktivierten Spreads ist ein
+            // Slot zwei Seiten — ein Slot-Index als Seitenzahl landet nach jedem Sprung auf
+            // einer anderen Seite und der Slider driftet auseinander.
+            var sliderValue by remember { mutableStateOf(currentPage.toFloat()) }
+            var pendingValue by remember { mutableStateOf(currentPage.toFloat()) }
+            LaunchedEffect(pagerState.currentPage, slots) {
+                if (!dragging) {
+                    val page = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage.toFloat()
+                    sliderValue = page
+                    pendingValue = page
+                }
             }
             Column(
                 Modifier
@@ -252,7 +259,8 @@ fun PagedReaderScreen(
                     .background(readerOverlayScrim(Color.Black, 0.6f)),
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${pagerState.currentPage + 1} / $pageCount", color = Color.White)
+                    val shownPage = (if (eink) pendingValue else sliderValue).roundToInt()
+                    Text("${shownPage + 1} / $pageCount", color = Color.White)
                     Slider(
                         value = sliderValue,
                         onValueChange = {
