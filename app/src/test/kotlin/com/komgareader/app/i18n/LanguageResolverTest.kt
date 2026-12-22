@@ -1,6 +1,7 @@
 package com.komgareader.app.i18n
 
 import com.komgareader.data.plugin.LanguageSpec
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -18,5 +19,22 @@ class LanguageResolverTest {
 
     @Test fun unknownCodeFallsBackToEnglish() {
         assertSame(StringsEn, resolveStrings("zz", emptyList()))
+    }
+
+    @Test fun autoFollowsSystemLocaleDe() {
+        assertSame(StringsDe, resolveStrings("auto", emptyList(), Locale.GERMAN))
+    }
+
+    @Test fun autoFollowsSystemLocaleEn() {
+        assertSame(StringsEn, resolveStrings("auto", emptyList(), Locale.ENGLISH))
+    }
+
+    @Test fun autoUsesInstalledPluginForSystemLanguage() {
+        val es = LanguageSpec("es", "Español", 2, mapOf("libraryTitle" to "Biblioteca"))
+        assertEquals("Biblioteca", resolveStrings("auto", listOf(es), Locale("es")).libraryTitle)
+    }
+
+    @Test fun autoFallsBackToEnglishForUnsupportedSystemLocale() {
+        assertSame(StringsEn, resolveStrings("auto", emptyList(), Locale.CHINESE))
     }
 }
