@@ -38,8 +38,11 @@ data class MarginPercents(val top: Int, val bottom: Int, val left: Int, val righ
         /**
          * Von crengine-ng in `limitValueList` gelistete px-Werte für page.margin.* —
          * nicht gelistete Werte werden still auf 8 zurückgesetzt (siehe NovelSettings).
+         * Byte-verifiziert gegen die gebündelte libcrengine-ng.a: die Engine-Liste ist
+         * {8..16, 20, 25, 30, 40, 50, 60, 80, 100, 130, 150, 200, 300} — 75 und 125 sind
+         * NICHT gelistet (snap auf sie würde die Engine still auf 8 zurücksetzen).
          */
-        val ALLOWED_PX = listOf(8, 12, 16, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200)
+        val ALLOWED_PX = listOf(8, 12, 16, 20, 25, 30, 40, 50, 60, 80, 100, 130, 150, 200, 300)
     }
 }
 

@@ -37,27 +37,28 @@ class ReflowCssTest {
 
     @Test
     fun margins_werden_als_viewport_prozent_in_px_auf_die_vier_seiten_props_abgebildet() {
-        // 10% von 1200 (Höhe) = 120 → snap auf erlaubtes 125; 10% von 800 (Breite) = 80 → 75.
+        // 10% von 1200 (Höhe) = 120 → snap auf erlaubtes 130; 10% von 800 (Breite) = 80 → 80.
+        // (125 und 75 sind NICHT in der Engine-limitValueList — die Engine würde sie auf 8 resetten.)
         val props = ReflowCss.toProperties(
             ReflowConfig(marginPercent = MarginPercents(top = 10, bottom = 10, left = 10, right = 10)),
             viewportWidth = 800,
             viewportHeight = 1200,
         )
-        assertEquals("125", props["crengine.page.margin.top"])
-        assertEquals("125", props["crengine.page.margin.bottom"])
-        assertEquals("75", props["crengine.page.margin.left"])
-        assertEquals("75", props["crengine.page.margin.right"])
+        assertEquals("130", props["crengine.page.margin.top"])
+        assertEquals("130", props["crengine.page.margin.bottom"])
+        assertEquals("80", props["crengine.page.margin.left"])
+        assertEquals("80", props["crengine.page.margin.right"])
     }
 
     @Test
     fun margins_default_sind_prozentual_und_skalieren_mit_dem_viewport() {
         val small = ReflowCss.toProperties(ReflowConfig(), viewportWidth = 600, viewportHeight = 800)
         val large = ReflowCss.toProperties(ReflowConfig(), viewportWidth = 1600, viewportHeight = 2200)
-        // NORMAL = 4% Höhe / 5% Breite: 800*4%=32→30, 2200*4%=88→100; 600*5%=30, 1600*5%=80→75
+        // NORMAL = 4% Höhe / 5% Breite: 800*4%=32→30, 2200*4%=88→80; 600*5%=30, 1600*5%=80→80
         assertEquals("30", small["crengine.page.margin.top"])
-        assertEquals("100", large["crengine.page.margin.top"])
+        assertEquals("80", large["crengine.page.margin.top"])
         assertEquals("30", small["crengine.page.margin.left"])
-        assertEquals("75", large["crengine.page.margin.left"])
+        assertEquals("80", large["crengine.page.margin.left"])
     }
 
     @Test
