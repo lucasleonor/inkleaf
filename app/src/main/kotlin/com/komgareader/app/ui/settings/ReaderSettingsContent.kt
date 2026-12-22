@@ -95,8 +95,8 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
                 onClick = { showShellLayoutPicker = true },
                 query = query,
             )
-            // Auto-Advance wirkt reader-übergreifend (paged/comic/webtoon), nicht im Roman-Reader
-            // (dessen onPageSettled-Zweig feuert nie) → gehört in den Scope „Allgemein“.
+            // Auto-Advance feuert nur im gepagten Reader (ReaderContent.Pages-Zweig von
+            // onPageSettled) — Comic- und Webtoon-Reader feuern nie → Scope „Allgemein“.
             SwitchRow(
                 label = s.readerAutoAdvance,
                 checked = readerAutoAdvance,

@@ -292,10 +292,15 @@ class MainActivity : ComponentActivity() {
                                 navArgument("format") { type = NavType.StringType },
                                 navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                             ),
-                        ) {
+                        ) { backStackEntry ->
                             ReaderRoute(
                                 onAdvanceToBook = { bookId, pageCount, format ->
-                                    val entry = nav.currentBackStackEntry
+                                    // Eigenen BackStackEntry des Composables lesen, nicht
+                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
+                                    // wäre currentBackStackEntry schon der neue Eintrag.
+                                    val entry = backStackEntry
                                     // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
                                     // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
                                     val src = entry?.arguments?.getLong("sourceId")
@@ -333,10 +338,15 @@ class MainActivity : ComponentActivity() {
                                 navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                                 navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
                             ),
-                        ) {
+                        ) { backStackEntry ->
                             ReaderRoute(
                                 onAdvanceToBook = { bookId, pageCount, format ->
-                                    val entry = nav.currentBackStackEntry
+                                    // Eigenen BackStackEntry des Composables lesen, nicht
+                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
+                                    // wäre currentBackStackEntry schon der neue Eintrag.
+                                    val entry = backStackEntry
                                     // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
                                     // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
                                     val src = entry?.arguments?.getLong("sourceId")
