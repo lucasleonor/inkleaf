@@ -270,6 +270,10 @@ class ReaderViewModel @Inject constructor(
     override fun onPageSettled(page: Int) {
         val index = page
         _currentPage.value = index
+        // Landet ein Settle auf der gemerkten Seite (z. B. manuell per Tap-Zone/Hardware-Taste
+        // zurückgeblättert), ist die „Zurück zu…"-Affordanz hinfällig — Speicher löschen,
+        // sonst zeigt der Footer eine tote Schaltfläche, während der Nutzer schon dort ist.
+        if (index == _previousPage.value) _previousPage.value = null
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
         when (val c = _content.value) {

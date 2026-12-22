@@ -404,4 +404,29 @@ class ReaderViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun `settling on the remembered page clears the back-to memory`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            assertEquals(10, vm.previousPage.value, "jump must record the pre-jump page")
+
+            // Settling on the jump target keeps the memory.
+            vm.onPageSettled(50)
+            assertEquals(10, vm.previousPage.value, "settling on the target must keep the memory")
+
+            // The user pages back to page 10 by other means (tap zone / hardware button,
+            // which bypass jumpToPage): the settle on the remembered page must clear it.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "settling on the remembered page must clear it")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 }

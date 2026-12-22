@@ -282,6 +282,8 @@ interface Strings {
     val readerNextPage: String
     val readerHome: String
     val readerSettings: String
+    /** Kindle-„Zurück zu Seite …"-Affordanz im Paged-Reader-Footer (#26). */
+    fun readerBackToPage(page: Int): String
     // Guided-View (Debug)
     val settingsGuidedDebug: String
     val readerPanelOverlay: String
@@ -739,6 +741,7 @@ object StringsDe : Strings {
     override val readerNextPage = "Nächste Seite"
     override val readerHome = "Zur Bibliothek"
     override val readerSettings = "Einstellungen"
+    override fun readerBackToPage(page: Int) = "← Zurück zu Seite $page"
     // Guided-View (Debug)
     override val settingsGuidedDebug = "Guided-View (Debug)"
     override val readerPanelOverlay = "Erkannte Panel-Rahmen einblenden"
@@ -1174,6 +1177,7 @@ object StringsEn : Strings {
     override val readerNextPage = "Next page"
     override val readerHome = "To library"
     override val readerSettings = "Settings"
+    override fun readerBackToPage(page: Int) = "← Back to page $page"
     // Guided view (debug)
     override val settingsGuidedDebug = "Guided view (debug)"
     override val readerPanelOverlay = "Show detected panel borders"

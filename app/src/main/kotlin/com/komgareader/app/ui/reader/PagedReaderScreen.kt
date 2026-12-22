@@ -2,6 +2,8 @@ package com.komgareader.app.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +40,7 @@ import coil.imageLoader
 import com.komgareader.app.data.coil.ReaderPageImage
 import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.ui.components.FilteredReaderAsyncImage
+import com.komgareader.app.ui.components.LocalEinkMode
 import com.komgareader.ui.icons.AppIcons
 import coil.request.ImageRequest
 import com.komgareader.domain.model.ReaderKind
@@ -97,11 +101,23 @@ fun PagedReaderScreen(
         onNext = { viewModel.navigateTo((pagerState.currentPage + 1).coerceAtMost(pageCount - 1)) },
         actions = { ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln") },
         footer = {
+            val s = LocalStrings.current
             val prevPage by viewModel.previousPage.collectAsState()
             val prev = prevPage
+            val eink = LocalEinkMode.current
             // Drag nur lokal spiegeln, erst beim Loslassen springen — sonst startet jeder
             // Tick eine neue Pager-Animation und jede Zwischenseite feuert pushProgress.
-            var sliderValue by remember(pagerState.currentPage) { mutableStateOf(pagerState.currentPage.toFloat()) }
+            // Auf E-Ink landet der Tick nur in `pendingValue` (kein State, kein Recompose/Redraw
+            // des Thumbs pro Tick — kein Ghosting beim Scrubben); Commit erst bei Release/Tap.
+            val interactionSource = remember { MutableInteractionSource() }
+            val dragging by interactionSource.collectIsDraggedAsState()
+            var sliderValue by remember { mutableStateOf(pagerState.currentPage.toFloat()) }
+            var pendingValue = pagerState.currentPage.toFloat()
+            // Re-Sync mit dem Pager nur, wenn gerade nicht gezogen wird — sonst würde ein
+            // zwischenzeitlich gesettelter Seitenwechsel den Thumb unter dem Finger zurücksetzen.
+            LaunchedEffect(pagerState.currentPage) {
+                if (!dragging) sliderValue = pagerState.currentPage.toFloat()
+            }
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -112,15 +128,31 @@ fun PagedReaderScreen(
                     Text("${pagerState.currentPage + 1} / $pageCount", color = Color.White)
                     Slider(
                         value = sliderValue,
-                        onValueChange = { sliderValue = it },
-                        onValueChangeFinished = { viewModel.jumpToPage(sliderValue.toInt(), pageCount) },
+                        onValueChange = {
+                            pendingValue = it
+                            if (!eink) sliderValue = it
+                        },
+                        onValueChangeFinished = {
+                            val target = if (eink) pendingValue else sliderValue
+                            sliderValue = target
+                            pendingValue = target
+                            viewModel.jumpToPage(target.toInt(), pageCount)
+                        },
                         valueRange = 0f..(pageCount - 1).toFloat(),
+                        // Footer-Scrim ist auf E-Ink deckend schwarz — Daumen/aktiver Track
+                        // explizit weiß wie die übrigen Footer-Texte (sonst schwarz auf schwarz).
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.4f),
+                        ),
+                        interactionSource = interactionSource,
                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
                 }
                 if (prev != null) {
                     Text(
-                        "← Zurück zu Seite ${prev + 1}",
+                        s.readerBackToPage(prev + 1),
                         color = Color.White,
                         modifier = Modifier
                             .fillMaxWidth()
