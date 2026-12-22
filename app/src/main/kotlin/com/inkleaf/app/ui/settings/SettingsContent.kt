@@ -388,6 +388,7 @@ fun LanguageSettingsContent(viewModel: SettingsViewModel, query: String) {
     SettingsGroup(s.settingsLanguage, query) {
         Language.entries.forEach { lang ->
             val label = when (lang) {
+                Language.AUTO -> s.languageSystem
                 Language.DE -> "Deutsch"
                 Language.EN -> "English"
             }

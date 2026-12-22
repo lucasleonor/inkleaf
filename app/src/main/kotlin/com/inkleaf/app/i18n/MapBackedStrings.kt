@@ -17,6 +17,7 @@ class MapBackedStrings(
     override val libraryTitle: String get() = overrides["libraryTitle"] ?: fallback.libraryTitle
     override val libraryEmpty: String get() = overrides["libraryEmpty"] ?: fallback.libraryEmpty
     override val settingsTitle: String get() = overrides["settingsTitle"] ?: fallback.settingsTitle
+    override val languageSystem: String get() = overrides["languageSystem"] ?: fallback.languageSystem
     override val settingsLanguage: String get() = overrides["settingsLanguage"] ?: fallback.settingsLanguage
     override val settingsTheme: String get() = overrides["settingsTheme"] ?: fallback.settingsTheme
     override val themeLight: String get() = overrides["themeLight"] ?: fallback.themeLight

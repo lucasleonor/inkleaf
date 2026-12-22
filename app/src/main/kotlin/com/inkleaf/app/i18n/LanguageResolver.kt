@@ -3,14 +3,28 @@ package com.inkleaf.app.i18n
 import com.inkleaf.data.plugin.LanguageSpec
 
 /**
- * Löst den gespeicherten Sprach-Code in die aktive [Strings] auf. Built-in `de`/`en` zuerst; sonst ein
- * installiertes Sprach-Plugin mit diesem Code → [MapBackedStrings] mit EN-Fallback; sonst [StringsEn]
- * (sicherer Default, nie null). Spiegelt das StubSource-/Default-Prinzip der data-only Nähte.
+ * Resolves the stored language code to the active [Strings]. Built-in `de`/`en` first; otherwise an
+ * installed language plugin with that code → [MapBackedStrings] with EN fallback; otherwise [StringsEn]
+ * (safe default, never null). `"auto"` (#30) follows the system locale: a supported system language
+ * wins, everything else falls back to English.
  */
 fun resolveStrings(code: String, installed: List<LanguageSpec>): Strings = when (code) {
     "de" -> StringsDe
     "en" -> StringsEn
+    "auto" -> resolveSystemLocale(installed)
     else -> installed.firstOrNull { it.code == code }
         ?.let { MapBackedStrings(it.strings, StringsEn) }
         ?: StringsEn
+}
+
+/** System locale → supported language; unknown languages fall back to English (#30). */
+private fun resolveSystemLocale(installed: List<LanguageSpec>): Strings {
+    val lang = java.util.Locale.getDefault().language.lowercase()
+    return when (lang) {
+        "de" -> StringsDe
+        "en" -> StringsEn
+        else -> installed.firstOrNull { it.code == lang }
+            ?.let { MapBackedStrings(it.strings, StringsEn) }
+            ?: StringsEn
+    }
 }
