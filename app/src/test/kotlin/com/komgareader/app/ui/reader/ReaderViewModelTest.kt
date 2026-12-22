@@ -15,13 +15,18 @@ import com.komgareader.domain.eink.ButtonEvent
 import com.komgareader.domain.eink.HardwareButton
 import com.komgareader.domain.model.Book
 import com.komgareader.domain.model.BookFormat
+import com.komgareader.domain.model.ContentType
 import com.komgareader.domain.model.DownloadState
 import com.komgareader.domain.model.ReadProgress
 import com.komgareader.domain.model.ReadingDirection
 import com.komgareader.domain.model.Series
+import com.komgareader.domain.model.Shelf
+import com.komgareader.domain.model.ShelfSource
 import com.komgareader.domain.model.SourceKind
 import com.komgareader.domain.repository.DownloadRepository
 import com.komgareader.domain.repository.DownloadedBook
+import com.komgareader.domain.repository.SeriesAutoTypeRepository
+import com.komgareader.domain.repository.SeriesOverrideRepository
 import com.komgareader.domain.repository.ServerConfig
 import com.komgareader.domain.repository.ServerRepository
 import com.komgareader.domain.eink.EinkContext
@@ -29,6 +34,7 @@ import com.komgareader.domain.eink.EinkContextProfile
 import com.komgareader.domain.render.Document
 import com.komgareader.domain.render.DocumentFactory
 import com.komgareader.domain.repository.SettingsRepository
+import com.komgareader.domain.repository.ShelfRepository
 import com.komgareader.domain.source.BrowsableSource
 import com.komgareader.domain.source.PageRef
 import com.komgareader.domain.source.PagedResult
@@ -115,6 +121,25 @@ class ReaderViewModelTest {
         override suspend fun put(book: DownloadedBook) = error("not used")
         override suspend fun remove(bookRemoteId: String) = error("not used")
         override suspend fun removeBySourceId(sourceId: Long) = error("not used")
+    }
+
+    private class FakeShelves(private val list: List<Shelf> = emptyList()) : ShelfRepository {
+        override val shelves: Flow<List<Shelf>> = flowOf(list)
+        override suspend fun add(shelf: Shelf): Long = error("not used")
+        override suspend fun update(shelf: Shelf) = error("not used")
+        override suspend fun delete(id: Long) = error("not used")
+    }
+
+    private class FakeOverrides(private val bySeries: Map<String, ContentType> = emptyMap()) : SeriesOverrideRepository {
+        override suspend fun get(sourceId: Long, seriesRemoteId: String): ContentType? = bySeries[seriesRemoteId]
+        override suspend fun all(sourceId: Long): Map<String, ContentType> = emptyMap()
+        override suspend fun set(sourceId: Long, seriesRemoteId: String, type: ContentType?) = error("not used")
+    }
+
+    private class FakeAutoTypes(private val bySeries: Map<String, ContentType> = emptyMap()) : SeriesAutoTypeRepository {
+        override suspend fun get(sourceId: Long, seriesRemoteId: String): ContentType? = bySeries[seriesRemoteId]
+        override suspend fun detectorVersion(sourceId: Long, seriesRemoteId: String): Int? = null
+        override suspend fun set(sourceId: Long, seriesRemoteId: String, type: ContentType?, detectorVersion: Int) = error("not used")
     }
 
     private class FakeDocument(private val pages: Int) : Document {
@@ -220,6 +245,9 @@ class ReaderViewModelTest {
         downloadBook: DownloadedBook? = null,
         documentFactory: DocumentFactory = FakeDocumentFactory(FakeDocument(0)),
         bus: HardwareButtonBus = HardwareButtonBus(),
+        shelves: List<Shelf> = emptyList(),
+        overrides: Map<String, ContentType> = emptyMap(),
+        autoTypes: Map<String, ContentType> = emptyMap(),
     ): ReaderViewModel {
         val downloads = FakeDownloads(downloadBook)
         val sourceManager = SourceManager().apply { source?.let { register(it) } }
@@ -236,6 +264,9 @@ class ReaderViewModelTest {
                 sources = sourceManager,
             ),
             settings = FakeSettings(),
+            shelfRepository = FakeShelves(shelves),
+            overrideRepository = FakeOverrides(overrides),
+            autoTypeRepository = FakeAutoTypes(autoTypes),
             screenSaverScheduler = mockk(relaxed = true),
             appScope = CoroutineScope(Dispatchers.Unconfined),
         )
@@ -400,6 +431,88 @@ class ReaderViewModelTest {
             val vm = readerVm(FakeSource(pageCount = 5, readingDirection = ReadingDirection.RTL), mode = "PAGED")
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `manga shelf default defaults to rtl when the source reports no direction`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val mangaShelf = Shelf(
+                id = 1, name = "Manga",
+                sources = listOf(ShelfSource(sourceId = 42L)),
+                defaultContentType = ContentType.MANGA,
+            )
+            val noDirection = Series(id = 1, sourceId = 42L, remoteId = "s1", title = "Fake", readingDirection = null)
+            val vm = readerVm(
+                FakeSource(pageCount = 5, seriesId = "s1", detail = noDirection),
+                mode = "PAGED",
+                shelves = listOf(mangaShelf),
+            )
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(true, vm.isRtl.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `explicit ltr metadata beats manga content type`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val mangaShelf = Shelf(
+                id = 1, name = "Manga",
+                sources = listOf(ShelfSource(sourceId = 42L)),
+                defaultContentType = ContentType.MANGA,
+            )
+            val vm = readerVm(
+                FakeSource(pageCount = 5, seriesId = "s1", readingDirection = ReadingDirection.LTR),
+                mode = "PAGED",
+                shelves = listOf(mangaShelf),
+            )
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(false, vm.isRtl.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `manual manga override defaults to rtl when the source reports no direction`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val noDirection = Series(id = 1, sourceId = 42L, remoteId = "s1", title = "Fake", readingDirection = null)
+            val vm = readerVm(
+                FakeSource(pageCount = 5, seriesId = "s1", detail = noDirection),
+                mode = "PAGED",
+                overrides = mapOf("s1" to ContentType.MANGA),
+            )
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(true, vm.isRtl.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `comic content type stays ltr without direction metadata`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val comicShelf = Shelf(
+                id = 1, name = "Comics",
+                sources = listOf(ShelfSource(sourceId = 42L)),
+                defaultContentType = ContentType.COMIC,
+            )
+            val noDirection = Series(id = 1, sourceId = 42L, remoteId = "s1", title = "Fake", readingDirection = null)
+            val vm = readerVm(
+                FakeSource(pageCount = 5, seriesId = "s1", detail = noDirection),
+                mode = "PAGED",
+                shelves = listOf(comicShelf),
+            )
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(false, vm.isRtl.value)
         } finally {
             Dispatchers.resetMain()
         }

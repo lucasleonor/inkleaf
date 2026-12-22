@@ -16,12 +16,18 @@ import com.komgareader.app.ui.common.uiErrorOf
 import com.komgareader.domain.eink.HardwareButton
 import com.komgareader.domain.model.Book
 import com.komgareader.domain.model.BookFormat
+import com.komgareader.domain.model.ContentType
 import com.komgareader.domain.model.DisplayMode
 import com.komgareader.domain.model.ReadProgress
 import com.komgareader.domain.model.ReadingDirection
+import com.komgareader.domain.model.Series
 import com.komgareader.domain.reader.WebtoonChapter
 import com.komgareader.domain.repository.DownloadRepository
+import com.komgareader.domain.repository.SeriesAutoTypeRepository
+import com.komgareader.domain.repository.SeriesOverrideRepository
 import com.komgareader.domain.repository.SettingsRepository
+import com.komgareader.domain.repository.ShelfRepository
+import com.komgareader.domain.usecase.ResolveShelfContentType
 import com.komgareader.domain.source.BrowsableSource
 import com.komgareader.domain.source.SyncingSource
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,9 +60,14 @@ class ReaderViewModel @Inject constructor(
     private val downloadRepository: DownloadRepository,
     private val renderedPages: RenderedPageStore,
     private val settings: SettingsRepository,
+    private val shelfRepository: ShelfRepository,
+    private val overrideRepository: SeriesOverrideRepository,
+    private val autoTypeRepository: SeriesAutoTypeRepository,
     private val screenSaverScheduler: ScreenSaverScheduler,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel(), Viewer {
+
+    private val resolveShelfContentType = ResolveShelfContentType()
 
     private val bookId: String = checkNotNull(savedStateHandle["bookId"])
 
@@ -143,18 +154,39 @@ class ReaderViewModel @Inject constructor(
         _spreadOverride.value = !(_spreadOverride.value ?: currentEffective)
     }
 
-    /** RTL for this title, resolved from the source's series metadata. */
+    /** RTL for this title: drives reverseLayout, tap zones and spread order in the paged reader. */
     private val _isRtl = MutableStateFlow(false)
     val isRtl: StateFlow<Boolean> = _isRtl.asStateFlow()
 
+    /**
+     * Explicit series metadata wins: RTL (and VERTICAL, which also reads right-to-left in a
+     * paged viewer) → true, LTR/WEBTOON → false. When the source reports no direction (#20),
+     * a MANGA content type defaults to RTL — resolved with the same priority as the series
+     * detail screen: shelf default → manual override → auto-detected type. Western
+     * comics/books stay LTR.
+     */
     private fun resolveRtl(source: BrowsableSource?) {
         if (source == null) return
         viewModelScope.launch {
             _isRtl.value = runCatching {
-                source.seriesDetail(source.seriesIdOf(bookId))?.readingDirection == ReadingDirection.RTL
+                val seriesId = source.seriesIdOf(bookId)
+                val series = source.seriesDetail(seriesId)
+                when (series?.readingDirection) {
+                    ReadingDirection.RTL, ReadingDirection.VERTICAL -> true
+                    ReadingDirection.LTR, ReadingDirection.WEBTOON -> false
+                    null -> effectiveContentType(
+                        series ?: Series(id = 0, sourceId = source.id, remoteId = seriesId, title = seriesId),
+                    ) == ContentType.MANGA
+                }
             }.getOrDefault(false)
         }
     }
+
+    /** Shelf default → manual override → auto-detected type (mirrors SeriesDetailViewModel). */
+    private suspend fun effectiveContentType(series: Series): ContentType? =
+        resolveShelfContentType(series, shelfRepository.shelves.first())
+            ?: overrideRepository.get(routeSourceId, series.remoteId)
+            ?: autoTypeRepository.get(routeSourceId, series.remoteId)
 
     /** App-weiter Anzeige-Modus (EINK/SMARTPHONE) für den Reader. */
     val displayMode: StateFlow<DisplayMode> = settings.displayMode
