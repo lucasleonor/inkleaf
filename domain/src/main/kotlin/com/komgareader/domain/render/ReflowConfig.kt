@@ -31,7 +31,7 @@ data class ReflowConfig(
     val fontWeight: Int = 400,
     /** Farbschema des Inhalts (Hintergrund/Text). */
     val colors: ReaderColors = ReaderColors.LIGHT,
-    /** false = Verlags-Stylesheets respektieren (keine Typografie-Überschreibung per User-CSS). */
+    /** false = Verlags-Stylesheets respektieren (keine Typografie-Überschreibung — weder per User-CSS noch per Engine-Properties). */
     val overrideStyles: Boolean = true,
 ) {
     companion object { val DEFAULT = ReflowConfig() }

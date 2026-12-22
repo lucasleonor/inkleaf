@@ -77,6 +77,8 @@ fun buildSettingsSections(
                     s.settingsShellLayout, s.shellLayoutAuto, s.shellLayoutCompact, s.shellLayoutExpanded,
                     s.novelTypography, s.novelTextHeading, s.novelFontSize, s.novelLineHeight, s.novelFontWeight,
                     s.novelMargin, s.novelTextAlign, s.novelHyphenation, s.novelFontFamily,
+                    s.novelTheme, s.novelThemeLight, s.novelThemeSepia, s.novelThemeGray, s.novelThemeDark,
+                    s.novelThemeTrueBlack, s.novelOverrideStyles,
                     s.readerPanelOverlay,
                 ),
                 content = { q -> ReaderSettingsContent(viewModel, q) },

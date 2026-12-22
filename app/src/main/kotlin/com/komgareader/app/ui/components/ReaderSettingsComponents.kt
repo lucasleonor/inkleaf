@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.komgareader.ui.icons.AppIcons
@@ -78,6 +79,11 @@ fun ScopeHeader(title: String, modifier: Modifier = Modifier) {
  * `onAccent` (mono = schwarz/weiß, Kaleido/LCD = Farbe) — nie hartkodiert, nie an Bewegung
  * gekoppelt. Unausgewählte Segmente tragen einen Hairline-Rahmen, neutrales `onSurface`.
  * [query] hebt Treffer im Label hervor.
+ *
+ * **E-Ink-Narrow-Disziplin:** Auf schmalen E-Ink-Displays (~360dp) bleiben bei 5 Segmenten
+ * nur ~30dp Textbreite pro Segment — lange lokalisierte Labels würden in der festen Höhe
+ * umbrechen und abgeschnitten. Das Label wird daher auf eine Zeile mit Ellipsis begrenzt
+ * (`maxLines = 1`), und die Segment-Höhe ist 48dp (Touch-Target-Mindestmaß).
  */
 @Composable
 fun SegmentedChoiceRow(
@@ -109,7 +115,7 @@ fun SegmentedChoiceRow(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(6.dp))
                         .then(
                             if (isActive) Modifier.background(tokens.accent)
@@ -126,6 +132,8 @@ fun SegmentedChoiceRow(
                         text = option.label,
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = if (isActive) tokens.onAccent else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )

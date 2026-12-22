@@ -88,24 +88,32 @@ object ReflowCss {
      * enthalten — die Schriftgröße in Pixeln wird beim Anwenden aus der em-Größe
      * und der Viewport-Geometrie berechnet und über `setFontSize` gesetzt, nicht
      * über eine Property.
+     *
+     * Bei `overrideStyles = false` ("Verlags-Layout überschreiben" aus) werden die
+     * Typografie-Properties (Schriftart, Grundstärke, Zeilenabstand, Seitenränder)
+     * NICHT gesetzt, damit das Verlags-Stylesheet wirksam bleibt. Die Silbentrennung
+     * ([applyHyphenation]) ist eine Sprach-Einstellung, kein Layout, und wird immer gesetzt.
      */
     fun toProperties(cfg: ReflowConfig): Map<String, String> {
         val props = LinkedHashMap<String, String>()
-        props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
-        props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
-        props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
-        props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
-        props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
-        props[PROP_FONT_FACE] = cfg.fontFamily
-        props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        if (cfg.overrideStyles) {
+            props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
+            props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
+            props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
+            props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
+            props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
+            props[PROP_FONT_FACE] = cfg.fontFamily
+            props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        }
         applyHyphenation(props, cfg.hyphenation)
         return props
     }
 
     /**
      * User-Stylesheet für die in crengine-ng nicht als Property abbildbaren
-     * Stile (derzeit nur text-align). Wird zusätzlich zum Default-Stylesheet
-     * über `setStyleSheet` gesetzt.
+     * Stile: `text-align` (nur bei `overrideStyles`), die Farben (immer — Dark Mode
+     * braucht sie unabhängig vom Verlags-Stylesheet) und der DocFragment-
+     * Kapitelumbruch. Wird zusätzlich zum Default-Stylesheet über `setStyleSheet` gesetzt.
      */
     fun toUserCss(cfg: ReflowConfig): String {
         val align = when (cfg.textAlign) {
