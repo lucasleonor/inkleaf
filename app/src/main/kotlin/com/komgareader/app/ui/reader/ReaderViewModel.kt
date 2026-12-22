@@ -112,11 +112,15 @@ class ReaderViewModel @Inject constructor(
     private val _spreadOverride = MutableStateFlow<Boolean?>(null)
     val spreadOverride: StateFlow<Boolean?> = _spreadOverride.asStateFlow()
 
-    fun toggleSpreadOverride() {
-        _spreadOverride.value = !(_spreadOverride.value ?: effectiveSpreadDefault())
+    /**
+     * Toggles the session override relative to the currently effective spread state.
+     * [currentEffective] is passed by the screen, which knows the orientation: in AUTO
+     * mode spreads are only active in landscape, so deriving the default here from
+     * `pagedSpreadMode != "OFF"` would invert the first tap in portrait.
+     */
+    fun toggleSpreadOverride(currentEffective: Boolean) {
+        _spreadOverride.value = !(_spreadOverride.value ?: currentEffective)
     }
-
-    private fun effectiveSpreadDefault(): Boolean = pagedSpreadMode.value != "OFF"
 
     /** RTL for this title, resolved from the source's series metadata. */
     private val _isRtl = MutableStateFlow(false)

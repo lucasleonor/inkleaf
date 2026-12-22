@@ -139,7 +139,14 @@ fun PagedReaderScreen(
             val current = pagerState.currentPage
             ((current + 1)..(current + 3).coerceAtMost(slots.lastIndex)).forEach { s ->
                 slots[s].pages.forEach { idx ->
-                    loader.enqueue(ImageRequest.Builder(ctx).data(pages[idx]).build())
+                    // Same decode cap as the display path: without a size Coil decodes at
+                    // full scan resolution (>200MB per page, OOM, #1).
+                    loader.enqueue(
+                        ImageRequest.Builder(ctx)
+                            .data(pages[idx])
+                            .size(MAX_DECODE_PX, MAX_DECODE_PX)
+                            .build()
+                    )
                 }
             }
         }
@@ -163,7 +170,7 @@ fun PagedReaderScreen(
                 viewModel.navigateTo(slots[s].firstPage)
             },
             actions = {
-                ReaderModeAction(viewModel::toggleSpreadOverride, s.readerToggleSpread, icon = AppIcons.Spread)
+                ReaderModeAction({ viewModel.toggleSpreadOverride(spreadActive) }, s.readerToggleSpread, icon = AppIcons.Spread)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             footer = { ReaderStatusBar(title, dark = true) },

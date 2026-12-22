@@ -38,9 +38,12 @@ fun uiErrorOf(t: Throwable?): UiError {
         code == 404 -> ErrorKind.NOT_FOUND
         code != null && code >= 500 -> ErrorKind.SERVER
         code != null -> ErrorKind.UNKNOWN // sonstige 4xx
+        // DocumentOpenException wraps local-file open failures and its cause chain can also
+        // contain a FileNotFoundException — the more specific wrapper must match first,
+        // otherwise a vanished local download is reported as NOT_FOUND instead of FILE_ERROR.
+        hasCause(t) { it is DocumentOpenException } -> ErrorKind.FILE_ERROR
         // FileNotFoundException is an IOException — check it before the connection-error branch.
         hasCause(t) { it is FileNotFoundException } -> ErrorKind.NOT_FOUND
-        hasCause(t) { it is DocumentOpenException } -> ErrorKind.FILE_ERROR
         isConnectionError(t) -> ErrorKind.NO_CONNECTION
         else -> ErrorKind.UNKNOWN
     }
