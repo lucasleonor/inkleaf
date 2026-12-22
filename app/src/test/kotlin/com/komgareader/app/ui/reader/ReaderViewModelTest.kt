@@ -550,6 +550,10 @@ class ReaderViewModelTest {
             vm.restorePreviousPage(100)
             assertNull(vm.previousPage.value, "restore must clear the memory")
             assertEquals(10, vm.requestedPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 
     @Test
     fun `spread toggle derives from the effective state - AUTO+portrait first tap turns spreads ON`() = runTest {
