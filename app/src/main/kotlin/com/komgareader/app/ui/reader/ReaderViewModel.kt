@@ -14,6 +14,7 @@ import com.komgareader.app.ui.common.ErrorKind
 import com.komgareader.app.ui.common.UiError
 import com.komgareader.app.ui.common.uiErrorOf
 import com.komgareader.domain.eink.HardwareButton
+import com.komgareader.domain.model.Book
 import com.komgareader.domain.model.BookFormat
 import com.komgareader.domain.model.ContentType
 import com.komgareader.domain.model.DisplayMode
@@ -108,6 +109,37 @@ class ReaderViewModel @Inject constructor(
     val requestedPage: StateFlow<Int> = _requestedPage.asStateFlow()
 
     private val _currentPage = MutableStateFlow(0)
+
+    private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
+    /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
+    val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
+
+    private val _nextBook = MutableStateFlow<Book?>(null)
+    /** Nächstes Buch der Serie (nach der Reihenfolge von books(seriesId)) — für Auto-Advance am Ende. */
+    val nextBook: StateFlow<Book?> = _nextBook.asStateFlow()
+
+    private val _previousBook = MutableStateFlow<Book?>(null)
+    /** Vorheriges Buch der Serie — für „previous auf der ersten Seite". */
+    val previousBook: StateFlow<Book?> = _previousBook.asStateFlow()
+
+    /** Einmaliges Event: zum nächsten Buch wechseln (Auto-Advance am Buchende). */
+    private val _advanceToNext = MutableSharedFlow<Book>(extraBufferCapacity = 1)
+    val advanceToNext: SharedFlow<Book> = _advanceToNext.asSharedFlow()
+
+    /** Einmaliges Event: zum vorherigen Buch wechseln (previous auf der ersten Seite). */
+    private val _goToPrevious = MutableSharedFlow<Book>(extraBufferCapacity = 1)
+    val goToPrevious: SharedFlow<Book> = _goToPrevious.asSharedFlow()
+
+    /** Warnung an den Reader-Host (z. B. „kein nächstes Buch" an der letzten Seite). */
+    private val _notice = MutableSharedFlow<ReaderNotice>(extraBufferCapacity = 1)
+    val notice: SharedFlow<ReaderNotice> = _notice.asSharedFlow()
+
+    val autoAdvance: StateFlow<Boolean> = settings.readerAutoAdvance
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Slot-Kanten des Pagers, vom PagedReaderScreen gemeldet (Spread-Aufteilung kennt nur der Screen). */
+    private var atStart = false
+    private var atEnd = false
 
     val viewerMode = MutableStateFlow(initialViewerMode)
 
@@ -205,6 +237,10 @@ class ReaderViewModel @Inject constructor(
             // signalisieren, die Bytes lädt der NovelReaderViewModel selbst über
             // denselben Mechanismus (lokaler Download oder Stream). Kein MuPDF.
             if (format == BookFormat.EPUB) {
+                // Kein resolveSeriesMeta im Novel-Modus: _readingDirection liest nur der
+                // PagedReaderScreen und _nextBook/advanceToNext sind nur aus dem
+                // ReaderContent.Pages-Zweig von onPageSettled erreichbar — hier wären die
+                // drei Source-Requests (seriesIdOf/seriesDetail/books) pro Open vergeudet.
                 _content.value = ReaderContent.Novel
                 return@launch
             }
@@ -232,9 +268,11 @@ class ReaderViewModel @Inject constructor(
                 val pages = source.pages(bookId)
                 if (pages.isEmpty()) {
                     // Source cannot stream pages (OPDS without PSE, LocalSource PDF/CBR)
-                    // → render whole file via MuPDF.
+                    // → render whole file via MuPDF. loadRendered löst die Serien-Meta selbst
+                    // auf — hier nicht nochmal, sonst doppelte Netzwerk-Fetches.
                     loadRendered(source)
                 } else {
+                    resolveSeriesMeta(source)
                     val startPage = runCatching { (source as? SyncingSource)?.pullProgress(bookId) }
                         .getOrNull()
                         ?.let { progress -> (progress.page - 1).coerceIn(0, pages.size - 1) }
@@ -252,12 +290,29 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
+     * Liest Serien-Metadaten (Leserichtung) und das nächste Buch der Serie —
+     * failed nicht den Reader, wenn die Quelle das nicht kann.
+     */
+    private suspend fun resolveSeriesMeta(source: BrowsableSource?) {
+        if (source == null) return
+        runCatching {
+            val seriesId = source.seriesIdOf(bookId)
+            _readingDirection.value = source.seriesDetail(seriesId)?.readingDirection
+            val books = source.books(seriesId)
+            val idx = books.indexOfFirst { it.remoteId == bookId }
+            _nextBook.value = if (idx >= 0 && idx < books.size - 1) books[idx + 1] else null
+            _previousBook.value = if (idx > 0) books[idx - 1] else null
+        }
+    }
+
+    /**
      * Whole-file path (downloaded book, local PDF/CBR, OPDS without PSE): MuPDF renders each page
      * via the shared [RenderedPageStore], exposed as a list of [RenderedPageImage] so the reader
      * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
      * book. [source] may be null for a purely local/offline download (progress then starts at 0).
      */
     private suspend fun loadRendered(source: BrowsableSource?) {
+        resolveSeriesMeta(source)
         val ext = ".${format.name.lowercase()}"
         val pageCount = renderedPages.prepare(routeSourceId, bookId, ext)
         val startPage = runCatching {
@@ -323,6 +378,16 @@ class ReaderViewModel @Inject constructor(
                 is ReaderContent.Webtoon -> c.pages.size
                 else -> return@collect
             }
+            // An der Kante (erster/letzter Slot — spread-aware vom Screen gemeldet) ist ein
+            // Vorwärts-/Rückwärts-Versuch ein Buch-Wechsel bzw. eine Warnung, keine Seite.
+            if (event.button == HardwareButton.PAGE_NEXT && atEnd) {
+                requestNextAtEnd()
+                return@collect
+            }
+            if (event.button == HardwareButton.PAGE_PREV && atStart) {
+                requestPreviousAtStart()
+                return@collect
+            }
             val next = when (event.button) {
                 HardwareButton.PAGE_NEXT -> (current + 1).coerceAtMost(pageCount - 1)
                 HardwareButton.PAGE_PREV -> (current - 1).coerceAtLeast(0)
@@ -337,6 +402,8 @@ class ReaderViewModel @Inject constructor(
     override fun onPageSettled(page: Int) {
         val index = page
         _currentPage.value = index
+        // Kein Auto-Advance beim Setteln: das bloße Erreichen der letzten Seite wechselt nicht
+        // das Buch — erst ein Vorwärts-Versuch an der Kante (requestNextAtEnd) (#18).
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
         when (val c = _content.value) {
@@ -345,10 +412,42 @@ class ReaderViewModel @Inject constructor(
                 val pos = c.strip.locate(index)
                 val chapterPages = c.strip.chapters[pos.chapterIndex].pageCount
                 pushProgress(pos.bookRemoteId, page = pos.pageInChapter + 1, totalPages = chapterPages)
+                // Kein Auto-Advance im Webtoon: der Strip läuft nahtlos ins nächste Buch
+                // (Kapitelgrenze ≠ Buchende), und ohne resolveSeriesMeta wäre _nextBook ohnehin null.
             }
             is ReaderContent.Pages -> pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
             else -> Unit
         }
+    }
+
+    /**
+     * Vorwärts-Versuch an der letzten Seite / im letzten Spread (Tap-Zone, Swipe oder Taste):
+     * wechselt ins nächste Buch der Serie, wenn Auto-Advance aktiv ist; ohne nächstes Buch
+     * kommt eine Warnung (#18). Wird nie durch das bloße Setteln der letzten Seite ausgelöst.
+     */
+    fun requestNextAtEnd() {
+        val next = _nextBook.value
+        if (next == null) {
+            _notice.tryEmit(ReaderNotice.NO_NEXT_BOOK)
+            return
+        }
+        if (autoAdvance.value) _advanceToNext.tryEmit(next)
+    }
+
+    /** Rückwärts-Versuch an der ersten Seite: wechselt ins vorherige Buch, sonst Warnung. */
+    fun requestPreviousAtStart() {
+        val prev = _previousBook.value
+        if (prev == null) {
+            _notice.tryEmit(ReaderNotice.NO_PREVIOUS_BOOK)
+            return
+        }
+        _goToPrevious.tryEmit(prev)
+    }
+
+    /** Vom PagedReaderScreen gesetzt: der aktuelle Slot ist der erste bzw. letzte. */
+    fun updateEdgeState(atStart: Boolean, atEnd: Boolean) {
+        this.atStart = atStart
+        this.atEnd = atEnd
     }
 
     private fun pushProgress(targetBookId: String, page: Int, totalPages: Int) {

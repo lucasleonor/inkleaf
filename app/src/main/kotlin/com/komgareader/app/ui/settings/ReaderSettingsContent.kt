@@ -73,6 +73,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     val shellLayoutModeStr by viewModel.shellLayoutMode.collectAsState()
     val shellLayoutMode = runCatching { ShellLayoutMode.valueOf(shellLayoutModeStr) }.getOrDefault(ShellLayoutMode.AUTO)
     val presets by viewModel.readerPresets.collectAsState()
+    val readerAutoAdvance by viewModel.readerAutoAdvance.collectAsState()
 
     // Genau EIN Modal gleichzeitig (E-Ink-Invariante): null = zu.
     var showShellLayoutPicker by remember { mutableStateOf(false) }
@@ -93,6 +94,14 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
                 label = s.settingsShellLayout,
                 value = shellLayoutLabel(shellLayoutMode),
                 onClick = { showShellLayoutPicker = true },
+                query = query,
+            )
+            // Auto-Advance feuert nur im gepagten Reader (ReaderContent.Pages-Zweig von
+            // onPageSettled) — Comic- und Webtoon-Reader feuern nie → Scope „Allgemein“.
+            SwitchRow(
+                label = s.readerAutoAdvance,
+                checked = readerAutoAdvance,
+                onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
             // Reader-Presets: je installierten Preset eine ChoiceRow (analog Sprach-Picker).
