@@ -25,7 +25,7 @@ class ReaderFilterCoverageTest {
      * aus dem Repo-Root gestartet wird.
      */
     private val readerDir: File by lazy {
-        val relPath = "src/main/kotlin/com/komgareader/app/ui/reader"
+        val relPath = "src/main/kotlin/com/inkleaf/app/ui/reader"
         val fromModule = File(relPath)
         val fromRepo = File("app/$relPath")
         when {
