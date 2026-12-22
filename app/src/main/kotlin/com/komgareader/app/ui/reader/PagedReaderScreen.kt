@@ -1,16 +1,17 @@
 package com.komgareader.app.ui.reader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -96,13 +99,21 @@ fun PagedReaderScreen(
         footer = {
             val prevPage by viewModel.previousPage.collectAsState()
             val prev = prevPage
-            Column {
+            // Drag nur lokal spiegeln, erst beim Loslassen springen — sonst startet jeder
+            // Tick eine neue Pager-Animation und jede Zwischenseite feuert pushProgress.
+            var sliderValue by remember(pagerState.currentPage) { mutableStateOf(pagerState.currentPage.toFloat()) }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .background(readerOverlayScrim(Color.Black, 0.6f)),
+            ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${pagerState.currentPage + 1} / $pageCount", color = Color.White)
                     Slider(
-                        value = pagerState.currentPage.toFloat(),
-                        onValueChange = { viewModel.navigateTo(it.toInt().coerceIn(0, pageCount - 1)) },
-                        onValueChangeFinished = { viewModel.jumpToPage(pagerState.currentPage, pageCount) },
+                        value = sliderValue,
+                        onValueChange = { sliderValue = it },
+                        onValueChangeFinished = { viewModel.jumpToPage(sliderValue.toInt(), pageCount) },
                         valueRange = 0f..(pageCount - 1).toFloat(),
                         modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                     )
@@ -111,13 +122,11 @@ fun PagedReaderScreen(
                     Text(
                         "← Zurück zu Seite ${prev + 1}",
                         color = Color.White,
-                        modifier = Modifier.fillMaxWidth().clickable { viewModel.restorePreviousPage(pageCount) }.padding(8.dp),
-                    )
-                } else {
-                    Text(
-                        "${pagerState.currentPage + 1} / $pageCount",
-                        color = Color.White,
-                        modifier = Modifier.fillMaxWidth().padding(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.restorePreviousPage(pageCount) }
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
+                            .semantics { role = Role.Button },
                     )
                 }
             }
