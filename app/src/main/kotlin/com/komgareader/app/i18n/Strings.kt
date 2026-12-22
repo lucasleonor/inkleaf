@@ -7,6 +7,7 @@ interface Strings {
     val libraryEmpty: String
     val settingsTitle: String
     val settingsLanguage: String
+    val languageSystem: String
     val settingsTheme: String
     val themeLight: String
     val themeDark: String
@@ -470,6 +471,7 @@ object StringsDe : Strings {
     override val libraryEmpty = "Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."
     override val settingsTitle = "Einstellungen"
     override val settingsLanguage = "Sprache"
+    override val languageSystem = "System (automatisch)"
     override val settingsTheme = "Erscheinungsbild"
     override val themeLight = "Hell"
     override val themeDark = "Dunkel"
@@ -912,6 +914,7 @@ object StringsEn : Strings {
     override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
     override val settingsTitle = "Settings"
     override val settingsLanguage = "Language"
+    override val languageSystem = "System (auto)"
     override val settingsTheme = "Appearance"
     override val themeLight = "Light"
     override val themeDark = "Dark"
@@ -1348,12 +1351,7 @@ object StringsEn : Strings {
     override val misdetectionCaptureFailed = "Capture failed"
 }
 
-enum class Language(val code: String) { DE("de"), EN("en") }
-
-fun stringsFor(language: Language): Strings = when (language) {
-    Language.DE -> StringsDe
-    Language.EN -> StringsEn
-}
+enum class Language(val code: String) { AUTO("auto"), DE("de"), EN("en") }
 
 /**
  * Übersetzt den quellen-gelieferten Status-Rohwert (Komga: ONGOING/ENDED/…) in

@@ -55,7 +55,7 @@ class SettingsViewModel @Inject constructor(
     private val screenSaver: ScreenSaverManager,
 ) : ViewModel() {
     val themeMode = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, "SYSTEM")
-    val language = settings.language.stateIn(viewModelScope, SharingStarted.Eagerly, "de")
+    val language = settings.language.stateIn(viewModelScope, SharingStarted.Eagerly, "auto")
     val statsState: kotlinx.coroutines.flow.StateFlow<ReadingStats> =
         readingStats.observeStats()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingStats())
