@@ -61,15 +61,46 @@ class ReflowCssTest {
     }
 
     @Test
-    fun word_letter_indent_und_widow_orphan_als_user_css() {
+    fun word_letter_und_indent_als_user_css() {
         val css = ReflowCss.toUserCss(
             ReflowConfig(wordSpacingEm = 0.2f, letterSpacingEm = 0.05f, paragraphIndentEm = 1.5f),
         )
         assertTrue(css.contains("word-spacing: 0.2em"), "war: $css")
         assertTrue(css.contains("letter-spacing: 0.05em"), "war: $css")
         assertTrue(css.contains("text-indent: 1.5em"), "war: $css")
-        assertTrue(css.contains("widows: 2"), "war: $css")
-        assertTrue(css.contains("orphans: 2"), "war: $css")
+    }
+
+    @Test
+    fun spacing_werte_werden_mit_punkt_dezimal_und_ohne_float_drift_emittiert() {
+        // 7x +0.05f in float32 = 0.35000002f — das darf nicht 1:1 ins CSS landen.
+        val css = ReflowCss.toUserCss(ReflowConfig(wordSpacingEm = 0.35000002f))
+        assertTrue(css.contains("word-spacing: 0.35em;"), "war: $css")
+        assertFalse(css.contains("0.35000002"), "war: $css")
+    }
+
+    @Test
+    fun default_emitert_kein_spacing_keinen_indent_und_kein_widow_orphan() {
+        val css = ReflowCss.toUserCss(ReflowConfig())
+        assertFalse(css.contains("word-spacing"), "war: $css")
+        assertFalse(css.contains("letter-spacing"), "war: $css")
+        assertFalse(css.contains("text-indent"), "war: $css")
+        // Kein hartkodiertes widows/orphans: CSS-Default ist 2, Autoren-Styles des Buchs
+        // dürfen nicht im Cascade überschrieben werden.
+        assertFalse(css.contains("widows"), "war: $css")
+        assertFalse(css.contains("orphans"), "war: $css")
+    }
+
+    @Test
+    fun paragraph_indent_minus_eins_ist_explizit_aus() {
+        // -1 = explizit aus (siehe ReflowConfig.paragraphIndentEm): Buch-Einzug aktiv mit 0 überschreiben.
+        val css = ReflowCss.toUserCss(ReflowConfig(paragraphIndentEm = -1f))
+        assertTrue(css.contains("text-indent: 0em"), "war: $css")
+    }
+
+    @Test
+    fun negativer_paragraph_indent_wird_als_hanging_indent_emittiert() {
+        val css = ReflowCss.toUserCss(ReflowConfig(paragraphIndentEm = -0.1f))
+        assertTrue(css.contains("text-indent: -0.1em"), "war: $css")
     }
 
     @Test
