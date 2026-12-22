@@ -170,7 +170,7 @@ private fun marginPresetLabel(strings: Strings, preset: String): String = when (
     NovelSettings.MARGIN_XWIDE -> strings.novelMarginXWide
     // Snug/Relaxed are unlabelled intermediates: show the page-margin px so the slider value
     // is never blank between named landmarks.
-    else -> "${NovelSettings.marginFor(preset).left} px"
+    else -> "${NovelSettings.marginPercentFor(preset).left} %"
 }
 
 /** Named landmark ticks for the margin slider, positioned by their index in [NovelSettings.MARGIN_STEPS]. */

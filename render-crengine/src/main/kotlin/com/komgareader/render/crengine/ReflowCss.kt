@@ -89,13 +89,18 @@ object ReflowCss {
      * und der Viewport-Geometrie berechnet und über `setFontSize` gesetzt, nicht
      * über eine Property.
      */
-    fun toProperties(cfg: ReflowConfig): Map<String, String> {
+    fun toProperties(
+        cfg: ReflowConfig,
+        viewportWidth: Int = 800,
+        viewportHeight: Int = 1200,
+    ): Map<String, String> {
         val props = LinkedHashMap<String, String>()
+        val margins = cfg.marginPercent.toPx(viewportWidth, viewportHeight)
         props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
-        props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
-        props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
-        props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
-        props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
+        props[PROP_PAGE_MARGIN_TOP] = margins.top.toString()
+        props[PROP_PAGE_MARGIN_BOTTOM] = margins.bottom.toString()
+        props[PROP_PAGE_MARGIN_LEFT] = margins.left.toString()
+        props[PROP_PAGE_MARGIN_RIGHT] = margins.right.toString()
         props[PROP_FONT_FACE] = cfg.fontFamily
         props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
         applyHyphenation(props, cfg.hyphenation)
@@ -104,8 +109,8 @@ object ReflowCss {
 
     /**
      * User-Stylesheet für die in crengine-ng nicht als Property abbildbaren
-     * Stile (derzeit nur text-align). Wird zusätzlich zum Default-Stylesheet
-     * über `setStyleSheet` gesetzt.
+     * Stile (text-align, Kapitel-Seitenumbrüche, Typografie-Overrides).
+     * Wird zusätzlich zum Default-Stylesheet über `setStyleSheet` gesetzt.
      */
     fun toUserCss(cfg: ReflowConfig): String {
         val align = when (cfg.textAlign) {
@@ -118,8 +123,29 @@ object ReflowCss {
         // Kapitelgrenzen — anders als ein h1/h2/h3-Selektor, der bei vielen Büchern nicht passt
         // (Titel ist kein h-Tag). Bewährter Ansatz (KOReader „render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Zusätzliche Typografie (Wort-/Buchstabenabstand, Erstzeileneinzug) als User-CSS —
+        // crengine hat dafür keine Properties. 0 = Buch-Default, -1 (nur Einzug) = explizit aus.
+        // em-Werte per formatEm: CSS braucht '.' als Dezimaltrennzeichen (nie ','), und ein
+        // gedrifteter Float (0.35000002f) darf nicht 1:1 ins Stylesheet landen.
+        // Huren/Schusterjungen (widows/orphans) werden NICHT hartkodiert: der CSS-Default ist
+        // bereits 2, und eine unbedingte User-CSS-Regel würde Autoren-Styles des Buchs
+        // im Cascade still überschreiben.
+        val spacing = buildString {
+            if (cfg.wordSpacingEm != 0f) append(" word-spacing: ${formatEm(cfg.wordSpacingEm)}em;")
+            if (cfg.letterSpacingEm != 0f) append(" letter-spacing: ${formatEm(cfg.letterSpacingEm)}em;")
+        }
+        val indent = when {
+            cfg.paragraphIndentEm == 0f -> ""
+            // -1 = explizit aus: Buch-Einzug aktiv mit 0 überschreiben.
+            cfg.paragraphIndentEm == -1f -> "p { text-indent: 0em; }\n"
+            else -> "p { text-indent: ${formatEm(cfg.paragraphIndentEm)}em; }\n"
+        }
+        return "body { text-align: $align;$spacing }\n$chapterBreaks$indent"
     }
+
+    /** em-Wert als CSS-Dezimal mit '.' (Locale.US), ohne hängende Nullen: 0.35000002f → "0.35". */
+    private fun formatEm(value: Float): String =
+        java.util.Locale.US.let { "%.2f".format(it, value) }.trimEnd('0').trimEnd('.')
 
     private fun interlineSpacePercent(lineHeight: Float): Int =
         Math.round(lineHeight * 100)

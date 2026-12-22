@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.komgareader.domain.render.Hyphenation
-import com.komgareader.domain.render.Margins
+import com.komgareader.domain.render.NovelSettings
 import com.komgareader.domain.render.ReflowConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -200,21 +200,22 @@ class CrengineRenderInstrumentedTest {
      * Ränder ab; mit den vollen Viewport-Maßen wird der Text über die volle Breite
      * gesetzt und der linke Rand bleibt für NARROW wie WIDE identisch.
      *
-     * px-Werte (12/50) müssen in der crengine-ng-Erlaubnisliste liegen, sonst setzt
-     * `limitValueList` sie still auf 8 zurück (siehe [NovelSettings.marginFor]).
+     * Die Prozent-Presets (NARROW/WIDE) werden per [com.komgareader.domain.render.MarginPercents.toPx]
+     * auf die crengine-ng-Erlaubnisliste aufgelöst; nicht gelistete px-Werte setzt
+     * `limitValueList` still auf 8 zurück (siehe [NovelSettings.marginPercentFor]).
      */
     @Test
     fun seitenraender_verschieben_den_linken_inhaltsrand() {
         initFontManager()
-        val narrow = Margins(top = 12, bottom = 12, left = 12, right = 12)
-        val wide = Margins(top = 50, bottom = 50, left = 50, right = 50)
+        val narrow = NovelSettings.marginPercentFor(NovelSettings.MARGIN_NARROW)
+        val wide = NovelSettings.marginPercentFor(NovelSettings.MARGIN_WIDE)
 
         val narrowEdge = openDocument().use { doc ->
-            doc.applyLayout(ReflowConfig(margin = narrow))
+            doc.applyLayout(ReflowConfig(marginPercent = narrow))
             firstTextColumnInBand(doc.renderPage(0, zoom = 1f, rotation = 0))
         }
         val wideEdge = openDocument().use { doc ->
-            doc.applyLayout(ReflowConfig(margin = wide))
+            doc.applyLayout(ReflowConfig(marginPercent = wide))
             firstTextColumnInBand(doc.renderPage(0, zoom = 1f, rotation = 0))
         }
 

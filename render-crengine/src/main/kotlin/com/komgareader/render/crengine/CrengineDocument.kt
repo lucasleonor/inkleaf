@@ -51,7 +51,7 @@ class CrengineDocument(
 
     override fun applyLayout(cfg: ReflowConfig) {
         lastConfig = cfg
-        val props = ReflowCss.toProperties(cfg)
+        val props = ReflowCss.toProperties(cfg, width, height)
         val keys = props.keys.toTypedArray()
         val vals = props.values.toTypedArray()
         CrengineNative.nativeApplyLayout(

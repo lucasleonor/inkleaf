@@ -95,6 +95,12 @@ class SettingsViewModel @Inject constructor(
 
     val webtoonOverlapPercent =
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val novelWordSpacingEm =
+        settings.novelWordSpacingEm.stateIn(viewModelScope, SharingStarted.Eagerly, 0f)
+    val novelLetterSpacingEm =
+        settings.novelLetterSpacingEm.stateIn(viewModelScope, SharingStarted.Eagerly, 0f)
+    val novelParagraphIndentEm =
+        settings.novelParagraphIndentEm.stateIn(viewModelScope, SharingStarted.Eagerly, 0f)
     // Roman-Typografie (global). Gespiegelt aus demselben SettingsRepository wie das In-Reader-Panel
     // — eine Quelle, beide Mount-Punkte schreiben hierher (DRY). Defaults = SettingsRepository-Defaults.
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
@@ -262,6 +268,9 @@ class SettingsViewModel @Inject constructor(
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}
+    fun setNovelWordSpacingEm(value: Float) = viewModelScope.launch { settings.setNovelWordSpacingEm(value) }.let {}
+    fun setNovelLetterSpacingEm(value: Float) = viewModelScope.launch { settings.setNovelLetterSpacingEm(value) }.let {}
+    fun setNovelParagraphIndentEm(value: Float) = viewModelScope.launch { settings.setNovelParagraphIndentEm(value) }.let {}
     fun setNovelMarginPreset(preset: String) = viewModelScope.launch { settings.setNovelMarginPreset(preset) }.let {}
     fun setNovelTextAlign(align: String) = viewModelScope.launch { settings.setNovelTextAlign(align) }.let {}
     fun setNovelHyphenationLang(lang: String) = viewModelScope.launch { settings.setNovelHyphenationLang(lang) }.let {}

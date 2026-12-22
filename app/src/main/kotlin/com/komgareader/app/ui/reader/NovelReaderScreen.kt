@@ -305,9 +305,10 @@ fun NovelReaderScreen(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (bmp != null) {
+                        val bitmap = bmp
+                        if (bitmap != null) {
                             FilteredReaderImage(
-                                bitmap = bmp!!,
+                                bitmap = bitmap,
                                 contentDescription = "Seite ${state.currentPage + 1}",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize(),
@@ -318,7 +319,7 @@ fun NovelReaderScreen(
                                 currentPage = state.currentPage,
                                 layoutGeneration = state.layoutGeneration,
                                 highlightedXpointer = highlightedBookmark,
-                                marginLeftPx = reflowConfig.margin.left,
+                                marginLeftPx = reflowConfig.marginPercent.toPx(bitmap.width, bitmap.height).left,
                             )
                         } else {
                             LoadingIndicator()

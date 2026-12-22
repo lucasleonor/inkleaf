@@ -43,11 +43,24 @@ import com.komgareader.domain.model.ShellLayoutMode
 import com.komgareader.domain.render.NovelFonts
 import com.komgareader.domain.render.NovelSettings
 import com.komgareader.ui.theme.EinkTokens
+import kotlin.math.roundToInt
 
 /** Schrittweite und Grenzen der Webtoon-Überlappung (in Prozent). */
 private const val OVERLAP_STEP = 5
 private const val OVERLAP_MIN = 0
 private const val OVERLAP_MAX = 50
+
+/**
+ * Snappt Wort-/Buchstabenabstand und Erstzeileneinzug auf das [NovelSettings.SPACING_STEP]-Raster,
+ * damit wiederholte +/-0.05f-Schritte nicht vom Dezimalraster driften (7x +0.05f = 0.35000002f).
+ * Der persistierte Wert bleibt dadurch sauber — für Label UND User-CSS.
+ */
+private fun snapSpacing(value: Float): Float =
+    (value / NovelSettings.SPACING_STEP).roundToInt() * NovelSettings.SPACING_STEP
+
+/** em-Wert als Dezimal mit '.' (Locale.US), ohne hängende Nullen: 0.35000002f → "0.35". */
+private fun formatEm(value: Float): String =
+    java.util.Locale.US.let { "%.2f".format(it, value) }.trimEnd('0').trimEnd('.')
 
 /**
  * Reader-Einstellungen als **scope-gruppierte Hierarchie**: dominante [ScopeHeader]
@@ -151,6 +164,9 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val fontSizeEm by viewModel.novelFontSizeEm.collectAsState()
     val lineHeight by viewModel.novelLineHeight.collectAsState()
     val fontWeight by viewModel.novelFontWeight.collectAsState()
+    val wordSpacingEm by viewModel.novelWordSpacingEm.collectAsState()
+    val letterSpacingEm by viewModel.novelLetterSpacingEm.collectAsState()
+    val paragraphIndentEm by viewModel.novelParagraphIndentEm.collectAsState()
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
@@ -192,6 +208,24 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                     valueText = "+${(fontWeight - NovelSettings.FONT_WEIGHT_MIN) / NovelSettings.FONT_WEIGHT_STEP}",
                     onDecrement = { viewModel.setNovelFontWeight((fontWeight - NovelSettings.FONT_WEIGHT_STEP).coerceAtLeast(NovelSettings.FONT_WEIGHT_MIN)) },
                     onIncrement = { viewModel.setNovelFontWeight((fontWeight + NovelSettings.FONT_WEIGHT_STEP).coerceAtMost(NovelSettings.FONT_WEIGHT_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelWordSpacing,
+                    valueText = "${formatEm(wordSpacingEm)} em",
+                    onDecrement = { viewModel.setNovelWordSpacingEm(snapSpacing(wordSpacingEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelWordSpacingEm(snapSpacing(wordSpacingEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelLetterSpacing,
+                    valueText = "${formatEm(letterSpacingEm)} em",
+                    onDecrement = { viewModel.setNovelLetterSpacingEm(snapSpacing(letterSpacingEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelLetterSpacingEm(snapSpacing(letterSpacingEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
+                )
+                CompactStepperRow(
+                    label = s.novelParagraphIndent,
+                    valueText = "${formatEm(paragraphIndentEm)} em",
+                    onDecrement = { viewModel.setNovelParagraphIndentEm(snapSpacing(paragraphIndentEm - NovelSettings.SPACING_STEP).coerceAtLeast(NovelSettings.SPACING_MIN)) },
+                    onIncrement = { viewModel.setNovelParagraphIndentEm(snapSpacing(paragraphIndentEm + NovelSettings.SPACING_STEP).coerceAtMost(NovelSettings.SPACING_MAX)) },
                 )
             }
             // Ränder/Ausrichtung/Silbentrennung als Inline-Segment-Selektoren.

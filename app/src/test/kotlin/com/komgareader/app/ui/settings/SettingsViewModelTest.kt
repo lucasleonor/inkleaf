@@ -156,6 +156,9 @@ class SettingsViewModelTest {
         vm.setNovelTextAlign("LEFT")
         vm.setNovelHyphenationLang("de")
         vm.setNovelFontFamily("Literata")
+        vm.setNovelWordSpacingEm(0.2f)
+        vm.setNovelLetterSpacingEm(0.05f)
+        vm.setNovelParagraphIndentEm(-0.1f)
 
         assertEquals(1.4f, repo.novelFontSizeEmValue)
         assertEquals(1.3f, repo.novelLineHeightValue)
@@ -164,6 +167,9 @@ class SettingsViewModelTest {
         assertEquals("LEFT", repo.novelTextAlignValue)
         assertEquals("de", repo.novelHyphenationLangValue)
         assertEquals("Literata", repo.novelFontFamilyValue)
+        assertEquals(0.2f, repo.novelWordSpacingEmValue)
+        assertEquals(0.05f, repo.novelLetterSpacingEmValue)
+        assertEquals(-0.1f, repo.novelParagraphIndentEmValue)
     }
 
     @Test
@@ -176,6 +182,9 @@ class SettingsViewModelTest {
             textAlign = "LEFT",
             hyphenationLang = "en",
             fontWeight = 700,
+            wordSpacingEm = 0.2f,
+            letterSpacingEm = 0.05f,
+            paragraphIndentEm = 0.5f,
         )
         val vm = viewModel(repo)
 
@@ -186,6 +195,9 @@ class SettingsViewModelTest {
         assertEquals("LEFT", vm.novelTextAlign.value)
         assertEquals("en", vm.novelHyphenationLang.value)
         assertEquals(700, vm.novelFontWeight.value)
+        assertEquals(0.2f, vm.novelWordSpacingEm.value)
+        assertEquals(0.05f, vm.novelLetterSpacingEm.value)
+        assertEquals(0.5f, vm.novelParagraphIndentEm.value)
     }
 }
 
@@ -213,6 +225,9 @@ private class StubSettingsRepository : SettingsRepository {
     override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
     override val novelHyphenationLang: Flow<String> = flowOf("")
     override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val novelWordSpacingEm: Flow<Float> = flowOf(0f)
+    override val novelLetterSpacingEm: Flow<Float> = flowOf(0f)
+    override val novelParagraphIndentEm: Flow<Float> = flowOf(0f)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -244,6 +259,9 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setNovelTextAlign(align: String) {}
     override suspend fun setNovelHyphenationLang(lang: String) {}
     override suspend fun setNovelFontWeight(value: Int) {}
+    override suspend fun setNovelWordSpacingEm(value: Float) {}
+    override suspend fun setNovelLetterSpacingEm(value: Float) {}
+    override suspend fun setNovelParagraphIndentEm(value: Float) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}
     override suspend fun setLastSeenVersion(version: String) {}
@@ -255,7 +273,7 @@ private class StubSettingsRepository : SettingsRepository {
 
 /**
  * Fängt die Novel-Setter ein und liefert konfigurierbare Novel-Flow-Werte — prüft, dass das VM
- * die 7 Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
+ * die 10 Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
  */
 private class CapturingSettingsRepository(
     fontSizeEm: Float = 1.0f,
@@ -265,6 +283,9 @@ private class CapturingSettingsRepository(
     textAlign: String = "LEFT",
     hyphenationLang: String = "",
     fontWeight: Int = 400,
+    wordSpacingEm: Float = 0f,
+    letterSpacingEm: Float = 0f,
+    paragraphIndentEm: Float = 0f,
 ) : SettingsRepository {
     var novelFontSizeEmValue: Float? = null
     var novelLineHeightValue: Float? = null
@@ -273,6 +294,9 @@ private class CapturingSettingsRepository(
     var novelTextAlignValue: String? = null
     var novelHyphenationLangValue: String? = null
     var novelFontWeightValue: Int? = null
+    var novelWordSpacingEmValue: Float? = null
+    var novelLetterSpacingEmValue: Float? = null
+    var novelParagraphIndentEmValue: Float? = null
 
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override val language: Flow<String> = flowOf("de")
@@ -296,6 +320,9 @@ private class CapturingSettingsRepository(
     override val novelTextAlign: Flow<String> = flowOf(textAlign)
     override val novelHyphenationLang: Flow<String> = flowOf(hyphenationLang)
     override val novelFontWeight: Flow<Int> = flowOf(fontWeight)
+    override val novelWordSpacingEm: Flow<Float> = flowOf(wordSpacingEm)
+    override val novelLetterSpacingEm: Flow<Float> = flowOf(letterSpacingEm)
+    override val novelParagraphIndentEm: Flow<Float> = flowOf(paragraphIndentEm)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -325,6 +352,9 @@ private class CapturingSettingsRepository(
     override suspend fun setNovelTextAlign(align: String) { novelTextAlignValue = align }
     override suspend fun setNovelHyphenationLang(lang: String) { novelHyphenationLangValue = lang }
     override suspend fun setNovelFontWeight(value: Int) { novelFontWeightValue = value }
+    override suspend fun setNovelWordSpacingEm(value: Float) { novelWordSpacingEmValue = value }
+    override suspend fun setNovelLetterSpacingEm(value: Float) { novelLetterSpacingEmValue = value }
+    override suspend fun setNovelParagraphIndentEm(value: Float) { novelParagraphIndentEmValue = value }
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}
     override suspend fun setLastSeenVersion(version: String) {}
