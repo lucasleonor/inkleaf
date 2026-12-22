@@ -99,8 +99,9 @@ class NovelReaderViewModel @Inject constructor(
     private val _docLanguage = MutableStateFlow("")
 
     /**
-     * Globale Roman-Typografie als [ReflowConfig], aus den sechs persistierten
-     * Settings-Flows über den reinen [NovelSettings]-Mapper zusammengesetzt.
+     * Globale Roman-Typografie als [ReflowConfig], aus den persistierten
+     * Novel-Settings-Flows (+ [_docLanguage]) über den reinen [NovelSettings]-Mapper
+     * zusammengesetzt.
      * Single Source of Truth — die UI liest hier, schreibt über die Setter.
      *
      * The inner [combine] also takes [_docLanguage] so that when the hyphenation

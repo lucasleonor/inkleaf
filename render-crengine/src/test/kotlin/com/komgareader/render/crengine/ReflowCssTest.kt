@@ -148,6 +148,19 @@ class ReflowCssTest {
     }
 
     @Test
+    fun farben_gehen_auch_auf_html_und_text_container() {
+        // Verlags-CSS auf dem Root (`html { background-color: #fff }`) darf die Canvas
+        // nicht weiß halten; Element-Regeln wie `p { color: #222 }` dürfen nicht
+        // dunkel-auf-dunkel rendern.
+        val css = ReflowCss.toUserCss(ReflowConfig(colors = ReaderColors.DARK))
+        assertTrue(css.contains("html, body { background-color: #121212; }"), "war: $css")
+        assertTrue(
+            css.contains("body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: #E8E8E8; }"),
+            "war: $css",
+        )
+    }
+
+    @Test
     fun overrideStyles_auslaesst_typografie_css_aber_haelt_farben_und_kapitelumbruch() {
         val css = ReflowCss.toUserCss(ReflowConfig(textAlign = TextAlign.LEFT, overrideStyles = false, colors = ReaderColors.TRUE_BLACK))
         assertFalse(css.contains("text-align"), "war: $css")

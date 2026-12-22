@@ -127,7 +127,13 @@ object ReflowCss {
         // (Titel ist kein h-Tag). Bewährter Ansatz (KOReader „render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
         // Farben immer setzen (Dark Mode braucht sie unabhängig vom Verlags-Stylesheet).
-        val colors = "body { background-color: ${cfg.colors.background}; color: ${cfg.colors.foreground}; }\n"
+        // Hintergrund auch auf dem Root-Element (html): die CSS-Canvas-Farbe stammt vom
+        // Root, und ein Verlags-CSS wie `html { background-color: #fff }` würde die Seite
+        // sonst auf DARK/TRUE_BLACK weiß halten. Vordergrund zusätzlich auf gängigen
+        // Text-Containern erzwingen, damit Regeln wie `p { color: #222 }` oder
+        // `a { color: blue }` nicht dunkel-auf-dunkel / kontrastarm rendern.
+        val colors = "html, body { background-color: ${cfg.colors.background}; }\n" +
+            "body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: ${cfg.colors.foreground}; }\n"
         if (!cfg.overrideStyles) return "$colors$chapterBreaks"
         return "body { text-align: $align }\n$colors$chapterBreaks"
     }
