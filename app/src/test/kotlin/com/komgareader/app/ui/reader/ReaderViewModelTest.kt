@@ -409,11 +409,12 @@ class ReaderViewModelTest {
                 booksInSeries = listOf(book("b1", 5), book("b2", 3)),
             )
             val vm = readerVm(source, mode = "PAGED")
-            vm.content.first { it !is ReaderContent.Loading }
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Pages
 
             val advances = mutableListOf<Book>()
             backgroundScope.collectAdvances(vm, advances, testScheduler)
             testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(content.initialPage) // initiales Settle beim Composition (Seite 0)
             vm.onPageSettled(4) // vorwärts auf die letzte Seite → feuert einmal
             testScheduler.advanceUntilIdle()
             assertEquals(listOf("b2"), advances.map { it.remoteId })
@@ -422,6 +423,36 @@ class ReaderViewModelTest {
             vm.onPageSettled(4)
             testScheduler.advanceUntilIdle()
             assertEquals(listOf("b2"), advances.map { it.remoteId }, "erneutes Settle derselben Seite darf nicht erneut feuern")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `tap-zone navigateTo auf die letzte seite loest auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            // Regression: navigateTo (Tap-Zonen) und die Hardware-Buttons setzen _currentPage
+            // eager auf die Zielseite — der Vorwärts-Vergleich in onPageSettled darf sich
+            // davon nicht aufheben lassen, sondern muss auf der zuletzt GESETTELTEN Seite
+            // basieren, sonst feuert maybeAdvanceAtEnd für Tap/Tasten nie.
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Pages
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(content.initialPage) // initiales Settle beim Composition (Seite 0)
+            vm.navigateTo(4) // Tap-Zone auf die letzte Seite: setzt _currentPage eager
+            vm.onPageSettled(4) // Pager settlet → echter Vorwärts-Wechsel → advance
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("b2"), advances.map { it.remoteId })
         } finally {
             Dispatchers.resetMain()
         }

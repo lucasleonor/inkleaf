@@ -99,6 +99,11 @@ class ReaderViewModel @Inject constructor(
 
     private val _currentPage = MutableStateFlow(0)
 
+    /** Zuletzt GESETTELTE Seite — nur [onPageSettled] schreibt dieses Feld. navigateTo und
+     *  die Hardware-Buttons setzen _currentPage zwar eager, dürfen den Vorher-Vergleich
+     *  aber nicht verfälschen. Startwert -1: das initiale Settle zählt nie als Vorwärts-Wechsel. */
+    private var lastSettledPage = -1
+
     private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
     /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
     val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
@@ -154,8 +159,11 @@ class ReaderViewModel @Inject constructor(
             // signalisieren, die Bytes lädt der NovelReaderViewModel selbst über
             // denselben Mechanismus (lokaler Download oder Stream). Kein MuPDF.
             if (format == BookFormat.EPUB) {
+                // Kein resolveSeriesMeta im Novel-Modus: _readingDirection liest nur der
+                // PagedReaderScreen und _nextBook/advanceToNext sind nur aus dem
+                // ReaderContent.Pages-Zweig von onPageSettled erreichbar — hier wären die
+                // drei Source-Requests (seriesIdOf/seriesDetail/books) pro Open vergeudet.
                 _content.value = ReaderContent.Novel
-                resolveSeriesMeta(active.get(routeSourceId))
                 return@launch
             }
 
@@ -301,7 +309,12 @@ class ReaderViewModel @Inject constructor(
 
     override fun onPageSettled(page: Int) {
         val index = page
-        val previous = _currentPage.value
+        // previous ist die zuletzt gesettelte Seite — NICHT _currentPage, das navigateTo
+        // (Tap-Zonen) und collectButtonEvents (Hardware-Tasten) schon eager auf die Zielseite
+        // gesetzt haben; sonst wäre previous == index und maybeAdvanceAtEnd würde für
+        // Tap-/Tasten-Wechsel nie feuern.
+        val previous = lastSettledPage
+        lastSettledPage = index
         _currentPage.value = index
         // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
         // damit der Fortschritt für das richtige Kapitel gepusht wird.
@@ -318,8 +331,10 @@ class ReaderViewModel @Inject constructor(
                 pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
                 // Nur bei einem echten Vorwärts-Wechsel auf die letzte Seite auto-advancen —
                 // nicht beim initialen Settle der wiederhergestellten Seite, sonst würde das
-                // bloße Öffnen eines fertigen Buchs sofort zum nächsten springen.
-                maybeAdvanceAtEnd(atEnd = index >= c.pages.size - 1 && previous < index)
+                // bloße Öffnen eines fertigen Buchs sofort zum nächsten springen. `previous in
+                // 0 until index` gilt für Swipes genauso wie für Tap-Zonen/Hardware-Tasten
+                // (previous = lastSettledPage, nicht das eager gesetzte _currentPage).
+                maybeAdvanceAtEnd(atEnd = index >= c.pages.size - 1 && previous in 0 until index)
             }
             else -> Unit
         }
