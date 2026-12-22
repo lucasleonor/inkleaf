@@ -459,7 +459,7 @@ interface Strings {
 }
 
 object StringsDe : Strings {
-    override val appName = "Komga Reader"
+    override val appName = "InkLeaf"
     override val libraryTitle = "Bibliothek"
     override val libraryEmpty = "Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."
     override val settingsTitle = "Einstellungen"
@@ -895,7 +895,7 @@ object StringsDe : Strings {
 }
 
 object StringsEn : Strings {
-    override val appName = "Komga Reader"
+    override val appName = "InkLeaf"
     override val libraryTitle = "Library"
     override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
     override val settingsTitle = "Settings"

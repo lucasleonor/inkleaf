@@ -64,7 +64,7 @@ class PersistenceInstrumentedTest {
     @Test fun settings_default_und_ueberschreiben() = runTest {
         val repo = RoomSettingsRepository(db.settingsDao())
         assertEquals("SYSTEM", repo.themeMode.first())
-        assertEquals("de", repo.language.first())
+        assertEquals("auto", repo.language.first())
         repo.setThemeMode("DARK")
         repo.setLanguage("en")
         assertEquals("DARK", repo.themeMode.first())
