@@ -176,7 +176,7 @@ Flexibility is the point, so extension is first‑class. See
   `source-*` module, or ship it as a **plugin APK** linking only `com.inkleaf:plugin-sdk`.
 - **Ship a plugin**: source plugins, colour presets, reader presets, language packs,
   **UI packs** and **font packs** install at runtime. The officially supported plugins live in the
-  [`Gabriel-Graf/InkLeafPlugins`](https://github.com/Gabriel-Graf/InkLeafPlugins)
+  [`Gabriel-Graf/KomgaReaderPlugins`](https://github.com/Gabriel-Graf/KomgaReaderPlugins)
   **monorepo** — one source tree, one CI that builds, signs and releases them all, plus the
   `repo.json` index the app reads. Third-party plugins can live in any repo that serves a
   `repo.json`. (The `plugin/` dir in *this* repo is local scratch and is gitignored.) Each `repo.json`

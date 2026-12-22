@@ -1333,7 +1333,7 @@ object StringsEn : Strings {
 enum class Language(val code: String) { AUTO("auto"), DE("de"), EN("en") }
 
 fun stringsFor(language: Language): Strings = when (language) {
-    Language.AUTO -> StringsEn // system locale resolved at runtime via resolveStrings("auto", …) — EN fallback here
+    Language.AUTO -> resolveStrings("auto", emptyList()) // follow system locale, EN fallback (#30)
     Language.DE -> StringsDe
     Language.EN -> StringsEn
 }

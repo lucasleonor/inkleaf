@@ -139,7 +139,7 @@ copy‑paste the previous variant.
 ## 4. Where plugins live
 
 The officially supported plugins (a Kavita source, UI packs, colour/reader/language presets) live
-in the **[`Gabriel-Graf/InkLeafPlugins`](https://github.com/Gabriel-Graf/InkLeafPlugins)
+in the **[`Gabriel-Graf/KomgaReaderPlugins`](https://github.com/Gabriel-Graf/KomgaReaderPlugins)
 monorepo** — one source tree built by one CI that signs and releases every plugin and regenerates
 the `repo.json` index the app reads. They are **not** part of this host repo. (The `plugin/` dir
 here is local scratch and is gitignored.) Third-party plugins can be hosted in any repo serving a
