@@ -21,4 +21,13 @@ class ReflowConfigTest {
         val big = MarginPercents.NORMAL.toPx(viewportWidth = 1600, viewportHeight = 2200)
         assertEquals(Margins(80, 80, 80, 80), big)
     }
+
+    @Test fun `alle engine-gelisteten px snappen auf sich selbst`() {
+        // Volle Engine-Liste (byte-verifiziert, siehe ALLOWED_PX-KDoc): Jeder gelistete Wert
+        // muss exakt snappen — mit der früheren Teilmenge kippte z.B. 10 px auf 8
+        // (|8-10| == |12-10|, minBy bricht zum ersten Minimum ab) und 14 px auf 12.
+        for (px in MarginPercents.ALLOWED_PX) {
+            assertEquals(Margins(px, px, px, px), MarginPercents(px, px, px, px).toPx(viewportWidth = 100, viewportHeight = 100))
+        }
+    }
 }
