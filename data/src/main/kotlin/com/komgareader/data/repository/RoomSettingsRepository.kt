@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 
 class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository {
     override val themeMode: Flow<String> = dao.observe(KEY_THEME).map { it ?: "SYSTEM" }
-    override val language: Flow<String> = dao.observe(KEY_LANG).map { it ?: "de" }
+    override val language: Flow<String> = dao.observe(KEY_LANG).map { it ?: "auto" } // #30: follow system locale, EN fallback
     // Default EINK: Ziel-Gerät ist ein Onyx-Boox.
     override val displayMode: Flow<String> = dao.observe(KEY_DISPLAY).map { it ?: "EINK" }
     // Default AUTO: Form-Faktor aus der Bildschirmbreite ableiten (verhaltensgleich zu vorher).
