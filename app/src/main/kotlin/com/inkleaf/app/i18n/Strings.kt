@@ -581,7 +581,7 @@ object StringsDe : Strings {
     override val create = "Erstellen"
     override val cancel = "Abbrechen"
     override val save = "Speichern"
-    override val exitConfirmTitle = "Möchtest du Komga Reader verlassen?"
+    override val exitConfirmTitle = "Möchtest du InkLeaf verlassen?"
     override val exitConfirmLeave = "Verlassen"
     override val noServerHint = "Kein Server verbunden. Bitte zuerst in den Einstellungen einen Server hinzufügen."
     override val deleteGroup = "Bibliothek löschen"
@@ -1017,7 +1017,7 @@ object StringsEn : Strings {
     override val create = "Create"
     override val cancel = "Cancel"
     override val save = "Save"
-    override val exitConfirmTitle = "Leave Komga Reader?"
+    override val exitConfirmTitle = "Leave InkLeaf?"
     override val exitConfirmLeave = "Leave"
     override val noServerHint = "No server connected. Please add a server in Settings first."
     override val deleteGroup = "Delete library"
@@ -1331,12 +1331,6 @@ object StringsEn : Strings {
 }
 
 enum class Language(val code: String) { AUTO("auto"), DE("de"), EN("en") }
-
-fun stringsFor(language: Language): Strings = when (language) {
-    Language.AUTO -> resolveStrings("auto", emptyList()) // follow system locale, EN fallback (#30)
-    Language.DE -> StringsDe
-    Language.EN -> StringsEn
-}
 
 /**
  * Übersetzt den quellen-gelieferten Status-Rohwert (Komga: ONGOING/ENDED/…) in

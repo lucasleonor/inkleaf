@@ -36,7 +36,7 @@ class PluginHost(private val context: Context) {
         return packages.mapNotNull { pkg ->
             runCatching {
                 val meta = pkg.applicationInfo?.metaData ?: return@runCatching null
-                val entry = meta.getString(PluginManifestKeys.ENTRY_CLASS) ?: return@runCatching null
+                val entry = meta.manifestString(PluginManifestKeys.ENTRY_CLASS) ?: return@runCatching null
                 val abi = readAbiVersion(meta) ?: return@runCatching null
                 if (!AbiGate.isCompatible(abi)) return@runCatching null
                 val sig = signatureSha256(pkg.packageName) ?: return@runCatching null
@@ -98,9 +98,9 @@ class PluginHost(private val context: Context) {
         return pm.getInstalledPackages(PackageManager.GET_META_DATA).mapNotNull { pkg ->
             val meta = pkg.applicationInfo?.metaData ?: return@mapNotNull null
             val (resolvedCategory, assetName) = resolveDataPluginManifest(
-                dataCategory = meta.getString(PluginManifestKeys.DATA_CATEGORY),
-                dataAsset = meta.getString(PluginManifestKeys.DATA_ASSET),
-                legacyColorPresets = meta.getString(PluginManifestKeys.COLOR_PRESETS),
+                dataCategory = meta.manifestString(PluginManifestKeys.DATA_CATEGORY),
+                dataAsset = meta.manifestString(PluginManifestKeys.DATA_ASSET),
+                legacyColorPresets = meta.manifestString(PluginManifestKeys.COLOR_PRESETS),
             ) ?: return@mapNotNull null
             if (resolvedCategory != category) return@mapNotNull null
             val abi = readAbiVersion(meta) ?: return@mapNotNull null
@@ -108,9 +108,9 @@ class PluginHost(private val context: Context) {
             val label = pkg.applicationInfo
                 ?.let { runCatching { pm.getApplicationLabel(it).toString() }.getOrNull()?.ifBlank { null } }
                 ?: pkg.packageName
-            val license = meta.getString(PluginManifestKeys.LICENSE)?.trim().orEmpty()
+            val license = meta.manifestString(PluginManifestKeys.LICENSE)?.trim().orEmpty()
             @Suppress("DEPRECATION") val versionCode = pkg.versionCode.toLong()
-            val configAssetName = meta.getString(PluginManifestKeys.DATA_CONFIG)?.trim()?.ifBlank { null }
+            val configAssetName = meta.manifestString(PluginManifestKeys.DATA_CONFIG)?.trim()?.ifBlank { null }
             ScannedDataPlugin(pkg.packageName, resolvedCategory, abi, assetName, label, license, versionCode, configAssetName)
         }
     }
@@ -208,10 +208,21 @@ class PluginHost(private val context: Context) {
      * form, so both paths are checked. `null` = key missing or unreadable.
      */
     private fun readAbiVersion(meta: Bundle): Int? {
-        val asInt = meta.getInt(PluginManifestKeys.ABI_VERSION, Int.MIN_VALUE)
-        if (asInt != Int.MIN_VALUE) return asInt
-        return meta.getString(PluginManifestKeys.ABI_VERSION)?.trim()?.toIntOrNull()
+        // Dual-Read (neuer Key, dann Legacy-Key) — siehe manifestString.
+        for (key in listOf(PluginManifestKeys.ABI_VERSION, PluginManifestKeys.legacyKey(PluginManifestKeys.ABI_VERSION))) {
+            val asInt = meta.getInt(key, Int.MIN_VALUE)
+            if (asInt != Int.MIN_VALUE) return asInt
+        }
+        return meta.manifestString(PluginManifestKeys.ABI_VERSION)?.trim()?.toIntOrNull()
     }
+
+    /**
+     * Dual-Read eines Manifest-Metadata-Keys als String: neuer `com.inkleaf.plugin.*`-Key zuerst,
+     * Legacy-`com.komgareader.plugin.*`-Key als Fallback — bereits publizierte Plugin-APKs (altes
+     * ABI) bleiben so auffindbar. `null`, wenn beide Keys fehlen.
+     */
+    private fun Bundle.manifestString(key: String): String? =
+        dualReadManifestValue(key) { getString(it) }
 
     /** Reads the SHA-256 hex of the first signing certificate of the package (API 28+). */
     private fun signatureSha256(packageName: String): String? = runCatching {

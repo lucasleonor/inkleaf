@@ -31,4 +31,24 @@ object PluginManifestKeys {
 
     /** Asset-Dateiname (relativ zu `assets/`) eines optionalen Config-Schemas (ConfigSchema-JSON) für data-only Plugins. */
     const val DATA_CONFIG = "com.inkleaf.plugin.DATA_CONFIG"
+
+    /**
+     * Präfix der Legacy-Keys aus dem vor dem Rebrand veröffentlichten Plugin-ABI
+     * (`com.komgareader.plugin.*`). Wird beim Discovery zusätzlich zu den neuen Keys gelesen
+     * (siehe [dualReadManifestValue]), damit bereits publizierte Plugin-APKs weiter gefunden
+     * werden, bis sie gegen die neuen Keys neu gebaut sind.
+     */
+    const val LEGACY_KEY_PREFIX = "com.komgareader.plugin."
+
+    /** Mappt einen neuen Key auf seinen Legacy-Key (`com.inkleaf.plugin.X` → `com.komgareader.plugin.X`). */
+    fun legacyKey(key: String): String = key.replace("com.inkleaf.plugin.", LEGACY_KEY_PREFIX)
 }
+
+/**
+ * Dual-Read eines Manifest-Metadata-Keys über einen beliebigen Lookup: neuer
+ * `com.inkleaf.plugin.*`-Key zuerst, Legacy-`com.komgareader.plugin.*`-Key als Fallback
+ * ([PluginManifestKeys.legacyKey]). `null`, wenn beide Keys fehlen. Hält bereits publizierte
+ * Plugin-APKs (altes ABI, z. B. aus dem offiziellen Plugin-Repo) auffindbar.
+ */
+fun dualReadManifestValue(key: String, lookup: (String) -> String?): String? =
+    lookup(key) ?: lookup(PluginManifestKeys.legacyKey(key))
