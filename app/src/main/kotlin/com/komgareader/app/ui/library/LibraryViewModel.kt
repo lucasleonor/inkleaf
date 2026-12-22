@@ -65,7 +65,14 @@ class LibraryViewModel @Inject constructor(
     private val shelfRepository: ShelfRepository,
     private val overrideRepository: SeriesOverrideRepository,
     private val coverPrewarmer: com.komgareader.app.data.DownloadCoverPrewarmer,
+    private val settings: com.komgareader.domain.repository.SettingsRepository,
 ) : ViewModel() {
+
+    /** E-Ink-Anzeige → Bibliothek nutzt Seiten statt animiertem Scroll (#21). */
+    val eink: StateFlow<Boolean> = settings.displayMode
+        .map { runCatching { com.komgareader.domain.model.DisplayMode.valueOf(it) }
+            .getOrDefault(com.komgareader.domain.model.DisplayMode.EINK) == com.komgareader.domain.model.DisplayMode.EINK }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     private val refreshTrigger = MutableStateFlow(0)
     private val resolveShelfContentType = ResolveShelfContentType()

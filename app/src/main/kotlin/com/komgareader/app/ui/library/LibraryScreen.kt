@@ -2,6 +2,7 @@ package com.komgareader.app.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.komgareader.app.ui.common.UiErrorText
@@ -72,12 +76,33 @@ fun LibraryScreen(
             typeFilter = typeFilter,
             downloadedOnly = downloadedOnly,
             localSeriesIds = localSeriesIds,
+            eink = viewModel.eink.collectAsState().value,
             onOpenSeries = onOpenSeries,
             onRefresh = viewModel::refresh,
             onDownload = viewModel::downloadSeries,
             modifier = Modifier.fillMaxSize().padding(padding),
         )
     }
+}
+
+/** Spalten des Bibliotheks-Rasters (Telefon und E-Ink). */
+private const val GRID_COLUMNS = 3
+
+/**
+ * Breite einer Rasterzelle: verfügbare Grid-Breite minus der Spalten-Zwischenräume, geteilt durch
+ * die Spaltenzahl. Mindestens 1.dp, damit die Rechnung auf extrem schmalen Displays nicht kippt.
+ */
+internal fun einkCellWidth(gridWidth: Dp, columns: Int, spacing: Dp): Dp =
+    ((gridWidth - spacing * (columns - 1)) / columns).coerceAtLeast(1.dp)
+
+/**
+ * Anzahl der Reihen, die in die verfügbare Höhe passen: Kacheln sind 2:3 (Höhe = Breite * 3/2),
+ * dazu kommt pro Reihe der Reihenabstand. Mindestens 1 — eine E-Ink-Seite darf nie leer ausfallen.
+ */
+internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp): Int {
+    val rowHeight = cellWidth * 3f / 2f + spacing
+    if (rowHeight <= 0.dp) return 1
+    return (availableHeight / rowHeight).toInt().coerceAtLeast(1)
 }
 
 @Composable
@@ -87,6 +112,7 @@ private fun BrowseTab(
     typeFilter: Set<ContentType>,
     downloadedOnly: Boolean,
     localSeriesIds: Set<String>,
+    eink: Boolean,
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
     onRefresh: () -> Unit,
     onDownload: (Series) -> Unit,
@@ -148,8 +174,46 @@ private fun BrowseTab(
                     Text(s.searchNoResults, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
                 }
             } else {
+                if (eink) {
+                    // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
+                    // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
+                    // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
+                    // wird die Reihenzahl aus der gemessenen Höhe abgeleitet, damit keine
+                    // Reihe abgeschnitten (und unbedienbar) wird.
+                    BoxWithConstraints(modifier) {
+                        val spacing = 4.dp
+                        val bottomInset = LocalContentBottomInset.current + 4.dp
+                        // Der Pager liegt mit 4.dp horizontalem Padding in diesem Constraints-Block.
+                        val cellWidth = einkCellWidth(maxWidth - 8.dp, GRID_COLUMNS, spacing)
+                        val rows = einkRowsForHeight(maxHeight - bottomInset, cellWidth, spacing)
+                        val pages = shown.chunked(rows * GRID_COLUMNS)
+                        val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                            contentPadding = PaddingValues(bottom = bottomInset),
+                        ) { pageIndex ->
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(GRID_COLUMNS),
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(spacing),
+                                verticalArrangement = Arrangement.spacedBy(spacing),
+                                userScrollEnabled = false,
+                            ) {
+                                items(pages[pageIndex]) { series ->
+                                    SeriesTile(
+                                        series = series,
+                                        isLocal = series.remoteId in localSeriesIds,
+                                        onClick = { onOpenSeries(series.remoteId, series.sourceId) },
+                                        onLongClick = { onDownload(series) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Fixed(GRID_COLUMNS),
                     // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
                     // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
                     // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
@@ -166,6 +230,7 @@ private fun BrowseTab(
                             onLongClick = { onDownload(series) },
                         )
                     }
+                }
                 }
             }
         }
