@@ -44,6 +44,7 @@ import com.komgareader.app.ui.components.LocalEinkMode
 import com.komgareader.ui.icons.AppIcons
 import coil.request.ImageRequest
 import com.komgareader.domain.model.ReaderKind
+import kotlin.math.roundToInt
 
 @Composable
 fun PagedReaderScreen(
@@ -107,12 +108,13 @@ fun PagedReaderScreen(
             val eink = LocalEinkMode.current
             // Drag nur lokal spiegeln, erst beim Loslassen springen — sonst startet jeder
             // Tick eine neue Pager-Animation und jede Zwischenseite feuert pushProgress.
-            // Auf E-Ink landet der Tick nur in `pendingValue` (kein State, kein Recompose/Redraw
-            // des Thumbs pro Tick — kein Ghosting beim Scrubben); Commit erst bei Release/Tap.
+            // Auf E-Ink landet der Tick nur in `pendingValue` (nur in Event-Callbacks gelesen,
+            // kein Recompose/Redraw des Thumbs pro Tick — kein Ghosting beim Scrubben);
+            // Commit erst bei Release/Tap.
             val interactionSource = remember { MutableInteractionSource() }
             val dragging by interactionSource.collectIsDraggedAsState()
             var sliderValue by remember { mutableStateOf(pagerState.currentPage.toFloat()) }
-            var pendingValue = pagerState.currentPage.toFloat()
+            var pendingValue by remember { mutableStateOf(pagerState.currentPage.toFloat()) }
             // Re-Sync mit dem Pager nur, wenn gerade nicht gezogen wird — sonst würde ein
             // zwischenzeitlich gesettelter Seitenwechsel den Thumb unter dem Finger zurücksetzen.
             LaunchedEffect(pagerState.currentPage) {
@@ -136,7 +138,7 @@ fun PagedReaderScreen(
                             val target = if (eink) pendingValue else sliderValue
                             sliderValue = target
                             pendingValue = target
-                            viewModel.jumpToPage(target.toInt(), pageCount)
+                            viewModel.jumpToPage(target.roundToInt(), pageCount)
                         },
                         valueRange = 0f..(pageCount - 1).toFloat(),
                         // Footer-Scrim ist auf E-Ink deckend schwarz — Daumen/aktiver Track
