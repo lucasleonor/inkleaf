@@ -355,6 +355,13 @@ class MapBackedStrings(
     override val novelTypography: String get() = overrides["novelTypography"] ?: fallback.novelTypography
     override val novelFontSize: String get() = overrides["novelFontSize"] ?: fallback.novelFontSize
     override val novelLineHeight: String get() = overrides["novelLineHeight"] ?: fallback.novelLineHeight
+    override val novelTheme: String get() = overrides["novelTheme"] ?: fallback.novelTheme
+    override val novelThemeLight: String get() = overrides["novelThemeLight"] ?: fallback.novelThemeLight
+    override val novelThemeSepia: String get() = overrides["novelThemeSepia"] ?: fallback.novelThemeSepia
+    override val novelThemeGray: String get() = overrides["novelThemeGray"] ?: fallback.novelThemeGray
+    override val novelThemeDark: String get() = overrides["novelThemeDark"] ?: fallback.novelThemeDark
+    override val novelThemeTrueBlack: String get() = overrides["novelThemeTrueBlack"] ?: fallback.novelThemeTrueBlack
+    override val novelOverrideStyles: String get() = overrides["novelOverrideStyles"] ?: fallback.novelOverrideStyles
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow

@@ -99,8 +99,9 @@ class NovelReaderViewModel @Inject constructor(
     private val _docLanguage = MutableStateFlow("")
 
     /**
-     * Globale Roman-Typografie als [ReflowConfig], aus den sechs persistierten
-     * Settings-Flows über den reinen [NovelSettings]-Mapper zusammengesetzt.
+     * Globale Roman-Typografie als [ReflowConfig], aus den persistierten
+     * Novel-Settings-Flows (+ [_docLanguage]) über den reinen [NovelSettings]-Mapper
+     * zusammengesetzt.
      * Single Source of Truth — die UI liest hier, schreibt über die Setter.
      *
      * The inner [combine] also takes [_docLanguage] so that when the hyphenation
@@ -114,14 +115,21 @@ class NovelReaderViewModel @Inject constructor(
         settings.novelMarginPreset,
         settings.novelFontFamily,
         combine(
-            settings.novelTextAlign,
-            settings.novelHyphenationLang,
-            settings.novelFontWeight,
-            _docLanguage,
-        ) { align, hyph, weight, docLang ->
-            Triple(align, resolveHyphenationLang(hyph, docLang), weight)
-        },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeight ->
+            combine(
+                settings.novelTextAlign,
+                settings.novelHyphenationLang,
+                settings.novelFontWeight,
+                _docLanguage,
+            ) { align, hyph, weight, docLang ->
+                Triple(align, resolveHyphenationLang(hyph, docLang), weight)
+            },
+            combine(
+                settings.novelTheme,
+                settings.novelOverrideStyles,
+            ) { theme, overrideStyles -> theme to overrideStyles },
+        ) { alignHyphWeight, themeOverride -> alignHyphWeight to themeOverride },
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, rest ->
+        val (alignHyphWeight, themeOverride) = rest
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
@@ -130,6 +138,8 @@ class NovelReaderViewModel @Inject constructor(
             textAlign = alignHyphWeight.first,
             hyphenationLang = alignHyphWeight.second,
             fontWeight = alignHyphWeight.third,
+            theme = themeOverride.first,
+            overrideStyles = themeOverride.second,
         ).toReflowConfig()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ReflowConfig.DEFAULT)
 

@@ -88,24 +88,32 @@ object ReflowCss {
      * enthalten — die Schriftgröße in Pixeln wird beim Anwenden aus der em-Größe
      * und der Viewport-Geometrie berechnet und über `setFontSize` gesetzt, nicht
      * über eine Property.
+     *
+     * Bei `overrideStyles = false` ("Verlags-Layout überschreiben" aus) werden die
+     * Typografie-Properties (Schriftart, Grundstärke, Zeilenabstand, Seitenränder)
+     * NICHT gesetzt, damit das Verlags-Stylesheet wirksam bleibt. Die Silbentrennung
+     * ([applyHyphenation]) ist eine Sprach-Einstellung, kein Layout, und wird immer gesetzt.
      */
     fun toProperties(cfg: ReflowConfig): Map<String, String> {
         val props = LinkedHashMap<String, String>()
-        props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
-        props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
-        props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
-        props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
-        props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
-        props[PROP_FONT_FACE] = cfg.fontFamily
-        props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        if (cfg.overrideStyles) {
+            props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
+            props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
+            props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
+            props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
+            props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
+            props[PROP_FONT_FACE] = cfg.fontFamily
+            props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        }
         applyHyphenation(props, cfg.hyphenation)
         return props
     }
 
     /**
      * User-Stylesheet für die in crengine-ng nicht als Property abbildbaren
-     * Stile (derzeit nur text-align). Wird zusätzlich zum Default-Stylesheet
-     * über `setStyleSheet` gesetzt.
+     * Stile: `text-align` (nur bei `overrideStyles`), die Farben (immer — Dark Mode
+     * braucht sie unabhängig vom Verlags-Stylesheet) und der DocFragment-
+     * Kapitelumbruch. Wird zusätzlich zum Default-Stylesheet über `setStyleSheet` gesetzt.
      */
     fun toUserCss(cfg: ReflowConfig): String {
         val align = when (cfg.textAlign) {
@@ -118,7 +126,22 @@ object ReflowCss {
         // Kapitelgrenzen — anders als ein h1/h2/h3-Selektor, der bei vielen Büchern nicht passt
         // (Titel ist kein h-Tag). Bewährter Ansatz (KOReader „render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Farben immer setzen (Dark Mode braucht sie unabhängig vom Verlags-Stylesheet).
+        // Hintergrund auch auf dem Root-Element (html): die CSS-Canvas-Farbe stammt vom
+        // Root, und ein Verlags-CSS wie `html { background-color: #fff }` würde die Seite
+        // sonst auf DARK/TRUE_BLACK weiß halten. Vordergrund zusätzlich auf gängigen
+        // Text-Containern erzwingen, damit Regeln wie `p { color: #222 }` oder
+        // `a { color: blue }` nicht dunkel-auf-dunkel / kontrastarm rendern.
+        // `!important` ist nötig, weil crengine-ng per Selektor-Spezifität kaskadiert:
+        // Klassen-/ID-/Descendant-Regeln des Verlags (`.content p`, `#main a`) hätten
+        // sonst höhere Spezifität als diese Typ-Selektoren. Das User-CSS wird zwar mit
+        // higher_importance geparst, aber nur `!important` setzt in crengine-ng beide
+        // Importance-Bitmaps (lvstyles.h) und schlägt damit JEDE Verlags-Regel — auch
+        // eine Verlags-`!important`.
+        val colors = "html, body { background-color: ${cfg.colors.background} !important; }\n" +
+            "body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: ${cfg.colors.foreground} !important; }\n"
+        if (!cfg.overrideStyles) return "$colors$chapterBreaks"
+        return "body { text-align: $align }\n$colors$chapterBreaks"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

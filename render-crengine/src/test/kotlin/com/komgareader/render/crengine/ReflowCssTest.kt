@@ -2,6 +2,7 @@ package com.komgareader.render.crengine
 
 import com.komgareader.domain.render.Hyphenation
 import com.komgareader.domain.render.Margins
+import com.komgareader.domain.render.ReaderColors
 import com.komgareader.domain.render.ReflowConfig
 import com.komgareader.domain.render.TextAlign
 import kotlin.test.Test
@@ -137,5 +138,76 @@ class ReflowCssTest {
         val css = ReflowCss.toUserCss(ReflowConfig())
         assertTrue(css.contains("DocFragment"), "DocFragment-Selektor fehlt: $css")
         assertTrue(css.contains("page-break-before: always"), "war: $css")
+    }
+
+    @Test
+    fun colors_werden_als_body_css_gesetzt() {
+        val css = ReflowCss.toUserCss(ReflowConfig(colors = ReaderColors.DARK))
+        assertTrue(css.contains("background-color: #121212 !important"), "war: $css")
+        assertTrue(css.contains("color: #E8E8E8 !important"), "war: $css")
+    }
+
+    @Test
+    fun farben_gehen_auch_auf_html_und_text_container() {
+        // Verlags-CSS auf dem Root (`html { background-color: #fff }`) darf die Canvas
+        // nicht weiß halten; Element-Regeln wie `p { color: #222 }` dürfen nicht
+        // dunkel-auf-dunkel rendern. `!important` schlägt in crengine-ng auch
+        // höher-spezifische Verlags-Selektoren (`.content p`, `#main a`) und sogar
+        // eine Verlags-`!important`.
+        val css = ReflowCss.toUserCss(ReflowConfig(colors = ReaderColors.DARK))
+        assertTrue(css.contains("html, body { background-color: #121212 !important; }"), "war: $css")
+        assertTrue(
+            css.contains("body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: #E8E8E8 !important; }"),
+            "war: $css",
+        )
+    }
+
+    @Test
+    fun overrideStyles_auslaesst_typografie_css_aber_haelt_farben_und_kapitelumbruch() {
+        val css = ReflowCss.toUserCss(ReflowConfig(textAlign = TextAlign.LEFT, overrideStyles = false, colors = ReaderColors.TRUE_BLACK))
+        assertFalse(css.contains("text-align"), "war: $css")
+        assertTrue(css.contains("background-color: #000000 !important"), "war: $css")
+        assertTrue(css.contains("DocFragment"), "war: $css")
+    }
+
+    @Test
+    fun overrideStyles_aus_unterdrueckt_die_typografie_props() {
+        // "Verlags-Layout überschreiben" aus: Schriftart, Grundstärke, Zeilenabstand und
+        // Seitenränder dürfen nicht per Engine-Property überschrieben werden.
+        val props = ReflowCss.toProperties(ReflowConfig(overrideStyles = false))
+        assertFalse(props.containsKey("font.face.default"), "war: $props")
+        assertFalse(props.containsKey("font.face.base.weight"), "war: $props")
+        assertFalse(props.containsKey("crengine.interline.space"), "war: $props")
+        assertFalse(props.keys.any { it.startsWith("crengine.page.margin.") }, "war: $props")
+    }
+
+    @Test
+    fun overrideStyles_aus_laesst_die_silbentrennung_unberuehrt() {
+        // Silbentrennung ist eine Sprach-Einstellung, kein Verlags-Layout.
+        val props = ReflowCss.toProperties(
+            ReflowConfig(overrideStyles = false, hyphenation = Hyphenation.Language("de")),
+        )
+        assertEquals("hyph-de-1996.pattern", props["crengine.hyphenation.directory"])
+        assertEquals("1", props["crengine.textlang.hyphenation.enabled"])
+    }
+
+    @Test
+    fun overrideStyles_an_setzt_alle_typografie_props() {
+        val props = ReflowCss.toProperties(
+            ReflowConfig(
+                overrideStyles = true,
+                lineHeight = 1.5f,
+                margin = Margins(top = 10, bottom = 20, left = 30, right = 40),
+                fontFamily = "Literata",
+                fontWeight = 700,
+            ),
+        )
+        assertEquals("150", props["crengine.interline.space"])
+        assertEquals("10", props["crengine.page.margin.top"])
+        assertEquals("20", props["crengine.page.margin.bottom"])
+        assertEquals("30", props["crengine.page.margin.left"])
+        assertEquals("40", props["crengine.page.margin.right"])
+        assertEquals("Literata", props["font.face.default"])
+        assertEquals("700", props["font.face.base.weight"])
     }
 }

@@ -156,6 +156,8 @@ class SettingsViewModelTest {
         vm.setNovelTextAlign("LEFT")
         vm.setNovelHyphenationLang("de")
         vm.setNovelFontFamily("Literata")
+        vm.setNovelTheme("DARK")
+        vm.setNovelOverrideStyles(false)
 
         assertEquals(1.4f, repo.novelFontSizeEmValue)
         assertEquals(1.3f, repo.novelLineHeightValue)
@@ -164,6 +166,8 @@ class SettingsViewModelTest {
         assertEquals("LEFT", repo.novelTextAlignValue)
         assertEquals("de", repo.novelHyphenationLangValue)
         assertEquals("Literata", repo.novelFontFamilyValue)
+        assertEquals("DARK", repo.novelThemeValue)
+        assertEquals(false, repo.novelOverrideStylesValue)
     }
 
     @Test
@@ -213,6 +217,8 @@ private class StubSettingsRepository : SettingsRepository {
     override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
     override val novelHyphenationLang: Flow<String> = flowOf("")
     override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val novelTheme: Flow<String> = flowOf("LIGHT")
+    override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -244,6 +250,8 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setNovelTextAlign(align: String) {}
     override suspend fun setNovelHyphenationLang(lang: String) {}
     override suspend fun setNovelFontWeight(value: Int) {}
+    override suspend fun setNovelTheme(theme: String) {}
+    override suspend fun setNovelOverrideStyles(override: Boolean) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}
     override suspend fun setLastSeenVersion(version: String) {}
@@ -255,7 +263,7 @@ private class StubSettingsRepository : SettingsRepository {
 
 /**
  * Fängt die Novel-Setter ein und liefert konfigurierbare Novel-Flow-Werte — prüft, dass das VM
- * die 7 Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
+ * die Novel-Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
  */
 private class CapturingSettingsRepository(
     fontSizeEm: Float = 1.0f,
@@ -273,6 +281,8 @@ private class CapturingSettingsRepository(
     var novelTextAlignValue: String? = null
     var novelHyphenationLangValue: String? = null
     var novelFontWeightValue: Int? = null
+    var novelThemeValue: String? = null
+    var novelOverrideStylesValue: Boolean? = null
 
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override val language: Flow<String> = flowOf("de")
@@ -296,6 +306,8 @@ private class CapturingSettingsRepository(
     override val novelTextAlign: Flow<String> = flowOf(textAlign)
     override val novelHyphenationLang: Flow<String> = flowOf(hyphenationLang)
     override val novelFontWeight: Flow<Int> = flowOf(fontWeight)
+    override val novelTheme: Flow<String> = flowOf("LIGHT")
+    override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -325,6 +337,8 @@ private class CapturingSettingsRepository(
     override suspend fun setNovelTextAlign(align: String) { novelTextAlignValue = align }
     override suspend fun setNovelHyphenationLang(lang: String) { novelHyphenationLangValue = lang }
     override suspend fun setNovelFontWeight(value: Int) { novelFontWeightValue = value }
+    override suspend fun setNovelTheme(theme: String) { novelThemeValue = theme }
+    override suspend fun setNovelOverrideStyles(override: Boolean) { novelOverrideStylesValue = override }
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}
     override suspend fun setLastSeenVersion(version: String) {}

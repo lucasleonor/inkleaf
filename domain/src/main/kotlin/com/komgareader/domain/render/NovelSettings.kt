@@ -17,6 +17,8 @@ data class NovelSettings(
     val textAlign: String = "JUSTIFY",
     val hyphenationLang: String = "",
     val fontWeight: Int = FONT_WEIGHT_DEFAULT,
+    val theme: String = "LIGHT",
+    val overrideStyles: Boolean = true,
 ) {
     /** Reiner Mapper: persistierte Primitive → [ReflowConfig] (engine-neutral). */
     fun toReflowConfig(): ReflowConfig = ReflowConfig(
@@ -29,6 +31,8 @@ data class NovelSettings(
             ?.let { Hyphenation.Language(it) }
             ?: Hyphenation.Off,
         fontWeight = fontWeight.coerceIn(FONT_WEIGHT_MIN, FONT_WEIGHT_MAX),
+        colors = ReaderColors.byName(theme),
+        overrideStyles = overrideStyles,
     )
 
     companion object {

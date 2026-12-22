@@ -2,6 +2,7 @@ package com.komgareader.domain.render
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -129,5 +130,23 @@ class NovelSettingsTest {
     @Test fun `fontFamily wird durchgereicht`() {
         val cfg = NovelSettings(fontFamily = "Literata").toReflowConfig()
         assertEquals("Literata", cfg.fontFamily)
+    }
+
+    @Test fun `theme wird ueber ReaderColors byName auf die Farben gemappt`() {
+        assertEquals(ReaderColors.LIGHT, NovelSettings(theme = "LIGHT").toReflowConfig().colors)
+        assertEquals(ReaderColors.SEPIA, NovelSettings(theme = "SEPIA").toReflowConfig().colors)
+        assertEquals(ReaderColors.GRAY, NovelSettings(theme = "GRAY").toReflowConfig().colors)
+        assertEquals(ReaderColors.DARK, NovelSettings(theme = "DARK").toReflowConfig().colors)
+        assertEquals(ReaderColors.TRUE_BLACK, NovelSettings(theme = "TRUE_BLACK").toReflowConfig().colors)
+    }
+
+    @Test fun `unbekanntes theme faellt auf LIGHT zurueck`() {
+        // Korrupter/alter persistierter Wert darf nicht auf eine falsche Farbe mappen.
+        assertEquals(ReaderColors.LIGHT, NovelSettings(theme = "bogus").toReflowConfig().colors)
+    }
+
+    @Test fun `overrideStyles wird durchgereicht`() {
+        assertTrue(NovelSettings().toReflowConfig().overrideStyles)
+        assertFalse(NovelSettings(overrideStyles = false).toReflowConfig().overrideStyles)
     }
 }
