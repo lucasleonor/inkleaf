@@ -32,7 +32,13 @@ interface Document : AutoCloseable {
 /** Öffnet ein Dokument aus rohen Bytes. [formatHint] = Dateiendung (z.B. ".cbz"). */
 interface DocumentFactory {
     fun open(bytes: ByteArray, formatHint: String): Document
+
+    /** Opens the document directly from a file path — avoids loading the whole file into the heap. */
+    fun openFile(path: String, formatHint: String): Document
 }
+
+/** Thrown when a whole-file document cannot be opened (corrupt or unsupported file). */
+class DocumentOpenException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** Eintrag im Inhaltsverzeichnis: Titel, stabiler Anker, Verschachtelungstiefe (0 = oberste Ebene). */
 data class Chapter(val title: String, val anchor: String, val depth: Int)

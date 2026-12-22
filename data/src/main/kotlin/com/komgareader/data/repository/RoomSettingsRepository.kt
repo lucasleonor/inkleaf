@@ -38,6 +38,12 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         .map { it?.toLongOrNull() }
     override val webtoonOverlapPercent: Flow<Int> =
         dao.observe(KEY_WEBTOON_OVERLAP).map { it?.toIntOrNull() ?: 25 }
+    // Default AUTO: spreads active on large/landscape screens, off otherwise.
+    override val pagedSpreadMode: Flow<String> =
+        dao.observe(KEY_PAGED_SPREAD_MODE).map { it ?: "AUTO" }
+    // Default true: cover alone, pairing from page 1 (manga-typical).
+    override val pagedSpreadOffset: Flow<Boolean> =
+        dao.observe(KEY_PAGED_SPREAD_OFFSET).map { it?.toBooleanStrictOrNull() ?: true }
     // Default GRID: Kapitel als Cover-Kacheln (nutzt die Buch-Covers).
     override val chapterViewMode: Flow<String> =
         dao.observe(KEY_CHAPTER_VIEW_MODE).map { it ?: "GRID" }
@@ -96,6 +102,10 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override suspend fun setUseMlDetection(value: Boolean) = dao.put(SettingEntity(KEY_USE_ML, value.toString()))
     override suspend fun setWebtoonOverlapPercent(percent: Int) =
         dao.put(SettingEntity(KEY_WEBTOON_OVERLAP, percent.toString()))
+    override suspend fun setPagedSpreadMode(mode: String) =
+        dao.put(SettingEntity(KEY_PAGED_SPREAD_MODE, mode))
+    override suspend fun setPagedSpreadOffset(offset: Boolean) =
+        dao.put(SettingEntity(KEY_PAGED_SPREAD_OFFSET, offset.toString()))
     override suspend fun setChapterViewMode(mode: String) =
         dao.put(SettingEntity(KEY_CHAPTER_VIEW_MODE, mode))
     override suspend fun setLibrariesViewMode(mode: String) =
@@ -154,6 +164,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_USE_ML = "use_ml_detection"
         const val KEY_ACTIVE_COLOR_PROFILE = "active_color_profile_id"
         const val KEY_WEBTOON_OVERLAP = "webtoon_overlap_percent"
+        const val KEY_PAGED_SPREAD_MODE = "paged_spread_mode"
+        const val KEY_PAGED_SPREAD_OFFSET = "paged_spread_offset"
         const val KEY_LIBRARIES_VIEW_MODE = "libraries_view_mode"
         const val KEY_COLLECTIONS_VIEW_MODE = "collections_view_mode"
         const val KEY_CHAPTER_VIEW_MODE = "chapter_view_mode"
