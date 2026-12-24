@@ -1,6 +1,14 @@
 package com.inkleaf.app.ui.reader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +48,8 @@ import coil.imageLoader
 import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
+import com.inkleaf.app.ui.components.LocalEinkMode
+import kotlin.math.roundToInt
 import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.domain.reader.SpreadSlot
 import com.inkleaf.domain.reader.buildSpreadSlots
@@ -44,6 +57,7 @@ import com.inkleaf.domain.reader.slotIndexForPage
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.ReaderTapZones
 import coil.request.ImageRequest
+import kotlinx.coroutines.flow.collect
 
 @Composable
 fun PagedReaderScreen(
@@ -122,16 +136,41 @@ fun PagedReaderScreen(
 
         // Report page settle for progress tracking (first page of the slot)
         LaunchedEffect(pagerState.currentPage) {
-            val page = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage
+            val slot = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+            val page = slots[slot].firstPage
             currentPage = page
+            viewModel.updateEdgeState(atStart = slot == 0, atEnd = slot == slots.lastIndex)
             viewModel.onPageSettled(page)
         }
 
         // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
         // the same page instead of letting the slot index point at a different slot.
         LaunchedEffect(slots) {
+            val cur = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+            viewModel.updateEdgeState(atStart = cur == 0, atEnd = cur == slots.lastIndex)
             val target = slotIndexForPage(slots, currentPage)
             if (target != pagerState.currentPage) pagerState.scrollToPage(target)
+        }
+
+        // Swipe-Versuch an der Kante (#18): endet eine Scroll-Session ohne Seitenwechsel, während
+        // der Pager am letzten/ersten Slot steht, war das ein Vorwärts-/Rückwärts-Versuch —
+        // Tap-Zonen und Tasten laufen über prevSlot/nextSlot bzw. updateEdgeState.
+        LaunchedEffect(pagerState, slots) {
+            var scrolled = false
+            var pageAtScrollStart = pagerState.currentPage
+            snapshotFlow { pagerState.isScrollInProgress }.collect { scrolling ->
+                if (scrolling) {
+                    scrolled = true
+                    pageAtScrollStart = pagerState.currentPage
+                } else if (scrolled) {
+                    scrolled = false
+                    val cur = pagerState.currentPage.coerceIn(0, slots.lastIndex)
+                    if (cur == pageAtScrollStart) {
+                        if (cur == slots.lastIndex) viewModel.requestNextAtEnd()
+                        if (cur == 0) viewModel.requestPreviousAtStart()
+                    }
+                }
+            }
         }
 
         // Prefetch: warm the next slots' pages in the Coil cache (streaming-safe, no UI motion).
@@ -155,14 +194,21 @@ fun PagedReaderScreen(
         val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
         val title = "${currentSlot.firstPage + 1} / $pageCount"
 
-        // Slot-aware prev/next: navigate to the first page of the neighbouring slot.
+        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. An der
+        // Kante (erster/letzter Slot) ist der Tap ein Buch-Wechsel bzw. eine Warnung (#18).
         val prevSlot = {
-            val s = (pagerState.currentPage - 1).coerceAtLeast(0)
-            viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+            if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
+            else {
+                val s = pagerState.currentPage - 1
+                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+            }
         }
         val nextSlot = {
-            val s = (pagerState.currentPage + 1).coerceAtMost(slots.lastIndex)
-            viewModel.navigateTo(slots[s].firstPage)
+            if (pagerState.currentPage >= slots.lastIndex) viewModel.requestNextAtEnd()
+            else {
+                val s = pagerState.currentPage + 1
+                viewModel.navigateTo(slots[s].firstPage)
+            }
         }
 
         ReaderScaffold(
@@ -183,7 +229,73 @@ fun PagedReaderScreen(
             // arrows are drawn LTR-only, so they are suppressed in RTL instead of mirrored.
             tapZones = pagedTapZones(isRtl, prev = prevSlot, center = viewModel::toggleChrome, next = nextSlot),
             showTapZoneHints = !isRtl,
-            footer = { ReaderStatusBar(title, dark = true) },
+            footer = {
+            val s = LocalStrings.current
+            val prevPage by viewModel.previousPage.collectAsState()
+            val prev = prevPage
+            val eink = LocalEinkMode.current
+            // Mirror the drag locally, commit only on release — otherwise every tick starts a
+            // new pager animation and every intermediate page fires pushProgress.
+            // On E-Ink the tick only lands in `pendingValue` (read only in event callbacks, no
+            // recompose/redraw per tick — no ghosting while scrubbing); commit on release/tap.
+            val interactionSource = remember { MutableInteractionSource() }
+            val dragging by interactionSource.collectIsDraggedAsState()
+            // Slider läuft im Seitenraum, nicht im Slotraum: bei aktivierten Spreads ist ein
+            // Slot zwei Seiten — ein Slot-Index als Seitenzahl landet nach jedem Sprung auf
+            // einer anderen Seite und der Slider driftet auseinander.
+            var sliderValue by remember { mutableStateOf(currentPage.toFloat()) }
+            var pendingValue by remember { mutableStateOf(currentPage.toFloat()) }
+            LaunchedEffect(pagerState.currentPage, slots) {
+                if (!dragging) {
+                    val page = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)].firstPage.toFloat()
+                    sliderValue = page
+                    pendingValue = page
+                }
+            }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .background(readerOverlayScrim(Color.Black, 0.6f)),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val shownPage = (if (eink) pendingValue else sliderValue).roundToInt()
+                    Text("${shownPage + 1} / $pageCount", color = Color.White)
+                    Slider(
+                        value = sliderValue,
+                        onValueChange = {
+                            pendingValue = it
+                            if (!eink) sliderValue = it
+                        },
+                        onValueChangeFinished = {
+                            val target = if (eink) pendingValue else sliderValue
+                            sliderValue = target
+                            pendingValue = target
+                            viewModel.jumpToPage(target.roundToInt(), pageCount)
+                        },
+                        valueRange = 0f..(pageCount - 1).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.4f),
+                        ),
+                        interactionSource = interactionSource,
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                    )
+                }
+                if (prev != null) {
+                    Text(
+                        s.readerBackToPage(prev + 1),
+                        color = Color.White,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.restorePreviousPage(pageCount) }
+                            .padding(horizontal = 8.dp, vertical = 12.dp)
+                            .semantics { role = Role.Button },
+                    )
+                }
+            }
+        },
         ) {
             HorizontalPager(
                 state = pagerState,

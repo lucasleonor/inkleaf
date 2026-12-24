@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 /** App-weite Einstellungen (Theme, Sprache, Anzeige-Modus, Download-Ordner) als Strings (UI-neutral). */
 interface SettingsRepository {
     val themeMode: Flow<String>      // "LIGHT" | "DARK" | "SYSTEM"
-    val language: Flow<String>       // "de" | "en"
+    val language: Flow<String>       // "auto" | "de" | "en" — auto = system locale, EN fallback (#30)
     val displayMode: Flow<String>    // "EINK" | "SMARTPHONE"
     val shellLayoutMode: Flow<String>  // "AUTO" | "COMPACT" | "EXPANDED" — Home-Skelett-Form-Faktor (Override)
     /** "UNDERLINE" | "MARGIN" | "FLAG" — default marker style for *new* novel bookmarks (existing carry their own). */
@@ -38,6 +38,7 @@ interface SettingsRepository {
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
     val novelHyphenationLang: Flow<String>    // "" = aus, sonst Sprachcode ("de"/"en")
     val novelFontWeight: Flow<Int>            // Grund-Schriftstärke (400 = normal, höher = dicker)
+    val readerAutoAdvance: Flow<Boolean>      // am Buchende automatisch zum nächsten Buch wechseln
     /** Ob das offizielle Plugin-Repo im Browser geladen wird (Default true). */
     val officialRepoEnabled: Flow<Boolean>
     /** packageName des aktiven UI-Packs (data-only Plugin-Kategorie UI_PACK); "" = keiner (Host-Default). */
@@ -78,6 +79,7 @@ interface SettingsRepository {
     suspend fun setNovelTextAlign(align: String)
     suspend fun setNovelHyphenationLang(lang: String)
     suspend fun setNovelFontWeight(value: Int)
+    suspend fun setReaderAutoAdvance(enabled: Boolean)
     suspend fun setOfficialRepoEnabled(enabled: Boolean)
     suspend fun setActiveUiPack(packageName: String)
     suspend fun setLastSeenVersion(version: String)

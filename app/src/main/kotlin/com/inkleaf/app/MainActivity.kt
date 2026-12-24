@@ -292,8 +292,25 @@ class MainActivity : ComponentActivity() {
                                 navArgument("format") { type = NavType.StringType },
                                 navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                             ),
-                        ) {
+                        ) { backStackEntry ->
                             ReaderRoute(
+                                onAdvanceToBook = { bookId, pageCount, format ->
+                                    // Eigenen BackStackEntry des Composables lesen, nicht
+                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
+                                    // wäre currentBackStackEntry schon der neue Eintrag.
+                                    val entry = backStackEntry
+                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                    val src = entry?.arguments?.getLong("sourceId")
+                                        ?: error("no sourceId on reader entry")
+                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                    // statt stillschweigend auf PAGED/false zurückzufallen.
+                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
                                 // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
@@ -321,8 +338,25 @@ class MainActivity : ComponentActivity() {
                                 navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                                 navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
                             ),
-                        ) {
+                        ) { backStackEntry ->
                             ReaderRoute(
+                                onAdvanceToBook = { bookId, pageCount, format ->
+                                    // Eigenen BackStackEntry des Composables lesen, nicht
+                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
+                                    // wäre currentBackStackEntry schon der neue Eintrag.
+                                    val entry = backStackEntry
+                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                    val src = entry?.arguments?.getLong("sourceId")
+                                        ?: error("no sourceId on reader entry")
+                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                    // statt stillschweigend auf PAGED/false zurückzufallen.
+                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
                                 // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.

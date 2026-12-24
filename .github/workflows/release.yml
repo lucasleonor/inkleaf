@@ -36,9 +36,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - name: Install pinned NDK + CMake (render-crengine native libs)
-        run: sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
+      # ubuntu-latest ships a preinstalled Android SDK (ANDROID_HOME is set).
+      # setup-android@v2/v3 fail on the runner because `sdkmanager tools` exits 1
+      # (the old "tools" package no longer exists) — same workaround as ci.yml.
+      - name: Accept SDK licenses + install pinned NDK + CMake (render-crengine arm64 JNI)
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses
+          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
       - name: Restore signing keystore from secrets
         env:

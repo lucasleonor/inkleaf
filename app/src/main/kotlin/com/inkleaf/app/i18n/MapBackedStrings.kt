@@ -18,6 +18,7 @@ class MapBackedStrings(
     override val libraryEmpty: String get() = overrides["libraryEmpty"] ?: fallback.libraryEmpty
     override val settingsTitle: String get() = overrides["settingsTitle"] ?: fallback.settingsTitle
     override val settingsLanguage: String get() = overrides["settingsLanguage"] ?: fallback.settingsLanguage
+    override val languageSystem: String get() = overrides["languageSystem"] ?: fallback.languageSystem
     override val settingsTheme: String get() = overrides["settingsTheme"] ?: fallback.settingsTheme
     override val themeLight: String get() = overrides["themeLight"] ?: fallback.themeLight
     override val themeDark: String get() = overrides["themeDark"] ?: fallback.themeDark
@@ -282,6 +283,8 @@ class MapBackedStrings(
     override val readerNextPage: String get() = overrides["readerNextPage"] ?: fallback.readerNextPage
     override val readerHome: String get() = overrides["readerHome"] ?: fallback.readerHome
     override val readerSettings: String get() = overrides["readerSettings"] ?: fallback.readerSettings
+    override fun readerBackToPage(page: Int): String =
+        overrides["readerBackToPage"]?.replace("{page}", page.toString()) ?: fallback.readerBackToPage(page)
     override val settingsGuidedDebug: String get() = overrides["settingsGuidedDebug"] ?: fallback.settingsGuidedDebug
     override val readerPanelOverlay: String get() = overrides["readerPanelOverlay"] ?: fallback.readerPanelOverlay
     override val readerUseMlDetection: String get() = overrides["readerUseMlDetection"] ?: fallback.readerUseMlDetection
@@ -362,6 +365,9 @@ class MapBackedStrings(
     override val novelTypography: String get() = overrides["novelTypography"] ?: fallback.novelTypography
     override val novelFontSize: String get() = overrides["novelFontSize"] ?: fallback.novelFontSize
     override val novelLineHeight: String get() = overrides["novelLineHeight"] ?: fallback.novelLineHeight
+    override val readerAutoAdvance: String get() = overrides["readerAutoAdvance"] ?: fallback.readerAutoAdvance
+    override val readerNoticeNoNextBook: String get() = overrides["readerNoticeNoNextBook"] ?: fallback.readerNoticeNoNextBook
+    override val readerNoticeNoPreviousBook: String get() = overrides["readerNoticeNoPreviousBook"] ?: fallback.readerNoticeNoPreviousBook
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow

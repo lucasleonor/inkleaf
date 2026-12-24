@@ -48,11 +48,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
@@ -68,6 +70,7 @@ class ReaderViewModelTest {
         private val pageCount: Int = 0,
         private val seriesId: String = "",
         private val booksInSeries: List<Book> = emptyList(),
+        private val progress: ReadProgress? = null,
         private val detail: Series? = null,
         private val readingDirection: ReadingDirection = ReadingDirection.LTR,
         private val downloadBytes: ByteArray = ByteArray(0),
@@ -81,7 +84,7 @@ class ReaderViewModelTest {
         override suspend fun seriesIdOf(bookRemoteId: String): String = seriesId
         override suspend fun coverBytes(remoteId: String, isSeriesCover: Boolean): ByteArray = error("not used")
         override suspend fun books(seriesRemoteId: String): List<Book> = booksInSeries
-        override suspend fun pullProgress(bookRemoteId: String): ReadProgress? = null
+        override suspend fun pullProgress(bookRemoteId: String): ReadProgress? = progress
 
         override suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series> = error("not used")
         override suspend fun search(query: String, page: Int): PagedResult<Series> = error("not used")
@@ -160,7 +163,7 @@ class ReaderViewModelTest {
         }
     }
 
-    private class FakeSettings : SettingsRepository {
+    private class FakeSettings(private val autoAdvance: Boolean = true) : SettingsRepository {
         override val themeMode: Flow<String> = flowOf("SYSTEM")
         override val language: Flow<String> = flowOf("de")
         override val displayMode: Flow<String> = flowOf("EINK")
@@ -185,6 +188,7 @@ class ReaderViewModelTest {
         override val novelTextAlign: Flow<String> = flowOf("LEFT")
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val readerAutoAdvance: Flow<Boolean> = flowOf(autoAdvance)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -218,6 +222,7 @@ class ReaderViewModelTest {
         override suspend fun setNovelTextAlign(align: String) = error("not used")
         override suspend fun setNovelHyphenationLang(lang: String) = error("not used")
         override suspend fun setNovelFontWeight(value: Int) = error("not used")
+    override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
         override suspend fun setOfficialRepoEnabled(enabled: Boolean) = error("not used")
         override suspend fun setActiveUiPack(packageName: String) = error("not used")
         override suspend fun setLastSeenVersion(version: String) = error("not used")
@@ -241,6 +246,8 @@ class ReaderViewModelTest {
         downloadBook: DownloadedBook? = null,
         documentFactory: DocumentFactory = FakeDocumentFactory(FakeDocument(0)),
         bus: HardwareButtonBus = HardwareButtonBus(),
+        bookId: String = "b1",
+        autoAdvance: Boolean = true,
         shelves: List<Shelf> = emptyList(),
         overrides: Map<String, ContentType> = emptyMap(),
         autoTypes: Map<String, ContentType> = emptyMap(),
@@ -249,7 +256,7 @@ class ReaderViewModelTest {
         val sourceManager = SourceManager().apply { source?.let { register(it) } }
         return ReaderViewModel(
             savedStateHandle = SavedStateHandle(
-                mapOf("bookId" to "b1", "sourceId" to sourceId, "format" to "CBZ", "viewerMode" to mode, "stream" to stream),
+                mapOf("bookId" to bookId, "sourceId" to sourceId, "format" to "CBZ", "viewerMode" to mode, "stream" to stream),
             ),
             active = active,
             bus = bus,
@@ -259,7 +266,7 @@ class ReaderViewModelTest {
                 downloads = downloads,
                 sources = sourceManager,
             ),
-            settings = FakeSettings(),
+            settings = FakeSettings(autoAdvance),
             shelfRepository = FakeShelves(shelves),
             overrideRepository = FakeOverrides(overrides),
             autoTypeRepository = FakeAutoTypes(autoTypes),
@@ -534,6 +541,228 @@ class ReaderViewModelTest {
         }
     }
 
+    /** Sammelt Events im Hintergrund (SharedFlow mit replay=0 — wer zu spät
+     *  subscribt, verpasst das Event; daher vor dem Auslöser collecten). */
+    private fun CoroutineScope.collectAdvances(vm: ReaderViewModel, advances: MutableList<Book>, scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
+        launch(UnconfinedTestDispatcher(scheduler)) { vm.advanceToNext.collect { advances.add(it) } }
+
+    private fun CoroutineScope.collectPrevious(vm: ReaderViewModel, out: MutableList<Book>, scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
+        launch(UnconfinedTestDispatcher(scheduler)) { vm.goToPrevious.collect { out.add(it) } }
+
+    private fun CoroutineScope.collectNotices(vm: ReaderViewModel, out: MutableList<ReaderNotice>, scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
+        launch(UnconfinedTestDispatcher(scheduler)) { vm.notice.collect { out.add(it) } }
+
+    @Test
+    fun `erreichen der letzten seite durch setteln loest keinen auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            // Weder das initiale Settle der wiederhergestellten letzten Seite noch ein
+            // Vorwärts-Settle auf die letzte Seite darf advancen — erst ein Vorwärts-Versuch
+            // AN der Kante (requestNextAtEnd) wechselt das Buch (#18).
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+                progress = ReadProgress(bookId = 0, page = 5, totalPages = 5, updatedAt = 0L),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+
+            val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Pages
+            assertEquals(4, content.initialPage)
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.onPageSettled(content.initialPage) // initiales Settle der wiederhergestellten letzten Seite
+            vm.onPageSettled(3)
+            vm.onPageSettled(4) // Vorwärts-Settle auf die letzte Seite
+            vm.onPageSettled(4) // erneutes Settle derselben Seite
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances, "Setteln darf nie auto-advancen")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `requestNextAtEnd loest auto-advance zum naechsten buch aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            vm.updateEdgeState(atStart = false, atEnd = true)
+            vm.requestNextAtEnd() // Vorwärts-Versuch an der letzten Seite
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("b2"), advances.map { it.remoteId })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `hardware-taste next an der letzten seite loest auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val bus = HardwareButtonBus()
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED", bus = bus)
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle()
+            vm.updateEdgeState(atStart = false, atEnd = true) // letzter Slot (z. B. letzte Doppelseite)
+            bus.emit(ButtonEvent(HardwareButton.PAGE_NEXT))
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("b2"), advances.map { it.remoteId })
+            assertEquals(-1, vm.requestedPage.value, "an der Kante darf keine Seite angefordert werden")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `requestNextAtEnd ohne naechstes buch meldet warnung statt advance`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5)),
+            )
+            val vm = readerVm(source, mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            val notices = mutableListOf<ReaderNotice>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            backgroundScope.collectNotices(vm, notices, testScheduler)
+            testScheduler.advanceUntilIdle()
+            vm.requestNextAtEnd()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances)
+            assertEquals(listOf(ReaderNotice.NO_NEXT_BOOK), notices)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `requestNextAtEnd bei deaktiviertem auto-advance wechselt nicht und warnt nicht`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED", autoAdvance = false)
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            val notices = mutableListOf<ReaderNotice>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            backgroundScope.collectNotices(vm, notices, testScheduler)
+            testScheduler.advanceUntilIdle()
+            vm.requestNextAtEnd()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances, "Auto-Advance deaktiviert → kein Wechsel")
+            assertEquals(emptyList<ReaderNotice>(), notices, "nächstes Buch existiert → keine Warnung")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `requestPreviousAtStart wechselt zum vorherigen buch`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 3,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED", bookId = "b2")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val previous = mutableListOf<Book>()
+            backgroundScope.collectPrevious(vm, previous, testScheduler)
+            testScheduler.advanceUntilIdle()
+            vm.updateEdgeState(atStart = true, atEnd = false)
+            vm.requestPreviousAtStart() // Rückwärts-Versuch an der ersten Seite
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("b1"), previous.map { it.remoteId })
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `requestPreviousAtStart ohne vorheriges buch meldet warnung`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                pageCount = 5,
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 5), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "PAGED") // bookId = "b1" → kein vorheriges Buch
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val previous = mutableListOf<Book>()
+            val notices = mutableListOf<ReaderNotice>()
+            backgroundScope.collectPrevious(vm, previous, testScheduler)
+            backgroundScope.collectNotices(vm, notices, testScheduler)
+            testScheduler.advanceUntilIdle()
+            vm.requestPreviousAtStart()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), previous)
+            assertEquals(listOf(ReaderNotice.NO_PREVIOUS_BOOK), notices)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `scrubber jump remembers previous page and restore returns there`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            assertEquals(10, vm.previousPage.value, "jump must record the pre-jump page")
+            assertEquals(50, vm.requestedPage.value)
+
+            vm.restorePreviousPage(100)
+            assertNull(vm.previousPage.value, "restore must clear the memory")
+            assertEquals(10, vm.requestedPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun `spread toggle derives from the effective state - AUTO+portrait first tap turns spreads ON`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -546,6 +775,132 @@ class ReaderViewModelTest {
             assertEquals(null, vm.spreadOverride.value)
             vm.toggleSpreadOverride(currentEffective = false)
             assertEquals(true, vm.spreadOverride.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `jump to current page does not record previous`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(10, 100)
+            assertNull(vm.previousPage.value, "no jump happened, so no previous may be recorded")
+            assertEquals(10, vm.requestedPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `jump coerces target into page range`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(150, 100)
+            assertEquals(99, vm.requestedPage.value, "target must be coerced to pageCount - 1")
+            assertEquals(10, vm.previousPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `restore coerces stored page into range when pageCount shrank`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(90)
+            vm.jumpToPage(95, 100)
+            // e.g. a different edition with fewer pages: stored 90 must clamp to 49
+            vm.restorePreviousPage(50)
+            assertEquals(49, vm.requestedPage.value)
+            assertNull(vm.previousPage.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `settling on the remembered page clears the back-to memory`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            assertEquals(10, vm.previousPage.value, "jump must record the pre-jump page")
+
+            // Settling on the jump target keeps the memory.
+            vm.onPageSettled(50)
+            assertEquals(10, vm.previousPage.value, "settling on the target must keep the memory")
+
+            // The user pages back to page 10 by other means (tap zone / hardware button,
+            // which bypass jumpToPage): the settle on the remembered page must clear it.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "settling on the remembered page must clear it")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `multiple scrubber jumps keep the original previous page until returning to it`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 100), mode = "PAGED")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            vm.navigateTo(10)
+            vm.jumpToPage(50, 100)
+            vm.jumpToPage(70, 100)
+            vm.jumpToPage(30, 100)
+            assertEquals(10, vm.previousPage.value, "repeated jumps must keep the original page, not overwrite it")
+            assertEquals(30, vm.requestedPage.value)
+
+            // Back at the original page: memory clears and the next jump records anew.
+            vm.navigateTo(10)
+            vm.onPageSettled(10)
+            assertNull(vm.previousPage.value, "returning to the original page must clear the memory")
+            vm.jumpToPage(80, 100)
+            assertEquals(10, vm.previousPage.value, "after clearing, the next jump records the current page again")
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `webtoon-kapitelgrenze loest keinen auto-advance aus`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val source = FakeSource(
+                seriesId = "s1",
+                booksInSeries = listOf(book("b1", 2), book("b2", 3)),
+            )
+            val vm = readerVm(source, mode = "WEBTOON")
+            vm.content.first { it !is ReaderContent.Loading }
+
+            val advances = mutableListOf<Book>()
+            backgroundScope.collectAdvances(vm, advances, testScheduler)
+            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            // Webtoon: _nextBook bleibt null (kein resolveSeriesMeta auf diesem Pfad) und eine
+            // Kapitelgrenze ist nicht das Buchende — es darf nie advanceToNext feuern.
+            vm.onPageSettled(1) // letzte Seite von Kapitel 1
+            vm.onPageSettled(4) // letzter globaler Index des Strips
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(emptyList<Book>(), advances)
         } finally {
             Dispatchers.resetMain()
         }

@@ -55,7 +55,7 @@ class SettingsViewModel @Inject constructor(
     private val screenSaver: ScreenSaverManager,
 ) : ViewModel() {
     val themeMode = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, "SYSTEM")
-    val language = settings.language.stateIn(viewModelScope, SharingStarted.Eagerly, "de")
+    val language = settings.language.stateIn(viewModelScope, SharingStarted.Eagerly, "auto")
     val statsState: kotlinx.coroutines.flow.StateFlow<ReadingStats> =
         readingStats.observeStats()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingStats())
@@ -95,6 +95,8 @@ class SettingsViewModel @Inject constructor(
 
     val webtoonOverlapPercent =
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val readerAutoAdvance =
+        settings.readerAutoAdvance.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val pagedSpreadMode =
         settings.pagedSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
     val pagedSpreadOffset =
@@ -263,6 +265,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setWebtoonOverlap(percent: Int) =
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
+    fun setReaderAutoAdvance(enabled: Boolean) =
+        viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}
     fun setPagedSpreadMode(mode: String) =
         viewModelScope.launch { settings.setPagedSpreadMode(mode) }.let {}
     fun setPagedSpreadOffset(offset: Boolean) =

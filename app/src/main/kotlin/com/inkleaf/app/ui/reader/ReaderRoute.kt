@@ -8,17 +8,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.inkleaf.app.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.model.ReaderKind
@@ -40,16 +44,44 @@ fun ReaderRoute(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
+    onAdvanceToBook: (bookId: String, pageCount: Int, format: String) -> Unit = { _, _, _ -> },
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val content by viewModel.content.collectAsState()
     val mode by viewModel.viewerMode.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val s = LocalStrings.current
+
+    // Buch-Wechsel an den Kanten (#18): next-at-end → nächstes Buch (Auto-Advance),
+    // prev-at-start → vorheriges Buch — beides über dieselbe Reader-Route.
+    LaunchedEffect(Unit) {
+        viewModel.advanceToNext.collect { book ->
+            onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
+        }
+    }
+    LaunchedEffect(Unit) {
+        viewModel.goToPrevious.collect { book ->
+            onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
+        }
+    }
+    // Kanten-Warnungen (kein nächstes/vorheriges Buch) als Snackbar.
+    LaunchedEffect(Unit) {
+        viewModel.notice.collect { n ->
+            snackbarHostState.showSnackbar(
+                when (n) {
+                    ReaderNotice.NO_NEXT_BOOK -> s.readerNoticeNoNextBook
+                    ReaderNotice.NO_PREVIOUS_BOOK -> s.readerNoticeNoPreviousBook
+                }
+            )
+        }
+    }
 
     // Declare the current reader context so the E-Ink controller applies the right profile.
     // Re-evaluated on mode toggle and content change (Novel/Webtoon/Comic/Paged).
     EinkContextEffect(einkContextFor(mode, isNovel = content is ReaderContent.Novel))
 
+    Box(Modifier.fillMaxSize()) {
     when (val c = content) {
         is ReaderContent.Loading -> {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -169,5 +201,7 @@ fun ReaderRoute(
                 )
             }
         }
+    }
+    SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
     }
 }

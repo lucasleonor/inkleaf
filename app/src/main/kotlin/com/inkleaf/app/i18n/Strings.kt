@@ -7,6 +7,7 @@ interface Strings {
     val libraryEmpty: String
     val settingsTitle: String
     val settingsLanguage: String
+    val languageSystem: String
     val settingsTheme: String
     val themeLight: String
     val themeDark: String
@@ -284,6 +285,8 @@ interface Strings {
     val readerNextPage: String
     val readerHome: String
     val readerSettings: String
+    /** Kindle-„Zurück zu Seite …"-Affordanz im Paged-Reader-Footer (#26). */
+    fun readerBackToPage(page: Int): String
     // Guided-View (Debug)
     val settingsGuidedDebug: String
     val readerPanelOverlay: String
@@ -372,6 +375,9 @@ interface Strings {
     val novelFontSize: String
     val novelLineHeight: String
     val novelFontWeight: String
+    val readerAutoAdvance: String
+    val readerNoticeNoNextBook: String
+    val readerNoticeNoPreviousBook: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -470,6 +476,7 @@ object StringsDe : Strings {
     override val libraryEmpty = "Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."
     override val settingsTitle = "Einstellungen"
     override val settingsLanguage = "Sprache"
+    override val languageSystem = "System (automatisch)"
     override val settingsTheme = "Erscheinungsbild"
     override val themeLight = "Hell"
     override val themeDark = "Dunkel"
@@ -748,6 +755,7 @@ object StringsDe : Strings {
     override val readerNextPage = "Nächste Seite"
     override val readerHome = "Zur Bibliothek"
     override val readerSettings = "Einstellungen"
+    override fun readerBackToPage(page: Int) = "← Zurück zu Seite $page"
     // Guided-View (Debug)
     override val settingsGuidedDebug = "Guided-View (Debug)"
     override val readerPanelOverlay = "Erkannte Panel-Rahmen einblenden"
@@ -831,6 +839,9 @@ object StringsDe : Strings {
     override val novelTypography = "Typografie"
     override val novelFontSize = "Schriftgröße"
     override val novelLineHeight = "Zeilenabstand"
+    override val readerAutoAdvance = "Automatisch zum nächsten Buch wechseln"
+    override val readerNoticeNoNextBook = "Kein nächstes Buch in dieser Serie"
+    override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -912,6 +923,7 @@ object StringsEn : Strings {
     override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
     override val settingsTitle = "Settings"
     override val settingsLanguage = "Language"
+    override val languageSystem = "System (auto)"
     override val settingsTheme = "Appearance"
     override val themeLight = "Light"
     override val themeDark = "Dark"
@@ -1190,6 +1202,7 @@ object StringsEn : Strings {
     override val readerNextPage = "Next page"
     override val readerHome = "To library"
     override val readerSettings = "Settings"
+    override fun readerBackToPage(page: Int) = "← Back to page $page"
     // Guided view (debug)
     override val settingsGuidedDebug = "Guided view (debug)"
     override val readerPanelOverlay = "Show detected panel borders"
@@ -1273,6 +1286,9 @@ object StringsEn : Strings {
     override val novelTypography = "Typography"
     override val novelFontSize = "Font size"
     override val novelLineHeight = "Line spacing"
+    override val readerAutoAdvance = "Auto-advance to next book"
+    override val readerNoticeNoNextBook = "No next book in this series"
+    override val readerNoticeNoPreviousBook = "No previous book in this series"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"
@@ -1348,12 +1364,7 @@ object StringsEn : Strings {
     override val misdetectionCaptureFailed = "Capture failed"
 }
 
-enum class Language(val code: String) { DE("de"), EN("en") }
-
-fun stringsFor(language: Language): Strings = when (language) {
-    Language.DE -> StringsDe
-    Language.EN -> StringsEn
-}
+enum class Language(val code: String) { AUTO("auto"), DE("de"), EN("en") }
 
 /**
  * Übersetzt den quellen-gelieferten Status-Rohwert (Komga: ONGOING/ENDED/…) in

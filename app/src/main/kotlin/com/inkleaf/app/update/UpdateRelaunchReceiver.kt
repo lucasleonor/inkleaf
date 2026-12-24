@@ -8,10 +8,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import com.inkleaf.app.i18n.Language
+import com.inkleaf.app.data.PluginCatalog
 import com.inkleaf.app.i18n.Strings
 import com.inkleaf.app.i18n.StringsEn
-import com.inkleaf.app.i18n.stringsFor
+import com.inkleaf.app.i18n.resolveStrings
 import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -29,6 +29,7 @@ import javax.inject.Inject
 class UpdateRelaunchReceiver : BroadcastReceiver() {
 
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var pluginCatalog: PluginCatalog
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
@@ -64,7 +65,7 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
     /** Resolves the user's chosen language for the notification text; null falls back to English. */
     private fun localizedStrings(): Strings? = runCatching {
         val code = runBlocking { settings.language.first() }
-        stringsFor(Language.entries.firstOrNull { it.code == code } ?: Language.EN)
+        resolveStrings(code, pluginCatalog.languagePlugins.value) // same "auto" handling as MainActivity
     }.getOrNull()
 
     private companion object {
