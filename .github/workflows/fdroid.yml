@@ -3,9 +3,9 @@
 #   https://lucasleonor.github.io/inkleaf/fdroid/repo
 # as a repository in the F-Droid client. The repo APK is signed with the repo key
 # (FDROID_REPO_KEYSTORE secret), NOT the app keystore — users must pick one source:
-# GitHub releases and this repo do not cross-update (#39). The APK signing happens via
-# keystore.properties BEFORE the gradle build (without it the release build is unsigned —
-# `fdroid publish` never signs APKs, the repo key only signs the index via config.yml).
+# GitHub releases and this repo do not cross-update (#39). The release build is signed with
+# the repo key via keystore.properties BEFORE gradle runs (without it the build is unsigned);
+# `fdroid publish` then re-signs the staged APK with the same repo key and signs the index.
 name: F-Droid repo (publish on tag)
 
 on:
@@ -54,7 +54,7 @@ jobs:
           echo "$BT" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
       - name: Install fdroidserver
-        run: pip install fdroidserver
+        run: pip install fdroidserver==2.4.6 # publish CLI validated against this version
       - name: Restore repo signing keystore from secrets
         env:
           FDROID_REPO_KEYSTORE_B64: ${{ secrets.FDROID_REPO_KEYSTORE }}
@@ -70,6 +70,7 @@ jobs:
             echo "keyPassword=$FDROID_REPO_KEY_PASSWORD"
           } > keystore.properties
       - name: Build release APK signed with the repo key (version derived from tag)
+        id: build
         run: |
           VERSION_NAME="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<EOF
@@ -78,6 +79,7 @@ jobs:
           PAT="${PAT%%-*}" # drop any pre-release suffix (e.g. 0.4.1-beta1 -> 1)
           VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-0} ))
           echo "versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+          echo "vercode=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           # comic-cutter resolves from JitPack, which intermittently fronts requests with a
           # Cloudflare 403 under load (same as release.yml) — retry with backoff.
           for attempt in 1 2 3 4 5; do
@@ -122,19 +124,31 @@ jobs:
                 - :app:assembleRelease
           YML
           echo "$FDROID_REPO_KEYSTORE_B64" | base64 -d > fdroid-repo/repo-key.jks
+          # publish requires keydname in config.yml (KeyError otherwise) — read the real DN
+          # from the restored keystore. keyaliases pins the signing alias so publish reuses
+          # the existing repo key; without it fdroid generates a fresh key per run, changing
+          # the APK signer on every tag and breaking F-Droid client updates.
+          KEYDNAME="$(keytool -list -v -keystore fdroid-repo/repo-key.jks -storepass "$FDROID_REPO_KEYSTORE_PASSWORD" -alias "$FDROID_REPO_KEY_ALIAS" | sed -n 's/^Owner: //p' | head -1)"
           cat > fdroid-repo/config.yml <<YML
           repo_url: https://lucasleonor.github.io/inkleaf/fdroid/repo
           repo_name: InkLeaf F-Droid repo
           repo_keyalias: "$FDROID_REPO_KEY_ALIAS"
+          keyaliases:
+            com.inkleaf.app: "$FDROID_REPO_KEY_ALIAS"
           keystore: repo-key.jks
           keystorepass: "$FDROID_REPO_KEYSTORE_PASSWORD"
           keypass: "$FDROID_REPO_KEY_PASSWORD"
+          keydname: "$KEYDNAME"
           YML
           chmod 600 fdroid-repo/config.yml
           cd fdroid-repo
           mkdir -p unsigned repo
-          cp "../${{ steps.apk.outputs.path }}" "unsigned/"
-          fdroid publish com.inkleaf.app "unsigned/$(basename "${{ steps.apk.outputs.path }}")"
+          # fdroid publish takes ONLY appids as arguments and scans unsigned/ itself, deriving
+          # appid + versionCode from the FILE NAME — so the APK must be staged as
+          # <appid>_<versionCode>.apk. Passing the path as an argument is parsed as an appid
+          # and fails with "No such package: unsigned/app-release.apk".
+          cp "../${{ steps.apk.outputs.path }}" "unsigned/com.inkleaf.app_${{ steps.build.outputs.vercode }}.apk"
+          fdroid publish com.inkleaf.app
           fdroid update -v
           cd ..
       - name: Publish repo to gh-pages
