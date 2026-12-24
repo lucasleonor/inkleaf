@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- InkLeaf logo: a leaf drawn with a single ink-brush stroke, with an ink drop as the stem.
+       Monochrome by default (E-Ink friendly); accent variant recolors the drop. -->
+  <rect width="512" height="512" rx="96" fill="#FFFFFF"/>
+  <!-- leaf body: tapered brush stroke -->
+  <path d="M256 84 C 150 170, 118 300, 246 428 C 374 300, 362 170, 256 84 Z"
+        fill="none" stroke="#1A1B1E" stroke-width="26" stroke-linejoin="round"/>
+  <!-- midrib -->
+  <path d="M256 120 L 256 400" stroke="#1A1B1E" stroke-width="10" stroke-linecap="round"/>
+  <!-- side veins -->
+  <path d="M256 190 C 220 210, 200 235, 190 262" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M256 190 C 292 210, 312 235, 322 262" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M256 280 C 226 296, 210 316, 202 338" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
+  <path d="M256 280 C 286 296, 302 316, 310 338" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
+  <!-- ink drop as the stem tip -->
+  <path d="M256 436 C 244 452, 238 462, 238 472 a18 18 0 0 0 36 0 C 274 462, 268 452, 256 436 Z"
+        fill="#3D5AFE"/>
+</svg>
