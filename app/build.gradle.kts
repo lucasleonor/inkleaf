@@ -46,6 +46,9 @@ android {
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 4
         versionName = (project.findProperty("versionName") as String?) ?: "0.4.0"
         testInstrumentationRunner = "com.inkleaf.app.HiltTestRunner"
+        // Ship arm64 only: E-Ink readers (Boox) are arm64, and the fat APK (149MB with all ABIs)
+        // exceeds GitHub's 100MB file limit when published to the F-Droid repo on gh-pages (#39).
+        ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "KOMGA_TEST_API_KEY", "\"$komgaTestApiKey\"")
         buildConfigField("String", "KOMGA_TEST_BASE_URL", "\"$komgaTestBaseUrl\"")
     }
