@@ -82,10 +82,13 @@ jobs:
           keystorepass: "$FDROID_REPO_KEYSTORE_PASSWORD"
           keypass: "$FDROID_REPO_KEY_PASSWORD"
           YML
+          chmod 600 fdroid-repo/config.yml
           cd fdroid-repo
           APK="$(find ../app/build/outputs/apk/release -name '*.apk' | head -1)"
-          mkdir -p repo
-          fdroid publish com.inkleaf.app "../$APK" || true
+          mkdir -p unsigned repo
+          cp "../$APK" "unsigned/"
+          # publish signs the unsigned APK with the repo key into repo/
+          fdroid publish com.inkleaf.app "unsigned/$(basename "$APK")"
           fdroid update -v
           cd ..
       - name: Publish repo to gh-pages
