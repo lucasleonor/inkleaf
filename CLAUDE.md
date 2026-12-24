@@ -1,85 +1,88 @@
-# Komga E-Ink Reader — Projekt-Leitfaden
+# InkLeaf — Project Guide
 
-Native Android-Reader-App (Kotlin/Compose) für **Onyx Boox Go Color 7 Gen2** (E-Ink),
-die drei Lesemodi (paged Comic, Webtoon-Scroll, EPUB-Reflow) + nativ Komga + E-Ink-Optimierung
-+ Boox-Tasten in **einer** App vereint — quellen-agnostisch von Tag 1.
+Native Android reader app (Kotlin/Compose) for the **Onyx Boox Go Color 7 Gen2** (E-Ink),
+combining three reading modes (paged comic, webtoon scroll, EPUB reflow) + native Komga +
+E-Ink optimization + Boox hardware buttons in **one** app — source-agnostic from day one.
 
-**Maßgebliche Quellen — vor jeder Änderung lesen:**
-- Design-Spec: `docs/superpowers/specs/2026-06-06-komga-eink-reader-design.md` (die ganze Architektur)
-- Pläne: `docs/superpowers/plans/`
+**Authoritative sources — read before any change:**
+- Design spec: `docs/superpowers/specs/2026-06-06-komga-eink-reader-design.md` (the whole architecture)
+- Plans: `docs/superpowers/plans/`
 
-## CodeGraph zuerst — Pflicht (dieses Repo ist indexiert)
+## CodeGraph first — mandatory (this repo is indexed)
 
-`.codegraph/` existiert im Repo-Root. Für **jede** Frage zum Code — "wo ist X",
-"was ruft Y", "wie ist Z eingebunden/verdrahtet", Naht-/DI-/Call-Pfad-Fragen —
-**zuerst CodeGraph**, vor `grep`/`find`/`Read`:
-- MCP: `codegraph_explore "<Frage oder Symbole>"` (eine Antwort = verbatim Source +
-  Call-Pfade), `codegraph_node <symbol|datei>`. Deferred → per ToolSearch laden.
-- Shell-Fallback (immer da): `codegraph explore "<…>"`, `codegraph node <…>`.
+`.codegraph/` exists in the repo root. For **every** code question — "where is X",
+"what calls Y", "how is Z wired", seam/DI/call-path questions — use
+**CodeGraph first**, before `grep`/`find`/`Read`:
+- MCP: `codegraph_explore "<question or symbols>"` (one answer = verbatim source +
+  call paths), `codegraph_node <symbol|file>`. Deferred → load via ToolSearch.
+- Shell fallback (always available): `codegraph explore "<…>"`, `codegraph node <…>`.
 
-`grep`/`find`/`Read` nur, um ein konkretes von CodeGraph nicht abgedecktes Detail
-zu bestätigen — typisch **Build-/Native-/Nicht-Code-Dateien** (`build.gradle.kts`,
-`CMakeLists.txt`, `*.md`, Assets). Selbst dann startet die Symbol-/Wiring-Hälfte der
-Frage bei CodeGraph. Direkt mit `grep`/`find` einzusteigen, obwohl CodeGraph greift,
-ist ein Regelverstoß (real passiert bei der crengine-Einbindungs-Frage 2026-06-17).
+Use `grep`/`find`/`Read` only to confirm a specific detail CodeGraph doesn't cover —
+typically **build/native/non-code files** (`build.gradle.kts`, `CMakeLists.txt`, `*.md`,
+assets). Even then, the symbol/wiring half of the question starts at CodeGraph. Jumping
+straight into `grep`/`find` when CodeGraph covers it is a rule violation (actually happened
+with the crengine integration question on 2026-06-17).
 
 ## Language
 
 Code-facing artifacts are **always English**: code comments + KDoc, project docs (`docs/`,
 `README`, this file and `.claude/rules/*` going forward), GitHub **release notes**, and **commit
-messages**. Conversation with the user stays German. User-visible UI text is the one exception —
-it always goes through i18n with **both German and English** values (`app/.../i18n`), as the
-E-Ink design language requires; those translations are localized content, not authored docs.
+messages**. Conversation with the user stays in the user's language. User-visible UI text is the
+one exception — it always goes through i18n with **both German and English** values
+(`app/.../i18n`), as the E-Ink design language requires; those translations are localized
+content, not authored docs.
 
-## Die nicht verhandelbaren Invarianten
+## The non-negotiable invariants
 
-Diese fünf Punkte tragen das ganze Projekt. Wer sie verletzt, baut am Kern vorbei:
+These five points carry the whole project. Anyone violating them is building around the core:
 
-1. **Zwei Nähte kapseln alle Variabilität.** Naht A = Quellen (`MediaSource`), Naht B = Render/E-Ink
-   (`Document`/`EinkController`; ein gemeinsames `Viewer`-Interface ist *Soll*, noch nicht gebaut).
-   Neue Quelle oder neues Gerät = neue Impl **hinter** dem Interface, **nie** ein Kern-Umbau.
+1. **Two seams encapsulate all variability.** Seam A = sources (`MediaSource`), Seam B = render/E-Ink
+   (`Document`/`EinkController`; a shared `Viewer` interface is the goal, not yet built).
+   New source or new device = new impl **behind** the interface, **never** a core rewrite.
    → `@.claude/rules/architecture-seams.md`
-2. **Alles über den Nähten ist quellen- und geräte-agnostisch — auch in der Verdrahtung.** Kein
-   `KomgaSource`/`*SourceProvider`-Wissen in `domain` oder `app` (ViewModels über `SourceManager`/
-   `MediaSource`, Lesen über `openPage`). Metadaten fließen durch das Domain-Modell, jede Quelle
-   füllt was sie kann. → `@.claude/rules/source-agnostic-integration.md`, `@.claude/rules/source-extensibility.md`
-3. **E-Ink-Designsprache ist Pflicht, nicht Geschmack.** Flach, 1.5px-Border statt Schatten, keine
-   Animationen, monochrom-kräftig, Lucide-Icons via `AppIcons`-Registry, `BaseDialog`. → `@.claude/rules/eink-design-language.md`
-4. **Viewer-Auflösung ist deterministisch:** `Series.contentTypeOverride ?: Shelf.contentType → ViewerType`.
-   Kein fragiles Auto-Erkennen **im Lesepfad**. Auto-Erkennung des Inhaltstyps existiert nur als
-   **vorab persistierter Vorschlag** in eigener, niedriger Stufe 5 (`series_auto_types`/`SuggestContentType`,
-   Pixel-Heuristik) — manueller Override, Server-`readingDirection` und Bibliotheks-Default schlagen ihn alle.
+2. **Everything above the seams is source- and device-agnostic — including the wiring.** No
+   `KomgaSource`/`*SourceProvider` knowledge in `domain` or `app` (ViewModels via `SourceManager`/
+   `MediaSource`, reading via `openPage`). Metadata flows through the domain model, each source
+   fills what it can. → `@.claude/rules/source-agnostic-integration.md`, `@.claude/rules/source-extensibility.md`
+3. **The E-Ink design language is mandatory, not a matter of taste.** Flat, 1.5px border instead of
+   shadows, no animations, strongly monochrome, Lucide icons via the `AppIcons` registry,
+   `BaseDialog`. → `@.claude/rules/eink-design-language.md`
+4. **Viewer resolution is deterministic:** `Series.contentTypeOverride ?: Shelf.contentType → ViewerType`.
+   No fragile auto-detection **in the reading path**. Content-type auto-detection exists only as a
+   **pre-persisted suggestion** in its own low layer 5 (`series_auto_types`/`SuggestContentType`,
+   pixel heuristic) — manual override, server `readingDirection` and library default all beat it.
    → `@.claude/skills/komga-viewer-type-resolution/SKILL.md`
-5. **Offline-first + TDD + E2E.** Lesefortschritt lokal (`dirty`) → Sync-Queue. Jedes Feature mit
-   Unit-Tests (Domain/Mapper pure) **und** kleinem E2E gegen die lokale Test-Komga verifizieren.
-   → `@.claude/rules/roadmap-and-invariants.md`
+5. **Offline-first + TDD + E2E.** Reading progress stored locally (`dirty`) → sync queue. Verify
+   every feature with unit tests (domain/mapper pure) **and** a small E2E against the local test
+   Komga. → `@.claude/rules/roadmap-and-invariants.md`
 
-## Module (Schnitt = Architektur)
+## Modules (structure = architecture)
 
-| Modul | Inhalt | Darf NICHT abhängen von |
+| Module | Contents | Must NOT depend on |
 |---|---|---|
-| `domain` | Modelle, UseCases, Repo-/Render-/Eink-**Interfaces** | Android, Netz, irgendeiner Quelle, `source-api` |
-| `source-api` | Naht-A-Quellen-Vertrag (`MediaSource` & Co., `SourceManager`, `SourceId`) — wird von `plugin-api` re-exportiert, **noch nicht eingefroren** | Android, Netz, UI; hängt nur an `domain` |
-| `source-komga` · `source-opds` | konkrete `MediaSource`-Impls | UI, anderen Quellen |
-| `source-local` | `LocalSource` (`SourceKind.LOCAL`, id 0): liest einen vom Nutzer gewählten SAF-Geräteordner als `BrowsableSource`. **Android-Library** (braucht `Context`/SAF), **renderer-frei** — CBZ-Seiten via `openPage` (roher Zip-Eintrag, `java.util.zip`), PDF/CBR/EPUB whole-file via `downloadFile`. Pure Logik (Naming/ComicInfo-Parser/CBZ/Mapper) JVM-unit-getestet | UI, anderen Quellen, **`render-core`** |
-| `plugin-api` | Plugin-ABI-Vertrag (`SourcePlugin`, `ConfigSchema`, `PluginAbi`, `PluginMetadata`); re-exportiert `source-api` via `api()` | Android, Netz, UI; hängt nur an `source-api`/`domain` |
-| `plugin-sdk` | geshadetes Single-Jar (plugin-api+source-api+domain, keine Relocation) — das **eine** `compileOnly`-Artefakt für externe Plugins (`com.komgareader:plugin-sdk`) | — (nur Build-Aggregat) |
-| `plugin-host` | Runtime-Loader (`PluginHost`, `AbiGate`, `DiscoveredPlugin`, TOFU-Pinning, `PathClassLoader`) | `app`-Schicht (UI); wird von Hilt in `app` bereitgestellt |
-| `render-core` | `Document`/`DocumentFactory` + MuPDF-JNI (Naht B) | UI |
-| `eink-onyx` | `OnyxEinkController` (Onyx-SDK, HW-gated) | UI, Quellen |
-| ~~`guided-view`~~ | **entfernt** — Panel-Erkennung ist jetzt die externe Lib **comic-cutter** (`io.github.gabriel-graf:comic-cutter-jvm` + `comic-cutter-onnx-jvm`, Paket `com.panela.comiccutter.*`), verdrahtet über `PanelSourceProvider` (`app`). Geometrisch (`GeometricPanelSource`) per Default, ML (`MlPanelSource`+ONNX) bei `PANEL_MODEL`-Plugin (Naht B) | — |
-| `ui-api` | UI-Pack/Slot/Shell/Theme/Icon-**Verträge** (Capability-Surfaces, Slot-typealias, `UiSlotPack`/`ResolvedSlots`/`UiSlots`, `AppShellState`/`ShellPack`, `UiPack` + Theme-Packs + `DesignTokens`, Icon-Stack) + die **entkoppelten Built-ins** (Theme-Packs, Icon-Glyphen). DAG `domain → ui-api → app` (A1) | ViewModels, Netz, Quellen; hängt nur an `domain` + Compose |
-| `data` | Room-Impls, Sync-Queue, Download-Manager | UI |
-| `app` | Compose-UI, ViewModels, DI, Reader-Host, **gekoppelte Default-Renderer** (`DefaultSlots`/`DefaultHeader`/`DefaultShell`/`PhoneShell`/`buildSettingsSections`, `Theme.kt`-Host) | — (oberste Schicht) |
+| `domain` | Models, use cases, repo/render/E-Ink **interfaces** | Android, network, any source, `source-api` |
+| `source-api` | Seam-A source contract (`MediaSource` & co., `SourceManager`, `SourceId`) — re-exported by `plugin-api`, **not yet frozen** | Android, network, UI; depends only on `domain` |
+| `source-komga` · `source-opds` | concrete `MediaSource` impls | UI, other sources |
+| `source-local` | `LocalSource` (`SourceKind.LOCAL`, id 0): reads a user-picked SAF device folder as `BrowsableSource`. **Android library** (needs `Context`/SAF), **renderer-free** — CBZ pages via `openPage` (raw zip entry, `java.util.zip`), PDF/CBR/EPUB whole-file via `downloadFile`. Pure logic (naming/ComicInfo parser/CBZ/mapper) JVM-unit-tested | UI, other sources, **`render-core`** |
+| `plugin-api` | Plugin ABI contract (`SourcePlugin`, `ConfigSchema`, `PluginAbi`, `PluginMetadata`); re-exports `source-api` via `api()` | Android, network, UI; depends only on `source-api`/`domain` |
+| `plugin-sdk` | shaded single jar (plugin-api+source-api+domain, no relocation) — the **one** `compileOnly` artifact for external plugins (`com.inkleaf:plugin-sdk`) | — (build aggregate only) |
+| `plugin-host` | Runtime loader (`PluginHost`, `AbiGate`, `DiscoveredPlugin`, TOFU pinning, `PathClassLoader`) | `app` layer (UI); provided by Hilt in `app` |
+| `render-core` | `Document`/`DocumentFactory` + MuPDF JNI (Seam B) | UI |
+| `eink-onyx` | `OnyxEinkController` (Onyx SDK, HW-gated) | UI, sources |
+| ~~`guided-view`~~ | **removed** — panel detection is now the external **comic-cutter** library (`io.github.gabriel-graf:comic-cutter-jvm` + `comic-cutter-onnx-jvm`, package `com.panela.comiccutter.*`), wired via `PanelSourceProvider` (`app`). Geometric (`GeometricPanelSource`) by default, ML (`MlPanelSource`+ONNX) with the `PANEL_MODEL` plugin (Seam B) | — |
+| `ui-api` | UI pack/slot/shell/theme/icon **contracts** (capability surfaces, slot typealias, `UiSlotPack`/`ResolvedSlots`/`UiSlots`, `AppShellState`/`ShellPack`, `UiPack` + theme packs + `DesignTokens`, icon stack) + the **decoupled built-ins** (theme packs, icon glyphs). DAG `domain → ui-api → app` (A1) | ViewModels, network, sources; depends only on `domain` + Compose |
+| `data` | Room impls, sync queue, download manager | UI |
+| `app` | Compose UI, ViewModels, DI, reader host, **coupled default renderers** (`DefaultSlots`/`DefaultHeader`/`DefaultShell`/`PhoneShell`/`buildSettingsSections`, `Theme.kt` host) | — (top layer) |
 
-## Detailregeln
+## Detail rules
 
-- `@.claude/rules/big-picture-and-goals.md` — Vision, Langzeit-Ziele, Gos/Nogos; prüf jedes Feature dagegen, nicht nur gegen den heutigen Code
-- `@.claude/rules/architecture-seams.md` — die zwei Nähte (Soll vs. Ist), Modulgrenzen, was nie umgangen wird
-- `@.claude/rules/source-agnostic-integration.md` — Naht A in der Verdrahtung durchsetzen: VMs über `SourceManager`, Lesen über `openPage`, nie konkrete Quelle/Provider
-- `@.claude/rules/source-extensibility.md` — neue Server/Metadaten quellen-agnostisch hinzufügen (Schritt-für-Schritt)
-- `@.claude/rules/eink-design-language.md` — die E-Ink-Designsprache verbatim
-- `@.claude/rules/roadmap-and-invariants.md` — Phasen P1–P4, was noch kommt, was nicht aus den Augen verloren werden darf
-- `@.claude/rules/shared-structure-before-variants.md` — Gemeinsames vor der N-ten Variante extrahieren (schon beim Planen mitdenken)
+- `@.claude/rules/big-picture-and-goals.md` — vision, long-term goals, dos/don'ts; check every feature against it, not just against today's code
+- `@.claude/rules/architecture-seams.md` — the two seams (target vs. actual), module boundaries, what is never bypassed
+- `@.claude/rules/source-agnostic-integration.md` — enforce Seam A in the wiring: VMs via `SourceManager`, reading via `openPage`, never a concrete source/provider
+- `@.claude/rules/source-extensibility.md` — add new servers/metadata source-agnostically (step by step)
+- `@.claude/rules/eink-design-language.md` — the E-Ink design language verbatim
+- `@.claude/rules/roadmap-and-invariants.md` — phases P1–P4, what's still coming, what must not be lost sight of
+- `@.claude/rules/shared-structure-before-variants.md` — extract the shared structure before the N-th variant (think about it already while planning)
 
-> Lizenz: **AGPL-3.0-or-later** (MuPDF ist AGPL; comic-cutter ist ebenfalls AGPL-3.0). Jede Verteilung legt den Quellcode offen. `LICENSE`/`NOTICE` im Root.
+> License: **AGPL-3.0-or-later** (MuPDF is AGPL; comic-cutter is AGPL-3.0 too). Every distribution
+> discloses the source code. `LICENSE`/`NOTICE` in the root.

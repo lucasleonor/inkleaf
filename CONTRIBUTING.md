@@ -1,4 +1,4 @@
-# Contributing to Komga Reader
+# Contributing to InkLeaf
 
 Thanks for considering a contribution. This project has an unusually strong architectural
 spine — the whole point is **flexibility behind stable seams** — so the most important thing a
@@ -60,13 +60,13 @@ I/O, no sleeps).
 Instrumented tests run on an **arm64** device/emulator (the app ships arm64‑v8a‑only native libs).
 There are two kinds:
 
-**1. The CI integration suite** — the `com.komgareader.app.ci.*` package. It runs against a
+**1. The CI integration suite** — the `com.inkleaf.app.ci.*` package. It runs against a
 deterministic, self‑seeded set of Komga + Kavita Docker fixtures (`tools/ci-fixtures/`) using
 static Basic‑Auth — **no credentials to configure**:
 
 ```bash
 tools/ci-fixtures/up.sh                 # start + seed the fixtures
-./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci
+./gradlew :app:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.inkleaf.app.ci
 tools/ci-fixtures/down.sh
 ```
 
@@ -145,7 +145,7 @@ the `repo.json` index the app reads. They are **not** part of this host repo. (T
 here is local scratch and is gitignored.) Third-party plugins can be hosted in any repo serving a
 `repo.json`.
 
-To build a plugin, link only the shaded **`com.komgareader:plugin-sdk`** artifact as
+To build a plugin, link only the shaded **`com.inkleaf:plugin-sdk`** artifact as
 `compileOnly` (it bundles `plugin-api` + `source-api` + `domain` with a clean POM). A source
 plugin implements `BrowsableSource` (+ `SyncingSource`); a data‑only pack ships a JSON asset and
 declares its category via manifest metadata. See

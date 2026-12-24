@@ -39,7 +39,7 @@ integration:
     - tools/ci/emulator-up.sh          # headless KVM-Emulator booten
   script:
     # In CI ist genau EIN Emulator und keine physische Boox → kein ANDROID_SERIAL nötig.
-    - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci
+    - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.inkleaf.app.ci
   after_script:
     - tools/ci/emulator-down.sh
     - tools/ci-fixtures/down.sh

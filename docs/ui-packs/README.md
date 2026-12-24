@@ -1,69 +1,69 @@
-# UI-Packs — Externe Skins für den Komga Reader
+# UI packs — external skins for InkLeaf
 
-Ein **UI-Pack** ist ein installierbares Android-APK, das rein deklarativ Teile der App-Oberfläche
-ersetzt — ohne eine Zeile Code. Der Host rendert alles; das APK liefert nur ein JSON-Asset.
+A **UI pack** is an installable Android APK that purely declaratively replaces parts of the app
+UI — without a single line of code. The host renders everything; the APK only ships a JSON asset.
 
 ---
 
-## 1. Was ein UI-Pack ist — und was nicht
+## 1. What a UI pack is — and what it is not
 
-### Was es ist
+### What it is
 
-- Ein **data-only APK** (`android:hasCode="false"`) mit einem einzigen Asset: `assets/ui_pack.json`.
-- Der Deskriptor ersetzt deklarativ bis zu drei Dinge: das **Navigation-Skelett** (Shell), die
-  **Icon-Zuordnungen** und das **Theme** (Farben, Radien, Typo).
-- Der **Host rendert alles**. Das Pack liefert Daten, keine Compose-Lambdas.
+- A **data-only APK** (`android:hasCode="false"`) with a single asset: `assets/ui_pack.json`.
+- The descriptor declaratively replaces up to three things: the **navigation skeleton** (shell),
+  the **icon mappings**, and the **theme** (colors, radii, typography).
+- The **host renders everything**. The pack ships data, not Compose lambdas.
 
-### Was NICHT geht
+### What is NOT possible
 
-| Nein | Warum |
+| No | Why |
 |---|---|
-| Kein Compose-/Kotlin-Code im Pack | Plugin-Code mit Host-Rechten würde bei einem Absturz die ganze App reißen und E-Ink-Invarianten aushebeln. |
-| Keine Font-Dateien | Typo-Tuning ist auf Gewichte und Tracking beschränkt (Zahlen, keine TTF/OTF). |
-| Farb-Override gilt nicht im E-Ink-Modus | Auf mono/Kaleido E-Ink erzwingt der Host das monochrome Theme (`DisplayBehavior.allowsAccentColor = false`) — externe Farben werden ignoriert. Radien, Typo, Shell und Icons gelten immer. |
-| Keine beliebigen Material-Rollen | Nur die acht exponierten Rollen (s. u.) — alle anderen leitet der Host konservativ ab. |
+| No Compose/Kotlin code in the pack | Plugin code with host rights would take the whole app down on a crash and override E-Ink invariants. |
+| No font files | Typography tuning is limited to weights and tracking (numbers, no TTF/OTF). |
+| Color override does not apply in E-Ink mode | On mono/Kaleido E-Ink the host enforces the monochrome theme (`DisplayBehavior.allowsAccentColor = false`) — external colors are ignored. Radii, typography, shell and icons always apply. |
+| No arbitrary Material roles | Only the eight exposed roles (see below) — the host conservatively derives all others. |
 
 ---
 
 ## 2. AndroidManifest
 
-Kopiere das Sample-Modul aus `plugin/komga-ui-pack-sample/` und passe `namespace`, `applicationId`
-und `android:label` an. Der Rest des Manifests bleibt **verbatim**:
+Copy the sample module from `plugin/komga-ui-pack-sample/` and adjust `namespace`, `applicationId`
+and `android:label`. The rest of the manifest stays **verbatim**:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="Mein UI-Pack" android:hasCode="false">
+    <application android:label="My UI pack" android:hasCode="false">
         <meta-data
-            android:name="com.komgareader.plugin.DATA_CATEGORY"
+            android:name="com.inkleaf.plugin.DATA_CATEGORY"
             android:value="UI_PACK" />
         <meta-data
-            android:name="com.komgareader.plugin.DATA_ASSET"
+            android:name="com.inkleaf.plugin.DATA_ASSET"
             android:value="ui_pack.json" />
         <meta-data
-            android:name="com.komgareader.plugin.ABI_VERSION"
+            android:name="com.inkleaf.plugin.ABI_VERSION"
             android:value="2" />
     </application>
 </manifest>
 ```
 
-Pflichtfelder:
+Required fields:
 
-| Meta-Daten-Key | Wert |
+| Metadata key | Value |
 |---|---|
-| `DATA_CATEGORY` | `UI_PACK` (fest) |
-| `DATA_ASSET` | `ui_pack.json` (Asset-Pfad relativ zu `assets/`) |
-| `ABI_VERSION` | `2` (aktuelle ABI-Version) |
+| `DATA_CATEGORY` | `UI_PACK` (fixed) |
+| `DATA_ASSET` | `ui_pack.json` (asset path relative to `assets/`) |
+| `ABI_VERSION` | `2` (current ABI version) |
 
 ---
 
-## 3. Schema-Referenz
+## 3. Schema reference
 
-Alle drei Sektionen sind **optional** (ein Pack darf eine, zwei oder alle drei liefern).
-Fehlt eine Sektion → Host-Default bleibt. Fehlende Felder innerhalb einer Sektion ebenfalls
-→ tolerant verworfen, nie Crash.
+All three sections are **optional** (a pack may provide one, two or all three).
+If a section is missing → the host default remains. Fields missing within a section are also
+tolerantly discarded, never a crash.
 
-### 3.1 `shell` — Navigation-Skelett
+### 3.1 `shell` — navigation skeleton
 
 ```json
 "shell": {
@@ -71,11 +71,11 @@ Fehlt eine Sektion → Host-Default bleibt. Fehlende Felder innerhalb einer Sekt
 }
 ```
 
-| Feld | Typ | Mögliche Werte | Bedeutung |
+| Field | Type | Possible values | Meaning |
 |---|---|---|---|
-| `navStyle` | String | `BOTTOM_BAR`, `DRAWER`, `FLOATING_NAV` | Überschreibt den gerätegröße-basierten Form-Faktor-Default. Fehlt → Form-Faktor-Heuristik bleibt. |
+| `navStyle` | String | `BOTTOM_BAR`, `DRAWER`, `FLOATING_NAV` | Overrides the device-size-based form-factor default. If missing → the form-factor heuristic remains. |
 
-### 3.2 `icons` — Icon-Glyphen remappen
+### 3.2 `icons` — icon glyph remapping
 
 ```json
 "icons": {
@@ -84,13 +84,13 @@ Fehlt eine Sektion → Host-Default bleibt. Fehlende Felder innerhalb einer Sekt
 }
 ```
 
-Das ist eine **Map von IconKey-Name zu IconKey-Name** (beide müssen gültige `IconKey`-Enum-Werte sein).
-Bedeutung: „Rendere die Semantik des linken Schlüssels mit dem Glyphen des rechten."
+This is a **map from IconKey name to IconKey name** (both must be valid `IconKey` enum values).
+Meaning: "render the semantics of the left key with the glyph of the right one."
 
-Ungültige Schlüssel oder Werte werden schweigend verworfen. Ein Teil-Pack muss nicht alle Keys belegen —
-fehlende Keys fallen auf den Default zurück.
+Invalid keys or values are silently discarded. A partial pack does not have to cover all keys —
+missing keys fall back to the default.
 
-Vollständige Liste der verfügbaren `IconKey`-Namen:
+Complete list of available `IconKey` names:
 
 ```
 Close, Back, Forward, Check, Plus, Minus,
@@ -105,54 +105,55 @@ ReaderMode, PanelMode, Typography, TableOfContents,
 AlignLeft, AlignJustify
 ```
 
-### 3.3 `theme` — Farben, Radien, Typo
+### 3.3 `theme` — colors, radii, typography
 
-Alle Felder optional. Fehlende Farb-Rollen bleiben beim Material-Default des jeweiligen Modus.
+All fields optional. Missing color roles remain at the Material default of the respective mode.
 
-#### Strukturfelder
+#### Structural fields
 
-| Feld | Typ | Wertebereich | Bedeutung |
+| Field | Type | Range | Meaning |
 |---|---|---|---|
-| `cornerRadius` | Int (dp) | 0–32 | Eckradius der Cards. Gilt immer (invariant-neutral). |
-| `elevation` | Boolean | `true` / `false` | Schatten/Elevation an (`true`) oder flach (`false`). |
-| `typography.headlineWeight` | Int | 100–900 | Schriftgewicht für Überschriften. |
-| `typography.titleWeight` | Int | 100–900 | Schriftgewicht für Titel. |
-| `typography.headlineTrackingEm` | Float | z. B. `-0.02` | Letter-Spacing der Überschriften in em. |
+| `cornerRadius` | Int (dp) | 0–32 | Corner radius of cards. Always applies (invariant-neutral). |
+| `elevation` | Boolean | `true` / `false` | Shadow/elevation on (`true`) or flat (`false`). |
+| `typography.headlineWeight` | Int | 100–900 | Font weight for headlines. |
+| `typography.titleWeight` | Int | 100–900 | Font weight for titles. |
+| `typography.headlineTrackingEm` | Float | e.g. `-0.02` | Letter spacing of headlines in em. |
 
-#### Farb-Rollen (`light` und/oder `dark`)
+#### Color roles (`light` and/or `dark`)
 
-Beide Blöcke sind optional. Fehlt ein Modus → der Host spiegelt den anderen (nur-light Pack gilt
-auch als dark-Fallback und umgekehrt). Fehlen beide → keine Farb-Übernahme (tokenOverride-Pfad
-für flaches `accent`/`cornerRadius` bleibt).
+Both blocks are optional. If a mode is missing → the host mirrors the other (a light-only pack
+also acts as dark fallback and vice versa). If both are missing → no color override (the
+tokenOverride path for flat `accent`/`cornerRadius` remains).
 
-> **Wichtig:** `cornerRadius`, `elevation` und `typography` werden nur **gemeinsam mit mindestens einem
-> Farb-Modus** (`light`/`dark`) angewandt. Ein Pack mit *nur* Typo/Radius, aber ohne `light`/`dark`, ist
-> wirkungslos (No-op) — gib immer mindestens einen Farb-Block an, wenn du Radius/Typo setzt.
+> **Important:** `cornerRadius`, `elevation` and `typography` are only applied **together with at
+> least one color mode** (`light`/`dark`). A pack with *only* typography/radius but no
+> `light`/`dark` is ineffective (no-op) — always provide at least one color block when you set
+> radius/typography.
 
-Alle Farben als `#RRGGBB`-Hex-String, alle optional:
+All colors as `#RRGGBB` hex strings, all optional:
 
-| Rolle | Bedeutung |
+| Role | Meaning |
 |---|---|
-| `background` | Hintergrundfarbe der ganzen App |
-| `surface` | Karten- und Sheet-Oberfläche |
-| `navDock` | Fläche der Bottom-Navigation-Bar |
-| `accent` | Primärfarbe / Akzent (Buttons, aktive Elemente) |
-| `onAccent` | Text/Icons auf dem Akzent-Hintergrund |
-| `onBackground` | Text/Icons auf dem Hintergrund |
-| `onSurfaceVariant` | Sekundärer Text auf Oberflächen |
-| `outline` | Rahmen, Trennlinien |
+| `background` | Background color of the whole app |
+| `surface` | Card and sheet surface |
+| `navDock` | Bottom navigation bar surface |
+| `accent` | Primary color / accent (buttons, active elements) |
+| `onAccent` | Text/icons on the accent background |
+| `onBackground` | Text/icons on the background |
+| `onSurfaceVariant` | Secondary text on surfaces |
+| `outline` | Borders, divider lines |
 
-> **E-Ink-Hinweis:** Die gesamte Farb-Sektion (`light`/`dark`) wird vom Host nur angewandt, wenn
-> `DisplayBehavior.allowsAccentColor` — also im Smartphone-/LCD-Modus. Auf mono und Kaleido E-Ink
-> ignoriert der Host externe Farben und bleibt beim geräteklassen-eigenen mono Pack. Radien, Typo,
-> Shell und Icons gelten immer.
+> **E-Ink note:** The whole color section (`light`/`dark`) is applied by the host only when
+> `DisplayBehavior.allowsAccentColor` — i.e. in smartphone/LCD mode. On mono and Kaleido E-Ink
+> the host ignores external colors and stays with the device-class's own mono pack. Radii,
+> typography, shell and icons always apply.
 
 ---
 
-## 4. Vollständiges Beispiel — Aurora UI-Pack
+## 4. Complete example — Aurora UI pack
 
-Das Aurora-Pack reproduziert den In-Tree-`AuroraPack`-Look rein deklarativ
-(„1→3-Beweis": In-Tree-Compose-Pack → Daten-APK liefert dasselbe).
+The Aurora pack reproduces the in-tree `AuroraPack` look purely declaratively
+("1→3 proof": in-tree Compose pack → data APK delivers the same).
 
 **`assets/ui_pack.json`**:
 
@@ -193,94 +194,94 @@ Das Aurora-Pack reproduziert den In-Tree-`AuroraPack`-Look rein deklarativ
 }
 ```
 
-Dieses Pack setzt keine `icons`-Sektion — alle Icons bleiben beim Default.
+This pack sets no `icons` section — all icons remain at the default.
 
 ---
 
-## 5. Walkthrough: So baust du einen UI-Pack
+## 5. Walkthrough: how to build a UI pack
 
-### Schritt a — Modul kopieren
+### Step a — copy the module
 
 ```bash
-cp -r plugin/komga-ui-pack-sample plugin/komga-ui-pack-meinpack
+cp -r plugin/komga-ui-pack-sample plugin/komga-ui-pack-mypack
 ```
 
-Öffne `plugin/komga-ui-pack-meinpack/app/build.gradle.kts` und passe an:
+Open `plugin/komga-ui-pack-mypack/app/build.gradle.kts` and adjust:
 
 ```kotlin
 android {
-    namespace = "com.meinname.uipack.meinpack"
+    namespace = "com.myname.uipack.mypack"
     defaultConfig {
-        applicationId = "com.meinname.uipack.meinpack"
+        applicationId = "com.myname.uipack.mypack"
     }
 }
 ```
 
-Passe in `AndroidManifest.xml` das `android:label` an.
+Adjust `android:label` in `AndroidManifest.xml`.
 
-### Schritt b — `assets/ui_pack.json` schreiben
+### Step b — write `assets/ui_pack.json`
 
-Lege `app/src/main/assets/ui_pack.json` an (das Verzeichnis existiert im Sample schon).
-Trage nur die Sektionen ein, die dein Pack überschreiben soll — alle anderen weglassen.
+Create `app/src/main/assets/ui_pack.json` (the directory already exists in the sample).
+Only enter the sections your pack should override — omit all others.
 
-### Schritt c — APK bauen
+### Step c — build the APK
 
 ```bash
-cd plugin/komga-ui-pack-meinpack
+cd plugin/komga-ui-pack-mypack
 ./gradlew assembleDebug
-# APK liegt in: app/build/outputs/apk/debug/app-debug.apk
+# APK ends up in: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Schritt d — Cert-Fingerprint holen
+### Step d — get the cert fingerprint
 
 ```bash
 apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep "SHA-256"
 ```
 
-Den ausgegebenen `SHA-256`-Wert (Doppelpunkt-getrennte Hex-Bytes) notieren — er wird im
-Repo-Index als `fingerprint` eingetragen und vom Host beim Install geprüft (TOFU-Pinning).
+Note the printed `SHA-256` value (colon-separated hex bytes) — it is entered in the
+repo index as `fingerprint` and checked by the host on install (TOFU pinning).
 
-### Schritt e — Distributions-Repo-Eintrag
+### Step e — distribution repo entry
 
-Klone das Distributions-Repo (`Gabriel-Graf/KomgaReaderPlugins`) und:
+Clone the distribution repo (`Gabriel-Graf/KomgaReaderPlugins`) and:
 
-1. Kopiere die APK nach `plugins/komga-ui-pack-meinpack-1.0.0.apk`.
-2. Füge in `repo.json` unter `"plugins"` einen Eintrag hinzu:
+1. Copy the APK to `plugins/komga-ui-pack-mypack-1.0.0.apk`.
+2. Add an entry under `"plugins"` in `repo.json`:
 
 ```json
 {
-  "packageName": "com.meinname.uipack.meinpack",
-  "name": "Mein UI-Pack",
-  "description": "Kurzbeschreibung des Packs",
+  "packageName": "com.myname.uipack.mypack",
+  "name": "My UI pack",
+  "description": "Short description of the pack",
   "type": "ui_pack",
   "abiVersion": 2,
   "versionCode": 1,
   "versionName": "1.0.0",
-  "apkUrl": "plugins/komga-ui-pack-meinpack-1.0.0.apk",
+  "apkUrl": "plugins/komga-ui-pack-mypack-1.0.0.apk",
   "fingerprint": "XX:XX:XX:..."
 }
 ```
 
-3. Committe und pushe beides.
+3. Commit and push both.
 
-### Schritt f — Im App installieren und aktivieren
+### Step f — install and activate in the app
 
-1. Öffne den **In-App-Repo-Browser** (Plugins-Tab → `+`).
-2. Finde deinen Pack in der Liste → **Installieren** (OS-Installations-Dialog erscheint).
-3. Nach der Installation: **Einstellungen → Darstellung → UI-Pack** → deinen Pack auswählen.
-4. Der ausgewählte Pack ist sofort aktiv (Shell/Icons). Im Smartphone-Modus auch die Farben.
+1. Open the **in-app repo browser** (Plugins tab → `+`).
+2. Find your pack in the list → **Install** (the OS install dialog appears).
+3. After installation: **Settings → Appearance → UI pack** → select your pack.
+4. The selected pack is active immediately (shell/icons). In smartphone mode also the colors.
 
 ---
 
-## 6. E-Ink-Hinweis
+## 6. E-Ink note
 
-Farben und Elevation (`theme.light`/`theme.dark`, `theme.elevation`) werden vom Host
-**nur auf Smartphone/LCD-Geräten** angewandt. Auf E-Ink-Geräten (mono und Kaleido Boox)
-bleibt der geräteklassen-eigene monochrome Look — dieser Schutz ist host-erzwungen und
-kann durch ein Pack nicht umgangen werden.
+Colors and elevation (`theme.light`/`theme.dark`, `theme.elevation`) are applied by the host
+**only on smartphone/LCD devices**. On E-Ink devices (mono and Kaleido Boox) the
+device-class's own monochrome look remains — this protection is host-enforced and cannot be
+bypassed by a pack.
 
-**Invariant-neutrale Felder** (gelten auf jedem Gerät):
-- `shell.navStyle` — Navigation-Skelett
-- `icons` — Icon-Glyphen
-- `theme.cornerRadius` — Eckradius
-- `theme.typography` — Schriftgewichte und Tracking
+**Invariant-neutral fields** (apply on every device):
+- `shell.navStyle` — navigation skeleton
+- `icons` — icon glyphs
+- `theme.cornerRadius` — corner radius
+- `theme.typography` — font weights and tracking
