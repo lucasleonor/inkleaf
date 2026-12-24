@@ -1,0 +1,97 @@
+# F-Droid repo pipeline: every `v*` tag also publishes a self-hosted F-Droid repo
+# (APK + signed index) to the `gh-pages` branch, so users can add
+#   https://lucasleonor.github.io/inkleaf/fdroid/repo
+# as a repository in the F-Droid client. The repo APK is signed with the repo key
+# (FDROID_REPO_KEYSTORE secret), NOT the app keystore — users must pick one source:
+# GitHub releases and this repo do not cross-update (#39).
+name: F-Droid repo (publish on tag)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write # gh-pages branch
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # ubuntu-latest ships a preinstalled Android SDK (ANDROID_HOME is set);
+      # setup-android@v2/v3 fail on the runner (sdkmanager "tools" no longer exists).
+      - name: Accept SDK licenses + install pinned NDK + CMake
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses
+          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install fdroidserver
+        run: pip install fdroidserver
+      - name: Build release APK (version derived from tag, unsigned-for-repo variant)
+        run: |
+          VERSION_NAME="${TAG#v}"
+          IFS='.' read -r MAJ MIN PAT <<EOF
+          $VERSION_NAME
+          EOF
+          PAT="${PAT%%-*}"
+          VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-0} ))
+          echo "versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+          ./gradlew :app:assembleRelease --no-daemon -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE" || exit 1
+          find app/build/outputs/apk/release -name '*.apk'
+      - name: Assemble F-Droid repo
+        env:
+          FDROID_REPO_KEYSTORE_B64: ${{ secrets.FDROID_REPO_KEYSTORE }}
+          FDROID_REPO_KEYSTORE_PASSWORD: ${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}
+          FDROID_REPO_KEY_ALIAS: ${{ secrets.FDROID_REPO_KEY_ALIAS }}
+          FDROID_REPO_KEY_PASSWORD: ${{ secrets.FDROID_REPO_KEY_PASSWORD }}
+        run: |
+          set -e
+          mkdir -p fdroid-repo/metadata
+          cat > fdroid-repo/metadata/com.inkleaf.app.yml <<YML
+          Categories:
+            - Reading
+          License: AGPL-3.0-or-later
+          Author: InkLeaf
+          SourceCode: https://github.com/lucasleonor/inkleaf
+          IssueTracker: https://github.com/lucasleonor/inkleaf/issues
+          Name: InkLeaf
+          Summary: E-Ink reader for Komga/OPDS/local files
+          Description: Native Android E-Ink reader (paged comics, webtoon, EPUB reflow).
+          Builds:
+            - versionName: "${TAG#v}"
+              versionCode: $(( $(echo "${TAG#v}" | cut -d. -f1) * 10000 + $(echo "${TAG#v}" | cut -d. -f2) * 100 + $(echo "${TAG#v}" | cut -d. -f3 | cut -d- -f1) ))
+              gradle:
+                - :app:assembleRelease
+          YML
+          echo "$FDROID_REPO_KEYSTORE_B64" | base64 -d > fdroid-repo/repo-key.jks
+          cat > fdroid-repo/config.yml <<YML
+          repo_url: https://lucasleonor.github.io/inkleaf/fdroid/repo
+          repo_name: InkLeaf F-Droid repo
+          repo_keyalias: "$FDROID_REPO_KEY_ALIAS"
+          keystore: repo-key.jks
+          keystorepass: "$FDROID_REPO_KEYSTORE_PASSWORD"
+          keypass: "$FDROID_REPO_KEY_PASSWORD"
+          YML
+          cd fdroid-repo
+          APK="$(find ../app/build/outputs/apk/release -name '*.apk' | head -1)"
+          mkdir -p repo
+          fdroid publish com.inkleaf.app "../$APK" || true
+          fdroid update -v
+          cd ..
+      - name: Publish repo to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./fdroid-repo/repo
+          destination_dir: fdroid/repo
+          keep_files: true
