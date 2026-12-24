@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.komgareader.render.crengine"
+    namespace = "com.inkleaf.render.crengine"
     compileSdk = 34
     // Pinned NDK that built the committed crengine-ng prefix (native/make.conf):
     // STL c++_static, ANDROID_PLATFORM=android-21, arm64-v8a. Must match or the

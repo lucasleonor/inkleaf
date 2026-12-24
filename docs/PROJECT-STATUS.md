@@ -1,6 +1,6 @@
 # Project Status & Critical Assessment
 
-*An honest, evidence‑backed read of where Komga Reader stands against its own stated goals.*
+*An honest, evidence‑backed read of where InkLeaf stands against its own stated goals.*
 Every claim here was verified against the actual code (not just the design docs — the project's
 own `docs-match-code` rule exists precisely because the prose has drifted from the code before).
 The yardstick is the project's north star: **maximum flexibility** — source‑agnostic,

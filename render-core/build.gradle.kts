@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.komgareader.render"
+    namespace = "com.inkleaf.render"
     compileSdk = 34
     defaultConfig {
         minSdk = 28

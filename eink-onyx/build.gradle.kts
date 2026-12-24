@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.komgareader.eink.onyx"
+    namespace = "com.inkleaf.eink.onyx"
     compileSdk = 34
     defaultConfig {
         minSdk = 28

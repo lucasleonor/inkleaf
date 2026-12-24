@@ -11,7 +11,7 @@ plugins {
 // bleiben in :app — das KomgaSource-Äquivalent. DAG: domain → ui-api → app, zyklenfrei.
 // Noch NICHT eingefroren (kein ABI-Gate) — das kommt mit dem Pack-Lader (L1/L2).
 android {
-    namespace = "com.komgareader.ui"
+    namespace = "com.inkleaf.ui"
     compileSdk = 34
     defaultConfig { minSdk = 28 }
     compileOptions {
