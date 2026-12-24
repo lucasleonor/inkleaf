@@ -1,18 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- InkLeaf logo: a leaf drawn with a single ink-brush stroke, with an ink drop as the stem.
-       Monochrome by default (E-Ink friendly); accent variant recolors the drop. -->
+  <!-- InkLeaf logo: an ink drop hovering over an open manga book, monochrome (E-Ink safe). -->
   <rect width="512" height="512" rx="96" fill="#FFFFFF"/>
-  <!-- leaf body: tapered brush stroke -->
-  <path d="M256 84 C 150 170, 118 300, 246 428 C 374 300, 362 170, 256 84 Z"
-        fill="none" stroke="#1A1B1E" stroke-width="26" stroke-linejoin="round"/>
-  <!-- midrib -->
-  <path d="M256 120 L 256 400" stroke="#1A1B1E" stroke-width="10" stroke-linecap="round"/>
-  <!-- side veins -->
-  <path d="M256 190 C 220 210, 200 235, 190 262" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
-  <path d="M256 190 C 292 210, 312 235, 322 262" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
-  <path d="M256 280 C 226 296, 210 316, 202 338" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
-  <path d="M256 280 C 286 296, 302 316, 310 338" fill="none" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
-  <!-- ink drop as the stem tip -->
-  <path d="M256 436 C 244 452, 238 462, 238 472 a18 18 0 0 0 36 0 C 274 462, 268 452, 256 436 Z"
-        fill="#3D5AFE"/>
+  <!-- ink drop -->
+  <path d="M256 56 C 240 84, 228 104, 228 124 a28 28 0 0 0 56 0 C 284 104, 272 84, 256 56 Z"
+        fill="#1A1B1E"/>
+  <!-- open manga book: left page -->
+  <path d="M256 200 C 216 182, 168 178, 128 192 L 128 372 C 168 358, 216 362, 256 380 Z"
+        fill="none" stroke="#1A1B1E" stroke-width="20" stroke-linejoin="round"/>
+  <!-- right page -->
+  <path d="M256 200 C 296 182, 344 178, 384 192 L 384 372 C 344 358, 296 362, 256 380 Z"
+        fill="none" stroke="#1A1B1E" stroke-width="20" stroke-linejoin="round"/>
+  <!-- page panel lines (manga panels), left -->
+  <path d="M152 216 L 232 216 M152 216 L 152 268 M232 216 L 232 268 M152 268 L 232 268"
+        stroke="#1A1B1E" stroke-width="7"/>
+  <path d="M152 288 L 232 288 M152 288 L 232 344 M152 344 L 232 344"
+        stroke="#1A1B1E" stroke-width="7" fill="none"/>
+  <!-- page panel lines, right (mirrored reading direction) -->
+  <path d="M360 216 L 280 216 M360 216 L 360 268 M280 216 L 280 268 M360 268 L 280 268"
+        stroke="#1A1B1E" stroke-width="7"/>
+  <path d="M360 288 L 280 288 M360 288 L 280 344 M360 344 L 280 344"
+        stroke="#1A1B1E" stroke-width="7" fill="none"/>
+  <!-- spine -->
+  <path d="M256 200 L 256 380" stroke="#1A1B1E" stroke-width="8" stroke-linecap="round"/>
 </svg>
