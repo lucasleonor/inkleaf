@@ -36,6 +36,7 @@ import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.LoadingIndicator
 import com.inkleaf.app.ui.components.LocalContentBottomInset
 import com.inkleaf.app.ui.components.SeriesTile
+import com.inkleaf.app.ui.components.pagerFlingBehavior
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.domain.model.ContentType
@@ -103,6 +104,19 @@ internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp):
     val rowHeight = cellWidth * 3f / 2f + spacing
     if (rowHeight <= 0.dp) return 1
     return (availableHeight / rowHeight).toInt().coerceAtLeast(1)
+}
+
+/**
+ * Spaltenzahl des E-Ink-Rasters: mindestens [minColumns], im Querformat aber so viele, dass
+ * mindestens eine 2:3-Reihe in [availableHeight] passt — sonst wären die Cover unten
+ * abgeschnitten (Zelle breiter als maxCellWidth => Reihenhöhe > availableHeight).
+ */
+internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, minColumns: Int): Int {
+    val maxCellWidth = (availableHeight - spacing) / 1.5f
+    if (maxCellWidth <= 0.dp) return minColumns
+    var columns = minColumns
+    while (columns < 10 && einkCellWidth(gridWidth, columns, spacing) > maxCellWidth) columns++
+    return columns
 }
 
 @Composable
@@ -178,23 +192,29 @@ private fun BrowseTab(
                     // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
                     // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
                     // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
-                    // wird die Reihenzahl aus der gemessenen Höhe abgeleitet, damit keine
-                    // Reihe abgeschnitten (und unbedienbar) wird.
+                    // werden Spalten- und Reihenzahl aus den gemessenen Maßen abgeleitet, damit
+                    // keine Kachel abgeschnitten (und unbedienbar) wird — im Querformat heißt
+                    // das: mehr Spalten, kleinere Kacheln.
                     BoxWithConstraints(modifier) {
                         val spacing = 4.dp
                         val bottomInset = LocalContentBottomInset.current + 4.dp
                         // Der Pager liegt mit 4.dp horizontalem Padding in diesem Constraints-Block.
-                        val cellWidth = einkCellWidth(maxWidth - 8.dp, GRID_COLUMNS, spacing)
-                        val rows = einkRowsForHeight(maxHeight - bottomInset, cellWidth, spacing)
-                        val pages = shown.chunked(rows * GRID_COLUMNS)
+                        val gridWidth = maxWidth - 8.dp
+                        val availableHeight = maxHeight - bottomInset
+                        val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
+                        val cellWidth = einkCellWidth(gridWidth, columns, spacing)
+                        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
+                        val pages = shown.chunked(rows * columns)
                         val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
                         HorizontalPager(
                             state = pagerState,
+                            // E-Ink: Seitenwechsel snappen sofort statt Feder-Animation.
+                            flingBehavior = pagerFlingBehavior(pagerState, eink),
                             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
                             contentPadding = PaddingValues(bottom = bottomInset),
                         ) { pageIndex ->
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(GRID_COLUMNS),
+                                columns = GridCells.Fixed(columns),
                                 modifier = Modifier.fillMaxSize(),
                                 horizontalArrangement = Arrangement.spacedBy(spacing),
                                 verticalArrangement = Arrangement.spacedBy(spacing),

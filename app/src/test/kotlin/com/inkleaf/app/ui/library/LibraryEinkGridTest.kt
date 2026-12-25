@@ -44,6 +44,42 @@ class LibraryEinkGridTest {
     }
 
     @Test
+    fun `Querformat Telefon - mehr Spalten, damit keine Reihe abgeschnitten wird`() {
+        // Telefon quer: 640dp breit, 300dp nutzbare Höhe. Fix 3 Spalten -> Zelle 208dp ->
+        // Reihe 316dp > 300dp: die Cover wären unten abgeschnitten (Regression #34).
+        val gridWidth = 640.dp - 8.dp
+        val availableHeight = 300.dp
+        val fixedCell = einkCellWidth(gridWidth, columns, spacing)
+        assertTrue(gridHeight(1, fixedCell) > availableHeight, "Annahme: bei fix 3 Spalten passt keine Reihe")
+
+        val cols = einkGridColumns(gridWidth, availableHeight, spacing, columns)
+        assertTrue(cols > columns, "im Querformat muessen es mehr als 3 Spalten sein")
+        val cellWidth = einkCellWidth(gridWidth, cols, spacing)
+        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
+
+        assertTrue(rows >= 1)
+        assertTrue(gridHeight(rows, cellWidth) <= availableHeight, "Seite darf im Querformat nicht abgeschnitten sein")
+    }
+
+    @Test
+    fun `Hochformat - Spaltenzahl bleibt beim Minimum`() {
+        assertEquals(3, einkGridColumns(360.dp - 8.dp, 640.dp, spacing, columns))
+        assertEquals(3, einkGridColumns(560.dp - 8.dp, 800.dp, spacing, columns))
+    }
+
+    @Test
+    fun `Querformat Tablet - Seite wird komplett sichtbar gerechnet`() {
+        // 10 Zoll quer: 1200dp breit, 700dp nutzbar. Fix 3 Spalten -> Reihe ~599dp < 700dp, passt;
+        // die Spaltenzahl darf trotzdem nicht unter das Minimum fallen.
+        val gridWidth = 1200.dp - 8.dp
+        val availableHeight = 700.dp
+        val cols = einkGridColumns(gridWidth, availableHeight, spacing, columns)
+        val cellWidth = einkCellWidth(gridWidth, cols, spacing)
+        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
+        assertTrue(gridHeight(rows, cellWidth) <= availableHeight)
+    }
+
+    @Test
     fun `sehr kleine Hoehe liefert mindestens eine Reihe`() {
         val cellWidth = einkCellWidth(360.dp - 8.dp, columns, spacing)
 

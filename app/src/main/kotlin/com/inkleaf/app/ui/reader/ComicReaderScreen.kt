@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
+import com.inkleaf.app.ui.components.LocalEinkMode
+import com.inkleaf.app.ui.components.pagerFlingBehavior
 import coil.request.ImageRequest
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.domain.model.ReaderKind
@@ -89,6 +91,7 @@ fun ComicReaderScreen(
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, state.position.page)
     val showOverlay by comicVm.showPanelOverlay.collectAsState()
     val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
+    val eink = LocalEinkMode.current
 
     // Pager-Settle (z.B. manuelles Wischen) -> ViewModel informieren
     LaunchedEffect(pagerState.currentPage) { comicVm.onPageSettled(pagerState.currentPage) }
@@ -159,7 +162,12 @@ fun ComicReaderScreen(
             val offX = (vw - contentW) / 2f
             val offY = (vh - contentH) / 2f
 
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { pageIndex ->
+            HorizontalPager(
+                state = pagerState,
+                // E-Ink: Wischen snapped sofort auf die Zielseite (kein animiertes Settle/Ghosting).
+                flingBehavior = pagerFlingBehavior(pagerState, eink),
+                modifier = Modifier.fillMaxSize(),
+            ) { pageIndex ->
                 val pageImage = pages[pageIndex]
                 val request = remember(pageImage) {
                     ImageRequest.Builder(ctx).data(pageImage)
