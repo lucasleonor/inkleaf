@@ -1,6 +1,6 @@
 // GENERIERT von tools/icons/generate.mjs — NICHT von Hand editieren.
 // Quelle: Lucide (ISC), https://github.com/lucide-icons/lucide  ·  Stroke: siehe STROKE.
-package com.inkleaf.ui.icons
+package com.komgareader.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -48,7 +48,10 @@ object LucideIcons {
     val ArrowLeft: ImageVector by lazy { lucide("ArrowLeft", "M12 19L5 12 12 5 M19 12H5") }
     val BarChart3: ImageVector by lazy { lucide("BarChart3", "M18 20L18 10 M12 20L12 4 M6 20L6 14") }
     val ArrowRight: ImageVector by lazy { lucide("ArrowRight", "M5 12H19 M12 5L19 12 12 19") }
+    val BookA: ImageVector by lazy { lucide("BookA", "M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H19A1 1 0 0 1 20 3V21A1 1 0 0 1 19 22H6.5A1 1 0 0 1 6.5 17H20 M8 13L12 6 16 13 M9.1 11H14.8") }
     val BookOpen: ImageVector by lazy { lucide("BookOpen", "M12 7V21 M3 18A1 1 0 0 1 2 17V4A1 1 0 0 1 3 3H8A4 4 0 0 1 12 7 4 4 0 0 1 16 3H21A1 1 0 0 1 22 4V17A1 1 0 0 1 21 18H15A3 3 0 0 0 12 21 3 3 0 0 0 9 18Z") }
+    val BookOpenCheck: ImageVector by lazy { lucide("BookOpenCheck", "M12 21V7 M16 12L18 14 22 10 M22 6V4A1 1 0 0 0 21 3H16A4 4 0 0 0 12 7 4 4 0 0 0 8 3H3A1 1 0 0 0 2 4V17A1 1 0 0 0 3 18H9A3 3 0 0 1 12 21 3 3 0 0 1 15 18H21A1 1 0 0 0 22 17V15.7") }
+    val BookX: ImageVector by lazy { lucide("BookX", "M14.5 7L9.5 12 M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H19A1 1 0 0 1 20 3V21A1 1 0 0 1 19 22H6.5A1 1 0 0 1 6.5 17H20 M9.5 7L14.5 12") }
     val Bookmark: ImageVector by lazy { lucide("Bookmark", "M19 21L12 17 5 21V5A2 2 0 0 1 7 3H17A2 2 0 0 1 19 5V21Z") }
     val Check: ImageVector by lazy { lucide("Check", "M20 6L9 17 4 12") }
     val ChevronDown: ImageVector by lazy { lucide("ChevronDown", "M6 9L12 15 18 9") }

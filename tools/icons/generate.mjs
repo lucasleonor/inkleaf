@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const svgDir = join(here, "node_modules", "lucide-static", "icons");
 const outFile = join(
   here, "..", "..", "ui-api", "src", "main", "kotlin",
-  "com", "komgareader", "ui", "icons", "LucideIcons.kt",
+  "com", "inkleaf", "ui", "icons", "LucideIcons.kt",
 );
 
 const entries = Object.entries(ICONS).map(([kebab, prop]) => {
