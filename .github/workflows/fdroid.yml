@@ -73,17 +73,14 @@ jobs:
         id: build
         run: |
           VERSION_NAME="${TAG#v}"
-          IFS='.' read -r MAJ MIN PAT <<EOF
-          $VERSION_NAME
-          EOF
-          PAT="${PAT%%-*}" # drop any pre-release suffix (e.g. 0.4.1-beta1 -> 1)
-          VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-0} ))
-          echo "versionName=$VERSION_NAME versionCode=$VERSION_CODE"
-          echo "vercode=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          # versionCode is derived by Gradle from versionName (major*10000 + minor*100 + patch,
+          # see app/build.gradle.kts) — pass only the name. The resolved code is read back from
+          # the built APK in the next step, so F-Droid metadata and artifact can never disagree.
+          echo "versionName=$VERSION_NAME"
           # comic-cutter resolves from JitPack, which intermittently fronts requests with a
           # Cloudflare 403 under load (same as release.yml) — retry with backoff.
           for attempt in 1 2 3 4 5; do
-            if ./gradlew :app:assembleRelease --no-daemon --stacktrace -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"; then
+            if ./gradlew :app:assembleRelease --no-daemon --stacktrace -PversionName="$VERSION_NAME"; then
               exit 0
             fi
             echo "Attempt ${attempt} failed (likely transient JitPack/Cloudflare 403); retrying in 30s"
@@ -96,6 +93,12 @@ jobs:
         run: |
           SRC="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
           if [ -z "$SRC" ]; then echo "No APK produced"; exit 1; fi
+          # Read the versionCode Gradle baked into the APK — the single source of truth — for
+          # the F-Droid metadata and the <appid>_<vercode>.apk staging name below.
+          VERSION_CODE="$(aapt dump badging "$SRC" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p")"
+          if [ -z "$VERSION_CODE" ]; then echo "Could not read versionCode from $SRC"; exit 1; fi
+          echo "versionCode=$VERSION_CODE"
+          echo "vercode=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --print-certs "$SRC"
           echo "path=$SRC" >> "$GITHUB_OUTPUT"
@@ -119,7 +122,7 @@ jobs:
           Description: Native Android E-Ink reader (paged comics, webtoon, EPUB reflow).
           Builds:
             - versionName: "${TAG#v}"
-              versionCode: $(( $(echo "${TAG#v}" | cut -d. -f1) * 10000 + $(echo "${TAG#v}" | cut -d. -f2) * 100 + $(echo "${TAG#v}" | cut -d. -f3 | cut -d- -f1) ))
+              versionCode: ${{ steps.apk.outputs.vercode }}
               gradle:
                 - :app:assembleRelease
           YML
@@ -147,7 +150,7 @@ jobs:
           # appid + versionCode from the FILE NAME — so the APK must be staged as
           # <appid>_<versionCode>.apk. Passing the path as an argument is parsed as an appid
           # and fails with "No such package: unsigned/app-release.apk".
-          cp "../${{ steps.apk.outputs.path }}" "unsigned/com.inkleaf.app_${{ steps.build.outputs.vercode }}.apk"
+          cp "../${{ steps.apk.outputs.path }}" "unsigned/com.inkleaf.app_${{ steps.apk.outputs.vercode }}.apk"
           fdroid publish com.inkleaf.app
           fdroid update -v
           cd ..
