@@ -1,8 +1,11 @@
 # Auto-tag version bumps: when a merge to main changes the app version in
 # app/build.gradle.kts, push the v<versionName> tag if it does not exist yet.
-# The tag push then triggers release.yml (signed APK attached to the GitHub
-# release) and fdroid.yml (F-Droid repo publish), so merging a version-bump PR
-# cuts a full release with no manual tagging. Idempotent: an existing tag is a no-op.
+# A tag pushed with GITHUB_TOKEN does NOT fire push-triggered workflows (GitHub
+# limitation), so after pushing the tag this workflow explicitly dispatches
+# release.yml (signed APK attached to the GitHub release) and fdroid.yml (F-Droid
+# repo publish) with the tag input — workflow_dispatch via GITHUB_TOKEN does
+# start runs. Merging a version-bump PR therefore cuts a full release with no
+# manual tagging. Idempotent: an existing tag is a no-op (no re-dispatch).
 name: Auto-tag version bump
 
 on:
@@ -14,6 +17,7 @@ on:
 
 permissions:
   contents: write # push the tag
+  actions: write # dispatch release.yml / fdroid.yml
 
 concurrency:
   group: auto-tag-version
@@ -35,14 +39,28 @@ jobs:
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "main is at version $VERSION_NAME"
       - name: Push tag v<versionName> if missing
+        id: push
         run: |
           TAG="v${{ steps.version.outputs.version }}"
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "$TAG already exists, nothing to do"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "$TAG"
           git push origin "$TAG"
-          echo "Pushed $TAG — release.yml and fdroid.yml now run for it"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "Pushed $TAG"
+      - name: Dispatch release.yml + fdroid.yml for the new tag
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          # GITHUB_TOKEN push events don't trigger push-configured workflows, but
+          # workflow_dispatch events created with GITHUB_TOKEN do start runs.
+          gh workflow run release.yml --ref main -f tag="$TAG"
+          gh workflow run fdroid.yml --ref main -f tag="$TAG"
+          echo "Dispatched release.yml and fdroid.yml for $TAG"
