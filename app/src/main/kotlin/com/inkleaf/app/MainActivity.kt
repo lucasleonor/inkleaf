@@ -241,7 +241,7 @@ class MainActivity : ComponentActivity() {
  * (inkl. dessen Eintrag) — sonst landet der alte Book im Back-Stack (Zurück landet im alten
  * Buch statt in der Bibliothek) und sein Composable/ViewModel lebt weiter (#45).
  */
-private fun NavController.navigateToReader(route: String) {
+fun NavController.navigateToReader(route: String) {
     val current = currentBackStackEntry?.destination?.route
     navigate(route) {
         if (current != null && current.startsWith("reader/")) {
