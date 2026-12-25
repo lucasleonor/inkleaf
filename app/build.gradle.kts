@@ -43,7 +43,7 @@ android {
         // Version can be overridden from the command line. The release CI passes only
         // `-PversionName=<tag without v>` and lets the derivation below compute versionCode, so a
         // tag build never drifts from the hardcoded default. Fallbacks are used for local/dev builds.
-        val defaultVersionName = (project.findProperty("versionName") as String?) ?: "0.4.1"
+        val defaultVersionName = (project.findProperty("versionName") as String?) ?: "0.4.2"
         versionName = defaultVersionName
         // Single source of truth for versionCode (dev builds and tag CI alike):
         // major*10000 + minor*100 + patch, pre-release suffix dropped (0.4.1-beta1 -> 401).
