@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -234,7 +235,22 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     CompositionLocalProvider(LocalOnHome provides onHome) {
-                    NavHost(navController = nav, startDestination = "home") {
+                    
+/**
+ * Navigiert zur Reader-Route und räumt einen bereits offenen Reader aus dem Back-Stack
+ * (inkl. dessen Eintrag) — sonst landet der alte Book im Back-Stack (Zurück landet im alten
+ * Buch statt in der Bibliothek) und sein Composable/ViewModel lebt weiter (#45).
+ */
+fun NavController.navigateToReader(route: String) {
+    val current = currentBackStackEntry?.destination?.route
+    navigate(route) {
+        if (current != null && current.startsWith("reader/")) {
+            popUpTo(current) { inclusive = true }
+        }
+    }
+}
+
+NavHost(navController = nav, startDestination = "home") {
                         composable("home") {
                             HomeScreen(
                                 onOpenSeries = { seriesId, sourceId -> nav.navigate("series/$seriesId/$sourceId") },
@@ -251,7 +267,7 @@ class MainActivity : ComponentActivity() {
                             SeriesDetailScreen(
                                 onBack = { nav.popBackStack() },
                                 onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                    nav.navigate("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                    nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
                                 },
                             )
                         }
@@ -279,7 +295,7 @@ class MainActivity : ComponentActivity() {
                             SeriesDetailScreen(
                                 onBack = { nav.popBackStack() },
                                 onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                    nav.navigate("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                    nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
                                 },
                             )
                         }
@@ -309,7 +325,7 @@ class MainActivity : ComponentActivity() {
                                     // statt stillschweigend auf PAGED/false zurückzufallen.
                                     val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
                                     val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                    nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
                                 },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
@@ -355,7 +371,7 @@ class MainActivity : ComponentActivity() {
                                     // statt stillschweigend auf PAGED/false zurückzufallen.
                                     val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
                                     val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                    nav.navigate("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                    nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
                                 },
                                 onBack = { nav.popBackStack() },
                                 // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
