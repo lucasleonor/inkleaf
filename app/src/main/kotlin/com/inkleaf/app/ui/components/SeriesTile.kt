@@ -74,6 +74,8 @@ fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
  * E-Ink-Filter über [FilteredAsyncImage]), Lokal/Cloud-Badge oben rechts, [TileTitleBand] unten. Nur der
  * **Rahmen** (Border vs. Card-Schatten) unterscheidet [DefaultSeriesTile] und [AuroraSeriesTile] — der
  * Inhalt lebt an EINER Stelle (`shared-structure-before-variants`). Füllt seinen Box-Slot (`fillMaxSize`).
+ * Das Cover wird **eingepasst (Fit)**, nie beschnitten: Zellen des Seiten-Rasters (#60) haben je nach
+ * Preset ein variables Seitenverhältnis — bei Crop würde ein Teil des Covers fehlen.
  */
 @Composable
 internal fun TileCoverContent(state: TileState) {
@@ -87,8 +89,8 @@ internal fun TileCoverContent(state: TileState) {
         FilteredAsyncImage(
             model = request,
             contentDescription = state.series.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
         )
 
         // Lokal/Cloud-Badge mit opaquem Hintergrund (auf jedem Cover sichtbar).

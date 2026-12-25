@@ -28,6 +28,9 @@ interface Strings {
     val screenSaverCustomShort: String
     val screenSaverBookCoverShort: String
     val screenSaverPickImage: String
+    val libraryGridScale: String
+    val libraryGridShortSide: String
+    val libraryGridLongSide: String
     val screenSaverFillCrop: String
     val screenSaverFillCropHelper: String
     val screenSaverOrientation: String
@@ -502,6 +505,9 @@ object StringsDe : Strings {
     override val screenSaverCustomShort = "Bild"
     override val screenSaverBookCoverShort = "Cover"
     override val screenSaverPickImage = "Bild wählen"
+    override val libraryGridScale = "Rastergröße"
+    override val libraryGridShortSide = "Kacheln · kurze Seite"
+    override val libraryGridLongSide = "Kacheln · lange Seite"
     override val screenSaverFillCrop = "Bild füllen (zuschneiden)"
     override val screenSaverFillCropHelper = "Füllt die Breite, schneidet oben und unten ab — statt das ganze Bild einzupassen."
     override val screenSaverOrientation = "Ausrichtung"
@@ -954,6 +960,9 @@ object StringsEn : Strings {
     override val screenSaverCustomShort = "Image"
     override val screenSaverBookCoverShort = "Cover"
     override val screenSaverPickImage = "Choose image"
+    override val libraryGridScale = "Grid size"
+    override val libraryGridShortSide = "Cells · short side"
+    override val libraryGridLongSide = "Cells · long side"
     override val screenSaverFillCrop = "Fill image (crop)"
     override val screenSaverFillCropHelper = "Fills the width and crops top and bottom — instead of fitting the whole image."
     override val screenSaverOrientation = "Orientation"

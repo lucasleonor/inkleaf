@@ -224,6 +224,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
+    override val libraryGridPreset: Flow<String> = flowOf("3x5")
     override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
@@ -260,6 +261,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setScreenSaverCustomUri(uri: String) {}
     override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
+    override suspend fun setLibraryGridPreset(value: String) {}
 }
 
 /**
@@ -315,6 +317,7 @@ private class CapturingSettingsRepository(
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
+    override val libraryGridPreset: Flow<String> = flowOf("3x5")
     override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override suspend fun setThemeMode(value: String) {}
     override suspend fun setLanguage(value: String) {}
@@ -351,6 +354,7 @@ private class CapturingSettingsRepository(
     override suspend fun setScreenSaverCustomUri(uri: String) {}
     override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
+    override suspend fun setLibraryGridPreset(value: String) {}
 }
 
 /** Minimal-Stub: leere Sammlungen; Schreib-Operationen werden in diesen Tests nicht ausgeübt. */
