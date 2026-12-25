@@ -25,6 +25,7 @@ import com.inkleaf.domain.repository.ServerConfig
 import com.inkleaf.domain.repository.ServerRepository
 import com.inkleaf.domain.repository.SettingsRepository
 import com.inkleaf.domain.source.SourceManager
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -223,7 +224,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
+    override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setThemeMode(value: String) {}
@@ -314,7 +315,7 @@ private class CapturingSettingsRepository(
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
+    override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override suspend fun setThemeMode(value: String) {}
     override suspend fun setLanguage(value: String) {}
     override suspend fun setDisplayMode(value: String) {}

@@ -11,4 +11,10 @@ package com.inkleaf.domain.model
  * - [LANDSCAPE]: always a landscape canvas (long edge = width, short edge = height).
  * - [DEVICE] (last option): follow the device's current orientation (landscape stays landscape).
  */
-enum class ScreenSaverOrientation { AUTO, PORTRAIT, LANDSCAPE, DEVICE }
+enum class ScreenSaverOrientation { AUTO, PORTRAIT, LANDSCAPE, DEVICE;
+
+    companion object {
+        /** Single source of truth for the default option (Room fallback, ViewModel initial value, UI fallback). */
+        val DEFAULT: ScreenSaverOrientation = AUTO
+    }
+}

@@ -11,6 +11,7 @@ import com.inkleaf.domain.eink.EinkCapabilities
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.repository.SettingsRepository
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -88,7 +89,7 @@ class EinkContextControllerTest {
         override val screenSaverMode: Flow<String> = flowOf("OFF")
         override val screenSaverCustomUri: Flow<String> = flowOf("")
         override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-        override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
+        override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
         override suspend fun setScreenSaverMode(value: String) {}
         override suspend fun setScreenSaverCustomUri(uri: String) {}
         override suspend fun setScreenSaverOrientation(value: String) {}

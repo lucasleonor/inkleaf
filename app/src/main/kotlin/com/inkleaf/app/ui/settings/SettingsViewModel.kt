@@ -91,7 +91,7 @@ class SettingsViewModel @Inject constructor(
     val hasScreenSaver: Boolean = einkController.capabilities.hasEink
     val screenSaverMode = settings.screenSaverMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverMode.BOOK_COVER.name)
     val screenSaverFillCrop = settings.screenSaverFillCrop.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val screenSaverOrientation = settings.screenSaverOrientation.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverOrientation.AUTO.name)
+    val screenSaverOrientation = settings.screenSaverOrientation.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverOrientation.DEFAULT.name)
     val einkContextProfiles = settings.einkContextProfiles
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
