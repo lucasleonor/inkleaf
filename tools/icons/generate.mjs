@@ -37,7 +37,7 @@ const body = [...entries, ...filledEntries.map((e) => ({ ...e, filled: true }))]
 
 const out = `// GENERIERT von tools/icons/generate.mjs — NICHT von Hand editieren.
 // Quelle: Lucide (ISC), https://github.com/lucide-icons/lucide  ·  Stroke: siehe STROKE.
-package com.komgareader.ui.icons
+package com.inkleaf.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
