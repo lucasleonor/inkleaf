@@ -30,6 +30,8 @@ interface Strings {
     val screenSaverPickImage: String
     val screenSaverFillCrop: String
     val screenSaverFillCropHelper: String
+    val screenSaverForcePortrait: String
+    val screenSaverForcePortraitHelper: String
     val uiPackDefault: String
     val settingsServer: String
     val serverDisplayName: String
@@ -499,6 +501,8 @@ object StringsDe : Strings {
     override val screenSaverPickImage = "Bild wählen"
     override val screenSaverFillCrop = "Bild füllen (zuschneiden)"
     override val screenSaverFillCropHelper = "Füllt die Breite, schneidet oben und unten ab — statt das ganze Bild einzupassen."
+    override val screenSaverForcePortrait = "Cover immer hochkant"
+    override val screenSaverForcePortraitHelper = "Zeigt das Cover im Hochformat, ohne zuzuschneiden — auch im Querformat. Deaktiviert das Zuschneiden (Cover-Modus)."
     override val uiPackDefault = "Standard"
     override val settingsServer = "Komga-Server"
     override val serverDisplayName = "Anzeigename"
@@ -946,6 +950,8 @@ object StringsEn : Strings {
     override val screenSaverPickImage = "Choose image"
     override val screenSaverFillCrop = "Fill image (crop)"
     override val screenSaverFillCropHelper = "Fills the width and crops top and bottom — instead of fitting the whole image."
+    override val screenSaverForcePortrait = "Always portrait cover"
+    override val screenSaverForcePortraitHelper = "Shows the cover in portrait without cropping, even in landscape. Disables cropping (cover mode)."
     override val uiPackDefault = "Default"
     override val settingsServer = "Komga Server"
     override val serverDisplayName = "Display Name"

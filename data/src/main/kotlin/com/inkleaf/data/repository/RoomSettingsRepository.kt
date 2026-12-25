@@ -85,6 +85,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_SCREENSAVER_CUSTOM_URI).map { it ?: "" }
     override val screenSaverFillCrop: Flow<Boolean> =
         dao.observe(KEY_SCREENSAVER_FILL_CROP).map { it == "true" }
+    override val screenSaverForcePortrait: Flow<Boolean> =
+        dao.observe(KEY_SCREENSAVER_FORCE_PORTRAIT).map { it == "true" }
 
     override suspend fun setThemeMode(value: String) = dao.put(SettingEntity(KEY_THEME, value))
     override suspend fun setLanguage(value: String) = dao.put(SettingEntity(KEY_LANG, value))
@@ -137,6 +139,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override suspend fun setScreenSaverMode(value: String) = dao.put(SettingEntity(KEY_SCREENSAVER_MODE, value))
     override suspend fun setScreenSaverCustomUri(uri: String) = dao.put(SettingEntity(KEY_SCREENSAVER_CUSTOM_URI, uri))
     override suspend fun setScreenSaverFillCrop(value: Boolean) = dao.put(SettingEntity(KEY_SCREENSAVER_FILL_CROP, value.toString()))
+    override suspend fun setScreenSaverForcePortrait(value: Boolean) = dao.put(SettingEntity(KEY_SCREENSAVER_FORCE_PORTRAIT, value.toString()))
     override suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile) {
         val current = decodeEinkContextProfiles(dao.observe(KEY_EINK_CONTEXT_PROFILES).first())
         val next = current + (context to profile)
@@ -188,5 +191,6 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_SCREENSAVER_MODE = "screensaver_mode"
         const val KEY_SCREENSAVER_CUSTOM_URI = "screensaver_custom_uri"
         const val KEY_SCREENSAVER_FILL_CROP = "screensaver_fill_crop"
+    private const val KEY_SCREENSAVER_FORCE_PORTRAIT = "screensaver_force_portrait"
     }
 }

@@ -90,6 +90,7 @@ class SettingsViewModel @Inject constructor(
     val hasScreenSaver: Boolean = einkController.capabilities.hasEink
     val screenSaverMode = settings.screenSaverMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverMode.BOOK_COVER.name)
     val screenSaverFillCrop = settings.screenSaverFillCrop.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val screenSaverForcePortrait = settings.screenSaverForcePortrait.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val einkContextProfiles = settings.einkContextProfiles
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -236,6 +237,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Toggles fill-crop vs letterbox and re-fits the last applied image at once — works for any mode
      *  (custom or book cover), since the manager caches the last source. */
+    fun setScreenSaverForcePortrait(value: Boolean) = viewModelScope.launch { settings.setScreenSaverForcePortrait(value) }
     fun setScreenSaverFillCrop(value: Boolean) = viewModelScope.launch {
         settings.setScreenSaverFillCrop(value)
         screenSaver.reapply()

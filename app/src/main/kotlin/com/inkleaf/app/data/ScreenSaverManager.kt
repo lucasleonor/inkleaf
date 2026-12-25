@@ -209,7 +209,7 @@ class ScreenSaverManager @Inject constructor(
         // never landscape — otherwise, when the app happens to be rotated, the standby shows it sideways.
         val w = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
         val h = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
-        val cover = settings.screenSaverFillCrop.first()
+        val cover = settings.screenSaverFillCrop.first() && !settings.screenSaverForcePortrait.first()
         if (!cover && src.width == w && src.height == h) return src
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {

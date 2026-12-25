@@ -296,6 +296,7 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
             ) { Text(s.screenSaverPickImage) }
         }
         if (mode != ScreenSaverMode.OFF) {
+            val forcePortrait by viewModel.screenSaverForcePortrait.collectAsState()
             SwitchRow(
                 label = s.screenSaverFillCrop,
                 helper = s.screenSaverFillCropHelper,
@@ -303,6 +304,15 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
                 onCheckedChange = { viewModel.setScreenSaverFillCrop(it) },
                 query = query,
             )
+            if (fillCrop) {
+                SwitchRow(
+                    label = s.screenSaverForcePortrait,
+                    helper = s.screenSaverForcePortraitHelper,
+                    checked = forcePortrait,
+                    onCheckedChange = { viewModel.setScreenSaverForcePortrait(it) },
+                    query = query,
+                )
+            }
         }
     }
 }

@@ -41,6 +41,8 @@ class MapBackedStrings(
     override val screenSaverPickImage: String get() = overrides["screenSaverPickImage"] ?: fallback.screenSaverPickImage
     override val screenSaverFillCrop: String get() = overrides["screenSaverFillCrop"] ?: fallback.screenSaverFillCrop
     override val screenSaverFillCropHelper: String get() = overrides["screenSaverFillCropHelper"] ?: fallback.screenSaverFillCropHelper
+    override val screenSaverForcePortrait: String get() = overrides["screenSaverForcePortrait"] ?: fallback.screenSaverForcePortrait
+    override val screenSaverForcePortraitHelper: String get() = overrides["screenSaverForcePortraitHelper"] ?: fallback.screenSaverForcePortraitHelper
     override val uiPackDefault: String get() = overrides["uiPackDefault"] ?: fallback.uiPackDefault
     override val settingsServer: String get() = overrides["settingsServer"] ?: fallback.settingsServer
     override val serverDisplayName: String get() = overrides["serverDisplayName"] ?: fallback.serverDisplayName
