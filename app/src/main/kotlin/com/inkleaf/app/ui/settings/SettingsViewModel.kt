@@ -17,6 +17,7 @@ import com.inkleaf.domain.eink.EinkModeOption
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ColorProfile
 import com.inkleaf.domain.model.ScreenSaverMode
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.ShellLayoutMode
 import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.render.NovelFonts
@@ -90,7 +91,7 @@ class SettingsViewModel @Inject constructor(
     val hasScreenSaver: Boolean = einkController.capabilities.hasEink
     val screenSaverMode = settings.screenSaverMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverMode.BOOK_COVER.name)
     val screenSaverFillCrop = settings.screenSaverFillCrop.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val screenSaverForcePortrait = settings.screenSaverForcePortrait.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val screenSaverOrientation = settings.screenSaverOrientation.stateIn(viewModelScope, SharingStarted.Eagerly, ScreenSaverOrientation.DEVICE.name)
     val einkContextProfiles = settings.einkContextProfiles
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
@@ -235,10 +236,10 @@ class SettingsViewModel @Inject constructor(
         screenSaver.applyUri(uri)
     }.let {}
 
-    /** Toggles portrait vs device-orientation canvas and re-fits the last applied image at once — works
+    /** Switches the standby canvas orientation and re-fits the last applied image at once — works
      *  for any mode (custom or book cover), since the manager caches the last source. */
-    fun setScreenSaverForcePortrait(value: Boolean) = viewModelScope.launch {
-        settings.setScreenSaverForcePortrait(value)
+    fun setScreenSaverOrientation(value: String) = viewModelScope.launch {
+        settings.setScreenSaverOrientation(value)
         screenSaver.reapply()
     }.let {}
     /** Toggles fill-crop vs letterbox and re-fits the last applied image at once — works for any mode

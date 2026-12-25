@@ -41,8 +41,11 @@ class MapBackedStrings(
     override val screenSaverPickImage: String get() = overrides["screenSaverPickImage"] ?: fallback.screenSaverPickImage
     override val screenSaverFillCrop: String get() = overrides["screenSaverFillCrop"] ?: fallback.screenSaverFillCrop
     override val screenSaverFillCropHelper: String get() = overrides["screenSaverFillCropHelper"] ?: fallback.screenSaverFillCropHelper
-    override val screenSaverForcePortrait: String get() = overrides["screenSaverForcePortrait"] ?: fallback.screenSaverForcePortrait
-    override val screenSaverForcePortraitHelper: String get() = overrides["screenSaverForcePortraitHelper"] ?: fallback.screenSaverForcePortraitHelper
+    override val screenSaverOrientation: String get() = overrides["screenSaverOrientation"] ?: fallback.screenSaverOrientation
+    override val screenSaverOrientationDevice: String get() = overrides["screenSaverOrientationDevice"] ?: fallback.screenSaverOrientationDevice
+    override val screenSaverOrientationPortrait: String get() = overrides["screenSaverOrientationPortrait"] ?: fallback.screenSaverOrientationPortrait
+    override val screenSaverOrientationLandscape: String get() = overrides["screenSaverOrientationLandscape"] ?: fallback.screenSaverOrientationLandscape
+    override val screenSaverOrientationAuto: String get() = overrides["screenSaverOrientationAuto"] ?: fallback.screenSaverOrientationAuto
     override val uiPackDefault: String get() = overrides["uiPackDefault"] ?: fallback.uiPackDefault
     override val settingsServer: String get() = overrides["settingsServer"] ?: fallback.settingsServer
     override val serverDisplayName: String get() = overrides["serverDisplayName"] ?: fallback.serverDisplayName

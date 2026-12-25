@@ -223,7 +223,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverForcePortrait: Flow<Boolean> = flowOf(false)
+    override val screenSaverOrientation: Flow<String> = flowOf("DEVICE")
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setThemeMode(value: String) {}
@@ -257,7 +257,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile) {}
     override suspend fun setScreenSaverMode(value: String) {}
     override suspend fun setScreenSaverCustomUri(uri: String) {}
-    override suspend fun setScreenSaverForcePortrait(value: Boolean) {}
+    override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
 }
 
@@ -314,7 +314,7 @@ private class CapturingSettingsRepository(
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverForcePortrait: Flow<Boolean> = flowOf(false)
+    override val screenSaverOrientation: Flow<String> = flowOf("DEVICE")
     override suspend fun setThemeMode(value: String) {}
     override suspend fun setLanguage(value: String) {}
     override suspend fun setDisplayMode(value: String) {}
@@ -348,7 +348,7 @@ private class CapturingSettingsRepository(
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setScreenSaverMode(value: String) {}
     override suspend fun setScreenSaverCustomUri(uri: String) {}
-    override suspend fun setScreenSaverForcePortrait(value: Boolean) {}
+    override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
 }
 

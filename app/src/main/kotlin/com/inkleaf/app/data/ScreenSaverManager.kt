@@ -15,6 +15,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
 import com.inkleaf.domain.eink.EinkController
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -198,18 +199,30 @@ class ScreenSaverManager @Inject constructor(
     private val sourceCache get() = java.io.File(context.filesDir, "screensaver_source")
 
     /**
-     * Draws [src] onto a device-screen-sized bitmap. Canvas orientation per the screensaver setting:
-     * force-portrait always builds a portrait canvas (short edge = width, long edge = height);
-     * otherwise the canvas follows the device's current orientation (landscape stays landscape).
-     * Scaling is independent of orientation: letterbox (contain, whole image on white) or fill+crop
-     * (cover/zoom — fills the target and crops the overflow top-aligned, but never upscales a
-     * sub-screen cover past native; see [fitCentered]).
+     * Draws [src] onto a device-screen-sized bitmap. Canvas orientation per the screensaver
+     * orientation setting: PORTRAIT = always portrait canvas, LANDSCAPE = always landscape,
+     * DEVICE = follow the device's current orientation, AUTO = per image (tall image → portrait
+     * canvas, wide image → landscape, square → device). Scaling is independent of orientation:
+     * letterbox (contain, whole image on white) or fill+crop (cover/zoom — fills the target and
+     * crops the overflow top-aligned, but never upscales a sub-screen cover past native; see
+     * [fitCentered]).
      */
     private suspend fun fitToScreen(src: Bitmap): Bitmap {
         val dm = context.resources.displayMetrics
-        val forcePortrait = settings.screenSaverForcePortrait.first()
-        val w = if (forcePortrait) minOf(dm.widthPixels, dm.heightPixels) else dm.widthPixels
-        val h = if (forcePortrait) maxOf(dm.widthPixels, dm.heightPixels) else dm.heightPixels
+        val orientation = runCatching { ScreenSaverOrientation.valueOf(settings.screenSaverOrientation.first()) }
+            .getOrDefault(ScreenSaverOrientation.DEVICE)
+        val portraitCanvas = when (orientation) {
+            ScreenSaverOrientation.PORTRAIT -> true
+            ScreenSaverOrientation.LANDSCAPE -> false
+            ScreenSaverOrientation.AUTO -> when {
+                src.height > src.width -> true
+                src.width > src.height -> false
+                else -> dm.heightPixels >= dm.widthPixels
+            }
+            ScreenSaverOrientation.DEVICE -> dm.heightPixels >= dm.widthPixels
+        }
+        val w = if (portraitCanvas) minOf(dm.widthPixels, dm.heightPixels) else maxOf(dm.widthPixels, dm.heightPixels)
+        val h = if (portraitCanvas) maxOf(dm.widthPixels, dm.heightPixels) else minOf(dm.widthPixels, dm.heightPixels)
         val wSafe = w.coerceAtLeast(1)
         val hSafe = h.coerceAtLeast(1)
         val cover = settings.screenSaverFillCrop.first()

@@ -30,8 +30,11 @@ interface Strings {
     val screenSaverPickImage: String
     val screenSaverFillCrop: String
     val screenSaverFillCropHelper: String
-    val screenSaverForcePortrait: String
-    val screenSaverForcePortraitHelper: String
+    val screenSaverOrientation: String
+    val screenSaverOrientationDevice: String
+    val screenSaverOrientationPortrait: String
+    val screenSaverOrientationLandscape: String
+    val screenSaverOrientationAuto: String
     val uiPackDefault: String
     val settingsServer: String
     val serverDisplayName: String
@@ -501,8 +504,11 @@ object StringsDe : Strings {
     override val screenSaverPickImage = "Bild wählen"
     override val screenSaverFillCrop = "Bild füllen (zuschneiden)"
     override val screenSaverFillCropHelper = "Füllt die Breite, schneidet oben und unten ab — statt das ganze Bild einzupassen."
-    override val screenSaverForcePortrait = "Cover immer hochkant"
-    override val screenSaverForcePortraitHelper = "Zeigt das Cover immer im Hochformat — auch wenn das Gerät im Querformat ist. Zuschneiden/Füllen bleibt davon unberührt."
+    override val screenSaverOrientation = "Ausrichtung"
+    override val screenSaverOrientationDevice = "Gerät"
+    override val screenSaverOrientationPortrait = "Hochformat"
+    override val screenSaverOrientationLandscape = "Querformat"
+    override val screenSaverOrientationAuto = "Auto (nach Bild)"
     override val uiPackDefault = "Standard"
     override val settingsServer = "Komga-Server"
     override val serverDisplayName = "Anzeigename"
@@ -950,8 +956,11 @@ object StringsEn : Strings {
     override val screenSaverPickImage = "Choose image"
     override val screenSaverFillCrop = "Fill image (crop)"
     override val screenSaverFillCropHelper = "Fills the width and crops top and bottom — instead of fitting the whole image."
-    override val screenSaverForcePortrait = "Always portrait cover"
-    override val screenSaverForcePortraitHelper = "Always shows the cover in portrait, even when the device is in landscape. Fill/crop is unaffected."
+    override val screenSaverOrientation = "Orientation"
+    override val screenSaverOrientationDevice = "Device"
+    override val screenSaverOrientationPortrait = "Portrait"
+    override val screenSaverOrientationLandscape = "Landscape"
+    override val screenSaverOrientationAuto = "Auto (by image)"
     override val uiPackDefault = "Default"
     override val settingsServer = "Komga Server"
     override val serverDisplayName = "Display Name"

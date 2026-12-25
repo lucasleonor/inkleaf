@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.Language
 import com.inkleaf.app.i18n.LocalStrings
+import com.inkleaf.app.i18n.Strings
 import com.inkleaf.app.ui.components.ChoiceRow
 import com.inkleaf.app.ui.plugins.AddPluginSourceModals
 import com.inkleaf.app.ui.plugins.PluginConfigModal
@@ -45,6 +46,7 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.app.ui.theme.ThemeMode
 import com.inkleaf.domain.model.DisplayMode
 import com.inkleaf.domain.model.ScreenSaverMode
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.ExternalOpenBehavior
 import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.repository.ServerConfig
@@ -255,6 +257,13 @@ fun AppearanceSettingsContent(viewModel: SettingsViewModel, query: String) {
     }
 }
 
+private fun screenSaverOrientationLabel(s: Strings, o: ScreenSaverOrientation): String = when (o) {
+    ScreenSaverOrientation.DEVICE -> s.screenSaverOrientationDevice
+    ScreenSaverOrientation.PORTRAIT -> s.screenSaverOrientationPortrait
+    ScreenSaverOrientation.LANDSCAPE -> s.screenSaverOrientationLandscape
+    ScreenSaverOrientation.AUTO -> s.screenSaverOrientationAuto
+}
+
 /**
  * Screensaver group: choose the device standby image — off, a user-picked custom image, or the
  * cover of the book currently being read (auto-refreshed each time a book opens). Picking an image
@@ -296,19 +305,21 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
             ) { Text(s.screenSaverPickImage) }
         }
         if (mode != ScreenSaverMode.OFF) {
-            val forcePortrait by viewModel.screenSaverForcePortrait.collectAsState()
+            val orientationStr by viewModel.screenSaverOrientation.collectAsState()
+            val orientation = runCatching { ScreenSaverOrientation.valueOf(orientationStr) }
+                .getOrDefault(ScreenSaverOrientation.DEVICE)
+            SegmentedChoiceRow(
+                label = s.screenSaverOrientation,
+                options = ScreenSaverOrientation.entries.map { SegmentOption(it.name, screenSaverOrientationLabel(s, it)) },
+                selectedKey = orientation.name,
+                onSelect = { viewModel.setScreenSaverOrientation(it) },
+                query = query,
+            )
             SwitchRow(
                 label = s.screenSaverFillCrop,
                 helper = s.screenSaverFillCropHelper,
                 checked = fillCrop,
                 onCheckedChange = { viewModel.setScreenSaverFillCrop(it) },
-                query = query,
-            )
-            SwitchRow(
-                label = s.screenSaverForcePortrait,
-                helper = s.screenSaverForcePortraitHelper,
-                checked = forcePortrait,
-                onCheckedChange = { viewModel.setScreenSaverForcePortrait(it) },
                 query = query,
             )
         }
