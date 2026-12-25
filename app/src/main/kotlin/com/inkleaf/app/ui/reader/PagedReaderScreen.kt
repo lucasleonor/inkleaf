@@ -320,23 +320,29 @@ fun PagedReaderScreen(
                     CompositionLocalProvider(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
-                        // Centered row; each page is scaled to fit its share of the row
-                        // (half the width in a pair) — height-driven in landscape,
-                        // width-driven in portrait — so the pair always fits the screen
-                        // and the pages still meet at the center seam (no black bar).
-                        val perPageWidth = maxWidth / slot.pages.size
+                        // Centered row; the PAIR is fit, not each half: one shared height for
+                        // both pages (H = min(maxHeight, maxWidth / sum(aspects))), so
+                        // mismatched page sizes letterbox symmetrically instead of barring
+                        // only the shorter page (#56).
                         val screenHeight = maxHeight
+                        val aspects = slot.pages.map { pageIndex ->
+                            val size = pageSizes[pageIndex]
+                            if (size != null && size.height > 0) size.width.toFloat() / size.height else null
+                        }
+                        val sharedHeight = if (aspects.all { it != null }) {
+                            minOf(screenHeight.value, maxWidth.value / aspects.sumOf { it!!.toDouble() }.toFloat())
+                        } else {
+                            screenHeight.value
+                        }
                         Row(
                             Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            slot.pages.forEach { pageIndex ->
-                                val size = pageSizes[pageIndex]
-                                val aspect = if (size != null && size.height > 0) size.width.toFloat() / size.height else null
+                            slot.pages.forEachIndexed { i, pageIndex ->
+                                val aspect = aspects[i]
                                 val modifier = if (aspect != null) {
-                                    val (w, h) = fitPageSize(perPageWidth.value, screenHeight.value, aspect)
-                                    Modifier.size(w.dp, h.dp)
+                                    Modifier.size((sharedHeight * aspect).dp, sharedHeight.dp)
                                 } else {
                                     Modifier.fillMaxSize().weight(1f)
                                 }
