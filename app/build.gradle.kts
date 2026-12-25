@@ -43,8 +43,14 @@ android {
         // Version can be overridden from the command line (the release CI derives both from the
         // git tag: `-PversionName=<tag without v> -PversionCode=<monotonic, e.g. run number>`), so a
         // tag build never drifts from the hardcoded default. Fallbacks are used for local/dev builds.
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 4
-        versionName = (project.findProperty("versionName") as String?) ?: "0.4.0"
+        val defaultVersionName = (project.findProperty("versionName") as String?) ?: "0.4.1"
+        versionName = defaultVersionName
+        // Dev fallback derives versionCode from versionName with the same semver scheme the tag
+        // CI uses (release.yml/fdroid.yml): major*10000 + minor*100 + patch, so both always agree.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt()
+            ?: defaultVersionName.split('.').let { (maj, min, pat) ->
+                maj.toInt() * 10000 + min.toInt() * 100 + pat.substringBefore('-').toInt()
+            }
         testInstrumentationRunner = "com.inkleaf.app.HiltTestRunner"
         // Ship arm64 only: E-Ink readers (Boox) are arm64, and the fat APK (149MB with all ABIs)
         // exceeds GitHub's 100MB file limit when published to the F-Droid repo on gh-pages (#39).
