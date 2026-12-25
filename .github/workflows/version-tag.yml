@@ -1,0 +1,48 @@
+# Auto-tag version bumps: when a merge to main changes the app version in
+# app/build.gradle.kts, push the v<versionName> tag if it does not exist yet.
+# The tag push then triggers release.yml (signed APK attached to the GitHub
+# release) and fdroid.yml (F-Droid repo publish), so merging a version-bump PR
+# cuts a full release with no manual tagging. Idempotent: an existing tag is a no-op.
+name: Auto-tag version bump
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - app/build.gradle.kts
+
+permissions:
+  contents: write # push the tag
+
+concurrency:
+  group: auto-tag-version
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read versionName from app/build.gradle.kts
+        id: version
+        run: |
+          VERSION_NAME="$(sed -n 's/.*findProperty("versionName").*"\([^"]*\)"[[:space:]]*$/\1/p' app/build.gradle.kts | head -n 1)"
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::could not parse versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "main is at version $VERSION_NAME"
+      - name: Push tag v<versionName> if missing
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "$TAG already exists, nothing to do"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+          echo "Pushed $TAG — release.yml and fdroid.yml now run for it"
