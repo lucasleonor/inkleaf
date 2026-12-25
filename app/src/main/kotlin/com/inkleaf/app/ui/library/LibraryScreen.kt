@@ -201,6 +201,9 @@ private fun BrowseTab(
                             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
                             contentPadding = PaddingValues(bottom = bottomInset),
                         ) { pageIndex ->
+                            // Preset-Wechsel kann die Seitenzahl schrumpfen, während der Pager noch
+                            // die alte pageCount meldet — leere Seite statt Crash auf pages[pageIndex].
+                            val page = pages.getOrNull(pageIndex).orEmpty()
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(columns),
                                 modifier = Modifier.fillMaxSize(),
@@ -208,7 +211,7 @@ private fun BrowseTab(
                                 verticalArrangement = Arrangement.spacedBy(spacing),
                                 userScrollEnabled = false,
                             ) {
-                                items(pages[pageIndex]) { series ->
+                                items(page) { series ->
                                     Box(Modifier.fillMaxWidth().height(cellHeight)) {
                                         SeriesTile(
                                             series = series,
