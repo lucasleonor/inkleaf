@@ -87,7 +87,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override val screenSaverFillCrop: Flow<Boolean> =
         dao.observe(KEY_SCREENSAVER_FILL_CROP).map { it == "true" }
     override val screenSaverOrientation: Flow<String> =
-        dao.observe(KEY_SCREENSAVER_ORIENTATION).map { it ?: ScreenSaverOrientation.DEVICE.name }
+        dao.observe(KEY_SCREENSAVER_ORIENTATION).map { it ?: ScreenSaverOrientation.AUTO.name }
 
     override suspend fun setThemeMode(value: String) = dao.put(SettingEntity(KEY_THEME, value))
     override suspend fun setLanguage(value: String) = dao.put(SettingEntity(KEY_LANG, value))

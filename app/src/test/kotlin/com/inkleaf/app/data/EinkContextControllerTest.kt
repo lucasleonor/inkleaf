@@ -88,7 +88,7 @@ class EinkContextControllerTest {
         override val screenSaverMode: Flow<String> = flowOf("OFF")
         override val screenSaverCustomUri: Flow<String> = flowOf("")
         override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-        override val screenSaverOrientation: Flow<String> = flowOf("DEVICE")
+        override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
         override suspend fun setScreenSaverMode(value: String) {}
         override suspend fun setScreenSaverCustomUri(uri: String) {}
         override suspend fun setScreenSaverOrientation(value: String) {}

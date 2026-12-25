@@ -307,7 +307,7 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
         if (mode != ScreenSaverMode.OFF) {
             val orientationStr by viewModel.screenSaverOrientation.collectAsState()
             val orientation = runCatching { ScreenSaverOrientation.valueOf(orientationStr) }
-                .getOrDefault(ScreenSaverOrientation.DEVICE)
+                .getOrDefault(ScreenSaverOrientation.AUTO)
             SegmentedChoiceRow(
                 label = s.screenSaverOrientation,
                 options = ScreenSaverOrientation.entries.map { SegmentOption(it.name, screenSaverOrientationLabel(s, it)) },

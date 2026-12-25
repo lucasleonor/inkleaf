@@ -223,7 +223,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf("DEVICE")
+    override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setThemeMode(value: String) {}
@@ -314,7 +314,7 @@ private class CapturingSettingsRepository(
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf("DEVICE")
+    override val screenSaverOrientation: Flow<String> = flowOf("AUTO")
     override suspend fun setThemeMode(value: String) {}
     override suspend fun setLanguage(value: String) {}
     override suspend fun setDisplayMode(value: String) {}
