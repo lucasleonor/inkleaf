@@ -54,7 +54,8 @@ interface SettingsRepository {
     val screenSaverCustomUri: Flow<String>
     /** Screensaver scaling: true = fill width & crop top/bottom (cover), false = letterbox (contain). */
     val screenSaverFillCrop: Flow<Boolean>
-    /** Cover mode only: true = always render the cover portrait, never crop (#58). */
+    /** Orientation of the published screensaver image: true = always portrait canvas, false = follow
+     *  device orientation. Independent of fill/crop (#58). */
     val screenSaverForcePortrait: Flow<Boolean>
     suspend fun setThemeMode(value: String)
     suspend fun setLanguage(value: String)

@@ -304,15 +304,13 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
                 onCheckedChange = { viewModel.setScreenSaverFillCrop(it) },
                 query = query,
             )
-            if (fillCrop) {
-                SwitchRow(
-                    label = s.screenSaverForcePortrait,
-                    helper = s.screenSaverForcePortraitHelper,
-                    checked = forcePortrait,
-                    onCheckedChange = { viewModel.setScreenSaverForcePortrait(it) },
-                    query = query,
-                )
-            }
+            SwitchRow(
+                label = s.screenSaverForcePortrait,
+                helper = s.screenSaverForcePortraitHelper,
+                checked = forcePortrait,
+                onCheckedChange = { viewModel.setScreenSaverForcePortrait(it) },
+                query = query,
+            )
         }
     }
 }

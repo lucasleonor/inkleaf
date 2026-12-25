@@ -198,23 +198,26 @@ class ScreenSaverManager @Inject constructor(
     private val sourceCache get() = java.io.File(context.filesDir, "screensaver_source")
 
     /**
-     * Draws [src] onto a device-screen-sized bitmap. Per the user's screensaver setting: letterbox
-     * (contain, whole image on white) or fill+crop (cover/zoom — fills the target and crops the
-     * overflow top-aligned, but never upscales a sub-screen cover past native; see [fitCentered]).
+     * Draws [src] onto a device-screen-sized bitmap. Canvas orientation per the screensaver setting:
+     * force-portrait always builds a portrait canvas (short edge = width, long edge = height);
+     * otherwise the canvas follows the device's current orientation (landscape stays landscape).
+     * Scaling is independent of orientation: letterbox (contain, whole image on white) or fill+crop
+     * (cover/zoom — fills the target and crops the overflow top-aligned, but never upscales a
+     * sub-screen cover past native; see [fitCentered]).
      */
     private suspend fun fitToScreen(src: Bitmap): Bitmap {
         val dm = context.resources.displayMetrics
-        // The Onyx standby canvas is ALWAYS portrait, independent of the app's current orientation.
-        // Build the target portrait (short edge = width, long edge = height) so the published image is
-        // never landscape — otherwise, when the app happens to be rotated, the standby shows it sideways.
-        val w = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
-        val h = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
-        val cover = settings.screenSaverFillCrop.first() && !settings.screenSaverForcePortrait.first()
-        if (!cover && src.width == w && src.height == h) return src
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val forcePortrait = settings.screenSaverForcePortrait.first()
+        val w = if (forcePortrait) minOf(dm.widthPixels, dm.heightPixels) else dm.widthPixels
+        val h = if (forcePortrait) maxOf(dm.widthPixels, dm.heightPixels) else dm.heightPixels
+        val wSafe = w.coerceAtLeast(1)
+        val hSafe = h.coerceAtLeast(1)
+        val cover = settings.screenSaverFillCrop.first()
+        if (!cover && src.width == wSafe && src.height == hSafe) return src
+        val out = Bitmap.createBitmap(wSafe, hSafe, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             drawColor(Color.WHITE)
-            val r = fitCentered(src.width, src.height, w, h, cover = cover)
+            val r = fitCentered(src.width, src.height, wSafe, hSafe, cover = cover)
             drawBitmap(src, null, Rect(r.left, r.top, r.right, r.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
         }
         return out

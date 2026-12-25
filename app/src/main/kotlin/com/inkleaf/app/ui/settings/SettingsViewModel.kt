@@ -235,9 +235,14 @@ class SettingsViewModel @Inject constructor(
         screenSaver.applyUri(uri)
     }.let {}
 
+    /** Toggles portrait vs device-orientation canvas and re-fits the last applied image at once — works
+     *  for any mode (custom or book cover), since the manager caches the last source. */
+    fun setScreenSaverForcePortrait(value: Boolean) = viewModelScope.launch {
+        settings.setScreenSaverForcePortrait(value)
+        screenSaver.reapply()
+    }.let {}
     /** Toggles fill-crop vs letterbox and re-fits the last applied image at once — works for any mode
      *  (custom or book cover), since the manager caches the last source. */
-    fun setScreenSaverForcePortrait(value: Boolean) = viewModelScope.launch { settings.setScreenSaverForcePortrait(value) }
     fun setScreenSaverFillCrop(value: Boolean) = viewModelScope.launch {
         settings.setScreenSaverFillCrop(value)
         screenSaver.reapply()
