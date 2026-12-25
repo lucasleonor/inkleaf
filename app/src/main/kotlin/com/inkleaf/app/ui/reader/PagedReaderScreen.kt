@@ -49,6 +49,8 @@ import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import com.inkleaf.app.ui.components.LocalEinkMode
+import com.inkleaf.app.ui.components.goToPage
+import com.inkleaf.app.ui.components.pagerFlingBehavior
 import kotlin.math.roundToInt
 import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.domain.reader.SpreadSlot
@@ -79,6 +81,7 @@ fun PagedReaderScreen(
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
     val s = LocalStrings.current
+    val eink = LocalEinkMode.current
 
     val pageCount = pages.size
     if (pageCount == 0) return
@@ -130,7 +133,8 @@ fun PagedReaderScreen(
                     requestedPage > slots[current].firstPage -> (current + 1).coerceAtMost(slots.lastIndex)
                     else -> current
                 }
-                if (target != current) pagerState.animateScrollToPage(target)
+                // E-Ink: ohne Animation direkt zur Seite (scrollToPage statt animateScrollToPage).
+                if (target != current) pagerState.goToPage(target, eink)
             }
         }
 
@@ -238,7 +242,6 @@ fun PagedReaderScreen(
             val s = LocalStrings.current
             val prevPage by viewModel.previousPage.collectAsState()
             val prev = prevPage
-            val eink = LocalEinkMode.current
             // Mirror the drag locally, commit only on release — otherwise every tick starts a
             // new pager animation and every intermediate page fires pushProgress.
             // On E-Ink the tick only lands in `pendingValue` (read only in event callbacks, no
@@ -305,6 +308,8 @@ fun PagedReaderScreen(
             HorizontalPager(
                 state = pagerState,
                 reverseLayout = isRtl,
+                // E-Ink: Wischen snapped sofort auf die Zielseite (kein animiertes Settle/Ghosting).
+                flingBehavior = pagerFlingBehavior(pagerState, eink),
                 modifier = Modifier.fillMaxSize(),
             ) { slotIndex ->
                 val slot = slots[slotIndex]
