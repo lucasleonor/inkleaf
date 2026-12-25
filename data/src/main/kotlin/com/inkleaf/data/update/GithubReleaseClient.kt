@@ -28,7 +28,7 @@ class GithubReleaseClient(private val http: OkHttpClient) {
                 val req = Request.Builder()
                     .url(AppUpdateDefaults.releasesApi(slug))
                     .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "komga-reader-app")
+                    .header("User-Agent", "inkleaf-app")
                     .build()
                 http.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) emptyList() else resp.body?.string()?.let(::parseReleaseList).orEmpty()
@@ -41,7 +41,7 @@ class GithubReleaseClient(private val http: OkHttpClient) {
             val req = Request.Builder()
                 .url(url)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "komga-reader-app")
+                .header("User-Agent", "inkleaf-app")
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
@@ -58,7 +58,7 @@ class GithubReleaseClient(private val http: OkHttpClient) {
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
-                http.newCall(Request.Builder().url(url).header("User-Agent", "komga-reader-app").build())
+                http.newCall(Request.Builder().url(url).header("User-Agent", "inkleaf-app").build())
                     .execute().use { resp ->
                         if (!resp.isSuccessful) return@use false
                         val body = resp.body ?: return@use false

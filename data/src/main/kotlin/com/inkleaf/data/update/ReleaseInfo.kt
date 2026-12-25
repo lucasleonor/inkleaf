@@ -20,7 +20,7 @@ data class ReleaseInfo(
 
 /** Default origin of app updates: the official GitHub repo (`owner/repo`). */
 object AppUpdateDefaults {
-    const val REPO_SLUG = "Gabriel-Graf/komga-reader"
+    const val REPO_SLUG = "lucasleonor/inkleaf"
     fun latestReleaseApi(slug: String = REPO_SLUG) = "https://api.github.com/repos/$slug/releases/latest"
     fun releaseByTagApi(tag: String, slug: String = REPO_SLUG) =
         "https://api.github.com/repos/$slug/releases/tags/$tag"
