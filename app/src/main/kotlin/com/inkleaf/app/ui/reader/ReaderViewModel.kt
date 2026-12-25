@@ -155,18 +155,21 @@ class ReaderViewModel @Inject constructor(
     val pagedSpreadOffset: StateFlow<Boolean> = settings.pagedSpreadOffset
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Session override for spreads in the reader (null = global mode applies). */
-    private val _spreadOverride = MutableStateFlow<Boolean?>(null)
-    val spreadOverride: StateFlow<Boolean?> = _spreadOverride.asStateFlow()
+    /** Session override for the paged spread mode: "OFF" | "AUTO" | "ON" (null = global mode applies). */
+    private val _spreadModeOverride = MutableStateFlow<String?>(null)
+    val spreadModeOverride: StateFlow<String?> = _spreadModeOverride.asStateFlow()
 
     /**
-     * Toggles the session override relative to the currently effective spread state.
+     * Cycles the session spread mode OFF → AUTO → ON → OFF.
      * [currentEffective] is passed by the screen, which knows the orientation: in AUTO
-     * mode spreads are only active in landscape, so deriving the default here from
-     * `pagedSpreadMode != "OFF"` would invert the first tap in portrait.
+     * mode spreads are only active in landscape, so deriving the current mode here from
+     * `pagedSpreadMode` alone would misplace the first tap in portrait (AUTO must
+     * advance to ON, not toggle a boolean).
      */
-    fun toggleSpreadOverride(currentEffective: Boolean) {
-        _spreadOverride.value = !(_spreadOverride.value ?: currentEffective)
+    fun cycleSpreadMode(currentEffective: String) {
+        val order = listOf("OFF", "AUTO", "ON")
+        val current = _spreadModeOverride.value ?: currentEffective
+        _spreadModeOverride.value = order[(order.indexOf(current).coerceAtLeast(0) + 1) % order.size]
     }
 
     /** RTL for this title: drives reverseLayout, tap zones and spread order in the paged reader. */
