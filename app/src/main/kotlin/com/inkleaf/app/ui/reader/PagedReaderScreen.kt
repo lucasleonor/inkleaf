@@ -75,7 +75,7 @@ fun PagedReaderScreen(
     val requestedPage by viewModel.requestedPage.collectAsState()
     val spreadMode by viewModel.pagedSpreadMode.collectAsState()
     val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
-    val spreadOverride by viewModel.spreadOverride.collectAsState()
+    val spreadModeOverride by viewModel.spreadModeOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
     val s = LocalStrings.current
@@ -86,8 +86,8 @@ fun PagedReaderScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val landscape = maxWidth > maxHeight
         // AUTO = spreads only in landscape; ON/OFF are hard.
-        val spreadActive = spreadOverride
-            ?: (spreadMode == "ON" || (spreadMode == "AUTO" && landscape))
+        val effectiveSpreadMode = spreadModeOverride ?: spreadMode
+        val spreadActive = effectiveSpreadMode == "ON" || (effectiveSpreadMode == "AUTO" && landscape)
 
         // Intrinsic sizes per page, once Coil has decoded the image — used for wide-page
         // (finished double spread) detection. Unknown pages are treated as portrait.
@@ -221,7 +221,12 @@ fun PagedReaderScreen(
             onPrev = prevSlot,
             onNext = nextSlot,
             actions = {
-                ReaderModeAction({ viewModel.toggleSpreadOverride(spreadActive) }, s.readerToggleSpread, icon = AppIcons.Spread)
+                val spreadIcon = when (effectiveSpreadMode) {
+                    "ON" -> AppIcons.Spread
+                    "AUTO" -> AppIcons.SpreadAuto
+                    else -> AppIcons.SpreadSingle
+                }
+                ReaderModeAction({ viewModel.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is

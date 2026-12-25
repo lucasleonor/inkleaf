@@ -71,6 +71,12 @@ object AppIcons {
     /** Octagon with a minus bar — the "report misdetection / remove" capture action. */
     val OctagonMinus: ImageVector get() = ActiveIconPack.resolve(IconKey.OctagonMinus)
 
-    /** Open book — the double-page spread toggle (distinct from [ReaderMode] on the icon-only e-ink chrome). */
+    /** Book-open-check — double-page spreads ON (distinct from [ReaderMode] on the icon-only e-ink chrome). */
     val Spread: ImageVector get() = ActiveIconPack.resolve(IconKey.Spread)
+
+    /** Book-open-ban — forced single page (spread mode OFF). */
+    val SpreadSingle: ImageVector get() = ActiveIconPack.resolve(IconKey.SpreadSingle)
+
+    /** Book-open-a — auto spread mode (landscape only). */
+    val SpreadAuto: ImageVector get() = ActiveIconPack.resolve(IconKey.SpreadAuto)
 }
