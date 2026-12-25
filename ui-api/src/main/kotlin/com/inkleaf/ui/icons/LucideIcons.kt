@@ -50,8 +50,9 @@ object LucideIcons {
     val ArrowRight: ImageVector by lazy { lucide("ArrowRight", "M5 12H19 M12 5L19 12 12 19") }
     val BookA: ImageVector by lazy { lucide("BookA", "M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H19A1 1 0 0 1 20 3V21A1 1 0 0 1 19 22H6.5A1 1 0 0 1 6.5 17H20 M8 13L12 6 16 13 M9.1 11H14.8") }
     val BookOpen: ImageVector by lazy { lucide("BookOpen", "M12 7V21 M3 18A1 1 0 0 1 2 17V4A1 1 0 0 1 3 3H8A4 4 0 0 1 12 7 4 4 0 0 1 16 3H21A1 1 0 0 1 22 4V17A1 1 0 0 1 21 18H15A3 3 0 0 0 12 21 3 3 0 0 0 9 18Z") }
+    val BookOpenA: ImageVector by lazy { lucide("BookOpenA", "M12 21V7 M15.5 15L18 9 20.5 15 M16.4 13H19.599999999999998 M22 6V4A1 1 0 0 0 21 3H16A4 4 0 0 0 12 7 4 4 0 0 0 8 3H3A1 1 0 0 0 2 4V17A1 1 0 0 0 3 18H9A3 3 0 0 1 12 21 3 3 0 0 1 15 18H21A1 1 0 0 0 22 17V15.7") }
+    val BookOpenBan: ImageVector by lazy { lucide("BookOpenBan", "M12 21V7 M14 12A4 4 0 1 0 22 12A4 4 0 1 0 14 12 M15.2 9.2L20.799999999999997 14.799999999999999 M22 6V4A1 1 0 0 0 21 3H16A4 4 0 0 0 12 7 4 4 0 0 0 8 3H3A1 1 0 0 0 2 4V17A1 1 0 0 0 3 18H9A3 3 0 0 1 12 21 3 3 0 0 1 15 18H21A1 1 0 0 0 22 17V15.7") }
     val BookOpenCheck: ImageVector by lazy { lucide("BookOpenCheck", "M12 21V7 M16 12L18 14 22 10 M22 6V4A1 1 0 0 0 21 3H16A4 4 0 0 0 12 7 4 4 0 0 0 8 3H3A1 1 0 0 0 2 4V17A1 1 0 0 0 3 18H9A3 3 0 0 1 12 21 3 3 0 0 1 15 18H21A1 1 0 0 0 22 17V15.7") }
-    val BookX: ImageVector by lazy { lucide("BookX", "M14.5 7L9.5 12 M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H19A1 1 0 0 1 20 3V21A1 1 0 0 1 19 22H6.5A1 1 0 0 1 6.5 17H20 M9.5 7L14.5 12") }
     val Bookmark: ImageVector by lazy { lucide("Bookmark", "M19 21L12 17 5 21V5A2 2 0 0 1 7 3H17A2 2 0 0 1 19 5V21Z") }
     val Check: ImageVector by lazy { lucide("Check", "M20 6L9 17 4 12") }
     val ChevronDown: ImageVector by lazy { lucide("ChevronDown", "M6 9L12 15 18 9") }

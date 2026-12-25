@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { ICONS, FILLED } from "./icon-set.mjs";
@@ -12,14 +12,18 @@ const outFile = join(
 );
 
 const entries = Object.entries(ICONS).map(([kebab, prop]) => {
-  const svg = readFileSync(join(svgDir, `${kebab}.svg`), "utf8");
+  const customDir = join(here, "custom");
+  const customFile = join(customDir, `${kebab}.svg`);
+  const svg = readFileSync(existsSync(customFile) ? customFile : join(svgDir, `${kebab}.svg`), "utf8");
   const d = svgToPathData(svg).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   if (!d) throw new Error(`Leerer Pfad für ${kebab}`);
   return { prop, d };
 });
 
 const filledEntries = Object.entries(FILLED).map(([kebab, prop]) => {
-  const svg = readFileSync(join(svgDir, `${kebab}.svg`), "utf8");
+  const customDir = join(here, "custom");
+  const customFile = join(customDir, `${kebab}.svg`);
+  const svg = readFileSync(existsSync(customFile) ? customFile : join(svgDir, `${kebab}.svg`), "utf8");
   const d = svgToPathData(svg).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   if (!d) throw new Error(`Leerer Pfad für ${kebab}`);
   return { prop, d };
