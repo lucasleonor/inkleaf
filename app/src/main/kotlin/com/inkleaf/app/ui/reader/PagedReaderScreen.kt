@@ -221,7 +221,16 @@ fun PagedReaderScreen(
             onPrev = prevSlot,
             onNext = nextSlot,
             actions = {
-                ReaderModeAction({ viewModel.toggleSpreadOverride(spreadActive) }, s.readerToggleSpread, icon = AppIcons.Spread)
+                ReaderModeAction(
+                    { viewModel.toggleSpreadOverride(spreadActive) },
+                    s.readerToggleSpread,
+                    // Icon reflects the effective state, not just the toggle (#46)
+                    icon = when {
+                        spreadOverride == true || (spreadOverride == null && spreadActive) -> AppIcons.Spread
+                        spreadOverride == false -> AppIcons.SpreadSingle
+                        else -> AppIcons.SpreadAuto
+                    },
+                )
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is

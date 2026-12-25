@@ -73,4 +73,8 @@ object AppIcons {
 
     /** Open book — the double-page spread toggle (distinct from [ReaderMode] on the icon-only e-ink chrome). */
     val Spread: ImageVector get() = ActiveIconPack.resolve(IconKey.Spread)
+    /** Closed book — spread toggle in single-page state (#46). */
+    val SpreadSingle: ImageVector get() = ActiveIconPack.resolve(IconKey.SpreadSingle)
+    /** Open book + check — spread toggle in AUTO state (#46). */
+    val SpreadAuto: ImageVector get() = ActiveIconPack.resolve(IconKey.SpreadAuto)
 }

@@ -16,7 +16,7 @@ enum class IconKey {
     Refresh, Edit, Settings, Delete, Download, Local, Cloud, Info, Filter, Overflow, Stop, GridView,
     LargeGridView, ListView, Bookmark, BookmarkFilled, Library, Groups, Plugins, Contrast, Palette,
     Reader, Language, Connection, ReaderMode, PanelMode, Typography, TableOfContents, AlignLeft, AlignJustify,
-    PasswordShow, PasswordHide, Stats, Folder, Busy, OctagonMinus, Spread,
+    PasswordShow, PasswordHide, Stats, Folder, Busy, OctagonMinus, Spread, SpreadSingle, SpreadAuto,
 }
 
 /**
@@ -82,7 +82,9 @@ object DefaultIconPack : IconPack {
         IconKey.Folder -> LucideIcons.Folder
         IconKey.OctagonMinus -> LucideIcons.OctagonMinus
         IconKey.Busy -> LucideIcons.Hourglass // discrete "working" glyph (E-Ink can't render a spin)
-        IconKey.Spread -> LucideIcons.BookOpen // open book = double-page spread (same glyph as Reader)
+        IconKey.Spread -> LucideIcons.BookOpen, // open book = double-page spread
+        IconKey.SpreadSingle -> LucideIcons.Book, // closed book = single page
+        IconKey.SpreadAuto -> LucideIcons.BookOpenCheck, // open book + check = auto
     }
 }
 
