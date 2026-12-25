@@ -33,19 +33,22 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.komgareader.app"
+    namespace = "com.inkleaf.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.komgareader.app"
+        applicationId = "com.inkleaf.app"
         minSdk = 28
         targetSdk = 34
         // Version can be overridden from the command line (the release CI derives both from the
         // git tag: `-PversionName=<tag without v> -PversionCode=<monotonic, e.g. run number>`), so a
         // tag build never drifts from the hardcoded default. Fallbacks are used for local/dev builds.
-        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 3
-        versionName = (project.findProperty("versionName") as String?) ?: "0.3.0"
-        testInstrumentationRunner = "com.komgareader.app.HiltTestRunner"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 4
+        versionName = (project.findProperty("versionName") as String?) ?: "0.4.0"
+        testInstrumentationRunner = "com.inkleaf.app.HiltTestRunner"
+        // Ship arm64 only: E-Ink readers (Boox) are arm64, and the fat APK (149MB with all ABIs)
+        // exceeds GitHub's 100MB file limit when published to the F-Droid repo on gh-pages (#39).
+        ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "KOMGA_TEST_API_KEY", "\"$komgaTestApiKey\"")
         buildConfigField("String", "KOMGA_TEST_BASE_URL", "\"$komgaTestBaseUrl\"")
     }

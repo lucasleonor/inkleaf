@@ -1,0 +1,160 @@
+# F-Droid repo pipeline: every `v*` tag also publishes a self-hosted F-Droid repo
+# (APK + signed index) to the `gh-pages` branch, so users can add
+#   https://lucasleonor.github.io/inkleaf/fdroid/repo
+# as a repository in the F-Droid client. The repo APK is signed with the repo key
+# (FDROID_REPO_KEYSTORE secret), NOT the app keystore — users must pick one source:
+# GitHub releases and this repo do not cross-update (#39). The release build is signed with
+# the repo key via keystore.properties BEFORE gradle runs (without it the build is unsigned);
+# `fdroid publish` then re-signs the staged APK with the same repo key and signs the index.
+name: F-Droid repo (publish on tag)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)publish to the F-Droid repo (e.g. v0.4.0)'
+        required: true
+
+permissions:
+  contents: write # gh-pages branch
+
+# Serialize publishes: two tags pushed close together must not race the gh-pages push.
+concurrency:
+  group: fdroid-gh-pages
+  cancel-in-progress: false
+
+jobs:
+  fdroid:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # ubuntu-latest ships a preinstalled Android SDK (ANDROID_HOME is set);
+      # setup-android@v2/v3 fail on the runner (sdkmanager "tools" no longer exists).
+      - name: Accept SDK licenses + install pinned NDK + CMake
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses
+          sdkmanager "ndk;28.2.13676358" "cmake;3.22.1"
+      # fdroid update reads the APKs with aapt/apksigner/zipalign from the SDK build-tools.
+      - name: Put Android build-tools on PATH
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "Using build-tools: $BT"
+          echo "$BT" >> "$GITHUB_PATH"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install fdroidserver
+        run: pip install fdroidserver==2.4.6 # publish CLI validated against this version
+      - name: Restore repo signing keystore from secrets
+        env:
+          FDROID_REPO_KEYSTORE_B64: ${{ secrets.FDROID_REPO_KEYSTORE }}
+          FDROID_REPO_KEYSTORE_PASSWORD: ${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}
+          FDROID_REPO_KEY_ALIAS: ${{ secrets.FDROID_REPO_KEY_ALIAS }}
+          FDROID_REPO_KEY_PASSWORD: ${{ secrets.FDROID_REPO_KEY_PASSWORD }}
+        run: |
+          echo "$FDROID_REPO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/fdroid-repo-key.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/fdroid-repo-key.jks"
+            echo "storePassword=$FDROID_REPO_KEYSTORE_PASSWORD"
+            echo "keyAlias=$FDROID_REPO_KEY_ALIAS"
+            echo "keyPassword=$FDROID_REPO_KEY_PASSWORD"
+          } > keystore.properties
+      - name: Build release APK signed with the repo key (version derived from tag)
+        id: build
+        run: |
+          VERSION_NAME="${TAG#v}"
+          IFS='.' read -r MAJ MIN PAT <<EOF
+          $VERSION_NAME
+          EOF
+          PAT="${PAT%%-*}" # drop any pre-release suffix (e.g. 0.4.1-beta1 -> 1)
+          VERSION_CODE=$(( ${MAJ:-0} * 10000 + ${MIN:-0} * 100 + ${PAT:-0} ))
+          echo "versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+          echo "vercode=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          # comic-cutter resolves from JitPack, which intermittently fronts requests with a
+          # Cloudflare 403 under load (same as release.yml) — retry with backoff.
+          for attempt in 1 2 3 4 5; do
+            if ./gradlew :app:assembleRelease --no-daemon --stacktrace -PversionName="$VERSION_NAME" -PversionCode="$VERSION_CODE"; then
+              exit 0
+            fi
+            echo "Attempt ${attempt} failed (likely transient JitPack/Cloudflare 403); retrying in 30s"
+            sleep 30
+          done
+          echo "Release build still failing after 5 attempts"
+          exit 1
+      - name: Locate + verify the APK is signed (fail loudly if unsigned)
+        id: apk
+        run: |
+          SRC="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          if [ -z "$SRC" ]; then echo "No APK produced"; exit 1; fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs "$SRC"
+          echo "path=$SRC" >> "$GITHUB_OUTPUT"
+      - name: Assemble F-Droid repo
+        env:
+          FDROID_REPO_KEYSTORE_B64: ${{ secrets.FDROID_REPO_KEYSTORE }}
+          FDROID_REPO_KEYSTORE_PASSWORD: ${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}
+          FDROID_REPO_KEY_ALIAS: ${{ secrets.FDROID_REPO_KEY_ALIAS }}
+          FDROID_REPO_KEY_PASSWORD: ${{ secrets.FDROID_REPO_KEY_PASSWORD }}
+        run: |
+          set -e
+          mkdir -p fdroid-repo/metadata
+          cat > fdroid-repo/metadata/com.inkleaf.app.yml <<YML
+          Categories:
+            - Reading
+          License: AGPL-3.0-or-later
+          SourceCode: https://github.com/lucasleonor/inkleaf
+          IssueTracker: https://github.com/lucasleonor/inkleaf/issues
+          Name: InkLeaf
+          Summary: E-Ink reader for Komga/OPDS/local files
+          Description: Native Android E-Ink reader (paged comics, webtoon, EPUB reflow).
+          Builds:
+            - versionName: "${TAG#v}"
+              versionCode: $(( $(echo "${TAG#v}" | cut -d. -f1) * 10000 + $(echo "${TAG#v}" | cut -d. -f2) * 100 + $(echo "${TAG#v}" | cut -d. -f3 | cut -d- -f1) ))
+              gradle:
+                - :app:assembleRelease
+          YML
+          echo "$FDROID_REPO_KEYSTORE_B64" | base64 -d > fdroid-repo/repo-key.jks
+          # publish requires keydname in config.yml (KeyError otherwise) — read the real DN
+          # from the restored keystore. keyaliases pins the signing alias so publish reuses
+          # the existing repo key; without it fdroid generates a fresh key per run, changing
+          # the APK signer on every tag and breaking F-Droid client updates.
+          KEYDNAME="$(keytool -list -v -keystore fdroid-repo/repo-key.jks -storepass "$FDROID_REPO_KEYSTORE_PASSWORD" -alias "$FDROID_REPO_KEY_ALIAS" | sed -n 's/^Owner: //p' | head -1)"
+          cat > fdroid-repo/config.yml <<YML
+          repo_url: https://lucasleonor.github.io/inkleaf/fdroid/repo
+          repo_name: InkLeaf F-Droid repo
+          repo_keyalias: "$FDROID_REPO_KEY_ALIAS"
+          keyaliases:
+            com.inkleaf.app: "$FDROID_REPO_KEY_ALIAS"
+          keystore: repo-key.jks
+          keystorepass: "$FDROID_REPO_KEYSTORE_PASSWORD"
+          keypass: "$FDROID_REPO_KEY_PASSWORD"
+          keydname: "$KEYDNAME"
+          YML
+          chmod 600 fdroid-repo/config.yml
+          cd fdroid-repo
+          mkdir -p unsigned repo
+          # fdroid publish takes ONLY appids as arguments and scans unsigned/ itself, deriving
+          # appid + versionCode from the FILE NAME — so the APK must be staged as
+          # <appid>_<versionCode>.apk. Passing the path as an argument is parsed as an appid
+          # and fails with "No such package: unsigned/app-release.apk".
+          cp "../${{ steps.apk.outputs.path }}" "unsigned/com.inkleaf.app_${{ steps.build.outputs.vercode }}.apk"
+          fdroid publish com.inkleaf.app
+          fdroid update -v
+          cd ..
+      - name: Publish repo to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./fdroid-repo/repo
+          destination_dir: fdroid/repo
+          keep_files: true

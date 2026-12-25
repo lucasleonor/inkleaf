@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.hilt)
 }
 android {
-    namespace = "com.komgareader.data"
+    namespace = "com.inkleaf.data"
     compileSdk = 34
     defaultConfig {
         minSdk = 28

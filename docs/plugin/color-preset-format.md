@@ -1,12 +1,12 @@
-# Color-Preset-Format (Plugin-Typ c)
+# Color-preset format (plugin type c)
 
-Spezifikation des JSON-Formats für importierbare Color-Presets. Diese Presets sind rein
-deklarative Daten — kein Code, kein Classloader — und stellen den Proof des Lade-Wegs für
-die Plugin-Architektur dar (Plugin-Entscheidung 5, `big-picture-and-goals.md`).
+Specification of the JSON format for importable color presets. These presets are purely
+declarative data — no code, no classloader — and serve as proof of the load path for the
+plugin architecture (plugin decision 5, `big-picture-and-goals.md`).
 
-## ABI-Version
+## ABI version
 
-Aktuell: `1`. Gültig: `1 ≤ abiVersion ≤ 1` (beide Grenzen in `PluginAbi` in `plugin-api`).
+Current: `1`. Valid: `1 ≤ abiVersion ≤ 1` (both bounds in `PluginAbi` in `plugin-api`).
 
 ## Format
 
@@ -20,39 +20,37 @@ Aktuell: `1`. Gültig: `1 ≤ abiVersion ≤ 1` (beide Grenzen in `PluginAbi` in
 }
 ```
 
-### Felder
+### Fields
 
-| Feld | Typ | Beschreibung | Wertebereich (nach Clamp) |
+| Field | Type | Description | Range (after clamp) |
 |---|---|---|---|
-| `abiVersion` | Integer | ABI-Versionskennung | 1..1 (aktuell) |
-| `name` | String | Anzeigename des Presets | beliebig (nicht leer) |
-| `saturation` | Float | Farbsättigung (1.0 = neutral, 0.0 = grau) | 0.5 .. 2.0 |
-| `contrast` | Float | Kontrast (1.0 = neutral) | 0.5 .. 2.0 |
-| `brightness` | Float | Helligkeit (0.0 = neutral) | −0.5 .. 0.5 |
+| `abiVersion` | Integer | ABI version marker | 1..1 (current) |
+| `name` | String | Display name of the preset | any (non-empty) |
+| `saturation` | Float | Color saturation (1.0 = neutral, 0.0 = gray) | 0.5 .. 2.0 |
+| `contrast` | Float | Contrast (1.0 = neutral) | 0.5 .. 2.0 |
+| `brightness` | Float | Brightness (0.0 = neutral) | −0.5 .. 0.5 |
 
-Werte außerhalb des Wertebereichs werden beim Import auf das jeweilige Minimum/Maximum
-geclampt (`ColorPresetImporter.toProfile`). Phase-2-Felder (Gamma, Schwarzpunkt,
-Weißpunkt, Schärfe, Dithering) können noch nicht über die JSON-Schnittstelle gesetzt
-werden — sie behalten ihre `ColorProfile`-Defaults.
+Values outside the range are clamped to the respective minimum/maximum on import
+(`ColorPresetImporter.toProfile`). Phase-2 fields (gamma, black point, white point, sharpen,
+dithering) cannot yet be set via the JSON interface — they keep their `ColorProfile` defaults.
 
-## Implementierung
+## Implementation
 
-- `plugin-api` → `com.komgareader.plugin.ColorPresetSpec` + `PluginAbi`
-- `data` → `com.komgareader.data.plugin.ColorPresetImporter`
-- JSON-Parsing liegt in der `app`-Schicht (`ColorFilterViewModel.importPresetJson`) via
-  `org.json.JSONObject` (Android-Laufzeit, keine Extra-Abhängigkeit in `plugin-api`).
+- `plugin-api` → `com.inkleaf.plugin.ColorPresetSpec` + `PluginAbi`
+- `data` → `com.inkleaf.data.plugin.ColorPresetImporter`
+- JSON parsing lives in the `app` layer (`ColorFilterViewModel.importPresetJson`) via
+  `org.json.JSONObject` (Android runtime, no extra dependency in `plugin-api`).
 
-## Import-Weg (In-App)
+## Import path (in-app)
 
-Settings → Farbfilter → „Preset importieren" → `ActivityResultContracts.OpenDocument`
-(`application/json`) → JSON-Parsing → `ColorPresetImporter.toProfileOrNull` → DB-Upsert
-→ Preset erscheint in der Profil-Liste, `builtIn = false`, löschbar.
+Settings → Color filter → "Import preset" → `ActivityResultContracts.OpenDocument`
+(`application/json`) → JSON parsing → `ColorPresetImporter.toProfileOrNull` → DB upsert
+→ preset appears in the profile list, `builtIn = false`, deletable.
 
-## Provenance / Lizenz
+## Provenance / license
 
-Preset-Dateien sind nutzergenerierte Konfigurationsdaten (Dezimalzahlen) — kein
-urheberrechtlich relevantes Werk. Keine Lizenzpflichten. Die App vertraut einzig auf
-Typ-Sicherheit (geclampt) und ABI-Gate; der Nutzer importiert bewusst aus einer
-selbst gewählten Datei.
+Preset files are user-generated configuration data (decimal numbers) — not a copyrightable
+work. No license obligations. The app relies solely on type safety (clamped) and the ABI
+gate; the user deliberately imports from a file they chose themselves.
 
-Letzte Revision: 2026-06-09
+Last revised: 2026-06-09

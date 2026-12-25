@@ -1,6 +1,6 @@
 # Architecture
 
-This document is the English, code‑anchored overview of how Komga Reader is built. It
+This document is the English, code‑anchored overview of how InkLeaf is built. It
 summarises the authoritative (and more detailed, German) design specs under
 `docs/superpowers/specs/` and the rule files in `.claude/rules/`. The north‑star goal is
 **maximum flexibility**: every axis of variation — source, device, reading mode, UI — sits
