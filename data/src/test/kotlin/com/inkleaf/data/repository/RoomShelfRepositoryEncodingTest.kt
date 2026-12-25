@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 class RoomShelfRepositoryEncodingTest {
 
     @Test
-    fun `encode und decode sind invers fuer mehrere Quellen mit Containern`() {
+    fun `encode and decode are inverse for multiple sources with containers`() {
         val sources = listOf(
             ShelfSource(sourceId = 11L, containerIds = listOf("L1", "L2")),
             ShelfSource(sourceId = 22L, containerIds = emptyList()),
@@ -17,13 +17,13 @@ class RoomShelfRepositoryEncodingTest {
     }
 
     @Test
-    fun `decode toleriert leeren String`() {
+    fun `decode tolerates empty string`() {
         assertEquals(emptyList(), ShelfSourceCodec.decode(""))
     }
 
     @Test
-    fun `decode der Migrations-Form ganze-Quelle ergibt leere Container`() {
-        // MIGRATION_5_6 wandelt altes "11,22" in "11=|22="
+    fun `decode of the migration form whole-source yields empty containers`() {
+        // MIGRATION_5_6 converts old "11,22" to "11=|22="
         assertEquals(
             listOf(ShelfSource(11L, emptyList()), ShelfSource(22L, emptyList())),
             ShelfSourceCodec.decode("11=|22="),

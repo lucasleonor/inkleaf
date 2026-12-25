@@ -6,10 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 
 /**
- * Empfängt das PackageInstaller-Session-Resultat. Bei STATUS_PENDING_USER_ACTION muss der vom OS
- * gelieferte Bestätigungs-Intent gestartet werden (zeigt den Installationsdialog). Der Endzustand
- * (installiert/abgebrochen) wird NICHT hier ausgewertet — der Plugin-Tab/Browser scannt beim
- * onResume neu (kein verlässliches Cross-Process-Callback).
+ * Receives the PackageInstaller-Session-Result. At STATUS_PENDING_USER_ACTION must the from OS
+ * delivered Confirmation-Intent started are (shows the Install). The Final
+ * (installed/cancelled) becomes NOT here evaluated  -  the Plugin-Tab/Browser scans at
+ * onResume new (no reliable Cross-Process-Callback).
  */
 class PluginInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

@@ -1071,8 +1071,8 @@ git commit -m "feat(reader): render whole-file when source has no streamable pag
 - [ ] **Step 1: Add i18n keys (de + en).**
 
 Find the i18n source (grep for an existing settings key like `settingsAddServer`). Add, in both languages:
-- `settingsAddLocalFolder` = "Lokaler Ordner" / "Local folder"
-- `localFolderPickPrompt` = "Ordner mit Comics/Büchern wählen" / "Pick a folder of comics/books"
+- `settingsAddLocalFolder` = "Local folder" / "Local folder"
+- `localFolderPickPrompt` = "Pick a folder of comics/books" / "Pick a folder of comics/books"
 Keep compile-time parity (both maps).
 
 - [ ] **Step 2: Add a SAF folder launcher in the add-source UI.**
@@ -1166,7 +1166,7 @@ adb -s emulator-5554 push /tmp/LocalTest /sdcard/Download/LocalTest
 
 - [ ] **Step 2: Build, install, launch.**
 
-Run: `./gradlew :app:installDebug && adb shell am start -n com.komgareader.app/.MainActivity`
+Run: `./gradlew :app:installDebug && adb shell at the start -n com.komgareader.app/.MainActivity`
 
 - [ ] **Step 3: Add the local folder via Settings → add source → Local folder.**
 
@@ -1201,7 +1201,7 @@ Save screenshots under `docs/superpowers/evidence/` (or attach in the PR). Commi
 
 - [ ] **Step 1: Use the komga-doc-sync skill.**
 
-Invoke the `komga-doc-sync` skill and follow it to update the rules/CLAUDE.md precisely (Soll vs. Ist, no phantom types).
+Invoke the `komga-doc-sync` skill and follow it to update the rules/CLAUDE.md precisely (target vs. actual, no phantom types).
 
 - [ ] **Step 2: Write the memory note.**
 

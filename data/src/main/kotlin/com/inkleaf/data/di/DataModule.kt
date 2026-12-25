@@ -84,7 +84,7 @@ object DataModule {
     @Provides @Singleton
     fun keystoreCredentialStore(): KeystoreCredentialStore = KeystoreCredentialStore()
 
-    /** CredentialStore-Binding für Stellen, die nur das Interface benötigen. */
+    /** CredentialStore binding for places that only need the interface. */
     @Provides @Singleton
     fun credentialStore(store: KeystoreCredentialStore): CredentialStore = store
 
@@ -96,7 +96,7 @@ object DataModule {
     fun downloadRepository(db: AppDatabase): DownloadRepository =
         RoomDownloadRepository(db.downloadDao())
 
-    /** Schmales Lese-Interface für Stellen, die nur lokale Buch-Bytes brauchen (DIP). */
+    /** Slim read interface for places that only need local book bytes (DIP). */
     @Provides @Singleton
     fun localBookBytes(manager: DownloadManager): LocalBookBytes = manager
 
@@ -160,7 +160,7 @@ object DataModule {
     @Provides @Singleton
     fun pluginRepoClient(): com.inkleaf.data.plugin.repo.PluginRepoClient =
         com.inkleaf.data.plugin.repo.PluginRepoClient(
-            // Timeouts setzen, damit ein langsames/hängendes Repo den Download nicht unbegrenzt blockiert.
+            // Set timeouts so a slow/hanging repo does not block the download indefinitely.
             okhttp3.OkHttpClient.Builder()
                 .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)

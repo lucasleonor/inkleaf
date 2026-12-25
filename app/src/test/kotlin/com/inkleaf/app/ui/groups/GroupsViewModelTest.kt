@@ -109,31 +109,31 @@ class GroupsViewModelTest {
     private fun vm(active: ActiveSource, shelves: ShelfRepository): GroupsViewModel =
         GroupsViewModel(
             shelfRepository = shelves,
-            serverRepository = FakeServerRepository(ServerConfig("Heim", "http://h")),
+            serverRepository = FakeServerRepository(ServerConfig("Home", "http://h")),
             active = active,
             settings = settings(),
         )
 
     @Test
-    fun `neue gruppe wird an der gewaehlten quelle gespeichert - nicht der ersten`() = runTest(dispatcher) {
-        // Zwei Quellen registriert; #42 ist die erste (was current() liefern würde). Die Gruppe
-        // wählt einen Container der ZWEITEN Quelle #99 — der persistierte Shelf muss #99 tragen.
+    fun `new group is saved at the chosen source - not the first`() = runTest(dispatcher) {
+        // Two sources registered; #42 is the first (what current() would return). The group
+        // picks a container of the SECOND source #99 — the persisted shelf must carry #99.
         val s42 = FakeContainerSource(42L, "S42", listOf(SourceContainer("l42", "L42")))
         val s99 = FakeContainerSource(99L, "S99", listOf(SourceContainer("l99", "L99")))
         val shelves = CapturingShelves()
         val vm = vm(FakeActiveSource(listOf(s42, s99)), shelves)
 
-        vm.saveGroup(0L, "Regal", listOf(ContainerOption(99L, "S99", SourceContainer("l99", "L99"))), null)
+        vm.saveGroup(0L, "Shelf", listOf(ContainerOption(99L, "S99", SourceContainer("l99", "L99"))), null)
         advanceUntilIdle()
 
         assertEquals(listOf(ShelfSource(sourceId = 99L, containerIds = listOf("l99"))), shelves.added.single().sources)
     }
 
     @Test
-    fun `loadContainers aggregiert optionen aus allen quellen`() = runTest(dispatcher) {
+    fun `loadContainers aggregates options from all sources`() = runTest(dispatcher) {
         val s42 = FakeContainerSource(42L, "S42", listOf(SourceContainer("l42", "L42")))
         val s99 = FakeContainerSource(99L, "S99", listOf(SourceContainer("l99", "L99")))
-        val whole = FakeSource(7L, "S7") // keine ContainerSource → eine „ganze Quelle"-Option
+        val whole = FakeSource(7L, "S7") // no ContainerSource → one "whole source" option
         val vm = vm(FakeActiveSource(listOf(s42, s99, whole)), CapturingShelves())
 
         vm.loadContainers()
@@ -141,12 +141,12 @@ class GroupsViewModelTest {
 
         val opts = vm.options.value
         assertEquals(setOf(42L, 99L, 7L), opts.map { it.sourceId }.toSet())
-        assertTrue(opts.any { it.sourceId == 99L && it.container?.id == "l99" }) { "Container der zweiten Quelle fehlt" }
-        assertTrue(opts.any { it.sourceId == 7L && it.container == null }) { "Container-lose Quelle braucht Ganz-Quelle-Option" }
+        assertTrue(opts.any { it.sourceId == 99L && it.container?.id == "l99" }) { "Container of the second source missing" }
+        assertTrue(opts.any { it.sourceId == 7L && it.container == null }) { "Container-less source needs a whole-source option" }
     }
 
     @Test
-    fun `buildShelfSources gruppiert nach quelle - ganze quelle als leere containerliste`() {
+    fun `buildShelfSources groups by source - whole source as empty container list`() {
         val result = buildShelfSources(
             listOf(
                 ContainerOption(42L, "S42", SourceContainer("a", "A")),

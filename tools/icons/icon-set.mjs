@@ -1,5 +1,5 @@
-// Genau die im App-UI verwendeten Glyphen (kebab-SVG-Name → Kotlin-Property).
-// Erweitern: hier ergänzen, dann `npm run generate`. Siehe README.md.
+// Exactly the glyphs used in the app UI (kebab SVG name → Kotlin property).
+// To extend: add here, then `npm run generate`. See README.md.
 export const ICONS = {
   "align-justify": "AlignJustify",
   "align-left": "AlignLeft",
@@ -48,8 +48,8 @@ export const ICONS = {
   "x": "X",
 };
 
-// Gefüllte Varianten (gefüllt statt Outline, als Aktiv-Zustand): Glyph-Name → Kotlin-Property.
-// Nutzt denselben Lucide-SVG-Pfad wie der Outline-Glyph, aber `fill` statt `stroke`.
+// Filled variants (filled instead of outline, as the active state): glyph name → Kotlin property.
+// Uses the same Lucide SVG path as the outline glyph, but `fill` instead of `stroke`.
 export const FILLED = {
   "bookmark": "BookmarkFilled",
 };

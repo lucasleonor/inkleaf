@@ -1,62 +1,62 @@
-# Integrationstest — Plan 4b: UI-Test-Katalog (echter Nutzerpfad)
+# Integration test — Plan 4b: UI test catalog (real user path)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die nutzersichtbaren End-to-End-Flows über das echte Compose-UI: Server hinzufügen/entfernen, Bibliothek→Serie→Reader navigieren, **richtiger Reader pro Inhaltstyp** (Kern-Invariante #4), Sammlung anlegen. Auf der Hilt-UI-Infra aus Plan 4a.
+**Goal:** The user-visible end-to-end flows through the real Compose UI: add/remove server, library→series→reader navigation, **correct reader per content type** (core invariant #4), create collection. Built on the Hilt UI infra from Plan 4a.
 
-**Architecture:** Geteilte `UiTestBase` (Hilt-in-memory-DB + `createEmptyComposeRule` + Seed-vor-Launch) trägt alle UI-Tests (`shared-structure-before-variants`). Reader-Dispatch wird robust assertbar durch **vier additive `Modifier.testTag`** an den Reader-Screen-Roots (`reader_paged/webtoon/comic/novel`) — semantics-only, kein Verhaltens-/E-Ink-Einfluss. Selektion sonst über sichtbare DE-Texte/contentDescriptions.
+**Architecture:** Shared `UiTestBase` (Hilt in-memory DB + `createEmptyComposeRule` + seed-before-launch) carries all UI tests (`shared-structure-before-variants`). Reader dispatch is made robustly assertable via **four additive `Modifier.testTag`s** on the reader screen roots (`reader_paged/webtoon/comic/novel`) — semantics-only, no behavior/E-Ink impact. Selection otherwise via visible UI text strings/contentDescriptions.
 
-**Tech Stack:** wie Plan 4a (Hilt-Test, Compose-UI-Test, ActivityScenario). Tests gegen `emulator-5554`, CI-Fixtures laufen.
+**Tech Stack:** like Plan 4a (Hilt test, Compose UI test, ActivityScenario). Tests against `emulator-5554`, CI fixtures running.
 
-**Bezug:** Spec §2/§9 Block A (A1/A4), B (B7), C (C9-C11), D (D14). CLAUDE.md Invariante #4 (deterministischer Viewer-Dispatch). Regel `shared-structure-before-variants.md`.
+**Reference:** Spec §2/§9 block A (A1/A4), B (B7), C (C9-C11), D (D14). CLAUDE.md invariant #4 (deterministic viewer dispatch). Rule `shared-structure-before-variants.md`.
 
 ---
 
-## Grounding (verifiziert — DE-Strings + Flows)
+## Grounding (verified — UI strings + flows)
 
-- **Bottom-Nav** (`HomeScreen.kt:107-115`, Tabs als Text **und** contentDescription): „Stöbern" (Bibliothek), „Sammlungen", „Bibliotheken", „Plugins", **„Einstellungen"** (Settings ist ein **Tab**, keine Route).
-- **Add-Server:** Settings-Tab „Einstellungen" → Sektion **„Verbindung"** → „+" (contentDescription **„Server hinzufügen"**) → Modal-Felder `OutlinedTextField`-Labels: **„Anzeigename"**, **„Server-URL"**, **„Benutzername"**, **„Passwort"**, **„API-Schlüssel (optional)"**; Speichern-Button **„Speichern"** (enabled, wenn Name+URL nicht leer). Quellenart-Segment „Komga"/„OPDS".
-- **Remove-Server:** je `ServerRow` ein IconButton contentDescription **„Entfernen"** (kein Confirm-Dialog) → `removeServer(cfg.id)`. Leer → Library zeigt **„Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."**.
-- **Serien-Tile** (`SeriesTile.kt`): ganzer Tile klickbar; Bild `contentDescription = series.title`, Titel auch als Text → Selektion `hasContentDescription("Sample-Manga")` / `hasText(...)`.
-- **SeriesDetail → Reader:** Button **„Lesen"** (`SeriesDetailScreen.kt:524`, `s.read`).
-- **Reader-Unterscheidung heute:** Novel = „Inhaltsverzeichnis"/„Typografie" (unique), Comic = „Panel-Modus an/aus" (unique), Webtoon = „Zu Paged-Modus wechseln" (unique), **Paged = kein eindeutiges Positiv-Semantic** → testTag nötig. Chrome muss sichtbar sein (Tap Mitte) für die Overlay-Buttons.
-- **Dispatch-Logik:** ohne Shelf-Tag → Manga(CBZ)=PAGED, Novel(EPUB)=NOVEL; Webtoon braucht Shelf `defaultContentType=WEBTOON` (CBZ allein ergibt sonst PAGED). `Shelf(id, name, sources: List<ShelfSource>, defaultContentType: ContentType?)`, `ShelfSource(sourceId, containerIds=emptyList())`.
-- **Create-Collection (D14):** „Sammlungen"-Tab → „+" (contentDescription **„Neue Sammlung"**) → Modal Feld **„Name der Sammlung"**, Auswahl **„Serien"**/**„Bücher"**, Bestätigen **„Erstellen"**.
-- **G22:** nicht robust UI-assertbar (rein visuell) → bleibt bei `DisplayBehaviorTest` (Plan 3 dokumentiert).
+- **Bottom nav** (`HomeScreen.kt:107-115`, tabs as text **and** contentDescription): "Browse" (library), "Collections", "Libraries", "Plugins", **"Settings"** (Settings is a **tab**, not a route).
+- **Add server:** Settings tab "Settings" → section **"Connection"** → "+" (contentDescription **"Add server"**) → modal fields `OutlinedTextField` labels: **"Display name"**, **"Server URL"**, **"Username"**, **"Password"**, **"API key (optional)"**; save button **"Save"** (enabled when name+URL non-empty). Source-kind segment "Komga"/"OPDS".
+- **Remove server:** each `ServerRow` has an IconButton contentDescription **"Remove"** (no confirm dialog) → `removeServer(cfg.id)`. Empty → library shows **"No content yet. Connect a Komga server in Settings."**.
+- **Series tile** (`SeriesTile.kt`): whole tile clickable; image `contentDescription = series.title`, title also as text → selection `hasContentDescription("Sample-Manga")` / `hasText(...)`.
+- **SeriesDetail → Reader:** button **"Read"** (`SeriesDetailScreen.kt:524`, `s.read`).
+- **Reader distinction today:** Novel = "Table of contents"/"Typography" (unique), Comic = "Panel mode on/off" (unique), Webtoon = "Switch to paged mode" (unique), **Paged = no unique positive semantic** → testTag needed. Chrome must be visible (tap center) for the overlay buttons.
+- **Dispatch logic:** without shelf tag → Manga(CBZ)=PAGED, Novel(EPUB)=NOVEL; webtoon needs shelf `defaultContentType=WEBTOON` (CBZ alone otherwise yields PAGED). `Shelf(id, name, sources: List<ShelfSource>, defaultContentType: ContentType?)`, `ShelfSource(sourceId, containerIds=emptyList())`.
+- **Create collection (D14):** "Collections" tab → "+" (contentDescription **"New collection"**) → modal field **"Collection name"**, selection **"Series"**/**"Books"**, confirm **"Create"**.
+- **G22:** not robustly UI-assertable (purely visual) → stays with `DisplayBehaviorTest` (documented in Plan 3).
 - Infra (Plan 4a): `@HiltAndroidTest`, `HiltAndroidRule`, `createEmptyComposeRule`, `TestDataModule` (in-memory), `@Inject ServerRepository`/`ShelfRepository`, `ActivityScenario.launch(MainActivity::class.java)`. Harness: `CiKomga.A/B`, `CiFixtures`.
 
 ---
 
-## Task 1: Reader-Dispatch robust testbar — testTags an die Reader-Roots
+## Task 1: Make reader dispatch robustly testable — testTags on the reader roots
 
-**Files (prod, additiv):**
+**Files (prod, additive):**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/PagedReaderScreen.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/WebtoonReaderScreen.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/NovelReaderScreen.kt`
 
-Jede der vier Reader-`@Composable`-Funktionen bekommt am **äußersten** Layout-Container
-(das Root-`Box`/`Scaffold`, das den ganzen Screen umschließt) ein:
+Each of the four reader `@Composable` functions gets a on the **outermost** layout container
+(the root `Box`/`Scaffold` enclosing the whole screen):
 ```kotlin
-Modifier.testTag("reader_paged")   // bzw. _webtoon / _comic / _novel
+Modifier.testTag("reader_paged")   // or _webtoon / _comic / _novel
 ```
-`testTag` ist semantics-only (unsichtbar, kein Layout-/E-Ink-/Verhaltens-Einfluss) — es macht
-nur den Kern-Invariante-#4-Dispatch eindeutig assertbar.
+`testTag` is semantics-only (invisible, no layout/E-Ink/behavior impact) — it only makes the
+core-invariant-#4 dispatch uniquely assertable.
 
-- [ ] **Step 1: Import + testTag ergänzen (je Datei)**
+- [ ] **Step 1: Add import + testTag (per file)**
 
-Pro Reader-Datei: `import androidx.compose.ui.platform.testTag` ergänzen und am Root-Modifier
-`.testTag("reader_<typ>")` anhängen. Beispiel `PagedReaderScreen` (Root-Container):
+Per reader file: add `import androidx.compose.ui.platform.testTag` and append
+`.testTag("reader_<type>")` to the root modifier. Example `PagedReaderScreen` (root container):
 ```kotlin
-// vorher z.B.:  Box(modifier = Modifier.fillMaxSize()) {
-// nachher:
+// before e.g.:  Box(modifier = Modifier.fillMaxSize()) {
+// after:
 Box(modifier = Modifier.fillMaxSize().testTag("reader_paged")) {
 ```
-Analog: `WebtoonReaderScreen` → `"reader_webtoon"`, `ComicReaderScreen` → `"reader_comic"`,
-`NovelReaderScreen` → `"reader_novel"`. Den Root-Container jeweils im Code identifizieren (das
-äußerste `Box`/`Scaffold`/`Column`, das den Screen aufspannt — nicht ein inneres Element).
+Analogously: `WebtoonReaderScreen` → `"reader_webtoon"`, `ComicReaderScreen` → `"reader_comic"`,
+`NovelReaderScreen` → `"reader_novel"`. Identify the root container in each file (the
+outermost `Box`/`Scaffold`/`Column` spanning the screen — not an inner element).
 
-- [ ] **Step 2: Kompiliert**
+- [ ] **Step 2: Compiles**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -68,20 +68,20 @@ git add app/src/main/kotlin/com/komgareader/app/ui/reader/PagedReaderScreen.kt \
         app/src/main/kotlin/com/komgareader/app/ui/reader/WebtoonReaderScreen.kt \
         app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt \
         app/src/main/kotlin/com/komgareader/app/ui/reader/NovelReaderScreen.kt
-git commit -m "feat(reader): testTags an Reader-Roots — deterministischer Dispatch UI-testbar (Invariante #4)"
+git commit -m "feat(reader): testTags on reader roots — deterministic dispatch UI-testable (invariant #4)"
 ```
 
 ---
 
-## Task 2: UiTestBase — geteiltes Hilt+Compose+Seed-Gerüst
+## Task 2: UiTestBase — shared Hilt+Compose+seed scaffold
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/UiTestBase.kt`
 
-Extrahiert das in Plan 4a (Smoke) etablierte Gerüst, bevor die 2. UI-Testklasse es kopiert
+Extracts the scaffold established in Plan 4a (smoke) before the 2nd UI test class copies it
 (`shared-structure-before-variants`).
 
-- [ ] **Step 1: UiTestBase schreiben**
+- [ ] **Step 1: Write UiTestBase**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -96,9 +96,9 @@ import org.junit.Rule
 import javax.inject.Inject
 
 /**
- * Basis für alle Compose-UI-Integrationstests: isolierte Hilt-in-memory-DB (über [TestDataModule]),
- * Seed VOR dem Activity-Start, dann manueller Launch. Subklassen seeden in @Before via [seedServers]
- * und rufen [launch]. Selektion über sichtbare DE-Texte (keine testTags außer Reader-Roots).
+ * Base for all Compose UI integration tests: isolated Hilt in-memory DB (via [TestDataModule]),
+ * seed BEFORE the activity starts, then manual launch. Subclasses seed in @Before via [seedServers]
+ * and call [launch]. Selection via visible UI text strings (no testTags except reader roots).
  */
 abstract class UiTestBase {
 
@@ -107,26 +107,26 @@ abstract class UiTestBase {
 
     @Inject lateinit var servers: ServerRepository
 
-    /** Injiziert den Hilt-Graphen. In @Before VOR dem Seeden aufrufen. */
+    /** Injects the Hilt graph. Call in @Before BEFORE seeding. */
     fun inject() = hiltRule.inject()
 
     fun seedServers(vararg configs: com.komgareader.domain.repository.ServerConfig) =
         runBlocking { configs.forEach { servers.save(it) } }
 
-    /** Startet MainActivity — erst NACH dem Seeden aufrufen. */
+    /** Starts MainActivity — only call AFTER seeding. */
     fun launch() { ActivityScenario.launch(MainActivity::class.java) }
 }
 ```
 
-> Implementer-Hinweis: Falls `@Inject`-Felder im abstrakten Base mit Hilt zicken, die Felder in die
-> konkreten Testklassen ziehen (Hilt injiziert nur annotierte Test-Instanzen).
+> Implementer note: if `@Inject` fields in the abstract base act up with Hilt, move the fields
+> into the concrete test classes (Hilt only injects annotated test instances).
 
-- [ ] **Step 2: Smoke-Test (Plan 4a) auf die Base umstellen (DRY)**
+- [ ] **Step 2: Migrate the smoke test (Plan 4a) onto the base (DRY)**
 
-`HiltUiSmokeTest` so umbauen, dass es `UiTestBase` erweitert (Rules/Inject/Seed daraus), nur die
-`@Test`-Methode bleibt. Verhaltensgleich.
+Rework `HiltUiSmokeTest` to extend `UiTestBase` (rules/inject/seed from it), only the
+`@Test` method remains. Behavior unchanged.
 
-- [ ] **Step 3: Kompiliert**
+- [ ] **Step 3: Compiles**
 
 Run: `./gradlew :app:compileDebugAndroidTestKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -136,17 +136,17 @@ Expected: BUILD SUCCESSFUL.
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/UiTestBase.kt \
         app/src/androidTest/kotlin/com/komgareader/app/ci/ui/HiltUiSmokeTest.kt
-git commit -m "test(ui): UiTestBase — geteiltes Hilt+Compose+Seed-Gerüst (DRY); Smoke darauf umgestellt"
+git commit -m "test(ui): UiTestBase — shared Hilt+Compose+seed scaffold (DRY); smoke migrated onto it"
 ```
 
 ---
 
-## Task 3: A1 + A4 — Server hinzufügen/entfernen über das echte UI
+## Task 3: A1 + A4 — add/remove server via the real UI
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockAServerUiTest.kt`
 
-- [ ] **Step 1: Testklasse schreiben**
+- [ ] **Step 1: Write the test class**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -163,32 +163,32 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §9 Block A — Server über das echte UI hinzufügen (A1) und entfernen (A4). */
+/** Spec §9 block A — add server via the real UI (A1) and remove it (A4). */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class BlockAServerUiTest : UiTestBase() {
 
     /**
-     * A1: Nutzer fügt über das UI einen Server hinzu (Felder ausfüllen → Speichern) und sieht
-     * danach die Live-Bibliothek. Kein DB-Seeding — der echte Add-Server-Flow IST der Test.
+     * A1: User adds a server via the UI (fill fields → save) and then sees the live library.
+     * No DB seeding — the real add-server flow IS the test.
      */
-    @Test fun a1_server_ueber_ui_hinzufuegen_zeigt_bibliothek() {
-        inject(); launch()   // ohne Seed starten — leere Bibliothek
+    @Test fun a1_add_server_via_ui_shows_library() {
+        inject(); launch()   // start without seed — empty library
 
-        // Zu den Einstellungen → Verbindung → "+".
-        composeRule.onNodeWithText("Einstellungen").performClick()
-        composeRule.onNodeWithText("Verbindung").performClick()
-        composeRule.onNodeWithContentDescription("Server hinzufügen").performClick()
+        // Go to Settings → Connection → "+".
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Connection").performClick()
+        composeRule.onNodeWithContentDescription("Add server").performClick()
 
-        // Felder ausfüllen (Basic Auth gegen CI-Komga-A).
-        composeRule.onNodeWithText("Anzeigename").performTextInput("CI-A")
-        composeRule.onNodeWithText("Server-URL").performTextInput(CiKomga.A.baseUrl)
-        composeRule.onNodeWithText("Benutzername").performTextInput(CiKomga.ADMIN_USER)
-        composeRule.onNodeWithText("Passwort").performTextInput(CiKomga.ADMIN_PASS)
-        composeRule.onNodeWithText("Speichern").performClick()
+        // Fill the fields (basic auth against CI Komga A).
+        composeRule.onNodeWithText("Display name").performTextInput("CI-A")
+        composeRule.onNodeWithText("Server URL").performTextInput(CiKomga.A.baseUrl)
+        composeRule.onNodeWithText("Username").performTextInput(CiKomga.ADMIN_USER)
+        composeRule.onNodeWithText("Password").performTextInput(CiKomga.ADMIN_PASS)
+        composeRule.onNodeWithText("Save").performClick()
 
-        // Zurück zur Bibliothek („Stöbern") → Live-Inhalt muss erscheinen.
-        composeRule.onNodeWithText("Stöbern").performClick()
+        // Back to the library ("Browse") → live content must appear.
+        composeRule.onNodeWithText("Browse").performClick()
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
@@ -196,61 +196,60 @@ class BlockAServerUiTest : UiTestBase() {
     }
 
     /**
-     * A4: Vorkonfigurierten Server über das UI entfernen → Bibliothek fällt auf den Leerzustand,
-     * App bricht nicht.
+     * A4: Remove a preconfigured server via the UI → library falls back to the empty state,
+     * app does not break.
      */
-    @Test fun a4_server_entfernen_zeigt_leerzustand() {
+    @Test fun a4_remove_server_shows_empty_state() {
         inject()
         seedServers(CiKomga.A)
         launch()
 
-        // Warten bis Bibliothek geladen, dann entfernen.
+        // Wait until the library is loaded, then remove.
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Einstellungen").performClick()
-        composeRule.onNodeWithText("Verbindung").performClick()
-        composeRule.onNodeWithContentDescription("Entfernen").performClick()
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Connection").performClick()
+        composeRule.onNodeWithContentDescription("Remove").performClick()
 
-        // Zurück zur Bibliothek → Leerzustand-Text.
-        composeRule.onNodeWithText("Stöbern").performClick()
+        // Back to the library → empty-state text.
+        composeRule.onNodeWithText("Browse").performClick()
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("Noch keine Inhalte", substring = true)
+            composeRule.onAllNodesWithText("No content yet", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
     }
 }
 ```
 
-> Implementer-Hinweis: nötige Imports (`onAllNodesWithText`, `waitUntil` ist Member der Rule).
-> Falls die Settings-Master-Detail-Ansicht „Verbindung" anders rendert (Sidebar vs. Accordion je
-> Breite), beide Pfade tolerieren: existiert `onNodeWithText("Verbindung")` nicht sofort, ist die
-> Sektion evtl. schon offen — dann den „+"-Klick direkt versuchen. Beim ersten Lauf via
-> `composeRule.onRoot().printToLog("UI")` das tatsächliche Layout prüfen und Selektoren anpassen,
-> Abweichung im Report vermerken.
+> Implementer note: add the needed imports (`onAllNodesWithText`, `waitUntil` is a member of the rule).
+> If the settings master-detail view renders "Connection" differently (sidebar vs. accordion depending
+> on width), tolerate both paths: if `onNodeWithText("Connection")` does not exist right away, the
+> section may already be open — then try the "+" click directly. On the first run, check the actual
+> layout via `composeRule.onRoot().printToLog("UI")` and adjust selectors, noting the deviation in the report.
 
-- [ ] **Step 2: Kompiliert + ausführen**
+- [ ] **Step 2: Compile + run**
 
-Run: `./gradlew :app:compileDebugAndroidTestKotlin`, dann
+Run: `./gradlew :app:compileDebugAndroidTestKotlin`, then
 `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.komgareader.app.ci.ui.BlockAServerUiTest`
-Expected: 2 Tests grün.
+Expected: 2 tests green.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockAServerUiTest.kt
-git commit -m "test(ui): Block A — Server hinzufügen (A1) + entfernen→Leerzustand (A4) über echtes UI"
+git commit -m "test(ui): Block A — add server (A1) + remove→empty state (A4) via real UI"
 ```
 
 ---
 
-## Task 4: B7 + C9/C11 — Navigation & deterministischer Reader-Dispatch
+## Task 4: B7 + C9/C11 — navigation & deterministic reader dispatch
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockCReaderDispatchUiTest.kt`
 
-- [ ] **Step 1: Testklasse schreiben**
+- [ ] **Step 1: Write the test class**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -269,8 +268,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §9 Block B/C — Bibliothek→Serie→Reader (B7) und deterministischer Reader-Dispatch (C9/C11).
- * Manga(CBZ) → Paged-Reader, Novel(EPUB) → Novel-Reader (Kern-Invariante #4).
+ * Spec §9 block B/C — library→series→reader (B7) and deterministic reader dispatch (C9/C11).
+ * Manga(CBZ) → paged reader, Novel(EPUB) → novel reader (core invariant #4).
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -280,17 +279,17 @@ class BlockCReaderDispatchUiTest : UiTestBase() {
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(seriesTitle, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        // B7: Tile antippen → SeriesDetail.
+        // B7: tap tile → SeriesDetail.
         composeRule.onAllNodesWithText(seriesTitle, substring = true)[0].performClick()
-        // „Lesen" öffnet den Reader.
+        // "Read" opens the reader.
         composeRule.waitUntil(15_000) {
-            composeRule.onAllNodesWithText("Lesen").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Read").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Lesen").performClick()
+        composeRule.onNodeWithText("Read").performClick()
     }
 
-    /** C9: Manga (CBZ, kein Shelf-Tag) → Paged-Reader. */
-    @Test fun c9_manga_oeffnet_paged_reader() {
+    /** C9: Manga (CBZ, no shelf tag) → paged reader. */
+    @Test fun c9_manga_opens_paged_reader() {
         inject(); seedServers(CiKomga.A); launch()
         openFirstBookOf(CiFixtures.MANGA_SERIES)
         composeRule.waitUntil(15_000) {
@@ -299,8 +298,8 @@ class BlockCReaderDispatchUiTest : UiTestBase() {
         composeRule.onNodeWithTag("reader_paged").assertIsDisplayed()
     }
 
-    /** C11: Novel (EPUB) → Novel-Reader (Format schlägt alles). */
-    @Test fun c11_novel_oeffnet_novel_reader() {
+    /** C11: Novel (EPUB) → novel reader (format beats everything). */
+    @Test fun c11_novel_opens_novel_reader() {
         inject(); seedServers(CiKomga.A); launch()
         openFirstBookOf(CiFixtures.NOVELS_A.first())  // "Alpha-Novel"
         composeRule.waitUntil(15_000) {
@@ -311,50 +310,50 @@ class BlockCReaderDispatchUiTest : UiTestBase() {
 }
 ```
 
-> Implementer-Hinweis: `onAllNodesWithTag` importieren. Falls „Lesen" durch ein anderes Element
-> verdeckt ist oder die SeriesDetail-Hero-Card anders öffnet, beim ersten Lauf `printToLog`
-> nutzen. Falls der Reader nach „Lesen" kurz lädt, deckt das `waitUntil` das ab.
+> Implementer note: import `onAllNodesWithTag`. If "Read" is covered by another element or the
+> SeriesDetail hero card opens differently, use `printToLog` on the first run. If the reader
+> loads briefly after "Read", the `waitUntil` covers that.
 
-- [ ] **Step 2: Kompiliert + ausführen**
+- [ ] **Step 2: Compile + run**
 
-Run: compile, dann
+Run: compile, then
 `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.komgareader.app.ci.ui.BlockCReaderDispatchUiTest`
-Expected: 2 Tests grün (Manga→`reader_paged`, Novel→`reader_novel`).
+Expected: 2 tests green (Manga→`reader_paged`, Novel→`reader_novel`).
 
-- [ ] **Step 3: Falls Dispatch falsch (echtes Finding)**
+- [ ] **Step 3: If dispatch is wrong (real finding)**
 
-Öffnet Manga den Novel-Reader o.ä., ist das ein **echter Verstoß gegen Invariante #4** — als
-BLOCKED melden, nicht den Test anpassen.
+If manga opens the novel reader or similar, that is a **real violation of invariant #4** — report
+as BLOCKED, do not adjust the test.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockCReaderDispatchUiTest.kt
-git commit -m "test(ui): Block B/C — Navigation + Reader-Dispatch Manga→paged, Novel→novel (B7/C9/C11)"
+git commit -m "test(ui): Block B/C — navigation + reader dispatch manga→paged, novel→novel (B7/C9/C11)"
 ```
 
 ---
 
-> **C10 (Webtoon→Webtoon-Reader) bewusst NICHT im UI-Set:** der Webtoon-Reader greift nur, wenn
-> der Inhalt als WEBTOON getaggt ist (Shelf `defaultContentType=WEBTOON`). Das bräuchte ein
-> Shelf-Seeding, dessen `ShelfSource.sourceId` exakt der intern aus `normalizedBase` abgeleiteten
-> `KomgaSource`-`id` entspricht (`SourceId.of(name, KOMGA, normalizedBase)`) — fragiles
-> Nachbilden interner Normalisierung. Die **Webtoon-Dispatch-Logik ist bereits auf Seam-Ebene
-> grün** (Plan 3 `BlockCViewerDispatchTest.c10`, `fallback=WEBTOON` → `WEBTOON`). Ein UI-level-C10
-> ist inkrementell und wird zurückgestellt, bis es einen sauberen Weg gibt, den Shelf-Tag ohne
-> sourceId-Normalisierungs-Nachbau zu setzen.
+> **C10 (Webtoon→webtoon reader) deliberately NOT in the UI set:** the webtoon reader only engages
+> when the content is tagged WEBTOON (shelf `defaultContentType=WEBTOON`). That would need shelf
+> seeding whose `ShelfSource.sourceId` exactly matches the `KomgaSource` `id` derived internally from
+> `normalizedBase` (`SourceId.of(name, KOMGA, normalizedBase)`) — fragile re-implementation of internal
+> normalization. The **webtoon dispatch logic is already green at seam level**
+> (Plan 3 `BlockCViewerDispatchTest.c10`, `fallback=WEBTOON` → `WEBTOON`). A UI-level C10 is
+> incremental and deferred until there is a clean way to set the shelf tag without re-implementing
+> sourceId normalization.
 
 ---
 
-## Task 5: D14 — Sammlung über das UI anlegen
+## Task 5: D14 — create a collection via the UI
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockDCollectionUiTest.kt`
 
-> Nur **Anlegen** (lokale Aktion, stabil). Der Server-Push/Pull-Sync (Block D17) bleibt
-> ausgeklammert, bis das parallel entwickelte Feature steht.
+> Only **create** (local action, stable). The server push/pull sync (block D17) stays excluded until
+> the parallel-developed feature lands.
 
-- [ ] **Step 1: Testklasse schreiben**
+- [ ] **Step 1: Write the test class**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -370,73 +369,72 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §9 Block D — Sammlung über das UI anlegen (D14, nur Erstellen; Sync separat). */
+/** Spec §9 block D — create a collection via the UI (D14, create only; sync separate). */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class BlockDCollectionUiTest : UiTestBase() {
 
-    @Test fun d14_sammlung_anlegen() {
+    @Test fun d14_create_collection() {
         inject(); seedServers(CiKomga.A); launch()
 
-        composeRule.onNodeWithText("Sammlungen").performClick()
-        composeRule.onNodeWithContentDescription("Neue Sammlung").performClick()
-        composeRule.onNodeWithText("Name der Sammlung").performTextInput("Meine Sammlung")
-        composeRule.onNodeWithText("Erstellen").performClick()
+        composeRule.onNodeWithText("Collections").performClick()
+        composeRule.onNodeWithContentDescription("New collection").performClick()
+        composeRule.onNodeWithText("Collection name").performTextInput("My collection")
+        composeRule.onNodeWithText("Create").performClick()
 
-        // Die neue Sammlung muss in der Liste erscheinen.
+        // The new collection must appear in the list.
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("Meine Sammlung", substring = true).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("My collection", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 }
 ```
 
-> Implementer-Hinweis: Falls die „+"/„Neue Sammlung"-Aktion erst nach einem Klick auf den Tab oben
-> rechts erscheint oder der Default-Kind „Serien" gewählt sein muss, beim ersten Lauf prüfen und
-> Selektoren ergänzen.
+> Implementer note: if the "+"/"New collection" action only appears after clicking the tab at the top
+> right, or the default kind "Series" must be selected, check on the first run and add selectors.
 
-- [ ] **Step 2: Ausführen + Commit**
+- [ ] **Step 2: Run + commit**
 
 Run: `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.komgareader.app.ci.ui.BlockDCollectionUiTest`
-Expected: 1 Test grün.
+Expected: 1 test green.
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/BlockDCollectionUiTest.kt
-git commit -m "test(ui): Block D — Sammlung anlegen über UI (D14)"
+git commit -m "test(ui): Block D — create collection via UI (D14)"
 ```
 
 ---
 
-## Task 6: Gesamtlauf UI-Set
+## Task 6: Full UI-set run
 
-- [ ] **Step 1: Alle UI-Tests zusammen**
+- [ ] **Step 1: All UI tests together**
 
 Run: `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci.ui`
-Expected: Smoke (1) + A (2) + C (2) + D (1) = **6 UI-Tests grün**. Zusammen mit den 17 Seam-Tests
-laufen damit **23 Integrationstests** über `com.komgareader.app.ci.*`.
+Expected: Smoke (1) + A (2) + C (2) + D (1) = **6 UI tests green**. Together with the 17 seam tests,
+this makes **23 integration tests** over `com.komgareader.app.ci.*`.
 
-- [ ] **Step 2: G22-Status in der Spec vermerken**
+- [ ] **Step 2: Note G22 status in the spec**
 
-In der Spec bei A1/A4/B7/C9-11/D14 `[UI]` als umgesetzt markieren; G22 bleibt „nur Domain-Unit-Test
-(nicht robust UI-assertbar ohne testTag)". Commit:
+In the spec, mark A1/A4/B7/C9-11/D14 `[UI]` as implemented; G22 stays "only domain unit test
+(not robustly UI-assertable without testTag)". Commit:
 ```bash
 git add docs/superpowers/specs/2026-06-10-integration-test-suite-design.md
-git commit -m "docs(spec): UI-Set A1/A4/B7/C9-11/D14 umgesetzt; G22-UI als nicht-robust vermerkt"
+git commit -m "docs(spec): UI set A1/A4/B7/C9-11/D14 implemented; G22-UI noted as not robust"
 ```
 
 ---
 
-## Self-Review (Plan-Autor)
+## Self-review (plan author)
 
-- **Spec-Coverage:** A1 (Add-Server-UI), A4 (Remove→Leerzustand), B7 (Tile→Detail), C9 (Manga→paged), C11 (Novel→novel), D14 (Sammlung anlegen). C10 (Webtoon-UI) zurückgestellt — Logik bereits seam-grün (Plan 3). G22 bewusst nicht (nicht robust UI-assertbar).
-- **Prod-Änderung minimal + begründet:** 4 `testTag`s an Reader-Roots — semantics-only, macht Invariante #4 robust testbar. Kein Verhaltens-/E-Ink-Einfluss.
-- **DRY:** `UiTestBase` trägt alle UI-Tests; Smoke darauf umgestellt (`shared-structure-before-variants`).
-- **Offene Annahmen (im Plan markiert):** Settings-Master-Detail-Layout-Pfad (Task 3), exakte „Lesen"/Tab-Selektoren — Implementer verifiziert beim ersten Lauf via `printToLog`.
-- **Echte Findings nicht verstecken:** falscher Reader-Dispatch (C9-C11) oder nicht greifender Shelf-Fallback (C10) = BLOCKED, nicht Test aufweichen.
+- **Spec coverage:** A1 (add-server UI), A4 (remove→empty state), B7 (tile→detail), C9 (manga→paged), C11 (novel→novel), D14 (create collection). C10 (webtoon UI) deferred — logic already seam-green (Plan 3). G22 deliberately not (not robustly UI-assertable).
+- **Prod change minimal + justified:** 4 `testTag`s on reader roots — semantics-only, makes invariant #4 robustly testable. No behavior/E-Ink impact.
+- **DRY:** `UiTestBase` carries all UI tests; smoke migrated onto it (`shared-structure-before-variants`).
+- **Open assumptions (marked in plan):** settings master-detail layout path (Task 3), exact "Read"/tab selectors — implementer verifies on first run via `printToLog`.
+- **Do not hide real findings:** wrong reader dispatch (C9-C11) or non-engaging shelf fallback (C10) = BLOCKED, do not weaken the test.
 
-## Nächste Pläne
+## Next plans
 
-- **CI-Pipeline** `.gitlab-ci.yml` + Runner-`devices=["/dev/kvm"]` + Stages (build/unit/fixtures/instrumented/teardown) — macht alle 24 Tests in GitLab lauffähig.
-- **Block D17** (Sammlungen Push/Pull-Sync), sobald das Feature steht.
-- **Plan 5** Plugin/modulare-UI-Tests (Block H, `[pending]`).
+- **CI pipeline** `.gitlab-ci.yml` + runner `devices=["/dev/kvm"]` + stages (build/unit/fixtures/instrumented/teardown) — makes all 24 tests runnable in GitLab.
+- **Block D17** (collections push/pull sync), once the feature lands.
+- **Plan 5** plugin/modular-UI tests (block H, `[pending]`).
 ```

@@ -15,13 +15,13 @@ class ApiKeyInterceptorTest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `setzt X-API-Key-Header auf jede Anfrage`() {
+    fun `sets the X-API-Key header on every request`() {
         server.enqueue(MockResponse().setBody("ok"))
-        val client = OkHttpClient.Builder().addInterceptor(ApiKeyInterceptor("geheim123")).build()
+        val client = OkHttpClient.Builder().addInterceptor(ApiKeyInterceptor("secret123")).build()
 
         client.newCall(Request.Builder().url(server.url("/api/v1/series")).build()).execute().close()
 
         val recorded = server.takeRequest()
-        assertEquals("geheim123", recorded.getHeader("X-API-Key"))
+        assertEquals("secret123", recorded.getHeader("X-API-Key"))
     }
 }

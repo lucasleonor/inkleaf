@@ -8,26 +8,26 @@ import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.model.ViewerType
 
 /**
- * Bestimmt den Lese-Modus pro Buch nach fester Prioritätsregel (Naht B).
- * Vollständige Begründung: docs/domain/viewer-type-resolution.md.
+ * Determines the reading mode per book by a fixed priority rule (seam B).
+ * Full rationale: docs/domain/viewer-type-resolution.md.
  *
- * 1. Serien-Override (manuell)        → map(override)
- * 2. Buch-Format EPUB                 → NOVEL
- * 3. Leserichtung VERTICAL/WEBTOON    → WEBTOON
- * 4. Bibliotheks-Default (Fallback)   → map(fallback)
- * 5. Auto-Vorschlag (Pixel-Heuristik) → map(auto)
- * 6. Archiv-Format (CBZ/CBR/PDF)      → PAGED
- * 7. sonst                            → PAGED
+ * 1. series override (manual)         → map(override)
+ * 2. book format EPUB                 → NOVEL
+ * 3. reading direction VERTICAL/WEBTOON → WEBTOON
+ * 4. library default (fallback)       → map(fallback)
+ * 5. auto suggestion (pixel heuristic) → map(auto)
+ * 6. archive format (CBZ/CBR/PDF)     → PAGED
+ * 7. otherwise                        → PAGED
  *
- * Der Bibliotheks-Default (Stufe 4) steht bewusst VOR dem Format-Default:
- * Webtoons liegen fast immer als CBZ vor, daher muss ein explizites
- * WEBTOON-Bibliothek-Tag den Format-Default (PAGED) schlagen — sonst bliebe
- * der Bibliotheks-Default für Comics wirkungslos.
+ * The library default (step 4) is deliberately BEFORE the format default:
+ * webtoons are almost always CBZ, so an explicit
+ * WEBTOON library tag must beat the format default (PAGED) — otherwise the
+ * library default for comics would remain ineffective.
  *
- * Der Auto-Vorschlag (Stufe 5) ist eine persistierte Pixel-Heuristik
- * (B/W-vs-Farbe → MANGA/COMIC, lange Strips → WEBTOON). Er füllt nur die
- * Lücke, wenn weder manueller Override noch Server-Leserichtung noch
- * Bibliotheks-Default greifen — alle drei schlagen ihn bewusst.
+ * The auto suggestion (step 5) is a persisted pixel heuristic
+ * (B/W-vs-color → MANGA/COMIC, long strips → WEBTOON). It only fills the
+ * gap when neither manual override nor server reading direction nor
+ * library default apply — all three deliberately beat it.
  */
 class ResolveViewerType {
 
@@ -56,9 +56,9 @@ class ResolveViewerType {
     }
 
     /**
-     * Regal-Default-Viewer ohne konkretes Buch (z. B. fürs Browsen einer Gruppe):
-     * leitet allein aus dem Regal-Inhaltstyp ab. Per-Buch-Signale (Format, Leserichtung)
-     * greifen erst in [invoke], wenn ein Buch geöffnet wird.
+     * shelf default viewer without a concrete book (e.g. for browsing a group):
+     * derives solely from the shelf content type. Per-book signals (format, reading direction)
+     * only apply in [invoke] when a book is opened.
      */
     fun forContentType(type: ContentType): ViewerType = map(type)
 

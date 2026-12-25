@@ -11,13 +11,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 
 /**
- * Tiefe geräteklassen-gerecht: auf **LCD** über Schatten (Elevation), auf **E-Ink** (mono **und**
- * Kaleido) über einen Hairline-Border — denn Schatten ghosten auf E-Ink. Die Entscheidung liegt in
- * den [DesignTokens] (`usesShadows`), nicht im Aufrufer; so muss kein Baustein ein `isEink` kennen.
+ * Depth, device-class-appropriate: on **LCD** via shadows (elevation), on **E-Ink** (mono **and**
+ * Kaleido) via a hairline border — because shadows ghost on E-Ink. The decision lives in
+ * the [DesignTokens] (`usesShadows`), not in the caller; so no component needs to know an `isEink`.
  *
- * Ein Composable-Modifier (liest [LocalDesignTokens]), nutzbar an jeder Karten-/Tile-/Surface-Fläche:
- * `Modifier.depthSurface(shape)`. Ersetzt das verstreute `clip + background + border`-Muster und
- * macht denselben Baustein über alle drei Plattformen korrekt.
+ * A composable modifier (reads [LocalDesignTokens]), usable on any card/tile/surface area:
+ * `Modifier.depthSurface(shape)`. Replaces the scattered `clip + background + border` pattern and
+ * makes the same component correct across all three platforms.
  */
 @Composable
 fun Modifier.depthSurface(

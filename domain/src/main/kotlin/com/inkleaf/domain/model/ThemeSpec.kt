@@ -1,9 +1,9 @@
 package com.inkleaf.domain.model
 
 /**
- * Voller deklarativer Theme-Deskriptor eines externen UI-Packs (Phase 2). **Nur Primitive** (Hex-Strings,
- * Int, Boolean, Float) — keine Compose-/ui-api-Typen, damit `domain`/`data` rein bleiben. Übersetzung in
- * ColorScheme/Shapes/Typo passiert nur in `:app` (`UiPackSpec.toUiPackOrNull`). Jede Sektion optional.
+ * Full declarative theme descriptor of an external UI pack (phase 2). **Only primitives** (hex strings,
+ * Int, Boolean, Float) — no Compose/ui-api types, so `domain`/`data` stay pure. Translation into
+ * ColorScheme/Shapes/Typo happens only in `:app` (`UiPackSpec.toUiPackOrNull`). Every section optional.
  */
 data class ThemeSpec(
     val light: ColorRolesSpec? = null,
@@ -12,12 +12,12 @@ data class ThemeSpec(
     val elevation: Boolean? = null,
     val typography: TypoSpec? = null,
 ) {
-    /** true, wenn mindestens ein Farb-Modus geliefert wird (sonst ist die theme-Farbschicht leer). */
+    /** true when at least one color mode is supplied (otherwise the theme color layer is empty). */
     val hasColors: Boolean get() = light != null || dark != null
 }
 
-/** Die acht Farb-Rollen, die ein Pack pro Modus setzen darf (genau die, die der In-Tree-AuroraPack setzt).
- *  Alle als `#RRGGBB`-Hex-Strings, alle optional (fehlend → Host-Default des Modus). `navDock` = Bottom-Nav-Fläche. */
+/** The eight color roles a pack may set per mode (exactly the ones the in-tree AuroraPack sets).
+ *  All as `#RRGGBB` hex strings, all optional (missing → host default of the mode). `navDock` = bottom nav surface. */
 data class ColorRolesSpec(
     val background: String? = null,
     val surface: String? = null,
@@ -29,7 +29,7 @@ data class ColorRolesSpec(
     val outline: String? = null,
 )
 
-/** Typo-Tuning als Daten: Font-Gewichte (100..900) + Headline-Tracking in em. Keine Font-Dateien (YAGNI). */
+/** Typography tuning as data: font weights (100..900) + headline tracking in em. No font files (YAGNI). */
 data class TypoSpec(
     val headlineWeight: Int? = null,
     val titleWeight: Int? = null,

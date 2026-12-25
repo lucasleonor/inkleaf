@@ -11,7 +11,7 @@ class MapBackedStringsTest {
 
     @Test fun missingKeyFallsBackToEnglish() {
         val s = MapBackedStrings(mapOf("libraryTitle" to "Biblioteca"), StringsEn)
-        assertEquals(StringsEn.appName, s.appName)   // nicht überschrieben → EN
+        assertEquals(StringsEn.appName, s.appName)   // not overridden → EN
     }
 
     @Test fun functionTemplateInterpolates() {

@@ -1,39 +1,39 @@
-# Data-Plugin-Fundament Implementation Plan
+# Data-Plugin Foundation Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die color-preset-spezifische data-only-Plugin-Mechanik zu einem kategorisierten, generischen Mechanismus verallgemeinern (`PluginCategory`-Enum, ABI 1→2 additiv, `DATA_CATEGORY`/`DATA_ASSET` Manifest-Keys, generische `discoverDataPlugins(category)`), ohne Color-Preset-Regression.
+**Goal:** Generalize the color-preset-specific data-only plugin mechanism into a categorized, generic mechanism (`PluginCategory` enum, ABI 1→2 additive, `DATA_CATEGORY`/`DATA_ASSET` manifest keys, generic `discoverDataPlugins(category)`), without a color-preset regression.
 
-**Architecture:** `plugin-api` (pure JVM) bekommt das `PluginCategory`-Enum + ABI-Bump. `plugin-host` (Android-Lib) bekommt eine reine Manifest-Resolver-Funktion (legacy-alias-fähig), den generischen `DiscoveredDataPlugin`-Typ und `discoverDataPlugins(category)`; `discoverColorPresetPlugins()` wird ein dünner Wrapper darüber, sodass alle Color-Preset-Call-Sites (PluginCatalog, PluginsScreen, E2E) und der Typ `DiscoveredPresetPlugin` unverändert bleiben. Reine Logik unit-getestet, Discovery durch den bestehenden Color-Preset-E2E abgesichert.
+**Architecture:** `plugin-api` (pure JVM) gets the `PluginCategory` enum + ABI bump. `plugin-host` (Android lib) gets a pure manifest resolver function (legacy-alias capable), the generic `DiscoveredDataPlugin` type and `discoverDataPlugins(category)`; `discoverColorPresetPlugins()` becomes a thin wrapper over it, so all color-preset call sites (PluginCatalog, PluginsScreen, E2E) and the `DiscoveredPresetPlugin` type stay unchanged. Pure logic unit-tested, discovery secured by the existing color-preset E2E.
 
-**Tech Stack:** Kotlin, Gradle (Android + pure JVM Module), JUnit/kotlin.test (Unit), AndroidJUnit4 (E2E), org.json.
+**Tech Stack:** Kotlin, Gradle (Android + pure JVM modules), JUnit/kotlin.test (unit), AndroidJUnit4 (E2E), org.json.
 
-**Worktree:** `/home/gabriel/Documents/Projekte/komga-reader-json-plugins` (Branch `feat/json-data-plugins`). Alle Pfade relativ dazu. Alle `git`/`gradle`-Kommandos aus diesem Verzeichnis.
+**Worktree:** `/home/gabriel/Documents/Projekte/komga-reader-json-plugins` (branch `feat/json-data-plugins`). All paths relative to it. Run all `git`/`gradle` commands from this directory.
 
 ---
 
 ## File Structure
 
-**Neu:**
-- `plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt` — data-only Kategorie-Enum
-- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DataPluginManifest.kt` — reiner Manifest-Resolver (category + asset, legacy-alias)
-- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt` — generischer Discovery-Typ
-- `plugin-host/src/test/kotlin/com/komgareader/plugin/host/DataPluginManifestTest.kt` — Resolver-Unit-Tests
-- `plugin-host/src/test/kotlin/com/komgareader/plugin/host/AbiGateTest.kt` — ABI-Boundary-Tests (Bump-Beweis)
-- `plugins/README.md` — `/plugins/`-Konvention
-- `plugins/_template-data/` — data-only-Plugin-Template (Manifest-Snippet, build.gradle.kts, asset, README)
+**New:**
+- `plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt` — data-only category enum
+- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DataPluginManifest.kt` — pure manifest resolver (category + asset, legacy alias)
+- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt` — generic discovery type
+- `plugin-host/src/test/kotlin/com/komgareader/plugin/host/DataPluginManifestTest.kt` — resolver unit tests
+- `plugin-host/src/test/kotlin/com/komgareader/plugin/host/AbiGateTest.kt` — ABI boundary tests (bump proof)
+- `plugins/README.md` — `/plugins/` convention
+- `plugins/_template-data/` — data-only plugin template (manifest snippet, build.gradle.kts, asset, README)
 
-**Geändert:**
+**Changed:**
 - `plugin-api/src/main/kotlin/com/komgareader/plugin/ColorPresetSpec.kt` — `PluginAbi.VERSION = 2`
-- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt` — `DATA_CATEGORY`/`DATA_ASSET` ergänzen
-- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` — `discoverDataPlugins`, `discoverColorPresetPlugins` als Wrapper
-- `.claude/rules/architecture-seams.md` — Loader-Ist-Stand nachziehen (docs-match-code)
+- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt` — add `DATA_CATEGORY`/`DATA_ASSET`
+- `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` — `discoverDataPlugins`, `discoverColorPresetPlugins` as wrapper
+- `.claude/rules/architecture-seams.md` — update loader current state (docs-match-code)
 
-**Unberührt (Beweis der Verlustfreiheit):** `DiscoveredPresetPlugin.kt`, `PresetSpecParser.kt`, `PluginCatalog.kt`, `PluginsScreen.kt`, `PluginColorPresetTest.kt`.
+**Untouched (proof of losslessness):** `DiscoveredPresetPlugin.kt`, `PresetSpecParser.kt`, `PluginCatalog.kt`, `PluginsScreen.kt`, `PluginColorPresetTest.kt`.
 
 ---
 
-### Task 1: `PluginCategory`-Enum + ABI-Bump
+### Task 1: `PluginCategory` enum + ABI bump
 
 **Files:**
 - Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt`
@@ -65,14 +65,14 @@ class AbiGateTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :plugin-host:test --tests "com.komgareader.plugin.host.AbiGateTest"`
-Expected: FAIL — `acceptsV1AndV2` schlägt fehl, weil `AbiGate.isCompatible(2)` noch `false` ist (VERSION=1).
+Expected: FAIL — `acceptsV1AndV2` fails because `AbiGate.isCompatible(2)` is still `false` (VERSION=1).
 
-- [ ] **Step 3: Bump ABI VERSION** (`ColorPresetSpec.kt`, Zeilen 4-7)
+- [ ] **Step 3: Bump ABI VERSION** (`ColorPresetSpec.kt`, lines 4-7)
 
 ```kotlin
-/** ABI-Gate als zwei Integer (kein semver-String) — Plugin-Plan-Entscheidung 2.
- *  VERSION 2 = additive Erweiterung (data-only Plugin-Kategorien, [PluginCategory]).
- *  MIN_SUPPORTED bleibt 1: color-preset-v1-APKs laden unverändert weiter. */
+/** ABI gate as two integers (no semver string) — plugin plan decision 2.
+ *  VERSION 2 = additive extension (data-only plugin categories, [PluginCategory]).
+ *  MIN_SUPPORTED stays 1: color-preset v1 APKs keep loading unchanged. */
 object PluginAbi {
     const val VERSION = 2
     const val MIN_SUPPORTED = 1
@@ -85,9 +85,9 @@ object PluginAbi {
 package com.komgareader.plugin
 
 /**
- * Kategorien für **data-only** Plugins (kein Code, nur JSON-Asset). Code-Quellen-Plugins
- * laufen über [com.komgareader.plugin.host.PluginManifestKeys.ENTRY_CLASS] und haben hier
- * KEINEN Eintrag. Neue Kategorie hinzufügen = additiv, kein ABI-Bruch.
+ * Categories for **data-only** plugins (no code, only a JSON asset). Code source plugins
+ * run via [com.komgareader.plugin.host.PluginManifestKeys.ENTRY_CLASS] and have
+ * NO entry here. Adding a new category = additive, no ABI break.
  */
 enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE }
 ```
@@ -95,7 +95,7 @@ enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE }
 - [ ] **Step 5: Run test to verify it passes**
 
 Run: `./gradlew :plugin-host:test --tests "com.komgareader.plugin.host.AbiGateTest"`
-Expected: PASS (beide Tests grün).
+Expected: PASS (both tests green).
 
 - [ ] **Step 6: Commit**
 
@@ -103,14 +103,14 @@ Expected: PASS (beide Tests grün).
 git add plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt \
         plugin-api/src/main/kotlin/com/komgareader/plugin/ColorPresetSpec.kt \
         plugin-host/src/test/kotlin/com/komgareader/plugin/host/AbiGateTest.kt
-git commit -m "feat(plugin-api): PluginCategory enum + ABI VERSION 1->2 (additiv)"
+git commit -m "feat(plugin-api): PluginCategory enum + ABI VERSION 1->2 (additive)"
 ```
 
 ---
 
-### Task 2: Manifest-Keys + reiner Manifest-Resolver
+### Task 2: Manifest keys + pure manifest resolver
 
-Reine Funktion, die aus den drei Manifest-Werten (`DATA_CATEGORY`, `DATA_ASSET`, legacy `COLOR_PRESETS`) die Kategorie + den Asset-Namen ableitet. Legacy-Alias: `COLOR_PRESETS` vorhanden → `COLOR_PRESET` + dessen Wert als Asset. Kein Android, voll unit-testbar.
+Pure function that derives category + asset name from the three manifest values (`DATA_CATEGORY`, `DATA_ASSET`, legacy `COLOR_PRESETS`). Legacy alias: `COLOR_PRESETS` present → `COLOR_PRESET` + its value as asset. No Android, fully unit-testable.
 
 **Files:**
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt`
@@ -167,19 +167,19 @@ class DataPluginManifestTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :plugin-host:test --tests "com.komgareader.plugin.host.DataPluginManifestTest"`
-Expected: FAIL — `resolveDataPluginManifest` ist nicht definiert (Compile-Fehler).
+Expected: FAIL — `resolveDataPluginManifest` is not defined (compile error).
 
-- [ ] **Step 3: Add manifest keys** (`PluginManifestKeys.kt`, nach dem `COLOR_PRESETS`-Block einfügen)
+- [ ] **Step 3: Add manifest keys** (`PluginManifestKeys.kt`, insert after the `COLOR_PRESETS` block)
 
 ```kotlin
     /**
-     * Generischer data-only Plugin-Kategorie-Key. Wert = einer von
+     * Generic data-only plugin category key. Value = one of
      * [com.komgareader.plugin.PluginCategory] (`COLOR_PRESET`|`READER_PRESET`|`LANGUAGE`).
-     * Zusammen mit [DATA_ASSET] der Nachfolger des kategorie-spezifischen [COLOR_PRESETS].
+     * Together with [DATA_ASSET], the successor of the category-specific [COLOR_PRESETS].
      */
     const val DATA_CATEGORY = "com.komgareader.plugin.DATA_CATEGORY"
 
-    /** Asset-Dateiname (relativ zu `assets/`) der data-only JSON-Nutzlast. */
+    /** Asset file name (relative to `assets/`) of the data-only JSON payload. */
     const val DATA_ASSET = "com.komgareader.plugin.DATA_ASSET"
 ```
 
@@ -191,15 +191,15 @@ package com.komgareader.plugin.host
 import com.komgareader.plugin.PluginCategory
 
 /**
- * Reine Ableitung der data-only Plugin-Identität aus den Manifest-Metadaten. Kein Android,
- * kein I/O — der Host reicht die drei Roh-Werte herein.
+ * Pure derivation of the data-only plugin identity from the manifest metadata. No Android,
+ * no I/O — the host passes the three raw values in.
  *
- * - Explizites [PluginManifestKeys.DATA_CATEGORY] + [PluginManifestKeys.DATA_ASSET] hat Vorrang.
- * - Legacy: nur [PluginManifestKeys.COLOR_PRESETS] vorhanden → ([PluginCategory.COLOR_PRESET], dessen Wert).
- *   So bleiben alte Color-Preset-APKs ohne Neubau ladbar.
+ * - Explicit [PluginManifestKeys.DATA_CATEGORY] + [PluginManifestKeys.DATA_ASSET] take precedence.
+ * - Legacy: only [PluginManifestKeys.COLOR_PRESETS] present → ([PluginCategory.COLOR_PRESET], its value).
+ *   So old color-preset APKs stay loadable without a rebuild.
  *
- * Gibt `null`, wenn keine data-only Deklaration vorliegt, das Asset fehlt oder die Kategorie
- * unbekannt ist.
+ * Returns `null` when no data-only declaration is present, the asset is missing, or the category
+ * is unknown.
  */
 fun resolveDataPluginManifest(
     dataCategory: String?,
@@ -219,7 +219,7 @@ fun resolveDataPluginManifest(
 - [ ] **Step 5: Run test to verify it passes**
 
 Run: `./gradlew :plugin-host:test --tests "com.komgareader.plugin.host.DataPluginManifestTest"`
-Expected: PASS (alle 6 Tests grün).
+Expected: PASS (all 6 tests green).
 
 - [ ] **Step 6: Commit**
 
@@ -232,7 +232,7 @@ git commit -m "feat(plugin-host): DATA_CATEGORY/DATA_ASSET keys + pure resolver 
 
 ---
 
-### Task 3: `DiscoveredDataPlugin`-Typ
+### Task 3: `DiscoveredDataPlugin` type
 
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt`
@@ -245,12 +245,12 @@ package com.komgareader.plugin.host
 import com.komgareader.plugin.PluginCategory
 
 /**
- * Ein installiertes, ABI-kompatibles **data-only** Plugin beliebiger Kategorie. Trägt den bereits
- * gelesenen Asset-JSON-String — KEIN Plugin-Code wird geladen (Asset via `createPackageContext(pkg, 0)`,
- * Flags 0 = nur Ressourcen). Die kategorie-spezifische Interpretation (Parsen/Clampen) passiert
- * darüber (z.B. [parsePresetSpecs] für [PluginCategory.COLOR_PRESET]).
+ * An installed, ABI-compatible **data-only** plugin of any category. Carries the already-read
+ * asset JSON string — NO plugin code is loaded (asset via `createPackageContext(pkg, 0)`,
+ * flags 0 = resources only). The category-specific interpretation (parsing/clamping) happens
+ * on top of this (e.g. [parsePresetSpecs] for [PluginCategory.COLOR_PRESET]).
  *
- * Kein `signatureSha256`: data-only Plugins führen nie Code aus → kein TOFU/Signatur-Pinning nötig.
+ * No `signatureSha256`: data-only plugins never execute code → no TOFU/signature pinning needed.
  */
 data class DiscoveredDataPlugin(
     val packageName: String,
@@ -276,26 +276,26 @@ git commit -m "feat(plugin-host): generic DiscoveredDataPlugin type"
 
 ---
 
-### Task 4: `discoverDataPlugins` + Color-Preset als Wrapper
+### Task 4: `discoverDataPlugins` + color preset as wrapper
 
-`discoverDataPlugins(category)` ersetzt die feste Color-Preset-Scan-Schleife. `discoverColorPresetPlugins()` behält Signatur **und** Rückgabetyp (`List<DiscoveredPresetPlugin>`), delegiert aber an die generische Discovery + `parsePresetSpecs`. Alle Color-Preset-Call-Sites bleiben unberührt.
+`discoverDataPlugins(category)` replaces the fixed color-preset scan loop. `discoverColorPresetPlugins()` keeps its signature **and** return type (`List<DiscoveredPresetPlugin>`), but delegates to the generic discovery + `parsePresetSpecs`. All color-preset call sites stay untouched.
 
 **Files:**
-- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` (Methode `discoverColorPresetPlugins`, Import-Bereich)
+- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` (method `discoverColorPresetPlugins`, import section)
 
 - [ ] **Step 1: Replace `discoverColorPresetPlugins` with generic discovery + wrapper**
 
-Ersetze die komplette `discoverColorPresetPlugins()`-Methode (inkl. ihres KDoc) durch:
+Replace the complete `discoverColorPresetPlugins()` method (incl. its KDoc) with:
 
 ```kotlin
     /**
-     * Generische Discovery aller installierten, ABI-kompatiblen **data-only** Plugins einer
-     * [category]. Liest pro Paket die Kategorie+Asset aus den Manifest-Metadaten (über den reinen
-     * [resolveDataPluginManifest], legacy-`COLOR_PRESETS`-fähig) und das Asset via
-     * `createPackageContext(pkg, 0)` — **Flags 0 = nur Ressourcen, KEIN Code**: kein PathClassLoader,
-     * keine Signatur-Prüfung, kein Multidex. Es wird ausschließlich eine Datei gelesen, nie
-     * Plugin-Code ausgeführt. Paket-Sicht via app-Manifest-`QUERY_ALL_PACKAGES`. Die JSON-Interpretation
-     * macht der Aufrufer (z.B. [discoverColorPresetPlugins] → [parsePresetSpecs]).
+     * Generic discovery of all installed, ABI-compatible **data-only** plugins of a
+     * [category]. Per package, reads category+asset from the manifest metadata (via the pure
+     * [resolveDataPluginManifest], legacy-`COLOR_PRESETS`-capable) and the asset via
+     * `createPackageContext(pkg, 0)` — **flags 0 = resources only, NO code**: no PathClassLoader,
+     * no signature check, no multidex. Only a file is read, plugin code is never
+     * executed. Package visibility via the app manifest's `QUERY_ALL_PACKAGES`. The JSON
+     * interpretation is done by the caller (e.g. [discoverColorPresetPlugins] → [parsePresetSpecs]).
      */
     fun discoverDataPlugins(category: com.komgareader.plugin.PluginCategory): List<DiscoveredDataPlugin> {
         val pm = context.packageManager
@@ -323,9 +323,9 @@ Ersetze die komplette `discoverColorPresetPlugins()`-Methode (inkl. ihres KDoc) 
     }
 
     /**
-     * Alle installierten, ABI-kompatiblen **data-only** Color-Preset-Plugins (Typ c) — dünner Wrapper
-     * über [discoverDataPlugins] für [com.komgareader.plugin.PluginCategory.COLOR_PRESET]. Parst den
-     * Asset-JSON via [parsePresetSpecs]; leere/kaputte Assets werden verworfen.
+     * All installed, ABI-compatible **data-only** color-preset plugins (type c) — thin wrapper
+     * over [discoverDataPlugins] for [com.komgareader.plugin.PluginCategory.COLOR_PRESET]. Parses the
+     * asset JSON via [parsePresetSpecs]; empty/broken assets are discarded.
      */
     fun discoverColorPresetPlugins(): List<DiscoveredPresetPlugin> =
         discoverDataPlugins(com.komgareader.plugin.PluginCategory.COLOR_PRESET).mapNotNull { d ->
@@ -338,7 +338,7 @@ Ersetze die komplette `discoverColorPresetPlugins()`-Methode (inkl. ihres KDoc) 
 - [ ] **Step 2: Verify `plugin-host` compiles and unit tests stay green**
 
 Run: `./gradlew :plugin-host:test`
-Expected: BUILD SUCCESSFUL — `PresetSpecParserTest`, `DataPluginManifestTest`, `AbiGateTest` alle grün. (Keine neuen Unit-Tests hier: die Android-Discovery ist durch den E2E in Task 5 abgesichert, die reine Logik durch Task 2.)
+Expected: BUILD SUCCESSFUL — `PresetSpecParserTest`, `DataPluginManifestTest`, `AbiGateTest` all green. (No new unit tests here: the Android discovery is secured by the E2E in Task 5, the pure logic by Task 2.)
 
 - [ ] **Step 3: Commit**
 
@@ -349,84 +349,83 @@ git commit -m "refactor(plugin-host): discoverColorPresetPlugins via generic dis
 
 ---
 
-### Task 5: Regressions-Beweis — Color-Preset-E2E grün
+### Task 5: Regression proof — color-preset E2E green
 
-Kein Code-Change. Beweist, dass die Generalisierung den bestehenden Color-Preset-Pfad nicht bricht. Der E2E (`PluginColorPresetTest`) überspringt sich selbst, wenn das Kindle-Preset-APK nicht installiert ist (`assumeTrue`).
+No code change. Proves that the generalization does not break the existing color-preset path. The E2E (`PluginColorPresetTest`) skips itself when the Kindle preset APK is not installed (`assumeTrue`).
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
 - [ ] **Step 1: Build the app + androidTest assemble**
 
 Run: `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest`
-Expected: BUILD SUCCESSFUL (kompiliert gegen die geänderte `discoverColorPresetPlugins`-Signatur — beweist Call-Site-Kompatibilität in `PluginCatalog`/`PluginsScreen`).
+Expected: BUILD SUCCESSFUL (compiles against the changed `discoverColorPresetPlugins` signature — proves call-site compatibility in `PluginCatalog`/`PluginsScreen`).
 
-- [ ] **Step 2: Run the Color-Preset E2E (Emulator `eink_test` läuft, Kindle-Preset-APK installiert)**
+- [ ] **Step 2: Run the color-preset E2E (emulator `eink_test` running, Kindle preset APK installed)**
 
-Wenn das Kindle-Preset-APK verfügbar ist, installieren (`adb install -r <kindle-preset.apk>`), dann:
+If the Kindle preset APK is available, install it (`adb install -r <kindle-preset.apk>`), then:
 Run: `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.ci.PluginColorPresetTest"`
-Expected: PASS — `preset_plugin_entdeckt_und_specs_geparst` grün (Plugin via generischer Discovery entdeckt, Specs geparst).
-Falls das APK nicht provisioniert werden kann: Test wird **übersprungen** (assumeTrue) — das ist kein Fehler, aber dann im Commit vermerken, dass der E2E mangels APK übersprungen wurde.
+Expected: PASS — `preset_plugin_discovered_and_specs_parsed` green (plugin discovered via the generic discovery, specs parsed).
+If the APK cannot be provisioned: the test is **skipped** (assumeTrue) — not an error, but note in the commit that the E2E was skipped for lack of the APK.
 
-- [ ] **Step 3: Commit (nur falls Verifikations-Notizen/keine Datei — sonst überspringen)**
+- [ ] **Step 3: Commit (only if verification notes/no file — otherwise skip)**
 
-Kein Datei-Change → kein Commit nötig. Ergebnis im Task-Review festhalten.
+No file change → no commit needed. Record the result in the task review.
 
 ---
 
-### Task 6: `/plugins/`-Konvention + data-only-Template
+### Task 6: `/plugins/` convention + data-only template
 
-Dokumentiert die `/plugins/<name>/`-Konvention (eigenes Git-Repo je Plugin, im Haupt-Repo gitignored) und liefert ein data-only-Template, gegen das Spec-2-Plugins (es/fr/it, Reader-Presets) nur noch gefüllt werden.
+Documents the `/plugins/<name>/` convention (own git repo per plugin, gitignored in the main repo) and delivers a data-only template that Spec-2 plugins (es/fr/it, reader presets) only need to fill in.
 
 **Files:**
 - Create: `plugins/README.md`
 - Create: `plugins/_template-data/README.md`
 - Create: `plugins/_template-data/src/main/AndroidManifest.xml`
 - Create: `plugins/_template-data/src/main/assets/data.json`
-- Modify: `.gitignore` (Konvention: `/plugins/*/` ignorieren außer `_template-data` + README)
+- Modify: `.gitignore` (convention: ignore `/plugins/*/` except `_template-data` + README)
 
 - [ ] **Step 1: Check current .gitignore for the plugin convention**
 
 Run: `grep -n "plugin" .gitignore`
-Expected: zeigt die bestehende Kavita-Ignore-Zeile (z.B. `plugin/komga-kavita-source/`). Daran orientieren.
+Expected: shows the existing Kavita ignore line (e.g. `plugin/komga-kavita-source/`). Use it as orientation.
 
 - [ ] **Step 2: Create `plugins/README.md`**
 
 ```markdown
-# `/plugins/` — externe Plugin-Repos
+# `/plugins/` — external plugin repos
 
-Jedes Plugin ist ein **eigenes Git-Repo** unter `plugins/<name>/`, im Haupt-Repo **gitignored**
-(wie das Kavita-Quellen-Plugin). Eingecheckt bleiben nur diese `README.md` und das Template
-`_template-data/`.
+Each plugin is its **own git repo** under `plugins/<name>/`, **gitignored** in the main repo
+(like the Kavita source plugin). Only this `README.md` and the `_template-data/` template stay checked in.
 
-## Plugin-Typen
+## Plugin types
 
-| Typ | Manifest-Deklaration | Code? | Referenz |
+| Type | Manifest declaration | Code? | Reference |
 |---|---|---|---|
-| Quelle (a) | `com.komgareader.plugin.SOURCE` (Entry-Klasse) + `ABI_VERSION` | ja | Kavita-Plugin |
-| Color-Preset (c) | `DATA_CATEGORY=COLOR_PRESET` + `DATA_ASSET` + `ABI_VERSION` | nein | `_template-data/` |
-| Reader-Preset (c) | `DATA_CATEGORY=READER_PRESET` + `DATA_ASSET` + `ABI_VERSION` | nein | `_template-data/` |
-| Sprache (c) | `DATA_CATEGORY=LANGUAGE` + `DATA_ASSET` + `ABI_VERSION` | nein | `_template-data/` |
+| Source (a) | `com.komgareader.plugin.SOURCE` (entry class) + `ABI_VERSION` | yes | Kavita plugin |
+| Color preset (c) | `DATA_CATEGORY=COLOR_PRESET` + `DATA_ASSET` + `ABI_VERSION` | no | `_template-data/` |
+| Reader preset (c) | `DATA_CATEGORY=READER_PRESET` + `DATA_ASSET` + `ABI_VERSION` | no | `_template-data/` |
+| Language (c) | `DATA_CATEGORY=LANGUAGE` + `DATA_ASSET` + `ABI_VERSION` | no | `_template-data/` |
 
-Data-only Plugins (c) tragen **keinen Code** — nur ein JSON-Asset + Manifest-Metadaten. Der Host
-liest das Asset via `createPackageContext(pkg, 0)` (nur Ressourcen, kein Classloader/TOFU).
+Data-only plugins (c) carry **no code** — only a JSON asset + manifest metadata. The host
+reads the asset via `createPackageContext(pkg, 0)` (resources only, no classloader/TOFU).
 
-## Ein data-only Plugin bauen
+## Building a data-only plugin
 
-1. `_template-data/` in ein neues Repo `plugins/<name>/` kopieren.
-2. In `AndroidManifest.xml` die `DATA_CATEGORY` setzen, `applicationId`/Label anpassen.
-3. `assets/data.json` mit der Nutzlast der Kategorie füllen (Schema siehe Spec 2).
-4. APK bauen, auf dem Gerät installieren (`adb install -r …`).
-5. In der App: Plugins-Tab → entdeckt das Plugin automatisch (Kategorie-spezifische Heimat-UI).
+1. Copy `_template-data/` into a new repo `plugins/<name>/`.
+2. In `AndroidManifest.xml` set the `DATA_CATEGORY`, adjust `applicationId`/label.
+3. Fill `assets/data.json` with the category's payload (schema see Spec 2).
+4. Build the APK, install on the device (`adb install -r …`).
+5. In the app: Plugins tab → the plugin is discovered automatically (category-specific home UI).
 
-ABI: aktuell `2` (`PluginAbi.VERSION`). Plugin muss `ABI_VERSION` in `[1, 2]` deklarieren.
+ABI: currently `2` (`PluginAbi.VERSION`). The plugin must declare `ABI_VERSION` in `[1, 2]`.
 ```
 
 - [ ] **Step 3: Create `plugins/_template-data/src/main/AndroidManifest.xml`**
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Data-only Plugin-Template. KEIN Code — nur Metadaten + assets/data.json.
-     DATA_CATEGORY auf COLOR_PRESET | READER_PRESET | LANGUAGE setzen. -->
+<!-- Data-only plugin template. NO code — only metadata + assets/data.json.
+     Set DATA_CATEGORY to COLOR_PRESET | READER_PRESET | LANGUAGE. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="Komga Data Plugin">
         <meta-data
@@ -451,23 +450,23 @@ ABI: aktuell `2` (`PluginAbi.VERSION`). Plugin muss `ABI_VERSION` in `[1, 2]` de
 - [ ] **Step 5: Create `plugins/_template-data/README.md`**
 
 ```markdown
-# Data-only Plugin-Template
+# Data-only plugin template
 
-Kopiervorlage für Color-Preset-, Reader-Preset- und Sprach-Plugins (data-only, kein Code).
+Copy template for color-preset, reader-preset and language plugins (data-only, no code).
 
 - `src/main/AndroidManifest.xml` — `DATA_CATEGORY` (COLOR_PRESET|READER_PRESET|LANGUAGE),
-  `DATA_ASSET` (Asset-Name), `ABI_VERSION` (in `[1,2]`).
-- `src/main/assets/data.json` — die Nutzlast. Form je Kategorie (Schema in Spec 2 /
-  `2026-06-12-data-plugin-foundation-design.md`). Aktuell leer (`[]`).
+  `DATA_ASSET` (asset name), `ABI_VERSION` (in `[1,2]`).
+- `src/main/assets/data.json` — the payload. Shape per category (schema in Spec 2 /
+  `2026-06-12-data-plugin-foundation-design.md`). Currently empty (`[]`).
 
-Build: minimales Android-Library/App-APK-Setup analog zum Kindle-Color-Preset-Plugin.
-Das Asset wird vom Host nur **gelesen**, nie ausgeführt.
+Build: minimal Android library/app APK setup analogous to the Kindle color-preset plugin.
+The asset is only **read** by the host, never executed.
 ```
 
-- [ ] **Step 6: Add `/plugins/` ignore rule** (`.gitignore`, ans Ende anfügen)
+- [ ] **Step 6: Add `/plugins/` ignore rule** (`.gitignore`, append at the end)
 
 ```gitignore
-# Externe Plugin-Repos: jedes Plugin eigenes Git-Repo, nicht im Haupt-Repo (siehe plugins/README.md).
+# External plugin repos: each plugin its own git repo, not in the main repo (see plugins/README.md).
 /plugins/*/
 !/plugins/_template-data/
 ```
@@ -475,7 +474,7 @@ Das Asset wird vom Host nur **gelesen**, nie ausgeführt.
 - [ ] **Step 7: Verify the template + README are tracked, foreign repos ignored**
 
 Run: `git add plugins .gitignore && git status --short plugins`
-Expected: nur `plugins/README.md`, `plugins/_template-data/**` und `.gitignore` als hinzugefügt; keine fremden Plugin-Repos.
+Expected: only `plugins/README.md`, `plugins/_template-data/**` and `.gitignore` staged; no foreign plugin repos.
 
 - [ ] **Step 8: Commit**
 
@@ -485,40 +484,40 @@ git commit -m "docs(plugins): /plugins convention + data-only plugin template"
 
 ---
 
-### Task 7: docs-match-code — `architecture-seams.md` nachziehen
+### Task 7: docs-match-code — update `architecture-seams.md`
 
 **Files:**
-- Modify: `.claude/rules/architecture-seams.md` (Plugin-Loader-Ist-Abschnitt)
+- Modify: `.claude/rules/architecture-seams.md` (plugin loader current-state section)
 
-- [ ] **Step 1: Locate the data-only/color-preset Ist-passage**
+- [ ] **Step 1: Locate the data-only/color-preset current-state passage**
 
 Run: `grep -n "discoverColorPresetPlugins\|COLOR_PRESETS\|data-only\|createPackageContext(pkg, 0)" .claude/rules/architecture-seams.md`
-Expected: findet die Stelle(n), die den Color-Preset-Loader als Ist beschreiben.
+Expected: finds the spot(s) describing the color-preset loader as the current state.
 
-- [ ] **Step 2: Add a concise Ist-update sentence** an passender Stelle im Plugin-Loader-Abschnitt (verbatim einfügen):
+- [ ] **Step 2: Add a concise current-state update sentence** at the right place in the plugin loader section (insert verbatim):
 
 ```markdown
-- **Data-only Discovery generalisiert (Ist, 2026-06-12):** Die data-only-Mechanik ist jetzt
-  **kategorisiert**: `PluginCategory{COLOR_PRESET,READER_PRESET,LANGUAGE}` (plugin-api, ABI
-  `VERSION=2`/`MIN_SUPPORTED=1`, additiv). Manifest-Keys `DATA_CATEGORY`+`DATA_ASSET` (mit
-  Legacy-Alias `COLOR_PRESETS`). `PluginHost.discoverDataPlugins(category)` ist die generische
-  Discovery (reiner `resolveDataPluginManifest`-Helfer); `discoverColorPresetPlugins()` ist nur
-  noch ein dünner Wrapper darüber (+ `parsePresetSpecs`). Reader-Preset-/Sprach-Plugins (Spec 2)
-  hängen sich als neue Kategorien ein, ohne Discovery-Umbau. Template/Konvention: `/plugins/`.
+- **Data-only discovery generalized (current state, 2026-06-12):** The data-only mechanism is now
+  **categorized**: `PluginCategory{COLOR_PRESET,READER_PRESET,LANGUAGE}` (plugin-api, ABI
+  `VERSION=2`/`MIN_SUPPORTED=1`, additive). Manifest keys `DATA_CATEGORY`+`DATA_ASSET` (with
+  legacy alias `COLOR_PRESETS`). `PluginHost.discoverDataPlugins(category)` is the generic
+  discovery (pure `resolveDataPluginManifest` helper); `discoverColorPresetPlugins()` is only
+  a thin wrapper over it (+ `parsePresetSpecs`). Reader-preset/language plugins (Spec 2)
+  attach as new categories without a discovery rework. Template/convention: `/plugins/`.
 ```
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add .claude/rules/architecture-seams.md
-git commit -m "docs(rules): architecture-seams — generalized data-only plugin discovery (Ist)"
+git commit -m "docs(rules): architecture-seams — generalized data-only plugin discovery (current state)"
 ```
 
 ---
 
-## Self-Review-Ergebnis
+## Self-Review result
 
-- **Spec-Coverage:** A (Task 1) · B Manifest-Keys+Legacy (Task 2) · C `DiscoveredDataPlugin`+`discoverDataPlugins`+Wrapper (Task 3,4) · D Color-Preset-Umhängung+Beweis (Task 4,5) · E `/plugins`+Template (Task 6) · F Tests (Task 1,2,4,5) · docs-match-code (Task 7). Alles abgedeckt.
-- **Placeholder-Scan:** kein TBD/„appropriate error handling"; Code in jedem Code-Step vollständig.
-- **Typ-Konsistenz:** `resolveDataPluginManifest(dataCategory, dataAsset, legacyColorPresets): Pair<PluginCategory,String>?` identisch in Task 2-Test, Task 2-Impl, Task 4-Call. `DiscoveredDataPlugin(packageName, category, abiVersion, assetName, displayName, assetJson)` identisch Task 3-Def ↔ Task 4-Konstruktion. `discoverColorPresetPlugins(): List<DiscoveredPresetPlugin>` unverändert (Call-Sites grün).
+- **Spec coverage:** A (Task 1) · B manifest keys+legacy (Task 2) · C `DiscoveredDataPlugin`+`discoverDataPlugins`+wrapper (Task 3,4) · D color-preset rewiring+proof (Task 4,5) · E `/plugins`+template (Task 6) · F tests (Task 1,2,4,5) · docs-match-code (Task 7). All covered.
+- **Placeholder scan:** no TBD/"appropriate error handling"; code complete in every code step.
+- **Type consistency:** `resolveDataPluginManifest(dataCategory, dataAsset, legacyColorPresets): Pair<PluginCategory,String>?` identical in Task 2 test, Task 2 impl, Task 4 call. `DiscoveredDataPlugin(packageName, category, abiVersion, assetName, displayName, assetJson)` identical Task 3 def ↔ Task 4 construction. `discoverColorPresetPlugins(): List<DiscoveredPresetPlugin>` unchanged (call sites green).
 ```

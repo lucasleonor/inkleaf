@@ -8,7 +8,7 @@ import com.inkleaf.domain.repository.DownloadedBook
  * State of a collection's member grid after the offline-availability filter. [loading] is true until
  * the source-reachability probe has resolved (screen shows a loading indicator, no member ever flashes
  * in then vanishes). [emptyOffline] is true once the probe has run and nothing is left to show (offline,
- * no local works) — the screen then shows the "no local works" message instead of an empty grid.
+ * no local works)  -  the screen then shows the "no local works" message instead of an empty grid.
  */
 data class CollectionMembersUi(
     val members: List<CollectionMember>,
@@ -28,7 +28,7 @@ fun downloadedMemberKeys(downloads: List<DownloadedBook>, kind: CollectionKind):
 
 /**
  * Members to show: those whose source is reachable ([onlineSources]) plus those available offline
- * ([downloadedKeys]). A member of an unreachable source that is not downloaded is hidden — offline it
+ * ([downloadedKeys]). A member of an unreachable source that is not downloaded is hidden  -  offline it
  * can neither show a cover nor be opened.
  */
 fun visibleMembers(

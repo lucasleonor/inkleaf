@@ -6,20 +6,20 @@ local.properties
 *.iml
 .DS_Store
 
-# Git worktrees (isolierte Arbeitsbereiche)
+# Git worktrees (isolated work areas)
 .claude/worktrees/
 
-# Lokaler Tooling-Cache (z. B. unit-test-reviewer-Marker) — maschinenspezifisch
+# Local tooling cache (e.g. unit-test-reviewer markers) — machine-specific
 .claude/.cache/
 
-# Lokaler Real-Page-Korpus für PanelDetector-Harness (urheberrechtlich, nie committen)
+# Local real-page corpus for the PanelDetector harness (copyrighted, never commit)
 guided-view/realpages/
 
-# Icon-Generator (Node) — Deps nicht tracken
+# Icon generator (Node) — do not track deps
 tools/icons/node_modules/
 
-# Plugin-Projekte: eigene Git-Repos unter plugin/, NICHT Teil des Host-Repos
-# Root-anchored, sonst matcht es auch den Package-Pfad com/komgareader/plugin/ in plugin-host/plugin-api.
+# Plugin projects: own Git repos under plugin/, NOT part of the host repo
+# Root-anchored, otherwise it also matches the package path com/komgareader/plugin/ in plugin-host/plugin-api.
 /plugin/
 keystore.properties
 *.jks

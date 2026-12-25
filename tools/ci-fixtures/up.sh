@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fährt die 3 Komga-Instanzen hoch und seedet sie. Schreibt API-Keys + baseUrls nach .keys.env.
-# Volume-Cache: ist .seeded-<manifest-hash> vorhanden UND die config-Volumes existieren, wird
-# der Seed übersprungen (Scan-Ergebnis steckt im Volume).
+# Brings up the 3 Komga instances and seeds them. Writes API keys + baseUrls to .keys.env.
+# Volume cache: if .seeded-<manifest-hash> exists AND the config volumes exist, the seed is
+# skipped (the scan result lives in the volume).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -12,35 +12,35 @@ readonly HASH
 readonly MARKER=".seeded-${HASH}"
 readonly KEYS=".keys.env"
 
-# Host-URL (lokal/CI auf demselben Host). Emulator nutzt 10.0.2.2:<port> — siehe README.
+# Host URL (local/CI on the same host). The emulator uses 10.0.2.2:<port> — see README.
 url() { echo "http://localhost:$(jq -r ".instances.\"$1\".port" manifest.json)"; }
 
-# Wartet, bis jede Instanz ihren claim-Endpoint bedient (Komga-Boot dauert nach jedem
-# `compose up` ~30–60s). Muss VOR dem Cache/Seed-Zweig laufen: beim Cache-Hit wird seed.sh
-# (das selbst wartet) übersprungen, und verify.sh würde sonst gegen noch nicht gebootete
-# Container laufen.
+# Waits until every instance serves its claim endpoint (Komga boot takes ~30–60s after each
+# `compose up`). Must run BEFORE the cache/seed branch: on a cache hit seed.sh
+# (which waits itself) is skipped, and verify.sh would otherwise run against containers
+# that are not booted yet.
 wait_ready() {
   local inst base i
   for inst in $(jq -r '.instances | keys[]' manifest.json); do
     base="$(url "${inst}")"
     for i in $(seq 1 60); do
       if curl -fsS -m 3 "${base}/api/v1/claim" >/dev/null 2>&1; then break; fi
-      if [[ "${i}" -eq 60 ]]; then err "${inst} (${base}) nicht erreichbar"; return 1; fi
+      if [[ "${i}" -eq 60 ]]; then err "${inst} (${base}) not reachable"; return 1; fi
       sleep 2
     done
   done
-  err "alle Instanzen bereit"
+  err "all instances ready"
 }
 
 docker compose up -d
-err "Container gestartet"
+err "containers started"
 wait_ready
 
-# Selbstheilender Cache-Gate: nicht auf die Volume-Existenz prüfen (docker compose legt ein
-# fehlendes Named-Volume beim Start LEER neu an → wäre fälschlich „vorhanden"), sondern auf
-# den tatsächlichen Inhalt. Stimmen die Serien-Counts jeder Instanz mit dem Manifest, ist der
-# Cache echt warm; sonst (frische/leere/gewipete DB) fällt up.sh auf den Seed-Pfad durch.
-# Admin-Creds gespiegelt aus seed.sh (Fixture-Konstanten).
+# Self-healing cache gate: do not check for volume existence (docker compose creates a
+# missing named volume EMPTY at startup → would be falsely "present"), but check the
+# actual content. If every instance's series counts match the manifest, the cache is really
+# warm; otherwise (fresh/empty/wiped DB) up.sh falls through to the seed path.
+# Admin creds mirrored from seed.sh (fixture constants).
 content_ok() {
   local inst base want got
   for inst in $(jq -r '.instances | keys[]' manifest.json); do
@@ -52,16 +52,16 @@ content_ok() {
 }
 
 if [[ -f "${MARKER}" && -f "${KEYS}" ]] && content_ok; then
-  err "Cache-Hit (${MARKER}) — Seed übersprungen"
+  err "Cache hit (${MARKER}) — seed skipped"
 else
   rm -f .seeded-* "${KEYS}"
-  # komga-a: Manga (1 Serie/2 Bücher) + Novels-A (2 Serien) = 3 Serien total
+  # komga-a: Manga (1 series/2 books) + Novels-A (2 series) = 3 series total
   KEY_A="$(./seed.sh "$(url komga-a)" 3 Manga /content/manga Novels-A /content/novels-a)"
-  # komga-b: Webtoon (1) + Novels-B (1) = 2 Serien total
+  # komga-b: Webtoon (1) + Novels-B (1) = 2 series total
   KEY_B="$(./seed.sh "$(url komga-b)" 2 Webtoon /content/webtoon Novels-B /content/novels-b)"
-  # komga-c: Spiegel von A = 3 Serien total
+  # komga-c: mirror of A = 3 series total
   KEY_C="$(./seed.sh "$(url komga-c)" 3 Manga /content/manga Novels-A /content/novels-a)"
-  # kavita: zweite Server-Art (Source-Plugin-E2E). Seed emittiert KAVITA_URL/KAVITA_KEY-Zeilen.
+  # kavita: second server type (source-plugin E2E). Seed emits KAVITA_URL/KAVITA_KEY lines.
   KAVITA_OUT="$(./seed-kavita.sh "http://localhost:25710")"
   {
     echo "KOMGA_A_URL=$(url komga-a)"; echo "KOMGA_A_KEY=${KEY_A}"
@@ -70,9 +70,9 @@ else
     echo "${KAVITA_OUT}"
   } > "${KEYS}"
   touch "${MARKER}"
-  err "Seed abgeschlossen → ${KEYS}"
+  err "Seed complete → ${KEYS}"
 fi
 
 ./verify.sh
-err "Bereit. Keys in ${KEYS}:"
+err "Ready. Keys in ${KEYS}:"
 cat "${KEYS}"

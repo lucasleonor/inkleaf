@@ -19,35 +19,35 @@ class KomgaMapperTest {
     private val mapper = KomgaMapper(sourceId = 77, baseUrl = "https://nas.local/api/v1/")
 
     @Test
-    fun `Series übernimmt remoteId, Titel und baut Cover-URL`() {
+    fun `Series takes remoteId, title and builds the cover URL`() {
         val dto = SeriesDto(id = "S1", name = "Berserk", metadata = SeriesMetadataDto(title = "Berserk Deluxe"))
         val series = mapper.toSeries(dto)
         assertEquals(77, series.sourceId)
         assertEquals("S1", series.remoteId)
-        assertEquals("Berserk Deluxe", series.title) // metadata.title hat Vorrang
+        assertEquals("Berserk Deluxe", series.title) // metadata.title takes precedence
         assertEquals("https://nas.local/api/v1/series/S1/thumbnail", series.coverUrl)
     }
 
     @Test
-    fun `Series fällt auf name zurück wenn metadata-title leer`() {
+    fun `Series falls back to name when the metadata title is empty`() {
         val dto = SeriesDto(id = "S2", name = "Solo Leveling")
         assertEquals("Solo Leveling", mapper.toSeries(dto).title)
     }
 
     @Test
-    fun `Series übernimmt libraryId für die Regal-Zuordnung`() {
+    fun `Series takes libraryId for the shelf assignment`() {
         val dto = SeriesDto(id = "S3", name = "Spider-Man", libraryId = "LIB42")
         assertEquals("LIB42", mapper.toSeries(dto).libraryId)
     }
 
     @Test
-    fun `Series-libraryId ist null wenn leer`() {
+    fun `Series libraryId is null when empty`() {
         val dto = SeriesDto(id = "S4", name = "X")
         assertEquals(null, mapper.toSeries(dto).libraryId)
     }
 
     @Test
-    fun `Book mappt Format, Seitenzahl und remoteIds`() {
+    fun `Book maps format, page count and remoteIds`() {
         val dto = BookDto(
             id = "B1", seriesId = "S1", name = "Vol. 1",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 220),
@@ -61,25 +61,25 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `Series übernimmt Summary, Status und Genres aus Metadaten`() {
+    fun `Series takes summary, status and genres from the metadata`() {
         val dto = SeriesDto(
             id = "S1", name = "Berserk",
             metadata = SeriesMetadataDto(
                 title = "Berserk",
                 status = "ONGOING",
-                summary = "Guts zieht durch eine düstere Welt.",
+                summary = "Guts travels through a dark world.",
                 genres = listOf("Dark Fantasy", "Seinen"),
             ),
         )
         val series = mapper.toSeries(dto)
-        assertEquals("Guts zieht durch eine düstere Welt.", series.summary)
+        assertEquals("Guts travels through a dark world.", series.summary)
         assertEquals("ONGOING", series.status)
         assertEquals(listOf("Dark Fantasy", "Seinen"), series.genres)
     }
 
     @Test
-    fun `Series-Summary und -Status sind null wenn leer`() {
-        val dto = SeriesDto(id = "S2", name = "Leer")
+    fun `Series summary and status are null when empty`() {
+        val dto = SeriesDto(id = "S2", name = "Empty")
         val series = mapper.toSeries(dto)
         assertNull(series.summary)
         assertNull(series.status)
@@ -87,19 +87,19 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `Book übernimmt Summary und Kapitelnummer`() {
+    fun `Book takes summary and chapter number`() {
         val dto = BookDto(
             id = "B1", seriesId = "S1", name = "Vol. 1",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 10),
-            metadata = BookMetadataDto(summary = "Erster Band.", number = "1"),
+            metadata = BookMetadataDto(summary = "First volume.", number = "1"),
         )
         val book = mapper.toBook(dto)
-        assertEquals("Erster Band.", book.summary)
+        assertEquals("First volume.", book.summary)
         assertEquals("1", book.number)
     }
 
     @Test
-    fun `Book-Summary und -Nummer sind null wenn leer`() {
+    fun `Book summary and number are null when empty`() {
         val dto = BookDto(
             id = "B2", seriesId = "S1", name = "Vol. 2",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 10),
@@ -110,7 +110,7 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `Book übernimmt Read-Progress vom Server`() {
+    fun `Book takes read progress from the server`() {
         val inProgress = mapper.toBook(
             BookDto(
                 id = "B1", seriesId = "S1", name = "v01",
@@ -132,7 +132,7 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `Book ohne Read-Progress ist ungelesen`() {
+    fun `Book without read progress is unread`() {
         val dto = BookDto(
             id = "B3", seriesId = "S1", name = "v03",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 10),
@@ -143,17 +143,17 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `PageRefs verweisen auf den Seiten-Endpunkt (1-basiert)`() {
+    fun `PageRefs point to the page endpoint (1-based)`() {
         val pages = listOf(PageDto(number = 1), PageDto(number = 2))
         val refs = mapper.toPageRefs(bookRemoteId = "B1", pages = pages)
         assertEquals(2, refs.size)
-        assertEquals(0, refs[0].index) // 0-basierter interner Index
+        assertEquals(0, refs[0].index) // 0-based internal index
         assertEquals("https://nas.local/api/v1/books/B1/pages/1", refs[0].url)
         assertEquals("https://nas.local/api/v1/books/B1/pages/2", refs[1].url)
     }
 
     @Test
-    fun `PageRefs aus Seitenzahl bauen denselben Endpunkt ohne PageDtos`() {
+    fun `PageRefs from page count build the same endpoint without PageDtos`() {
         val refs = mapper.toPageRefs(bookRemoteId = "B7", pageCount = 3)
         assertEquals(3, refs.size)
         assertEquals(0, refs[0].index)
@@ -163,12 +163,12 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `PageRefs aus Seitenzahl 0 ergeben leere Liste`() {
+    fun `PageRefs from page count 0 yield an empty list`() {
         assertEquals(emptyList(), mapper.toPageRefs(bookRemoteId = "B0", pageCount = 0))
     }
 
     @Test
-    fun `ReadProgress wird übernommen wenn vorhanden`() {
+    fun `ReadProgress is taken over when present`() {
         val dto = BookDto(
             id = "B1", seriesId = "S1", name = "x",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 100),
@@ -183,14 +183,14 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `ReadProgress ist null wenn Buch nie geöffnet`() {
+    fun `ReadProgress is null when the book was never opened`() {
         val dto = BookDto(id = "B1", seriesId = "S1", name = "x",
             media = BookMediaDto(mediaType = "application/pdf", pagesCount = 10))
         assertNull(mapper.toReadProgress(dto, localBookId = 9, updatedAt = 1))
     }
 
     @Test
-    fun `Series-readingDirection wird aus Komga-Wert gemappt`() {
+    fun `Series readingDirection is mapped from the Komga value`() {
         val webtoon = mapper.toSeries(
             SeriesDto(id = "S1", name = "Tower", metadata = SeriesMetadataDto(readingDirection = "WEBTOON")),
         )
@@ -202,12 +202,12 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `Series-readingDirection ist null bei leer oder unbekannt`() {
-        val leer = mapper.toSeries(SeriesDto(id = "S3", name = "X"))
-        val unbekannt = mapper.toSeries(
+    fun `Series readingDirection is null when empty or unknown`() {
+        val blank = mapper.toSeries(SeriesDto(id = "S3", name = "X"))
+        val unknown = mapper.toSeries(
             SeriesDto(id = "S4", name = "Y", metadata = SeriesMetadataDto(readingDirection = "DIAGONAL")),
         )
-        assertNull(leer.readingDirection)
-        assertNull(unbekannt.readingDirection)
+        assertNull(blank.readingDirection)
+        assertNull(unknown.readingDirection)
     }
 }

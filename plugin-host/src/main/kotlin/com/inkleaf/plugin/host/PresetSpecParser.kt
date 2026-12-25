@@ -4,14 +4,14 @@ import com.inkleaf.plugin.ColorPresetSpec
 import org.json.JSONArray
 
 /**
- * Parst ein JSON-Array von Color-Preset-Einträgen (data-only Plugin-Typ c) in [ColorPresetSpec].
- * Rein — kein Android, kein I/O, kein Classloader; das JSON kommt vom Host als bereits gelesener
- * String. Gibt null zurück, wenn der Top-Level kein Array ist oder das JSON kaputt ist.
- * Einzelne kaputte Einträge (fehlendes Pflichtfeld) werden übersprungen, gültige bleiben.
+ * Parses a JSON array of color-preset entries (data-only plugin type c) into [ColorPresetSpec].
+ * Pure — no Android, no I/O, no classloader; the JSON comes from the host as an already-read
+ * string. Returns null when the top level is not an array or the JSON is broken.
+ * Individual broken entries (missing mandatory field) are skipped, valid ones remain.
  *
- * Fehlt einem Eintrag das `abiVersion`-Feld, erbt er die im Manifest deklarierte [manifestAbi].
- * Wert-Validierung (Clamp, ABI-Range, Endlichkeit) macht NICHT dieser Parser, sondern
- * `ColorPresetImporter.toProfileOrNull` beim Import.
+ * If an entry lacks the `abiVersion` field, it inherits [manifestAbi] declared in the manifest.
+ * Value validation (clamp, ABI range, finiteness) is NOT done by this parser, but by
+ * `ColorPresetImporter.toProfileOrNull` on import.
  */
 fun parsePresetSpecs(json: String, manifestAbi: Int): List<ColorPresetSpec>? {
     val array = runCatching { JSONArray(json) }.getOrNull() ?: return null

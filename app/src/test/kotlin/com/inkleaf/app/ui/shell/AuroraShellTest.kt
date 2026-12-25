@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class AuroraShellTest {
-    @Test fun `smartphone-modus erzwingt floating nav`() =
+    @Test fun `smartphone mode enforces floating nav`() =
         assertEquals(ShellDescriptor(ShellNavStyle.FLOATING_NAV), auroraShellOverride(DisplayMode.SMARTPHONE))
 
-    @Test fun `eink-modus kein override`() =
+    @Test fun `eink mode no override`() =
         assertNull(auroraShellOverride(DisplayMode.EINK))
 }

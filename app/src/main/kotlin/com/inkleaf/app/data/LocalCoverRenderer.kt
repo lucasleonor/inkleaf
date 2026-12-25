@@ -17,7 +17,7 @@ import javax.inject.Singleton
  *
  * The render itself ([LocalCoverStore]) needs an engine ([DocumentFactory]/MuPDF), which by module rule
  * lives only in the app/data layer, not in `:source-local`. Returns `null` when no download matches the
- * cover or on any failure — the caller then keeps the (empty) primary bytes (no cover, as before).
+ * cover or on any failure  -  the caller then keeps the (empty) primary bytes (no cover, as before).
  */
 @Singleton
 class LocalCoverRenderer @Inject constructor(
@@ -25,7 +25,7 @@ class LocalCoverRenderer @Inject constructor(
     private val coverStore: LocalCoverStore,
 ) {
     suspend fun render(model: SourceCover): ByteArray? {
-        // The downloaded book backing this cover — series cover = its first book, book cover = that book.
+        // The downloaded book backing this cover  -  series cover = its first book, book cover = that book.
         val book = downloads.downloads.first().coverBookFor(model) ?: return null
         // Reads the precomputed cover if present, renders + persists on a cold miss. See [LocalCoverStore].
         return coverStore.get(book)

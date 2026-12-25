@@ -3,27 +3,27 @@ package com.inkleaf.domain.repository
 import com.inkleaf.domain.model.ColorProfile
 import kotlinx.coroutines.flow.Flow
 
-/** Verwaltung der E-Ink-Farbfilter-Profile. Quellen-/geräteneutral. */
+/** Management of the E-Ink color filter profiles. Source-/device-neutral. */
 interface ColorProfileRepository {
-    /** Alle Profile (Built-ins zuerst), reaktiv. */
+    /** All profiles (built-ins first), reactive. */
     fun observeAll(): Flow<List<ColorProfile>>
 
-    /** Das aktive Profil; fällt auf [ColorProfile.OFF] zurück, nie leer. */
+    /** The active profile; falls back to [ColorProfile.OFF], never empty. */
     fun observeActive(): Flow<ColorProfile>
 
-    /** Legt an oder aktualisiert; gibt die id zurück. Built-ins dürfen nicht aktualisiert werden. */
+    /** Creates or updates; returns the id. Built-ins must not be updated. */
     suspend fun upsert(profile: ColorProfile): Long
 
-    /** Löscht ein Custom-Profil. Built-ins werden ignoriert. */
+    /** Deletes a custom profile. Built-ins are ignored. */
     suspend fun delete(id: Long)
 
     /**
-     * Löscht ALLE Profile, die von [pkg] (einem deinstallierten Preset-Plugin) stammen.
-     * Built-ins/Custom-Profile (pluginPackage = null) bleiben unberührt. Zeigt der aktive Pointer
-     * danach ins Leere, fällt [observeActive] automatisch auf [ColorProfile.OFF] zurück.
+     * Deletes ALL profiles originating from [pkg] (an uninstalled preset plugin).
+     * Built-ins/custom profiles (pluginPackage = null) remain untouched. If the active pointer
+     * points into the void afterwards, [observeActive] automatically falls back to [ColorProfile.OFF].
      */
     suspend fun deleteByPluginPackage(pkg: String)
 
-    /** Markiert das Profil [id] als aktiv. */
+    /** Marks the profile [id] as active. */
     suspend fun setActive(id: Long)
 }

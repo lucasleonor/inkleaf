@@ -7,7 +7,7 @@ import com.inkleaf.domain.eink.HardwareButton
 /**
  * Pure mapping of a volume key to a page-turn [ButtonEvent]: Volume Up = previous page, Volume Down =
  * next page. Returns null for unrelated keys. (The Onyx Boox firmware intercepts volume keys in its
- * own policy layer before the app, so a held press collapses to a tap and is unusable for shortcuts —
+ * own policy layer before the app, so a held press collapses to a tap and is unusable for shortcuts  - 
  * verified on device; see MainActivity. Volume keys therefore only page-turn.)
  */
 fun volumeButtonEvent(keyCode: Int): ButtonEvent? = when (keyCode) {

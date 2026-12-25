@@ -13,30 +13,30 @@ import androidx.compose.ui.unit.dp
 import com.inkleaf.domain.model.DisplayBehavior
 
 /**
- * Ein **UI-Pack** ist der vollständige Look einer Geräteklasse: ColorScheme (hell+dunkel), Skin-
- * [DesignTokens], Shapes und Typografie. Der erste echte Vertrag der modularen UI
- * (`big-picture-and-goals.md` → ui-modularity, „Theme zuerst, Layout danach"): die drei Plattformen
- * sind **drei Packs hinter einer Naht**, kein Fork des UI-Baums. Ein späteres Community-/Plugin-Pack
- * implementiert genau dieses Interface; der Host ([KomgaReaderTheme]) wählt und rendert — die
- * E-Ink-Invarianten (Bewegung/Schatten) bleiben **host-erzwungen**, nie pack-bestimmt.
+ * A **UI pack** is the complete look of a device class: ColorScheme (light+dark), skin
+ * [DesignTokens], shapes and typography. The first real contract of the modular UI
+ * (`big-picture-and-goals.md` → ui-modularity, "theme first, layout after"): the three platforms
+ * are **three packs behind a seam**, not a fork of the UI tree. A later community/plugin pack
+ * implements exactly this interface; the host ([KomgaReaderTheme]) selects and renders — the
+ * E-Ink invariants (motion/shadows) remain **host-enforced**, never pack-determined.
  *
- * Der Vertrag lebt jetzt im Modul `:ui-api` (A1), ist aber **noch nicht ABI-eingefroren/versioniert** —
- * das Einfrieren (Gegenstück zu `plugin-api`) kommt mit dem externen Pack-Lader (L1/L2).
+ * The contract now lives in the `:ui-api` module (A1), but is **not yet ABI-frozen/versioned** —
+ * freezing (the counterpart to `plugin-api`) comes with the external pack loader (L1/L2).
  */
 interface UiPack {
-    /** Stabile Kennung (für Auswahl/Registry; später Pack-Identität). */
+    /** Stable identifier (for selection/registry; later pack identity). */
     val id: String
 
-    /** Material-Farbschema der Klasse. mono = reines S/W; Kaleido = Papier + gedämpfter Akzent; LCD = volles Schema. */
+    /** Material color scheme of the class. mono = pure B/W; Kaleido = paper + muted accent; LCD = full scheme. */
     fun colorScheme(dark: Boolean): ColorScheme
 
-    /** Skin-Tokens (Akzent, Schatten/Elevation, Kanten) — siehe [DesignTokens]. */
+    /** Skin tokens (accent, shadows/elevation, edges) — see [DesignTokens]. */
     fun designTokens(dark: Boolean): DesignTokens
 
-    /** Eckenformen — E-Ink knapp, LCD weicher. */
+    /** Corner shapes — E-Ink tight, LCD softer. */
     val shapes: Shapes
 
-    /** Typografie — E-Ink hebt Gewichte (Lesbarkeit ohne Sub-Pixel); LCD darf leichter sein. */
+    /** Typography — E-Ink raises weights (readability without sub-pixel); LCD may be lighter. */
     val typography: Typography
 }
 
@@ -59,8 +59,8 @@ private val SoftShapes = Shapes(
 private val Base = Typography()
 
 /**
- * E-Ink-Typografie: Material-Default (400) wirkt auf E-Ink bei kleiner Schrift zu blass — Gewichte
- * zentral anheben. Auf LCD (Sub-Pixel-Smoothing) ist das nicht nötig → dort [Base].
+ * E-Ink typography: Material default (400) looks too faint on E-Ink at small sizes — raise weights
+ * centrally. On LCD (sub-pixel smoothing) that is not needed → [Base] there.
  */
 private val EinkTypography = Base.copy(
     bodyLarge = Base.bodyLarge.copy(fontWeight = FontWeight.Medium),
@@ -101,8 +101,8 @@ private val MonoDark = darkColorScheme(
 )
 
 /**
- * mono E-Ink: maximaler Kontrast, nur Schwarz/Weiß/Grau, keine Akzentfarbe, flach (Tiefe über
- * Border). Pflicht-Look auf mono-Geräten (`eink-design-language.md`).
+ * mono E-Ink: maximum contrast, only black/white/gray, no accent color, flat (depth via
+ * border). Mandatory look on mono devices (`eink-design-language.md`).
  */
 val MonoEinkPack: UiPack = object : UiPack {
     override val id = "mono-eink"
@@ -115,8 +115,8 @@ val MonoEinkPack: UiPack = object : UiPack {
 
 // ── Farb-E-Ink (Kaleido) ──────────────────────────────────────────────────────
 
-// Papier-Look wie mono (weiße/schwarze Flächen, starke Border — E-Ink braucht Kontrast), aber mit
-// gedämpftem Akzent als Primärfarbe + sehr leichtem Container. Flach (Kaleido ghostet bei Bewegung).
+// Paper look like mono (white/black surfaces, strong borders — E-Ink needs contrast), but with a
+// muted accent as primary color + very light container. Flat (Kaleido ghosts on motion).
 private val KaleidoLight = MonoLight.copy(
     primary = AccentMuted,
     onPrimary = Color.White,
@@ -140,9 +140,9 @@ private val KaleidoDark = MonoDark.copy(
 )
 
 /**
- * Farb-E-Ink (Boox Kaleido): Papier-Flächen wie mono, aber **gedämpfter** Akzent erlaubt — die
- * Kaleido-Schicht dämpft Sättigung ohnehin. Weiter flach + bewegungsfrei (E-Ink). Reales Zielgerät
- * (Go Color 7) fällt hierher.
+ * Color E-Ink (Boox Kaleido): paper surfaces like mono, but a **muted** accent is allowed — the
+ * Kaleido layer damps saturation anyway. Still flat + motion-free (E-Ink). The real target device
+ * (Go Color 7) falls here.
  */
 val KaleidoPack: UiPack = object : UiPack {
     override val id = "kaleido"
@@ -155,8 +155,8 @@ val KaleidoPack: UiPack = object : UiPack {
 
 // ── LCD (Phone/Tablet) ────────────────────────────────────────────────────────
 
-// Volles, modernes Material-3-Indigo-Schema: getönte Surfaces/Container, weichere Kanten, leichtere
-// Typo, Tiefe über Schatten. Hier glänzt der Bewegungs-/Farb-Pfad.
+// Full, modern Material-3 indigo scheme: tinted surfaces/containers, softer edges, lighter
+// typography, depth via shadows. This is where the motion/color path shines.
 private val LcdLight = lightColorScheme(
     primary = AccentVividLight,
     onPrimary = Color.White,
@@ -204,8 +204,8 @@ private val LcdDark = darkColorScheme(
 )
 
 /**
- * LCD-Phone/-Tablet: volles modernes Farbschema (getönte Surfaces/Container), weiche Kanten,
- * leichtere Typo, Tiefe über Schatten + Bewegung erlaubt. Der „auf dem Tablet darf's hübsch sein"-Look.
+ * LCD phone/tablet: full modern color scheme (tinted surfaces/containers), soft edges,
+ * lighter typography, depth via shadows + motion allowed. The "on a tablet it may be pretty" look.
  */
 val LcdPack: UiPack = object : UiPack {
     override val id = "lcd"
@@ -219,16 +219,16 @@ val LcdPack: UiPack = object : UiPack {
 // ── Auswahl ───────────────────────────────────────────────────────────────────
 
 /**
- * Wählt das Built-in-Pack zur Geräteklasse (zwei orthogonale Achsen). Die sinnlose Kombi
- * `(motion, !accent)` fällt sicher auf mono. Pure Funktion → unit-testbar.
+ * Selects the built-in pack for the device class (two orthogonal axes). The nonsensical combo
+ * `(motion, !accent)` safely falls to mono. Pure function → unit-testable.
  */
 fun packFor(behavior: DisplayBehavior): UiPack = when {
     !behavior.allowsAccentColor -> MonoEinkPack
     !behavior.allowsMotion -> KaleidoPack
-    // Aurora ist der moderne Mobile-Look für die LCD-Klasse. LcdPack ist hier NICHT mehr erreichbar, bleibt
-    // aber via `UiPackRegistry.byId("lcd")` als manuelle Auswahl-/Zukunfts-Option registriert (kein Laufzeit-Fallback).
+    // Aurora is the modern mobile look for the LCD class. LcdPack is NOT reachable here anymore, but remains
+    // registered via `UiPackRegistry.byId("lcd")` as a manual selection/future option (no runtime fallback).
     else -> AuroraPack
 }
 
-/** Aktives Pack, app-weit. Default = mono E-Ink (sicherster Fall vor Auflösung). */
+/** Active pack, app-wide. Default = mono E-Ink (safest case before resolution). */
 val LocalUiPack = staticCompositionLocalOf { MonoEinkPack }

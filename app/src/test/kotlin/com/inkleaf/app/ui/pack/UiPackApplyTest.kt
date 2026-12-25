@@ -17,59 +17,59 @@ class UiPackApplyTest {
         cornerRadiusDp: Int? = null,
     ) = UiPackSpec("pkg", "Pack", abiVersion = 2, navStyle, iconRemap, accentHex, cornerRadiusDp)
 
-    @Test fun toIconPackMapptGueltigeNamen() {
+    @Test fun toIconPackMapsValidNames() {
         val pack = spec(iconRemap = mapOf("Home" to "Library")).toIconPack()!!
-        // Home-Semantik soll jetzt den Library-Glyphen tragen.
+        // Home semantics should now carry the Library glyph.
         assertEquals(DefaultIconPack.resolve(IconKey.Library), pack.resolve(IconKey.Home))
-        // Nicht remappte Keys → null (Host fällt auf DefaultIconPack zurück).
+        // Non-remapped keys → null (host falls back to DefaultIconPack).
         assertNull(pack.resolve(IconKey.Settings))
     }
 
-    @Test fun toIconPackUeberspringtUngueltigeNamen() {
-        val pack = spec(iconRemap = mapOf("Home" to "Library", "Nonsense" to "Home", "Settings" to "Quatsch"))
+    @Test fun toIconPackSkipsInvalidNames() {
+        val pack = spec(iconRemap = mapOf("Home" to "Library", "Nonsense" to "Home", "Settings" to "Nonsense"))
             .toIconPack()!!
         assertEquals(DefaultIconPack.resolve(IconKey.Library), pack.resolve(IconKey.Home))
-        assertNull(pack.resolve(IconKey.Settings)) // ungültiger Wert verworfen
+        assertNull(pack.resolve(IconKey.Settings)) // invalid value discarded
     }
 
-    @Test fun toIconPackLeerGibtNull() {
+    @Test fun toIconPackEmptyYieldsNull() {
         assertNull(spec(iconRemap = emptyMap()).toIconPack())
-        assertNull(spec(iconRemap = mapOf("Quatsch" to "Bloedsinn")).toIconPack())
+        assertNull(spec(iconRemap = mapOf("Nonsense" to "Gibberish")).toIconPack())
     }
 
-    @Test fun shellOverrideMapptNavStyle() {
+    @Test fun shellOverrideMapsNavStyle() {
         assertEquals(ShellNavStyle.DRAWER, spec(navStyle = "DRAWER").shellOverride()!!.navStyle)
         assertEquals(ShellNavStyle.BOTTOM_BAR, spec(navStyle = "BOTTOM_BAR").shellOverride()!!.navStyle)
     }
 
-    @Test fun shellOverrideUngueltigGibtNull() {
+    @Test fun shellOverrideInvalidYieldsNull() {
         assertNull(spec(navStyle = "SIDE_RAIL").shellOverride())
         assertNull(spec(navStyle = null).shellOverride())
     }
 
-    @Test fun tokenOverrideParstHexUndRadius() {
+    @Test fun tokenOverrideParsesHexAndRadius() {
         val to = spec(accentHex = "#3A5BC7", cornerRadiusDp = 4).tokenOverride()!!
         assertEquals(4.dp, to.cornerRadius)
         assertEquals(parseHexColor("#3A5BC7"), to.accent)
     }
 
-    @Test fun tokenOverrideUngueltigerHexGibtNurRadius() {
+    @Test fun tokenOverrideInvalidHexYieldsOnlyRadius() {
         val to = spec(accentHex = "nope", cornerRadiusDp = 8).tokenOverride()!!
         assertNull(to.accent)
         assertEquals(8.dp, to.cornerRadius)
     }
 
-    @Test fun tokenOverrideKomplettLeerGibtNull() {
+    @Test fun tokenOverrideCompletelyEmptyYieldsNull() {
         assertNull(spec().tokenOverride())
-        assertNull(spec(accentHex = "kaputt").tokenOverride())
+        assertNull(spec(accentHex = "broken").tokenOverride())
     }
 
-    @Test fun tokenOverrideClamptRadius() {
+    @Test fun tokenOverrideClampsRadius() {
         assertEquals(32.dp, spec(cornerRadiusDp = 999).tokenOverride()!!.cornerRadius)
         assertEquals(0.dp, spec(cornerRadiusDp = -5).tokenOverride()!!.cornerRadius)
     }
 
-    @Test fun parseHexColorAkzeptiertBeideFormen() {
+    @Test fun parseHexColorAcceptsBothForms() {
         assertEquals(parseHexColor("#FFFFFF"), parseHexColor("FFFFFF"))
         assertNull(parseHexColor("#FFF"))
         assertNull(parseHexColor("ZZZZZZ"))

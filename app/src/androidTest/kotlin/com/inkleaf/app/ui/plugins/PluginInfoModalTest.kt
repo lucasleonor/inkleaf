@@ -53,7 +53,7 @@ class PluginInfoModalTest {
             CompositionLocalProvider(LocalStrings provides StringsEn) {
                 KomgaReaderTheme {
                     PluginInfoModal(
-                        row = row(description = "Eine Demo-Beschreibung."),
+                        row = row(description = "A demo description."),
                         readme = ReadmeState.Empty,
                         onDismiss = {},
                     )
@@ -62,7 +62,7 @@ class PluginInfoModalTest {
         }
         // The description is a raw data field from the entry (not a localised string), so it renders
         // verbatim regardless of the provided StringsEn locale.
-        rule.onNodeWithText("Eine Demo-Beschreibung.").assertIsDisplayed()
+        rule.onNodeWithText("A demo description.").assertIsDisplayed()
     }
 
     @Test fun loadedReadmeShowsMarkdownText() {
@@ -71,12 +71,12 @@ class PluginInfoModalTest {
                 KomgaReaderTheme {
                     PluginInfoModal(
                         row = row(),
-                        readme = ReadmeState.Loaded("Hallo Welt Markdown"),
+                        readme = ReadmeState.Loaded("Hello world markdown"),
                         onDismiss = {},
                     )
                 }
             }
         }
-        rule.onNodeWithText("Hallo Welt Markdown", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Hello world markdown", substring = true).assertIsDisplayed()
     }
 }

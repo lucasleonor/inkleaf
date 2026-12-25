@@ -37,10 +37,10 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Test-Doppel für [DataModule]: identische Bindings, aber die [AppDatabase] ist **in-memory**
- * (frisch pro Hilt-Test-Komponente → pro Test isoliert, kein Zugriff auf die echte
- * `komga-reader.db`). Der KeystoreCredentialStore nutzt einen eindeutigen Alias je Testlauf,
- * damit keine echten App-Credentials berührt werden.
+ * Test double for [DataModule]: identical bindings, but the [AppDatabase] is **in-memory**
+ * (fresh per Hilt test component → isolated per test, no access to the real
+ * `komga-reader.db`). The KeystoreCredentialStore uses a unique alias per test run,
+ * so no real app credentials are touched.
  */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [DataModule::class])
@@ -104,9 +104,9 @@ object TestDataModule {
     @Provides @Singleton
     fun collectionRepository(db: AppDatabase): CollectionRepository = RoomCollectionRepository(db.collectionDao())
 
-    // Plugin-Repo-Browser-Bindings (spiegeln DataModule) — sonst fehlen sie im Test-Graph, weil
-    // dieses Modul DataModule komplett ersetzt (@TestInstallIn replaces). PluginCatalog/PluginsViewModel
-    // der ci.ui-Tests brauchen RepoStore + PluginRepoClient.
+    // Plugin repo browser bindings (mirror DataModule) — otherwise they would be missing from the test
+    // graph, because this module completely replaces DataModule (@TestInstallIn replaces).
+    // PluginCatalog/PluginsViewModel of the ci.ui tests need RepoStore + PluginRepoClient.
     @Provides @Singleton
     fun pluginRepoDao(db: AppDatabase): com.inkleaf.data.db.PluginRepoDao = db.pluginRepoDao()
 
@@ -121,8 +121,8 @@ object TestDataModule {
     fun pluginRepoClient(): com.inkleaf.data.plugin.repo.PluginRepoClient =
         com.inkleaf.data.plugin.repo.PluginRepoClient(okhttp3.OkHttpClient())
 
-    // Bindings neuerer Features (spiegeln DataModule) — sonst fehlen sie im Test-Graph,
-    // weil dieses Modul DataModule komplett ersetzt (@TestInstallIn replaces).
+    // Bindings of newer features (mirror DataModule) — otherwise they would be missing from the test
+    // graph, because this module completely replaces DataModule (@TestInstallIn replaces).
     @Provides @Singleton
     fun novelBookmarkRepository(db: AppDatabase): com.inkleaf.domain.repository.NovelBookmarkRepository =
         com.inkleaf.data.repository.RoomNovelBookmarkRepository(db.novelBookmarkDao())

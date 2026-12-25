@@ -21,13 +21,13 @@ class ReaderPresetParserTest {
         assertEquals(1.2f, p.overrides.novelFontSizeEm)
         assertEquals(1.4f, p.overrides.novelLineHeight)
         assertEquals("WIDE", p.overrides.novelMarginPreset)
-        assertNull(p.overrides.displayMode)        // nicht gesetzt → null
+        assertNull(p.overrides.displayMode)        // not set → null
         assertNull(p.overrides.webtoonOverlapPercent)
     }
 
     @Test fun parsesAllFields() {
         val json = """
-            [{"abiVersion":2,"name":"Voll","settings":{
+            [{"abiVersion":2,"name":"Full","settings":{
               "displayMode":"EINK","webtoonOverlapPercent":30,
               "novelFontSizeEm":1.0,"novelLineHeight":1.0,"novelMarginPreset":"NORMAL",
               "novelFontFamily":"DejaVu Sans","novelTextAlign":"JUSTIFY","novelHyphenationLang":"de",
@@ -66,7 +66,7 @@ class ReaderPresetParserTest {
     @Test fun ignoresUnknownAndWrongTypeKeys() {
         val json = """[{"name":"X","settings":{"bogus":1,"novelFontSizeEm":"notanumber","novelLineHeight":1.3}}]"""
         val o = parseReaderPresetSpecs(json, abi)!!.single().overrides
-        assertNull(o.novelFontSizeEm)              // falscher Typ → übersprungen
+        assertNull(o.novelFontSizeEm)              // wrong type → skipped
         assertEquals(1.3f, o.novelLineHeight)
     }
 }

@@ -15,20 +15,20 @@ import org.junit.jupiter.api.Test
 
 class SourceRegistrationTest {
 
-    // Die Komga-Quelle leitet ihre id aus der normalisierten Basis-URL (mit Slash)
-    // ab — derselbe Vertrag wie KomgaSourceFactory und GroupsViewModel.computeSourceId.
-    private val expectedId = SourceId.of("Heim", SourceKind.KOMGA, "http://h/")
+    // The Komga source derives its id from the normalized base URL (with slash)
+    // — the same contract as KomgaSourceFactory and GroupsViewModel.computeSourceId.
+    private val expectedId = SourceId.of("Home", SourceKind.KOMGA, "http://h/")
 
-    // Relaxed-Mock: PluginHost benötigt einen echten Context (Android) — in Unit-Tests
-    // ohne Instrumentation nicht instanziierbar. mockk(relaxed=true) gibt Null/leer zurück
-    // und wird von keinem der folgenden Tests aufgerufen (alle Tests decken KOMGA/OPDS ab).
+    // Relaxed mock: PluginHost needs a real Context (Android) — not instantiable in unit tests
+    // without instrumentation. mockk(relaxed=true) returns null/empty
+    // and is not called by any of the following tests (all tests cover KOMGA/OPDS).
     private val noopPluginHost: PluginHost = mockk(relaxed = true)
 
     @Test
-    fun `config setzt registriert komga-quelle mit deterministischer id`() {
+    fun `config registers komga source with deterministic id`() {
         val sources = SourceManager()
         val registration = SourceRegistration(sources, KomgaSourceProvider(), noopPluginHost, mockk(relaxed = true))
-        val config = ServerConfig(name = "Heim", baseUrl = "http://h", apiKey = "k")
+        val config = ServerConfig(name = "Home", baseUrl = "http://h", apiKey = "k")
 
         val id = registration.activate(config)
 
@@ -38,7 +38,7 @@ class SourceRegistrationTest {
     }
 
     @Test
-    fun `opds-config registriert eine opds-quelle mit deterministischer id`() {
+    fun `opds config registers an opds source with deterministic id`() {
         val sources = SourceManager()
         val registration = SourceRegistration(sources, KomgaSourceProvider(), noopPluginHost, mockk(relaxed = true))
         val config = ServerConfig(name = "Feed", baseUrl = "http://o/opds", kind = SourceKind.OPDS)
@@ -50,24 +50,24 @@ class SourceRegistrationTest {
     }
 
     @Test
-    fun `wiederholtes activate mit gleicher config registriert NICHT neu (kein Churn)`() {
-        // Schutz gegen die Race: ActiveSource.get()/all() ruft sync/activate bei jedem Aufruf. Solange die Config
-        // unverändert ist, darf die Quelle NICHT ab- und neu registriert werden — sonst gibt es
-        // ein Fenster, in dem der Coil-Fetcher sources.get(id) == null sieht.
+    fun `repeated activate with same config does NOT re-register (no churn)`() {
+        // Guard against the race: ActiveSource.get()/all() calls sync/activate on every call. As long as the config
+        // is unchanged, the source must NOT be unregistered and re-registered — otherwise there is
+        // a window in which the Coil fetcher sees sources.get(id) == null.
         val sources = SourceManager()
         val registration = SourceRegistration(sources, KomgaSourceProvider(), noopPluginHost, mockk(relaxed = true))
-        val config = ServerConfig(name = "Heim", baseUrl = "http://h", apiKey = "k")
+        val config = ServerConfig(name = "Home", baseUrl = "http://h", apiKey = "k")
 
         val id1 = registration.activate(config)!!
         val firstInstance = sources.get(id1)
         val id2 = registration.activate(config)!!
 
         assertEquals(id1, id2)
-        assertSame(firstInstance, sources.get(id2)) // dieselbe Instanz → nicht neu registriert
+        assertSame(firstInstance, sources.get(id2)) // same instance → not re-registered
     }
 
     @Test
-    fun `sync registriert mehrere quellen gleichzeitig und entfernt nicht mehr gelistete`() {
+    fun `sync registers multiple sources at once and removes ones no longer listed`() {
         val sources = SourceManager()
         val registration = SourceRegistration(sources, KomgaSourceProvider(), noopPluginHost, mockk(relaxed = true))
         val a = ServerConfig(name = "A", baseUrl = "http://a", apiKey = "k")
@@ -75,9 +75,9 @@ class SourceRegistrationTest {
 
         val ids = registration.sync(listOf(a, b))
         assertEquals(2, ids.size)
-        assertEquals(2, sources.sources.value.size) // beide registriert (n Komga gleichzeitig)
+        assertEquals(2, sources.sources.value.size) // both registered (n Komga at once)
 
-        registration.sync(listOf(a)) // b entfernt
+        registration.sync(listOf(a)) // b removed
         assertEquals(1, sources.sources.value.size)
 
         registration.sync(emptyList())
@@ -85,10 +85,10 @@ class SourceRegistrationTest {
     }
 
     @Test
-    fun `null-config deaktiviert die zuvor aktive quelle`() {
+    fun `null config deactivates the previously active source`() {
         val sources = SourceManager()
         val registration = SourceRegistration(sources, KomgaSourceProvider(), noopPluginHost, mockk(relaxed = true))
-        val id = registration.activate(ServerConfig("Heim", "http://h", apiKey = "k"))!!
+        val id = registration.activate(ServerConfig("Home", "http://h", apiKey = "k"))!!
 
         registration.activate(null)
 

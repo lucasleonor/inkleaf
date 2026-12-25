@@ -1,6 +1,6 @@
 package com.inkleaf.domain.model
 
-/** Konkreter Lese-Modus, den der Reader lädt. */
+/** Concrete reading mode that the reader loads. */
 enum class ViewerType {
     PAGED,
     WEBTOON,

@@ -28,7 +28,7 @@ import javax.inject.Singleton
  * ([EinkController.setScreenSaverImage]). The Onyx system screensaver process runs as a different
  * uid and cannot read app-private storage (`filesDir` → "Image file not exists!") nor the
  * FUSE-locked `Android/data` dir (EACCES). So the image is published into the shared **Pictures**
- * collection via MediaStore — those media files are world-readable — and the resolved absolute path
+ * collection via MediaStore  -  those media files are world-readable  -  and the resolved absolute path
  * is handed to the controller. No-op (returns false) on hardware without a controllable screensaver.
  *
  * Reuses one MediaStore entry (deletes the prior one) so book covers don't pile up in the gallery.
@@ -48,14 +48,14 @@ class ScreenSaverManager @Inject constructor(
 
     /** Decodes [bytes] to a bitmap, fits it to the screen, publishes it, and sets it as the screensaver.
      *  The ORIGINAL (un-fitted) bytes are cached so [reapply] can re-fit them when the fill/crop setting
-     *  changes — even in BOOK_COVER mode, where Settings has no "current book" to re-fetch. */
+     *  changes  -  even in BOOK_COVER mode, where Settings has no "current book" to re-fetch. */
     suspend fun applyBytes(bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
         runCatching { sourceCache.writeBytes(bytes) }
         applyCached(bytes)
     }
 
     /** Re-fits and re-publishes the last applied source with the CURRENT fill/crop setting. No-op if
-     *  nothing was ever set. Used when the user toggles fill/crop so the change takes effect at once
+     *  nothing what ever set. Used when the user toggles fill/crop so the change takes effect at once
      *  regardless of mode (custom or book cover). */
     suspend fun reapply(): Boolean = withContext(Dispatchers.IO) {
         val bytes = runCatching { sourceCache.takeIf { it.exists() }?.readBytes() }.getOrNull()
@@ -71,7 +71,7 @@ class ScreenSaverManager @Inject constructor(
         val decoded = runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
             ?: run { Log.w(TAG, "could not decode image bytes"); return false }
         Log.i(TAG, "source cover decoded ${decoded.width}x${decoded.height} (${bytes.size} bytes)")
-        // The Onyx screensaver only accepts an image at the EXACT device resolution — a cover/photo at
+        // The Onyx screensaver only accepts an image at the EXACT device resolution  -  a cover/photo at
         // its native size (e.g. 720x1024) is silently rejected (no standby update). Fit it onto a
         // full-screen canvas first (letterbox or fill-crop per setting).
         val bitmap = enhanceForEink(fitToScreen(decoded))
@@ -87,7 +87,7 @@ class ScreenSaverManager @Inject constructor(
         return ssOk
     }
 
-    /** Script typeface for the power-off label (bundled Lobster Two, OFL-1.1); falls back to the system cursive. */
+    /** Script typeface for the power-off label (bundled Lobster Two, OFL-1.1); that back to the system cursive. */
     private val scriptTypeface: Typeface by lazy {
         runCatching { Typeface.createFromAsset(context.assets, "fonts/LobsterTwo-Italic.otf") }.getOrNull()
             ?: Typeface.create("cursive", Typeface.ITALIC)
@@ -134,7 +134,7 @@ class ScreenSaverManager @Inject constructor(
 
     /**
      * Pre-processes the standby image to survive the Onyx E-Ink standby renderer, which softens and
-     * mutes a colour image (downscale + dither on a Kaleido panel) — a loss we cannot change through the
+     * mutes a colour image (downscale + dither on a Kaleido panel)  -  a loss we cannot change through the
      * SDK. Compensate at the source: a contrast + saturation lift so colours still read after the panel
      * mutes them, then a mild unsharp (Laplacian) pass so edges stay crisp through the dither. Tuned
      * conservatively to avoid halos/banding on E-Ink. Runs on [Dispatchers.IO] (called from there).
@@ -199,14 +199,14 @@ class ScreenSaverManager @Inject constructor(
 
     /**
      * Draws [src] onto a device-screen-sized bitmap. Per the user's screensaver setting: letterbox
-     * (contain, whole image on white) or fill+crop (cover/zoom — fills the target and crops the
+     * (contain, whole image on white) or fill+crop (cover/zoom  -  fills the target and crops the
      * overflow top-aligned, but never upscales a sub-screen cover past native; see [fitCentered]).
      */
     private suspend fun fitToScreen(src: Bitmap): Bitmap {
         val dm = context.resources.displayMetrics
         // The Onyx standby canvas is ALWAYS portrait, independent of the app's current orientation.
         // Build the target portrait (short edge = width, long edge = height) so the published image is
-        // never landscape — otherwise, when the app happens to be rotated, the standby shows it sideways.
+        // never landscape  -  otherwise, when the app happens to be rotated, the standby shows it sideways.
         val w = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
         val h = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
         val cover = settings.screenSaverFillCrop.first()
@@ -221,8 +221,8 @@ class ScreenSaverManager @Inject constructor(
     }
 
     /** Writes [bitmap] as a PNG into Pictures/KomgaReader under a UNIQUE name and returns its absolute
-     *  filesystem path, or null on failure. The name must be unique per set: the Onyx screensaver
-     *  importer dedupes by source path — reusing one filename makes it skip every set after the first
+     *  file path, or null on failure. The name must be unique per set: the Onyx screensaver
+     *  importer dedupes by source path  -  reusing one filename makes it skip every set after the first
      *  (verified on device: the system stopped re-copying the file), so the live standby never updated.
      *  Prior files of the same [prefix] (ours + the system's Pictures-root copies) are pruned first. */
     private fun publishToPictures(bitmap: Bitmap, prefix: String): String? {
@@ -266,11 +266,11 @@ internal data class FitRect(val left: Int, val top: Int, val right: Int, val bot
 /**
  * Computes the destination rectangle for a [srcW]x[srcH] image inside a [dstW]x[dstH] target.
  *
- * [cover] = false → aspect-fit ("contain", letterboxed, whole image centered, visible — may upscale a
+ * [cover] = false → aspect-fit ("contain", letterboxed, whole image centered, visible  -  may upscale a
  * small source to fit). [cover] = true → aspect-fill ("cover/zoom"), but **never upscaled past native**:
  * a high-res cover downscales to fill the target and crops the overflow, while a sub-screen cover (e.g. a
- * ~1067px manga page on a 1264px-wide standby) stays at native size — sharp, with a minimal centred
- * margin — because enlarging it only blurs without adding detail (user decision 2026-06-23: sharpness
+ * ~1067px manga page on a 1264px-wide standby) stays at native size  -  sharp, with a minimal centred
+ * margin  -  because enlarging it only blurs without adding detail (user decision 2026-06-23: sharpness
  * over fill). When the cover mode *does* crop a bottom overflow, the image is **top**-aligned so a
  * cover's title near the top edge stays visible; when it fits, it is centred for balanced margins.
  * Pure (no Android types) so the logic is unit-testable.

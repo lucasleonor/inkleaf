@@ -6,15 +6,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.IntOffset
 
 /**
- * Die **Capability-Surface** des Home-Headers: ein benannter Satz Fähigkeiten + Callbacks, den der
- * Host (Core) baut und ein [HomeHeaderSlot] (Pack) **arrangiert** — nie
- * neu implementiert („UI neu, Kernlogik gleich"). ABI-fähig geschnitten; E-Ink-Invarianten bleiben
- * host-erzwungen (`LocalDisplayBehavior`/`LocalDesignTokens`), sind NICHT Teil der Surface.
+ * The **capability surface** of the home header: a named set of capabilities + callbacks that the
+ * host (core) builds and a [HomeHeaderSlot] (pack) **arranges** — never
+ * re-implements ("new UI, same core logic"). Cut ABI-compatible; E-Ink invariants remain
+ * host-enforced (`LocalDisplayBehavior`/`LocalDesignTokens`), NOT part of the surface.
  */
 data class HomeHeaderState(
     val status: @Composable () -> Unit,
-    /** Titel der aktiven Destination — Orientierung im Drawer-Modus (neben dem Burger). Bottom-Bar zeigt
-     *  stattdessen den [status]-Cluster und ignoriert ihn. Leer = kein Titel. */
+    /** Title of the active destination — orientation in drawer mode (next to the burger). Bottom bar shows
+     *  the [status] cluster instead and ignores it. Empty = no title. */
     val title: String = "",
     val search: HomeHeaderSearch,
     val filter: HomeHeaderFilter?,
@@ -22,7 +22,7 @@ data class HomeHeaderState(
     val actions: @Composable RowScope.() -> Unit,
 )
 
-/** Such-Fähigkeit: Text + Callbacks + optionaler `leading`-Inhalt (z. B. Library-Filter-Chips). */
+/** Search capability: text + callbacks + optional `leading` content (e.g. library filter chips). */
 data class HomeHeaderSearch(
     val query: String,
     val onQueryChange: (String) -> Unit,
@@ -34,8 +34,8 @@ data class HomeHeaderSearch(
     val leading: (@Composable RowScope.() -> Unit)?,
 )
 
-/** Generischer Filter-Icon-Slot — Library UND Plugins teilen ihn (DRY). Das zugehörige Menü liefert
- *  der Host über [HomeHeaderState.menu]; hier nur Icon + Anchor + Klick. */
+/** Generic filter icon slot — library AND plugins share it (DRY). The associated menu is supplied
+ *  by the host via [HomeHeaderState.menu]; here only icon + anchor + click. */
 data class HomeHeaderFilter(
     val icon: ImageVector,
     val contentDescription: String,

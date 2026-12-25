@@ -6,15 +6,15 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 /**
- * Die Icon-Pack-Naht ist das Gegenstück zur Theme-Pack- und UI-Slot-Naht, aber **prozess-global**
- * statt `CompositionLocal` (Spec §2): `AppIcons.*` wird auch außerhalb von Composition gelesen
- * (Datenklassen-Felder, Default-Argumente), wo ein `CompositionLocal` nicht lesbar wäre. Geprüft
- * wird die Auflösungs-Logik [ActiveIconPack.resolve]: Vollständigkeit des Default-Packs,
- * Fallback eines Teil-Packs auf den Default und das Überschreiben eines Glyphs.
+ * The icon pack seam is the counterpart to the theme pack and UI slot seams, but **process-global**
+ * instead of `CompositionLocal` (spec §2): `AppIcons.*` is also read outside Composition
+ * (data class fields, default arguments), where a `CompositionLocal` would not be readable. Tested
+ * is the resolution logic [ActiveIconPack.resolve]: completeness of the default pack,
+ * fallback of a partial pack to the default, and overriding a glyph.
  *
- * Über **referenzielle Identität** (`assertSame`): die `LucideIcons.*`-Glyphen sind `by lazy`-`val`s,
- * geben also bei wiederholtem Zugriff dieselbe Instanz zurück — der Resolver reicht die Referenz
- * unverändert durch.
+ * Via **referential identity** (`assertSame`): the `LucideIcons.*` glyphs are `by lazy` `val`s,
+ * so repeated access returns the same instance — the resolver passes the reference
+ * through unchanged.
  */
 class IconPackTest {
 
@@ -24,14 +24,14 @@ class IconPackTest {
     }
 
     @Test
-    fun `default-pack deckt jeden IconKey ab`() {
+    fun `default pack covers every IconKey`() {
         for (key in IconKey.values()) {
-            assertNotNull(DefaultIconPack.resolve(key), "DefaultIconPack hat keinen Glyph für $key")
+            assertNotNull(DefaultIconPack.resolve(key), "DefaultIconPack has no glyph for $key")
         }
     }
 
     @Test
-    fun `fehlende Überschreibung fällt auf das default-pack zurück`() {
+    fun `missing override falls back to the default pack`() {
         val alt = IconPack { null }
 
         ActiveIconPack.current = alt
@@ -40,7 +40,7 @@ class IconPackTest {
     }
 
     @Test
-    fun `geliefertes pack überschreibt den default`() {
+    fun `supplied pack overrides the default`() {
         val alt = IconPack { key -> if (key == IconKey.Home) LucideIcons.Library else null }
 
         ActiveIconPack.current = alt

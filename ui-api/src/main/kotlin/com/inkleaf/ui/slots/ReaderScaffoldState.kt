@@ -6,21 +6,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Capability-Surface des **ganzen Reader-Chrome**: die host-gebauten Stücke, die ein
- * [ReaderChromeSlot]-Pack zur Lese-Oberfläche arrangiert —
- * Vollbild-Hintergrund ([background]), Tap-Zonen (deklarativ über [tapZones]: die Geometrie gehört
- * dem Host, der Screen liefert pro Zone nur die Aktion; `null` = der Screen behandelt Taps selbst),
- * Tap-Zonen-Hints ([showTapZoneHints]), die Chrome-
- * Menüleiste (über die `overlay`-Region aus [title]/[onBack]/[onHome]/[onSettings]/[actions]),
- * der optionale Status-Fuß ([footer]), die dauerhaften Info-Leisten ([persistentBars]), der
- * Start-Hinweis und der eigentliche [content].
+ * Capability surface of the **whole reader chrome**: the host-built pieces that a
+ * [ReaderChromeSlot] pack arranges into the reading UI —
+ * full-screen background ([background]), tap zones (declarative via [tapZones]: the geometry belongs
+ * to the host, the screen supplies only the action per zone; `null` = the screen handles taps itself),
+ * tap zone hints ([showTapZoneHints]), the chrome
+ * menu bar (via the `overlay` region from [title]/[onBack]/[onHome]/[onSettings]/[actions]),
+ * the optional status footer ([footer]), the persistent info bars ([persistentBars]), the
+ * start hint and the actual [content].
  *
- * **Trägt NICHT den `Viewer` (Naht B).** `ReaderScaffold` nutzt den Viewer nur, um die abgeleiteten
- * [chromeVisible] (aus `chrome.chromeVisible`) und [onToggleChrome] (`chrome::toggleChrome`) zu
- * bilden — `refreshScheduler`/`navigateTo`/`onPageSettled` fasst das Scaffold nie an. So bleibt
- * Naht B (Refresh-Scheduler, Engine-Navigation) vollständig aus der austauschbaren Surface; ein
- * Chrome-Pack kann sie nicht berühren. Auch der E-Ink-Scrim und die Animation-Gating-Pfade bleiben
- * host-/Core-erzwungen, nicht Teil hiervon.
+ * **Does NOT carry the `Viewer` (seam B).** `ReaderScaffold` uses the viewer only to derive
+ * [chromeVisible] (from `chrome.chromeVisible`) and [onToggleChrome] (`chrome::toggleChrome`) —
+ * `refreshScheduler`/`navigateTo`/`onPageSettled` are never touched by the scaffold. So
+ * seam B (refresh scheduler, engine navigation) stays fully outside the swappable surface; a
+ * chrome pack cannot touch it. The E-Ink scrim and the animation-gating paths also remain
+ * host-/core-enforced, not part of this.
  */
 /**
  * Optional bottom-sheet capability of the reader chrome. The HOST owns the open mechanics
@@ -50,17 +50,17 @@ data class ReaderScaffoldState(
     val background: Color = Color.Black,
     val actions: @Composable RowScope.() -> Unit = {},
     /**
-     * Deklarative Tap-Zonen (Geometrie host-eigen, Aktion pro Zone als Daten). `null` = der Screen
-     * behandelt Taps selbst (Escape-Luke für Comic: Panel-Hit-Test/Zoom in der content-Lambda) →
-     * kein Host-Tap-Layer. Ersetzt das frühere opake `tapModifier`.
+     * Declarative tap zones (host-owned geometry, action per zone as data). `null` = the screen
+     * handles taps itself (escape hatch for comic: panel hit-test/zoom in the content lambda) →
+     * no host tap layer. Replaces the former opaque `tapModifier`.
      */
     val tapZones: ReaderTapZones? = null,
     val footer: (@Composable BoxScope.() -> Unit)? = null,
     val persistentBars: (@Composable BoxScope.() -> Unit)? = null,
     /**
-     * Ob die Tap-Zonen-Hints (Letzte/Nächste-Seite-Chips) bei sichtbarem Chrome erscheinen. Die
-     * Standard-Drittel-Reader (Paged/Epub/Novel) wollen sie (`true`); Reader mit bespoke Gesten
-     * (Comic/Webtoon) setzen `false` — ihre Hints passen nicht zur eigenen Gesten-Logik.
+     * Whether the tap-zone hints (prev/next page chips) appear when the chrome is visible. The
+     * standard thirds readers (paged/epub/novel) want them (`true`); readers with bespoke gestures
+     * (comic/webtoon) set `false` — their hints do not fit their own gesture logic.
      */
     val showTapZoneHints: Boolean = true,
     /**

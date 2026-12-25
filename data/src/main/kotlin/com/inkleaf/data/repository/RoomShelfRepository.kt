@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Kodiert [ShelfSource]-Listen in einen flachen String für Room.
+ * Encodes [ShelfSource] lists into a flat string for Room.
  * Form: `sourceId=cid1,cid2|sourceId=...`. Container-IDs enthalten nie `|=,`
- * (Komga-Library-IDs sind alphanumerisch).
+ * (Komga library IDs are alphanumeric).
  */
 object ShelfSourceCodec {
     fun encode(sources: List<ShelfSource>): String =

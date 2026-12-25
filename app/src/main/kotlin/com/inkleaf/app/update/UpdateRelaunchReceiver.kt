@@ -21,7 +21,7 @@ import javax.inject.Inject
 /**
  * Brings the user back into the app right after a self-update. The system delivers
  * ACTION_MY_PACKAGE_REPLACED to the freshly installed package. A direct activity start is best-effort
- * only — Android's background-activity-launch restrictions block it on stock 12+ — so the reliable
+ * only  -  Android's background-activity-launch restrictions block it on stock 12+  -  so the reliable
  * path is a high-importance notification with a full-screen intent: it relaunches the app directly
  * where the platform allows (like an alarm), otherwise one tap reopens it onto the "what's new" modal.
  */
@@ -54,7 +54,7 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(s?.appName ?: StringsEn.appName)
-            .setContentText(s?.updateInstalledNotice ?: "Update installed — tap to open")
+            .setContentText(s?.updateInstalledNotice ?: "Update installed  -  tap to open")
             .setContentIntent(pi)
             .setAutoCancel(true)
             .setFullScreenIntent(pi, true)
@@ -62,7 +62,7 @@ class UpdateRelaunchReceiver : BroadcastReceiver() {
         runCatching { nm.notify(NOTIF_ID, notification) }
     }
 
-    /** Resolves the user's chosen language for the notification text; null falls back to English. */
+    /** Resolves the user's chosen language for the notification text; null that back to English. */
     private fun localizedStrings(): Strings? = runCatching {
         val code = runBlocking { settings.language.first() }
         resolveStrings(code, pluginCatalog.languagePlugins.value) // same "auto" handling as MainActivity

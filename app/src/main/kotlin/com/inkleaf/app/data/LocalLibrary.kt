@@ -8,9 +8,9 @@ import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.repository.DownloadedBook
 
 /**
- * Baut aus heruntergeladenen Büchern eine Serien-Liste fürs **Offline-Browsing** — gruppiert
- * nach Serie, mit den beim Download gespeicherten Serien-Metadaten (Titel/Cover). Ohne Server
- * gibt es keine andere Quelle für diese Anzeige.
+ * Builds out downloaded Books a Series-List for **Offline-Browsing**  -  grouped
+ * after Series, with the at Download saved Series-Metadata (Title/Cover). Without Server
+ * there it no other Source for this Display.
  */
 fun List<DownloadedBook>.localSeries(sourceId: Long? = null): List<Series> =
     filter { sourceId == null || it.sourceId == sourceId }
@@ -27,20 +27,20 @@ fun List<DownloadedBook>.localSeries(sourceId: Long? = null): List<Series> =
         }
         .sortedBy { it.title.lowercase() }
 
-/** Menge der Serien-Remote-IDs, die lokale Downloads haben (für das „lokal"-Cover-Badge). */
+/** Amount the Series-Remote-IDs, the local Downloads have (for the "local"-Cover-Badge). */
 fun List<DownloadedBook>.localSeriesIds(): Set<String> = mapTo(mutableSetOf()) { it.seriesRemoteId }
 
 /**
- * Die heruntergeladenen Bücher **einer** Serie als Domain-[Book]s — der Offline-Fallback, wenn
- * der Server (Naht A) eine Serie nicht laden kann. So zeigt die Serien-Detailseite ohne Netz die
- * lokal vorhandenen Bände statt zu blockieren (analog zum Offline-Browsing über [localSeries]).
- * Natürlich sortiert (Band 10 nach Band 2), als [DownloadState.LOCAL] markiert.
+ * The downloaded Books **a** Series as Domain-[Book]s  -  the Offline-Fallback, if
+ * the Server (Seam A) a Series not load can. So shows the Series-Detail without Network the
+ * local existing Volumes instead to block (analog to Offline-Browsing over [localSeries]).
+ * Natural sorts (Band 10 after Band 2), as [DownloadState.LOCAL] marked.
  */
 fun List<DownloadedBook>.localBooks(seriesRemoteId: String, sourceId: Long): List<Book> =
     filter { it.seriesRemoteId == seriesRemoteId && it.sourceId == sourceId }
-        // Nach der Band-Nummer sortieren (wie online), nicht nach dem Titel-String — der Titel ist oft
-        // der Kapitel-Name ohne Nummer. Fällt auf den Titel zurück, wenn keine Nummer gespeichert ist
-        // (Downloads von vor Migration 21→22).
+        // After the Volume-Number sort (as online), not after the Title-String  -  the Title is often
+        // the Chapter-Name without Number. Falls back to the Title, if no Number saved is
+        // (Downloads from before Migration 21→22).
         .sortedBy { naturalSortKey(it.number?.ifBlank { null } ?: it.title) }
         .map { dl ->
             Book(
@@ -58,9 +58,9 @@ fun List<DownloadedBook>.localBooks(seriesRemoteId: String, sourceId: Long): Lis
         }
 
 /**
- * Reichhaltige Serien-Metadaten **offline** aus den heruntergeladenen Bänden (beim Download
- * persistiert, je Band redundant wie [DownloadedBook.seriesTitle]) — Beschreibung/Status/Genres für
- * die Detailseite ohne Server. `null`, wenn keine Bände der Serie lokal sind.
+ * Rich Series-Metadata **offline** out the downloaded Volumes (at Download
+ * persisted, je Band redundant how [DownloadedBook.seriesTitle])  -  Description/Status/Genres for
+ * the Detail without Server. `null`, if no Volumes the Series local are.
  */
 fun List<DownloadedBook>.localSeriesDetail(seriesRemoteId: String, sourceId: Long): Series? {
     val first = firstOrNull { it.seriesRemoteId == seriesRemoteId && it.sourceId == sourceId } ?: return null
@@ -77,10 +77,10 @@ fun List<DownloadedBook>.localSeriesDetail(seriesRemoteId: String, sourceId: Lon
 }
 
 /**
- * Das heruntergeladene Buch, das ein [SourceCover] offline bedient — Serien-Cover = erster Band
- * dieser Serie, Buch-Cover = genau dieses Buch. Quellen-übergreifend (matcht die [SourceCover.sourceId]),
- * damit auch Server-Downloads (Komga & Co.) offline ein Cover aus der lokalen Datei bekommen, nicht
- * nur die LOCAL-Quelle.
+ * The downloaded Book, the a [SourceCover] offline serves  -  Series-Cover = first Band
+ * this Series, Book-Cover = exact this Book. Sources-cross (matches the [SourceCover.sourceId]),
+ * so also Server-Downloads (Komga & Co.) offline a Cover out the local File get, not
+ * only the LOCAL-Source.
  */
 fun List<DownloadedBook>.coverBookFor(model: SourceCover): DownloadedBook? =
     if (model.isSeries) {
@@ -95,13 +95,13 @@ fun List<DownloadedBook>.coverBookFor(model: SourceCover): DownloadedBook? =
  * A cover the offline cache should hold for a downloaded work, addressed exactly like a [SourceCover]
  * (sourceId, remoteId, isSeries). Fetched from the source's own `coverBytes` while the download is
  * still online and persisted in `SourceCoverCache`, so the library grid and the series-detail list
- * show covers **instantly** offline — for every format, not just the app-rendered PDF/CBR.
+ * show covers **instantly** offline  -  for every format, not just the app-rendered PDF/CBR.
  */
 data class CoverRequest(val sourceId: Long, val remoteId: String, val isSeries: Boolean)
 
 /**
- * Distinct covers to prewarm for these downloads: one **series** cover per (source, series) — what the
- * library grid and the detail hero show — plus each downloaded **book**'s own cover (the detail list).
+ * Distinct covers to prewarm for these downloads: one **series** cover per (source, series)  -  what the
+ * library grid and the detail hero show  -  plus each downloaded **book**'s own cover (the detail list).
  */
 fun List<DownloadedBook>.coverRequests(): List<CoverRequest> {
     val series = map { CoverRequest(it.sourceId, it.seriesRemoteId, isSeries = true) }
@@ -109,10 +109,10 @@ fun List<DownloadedBook>.coverRequests(): List<CoverRequest> {
     return (series + books).distinct()
 }
 
-/** Toleranter Parser für den persistierten Format-String ("CBZ"/"cbz"/…); Unbekanntes → [BookFormat.CBZ]. */
+/** Tolerant Parser for the persisted Format-String ("CBZ"/"cbz"/…); Unknown → [BookFormat.CBZ]. */
 private fun bookFormatOf(format: String): BookFormat =
     BookFormat.entries.firstOrNull { it.name.equals(format, ignoreCase = true) } ?: BookFormat.CBZ
 
-/** Natürlicher Sortierschlüssel: Zahlenfolgen null-gepaddet, damit "Vol. 10" nach "Vol. 2" sortiert. */
+/** More Sort: Number null-padded, so "Vol. 10" after "Vol. 2" sorts. */
 private fun naturalSortKey(title: String): String =
     Regex("\\d+").replace(title.lowercase()) { it.value.padStart(12, '0') }

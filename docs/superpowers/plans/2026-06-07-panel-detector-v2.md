@@ -1,24 +1,24 @@
-# Panel-Detektor v2 (Rahmen-Linien-Split + Bubble-Filter) — Implementation Plan
+# Panel detector v2 (frame-line split + bubble filter) — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`).
 
-**Goal:** Schwarz-umrandete/eng liegende Panels trennen (achsenparalleler Rahmen-Linien-Split) und Sprechblasen nie als Panel zählen — Interface `PanelDetector.detect(page, dir): List<PanelRect>` unverändert.
+**Goal:** Separate black-bordered/tightly packed panels (axis-parallel frame-line split) and never count speech bubbles as panels — interface `PanelDetector.detect(page, dir): List<PanelRect>` unchanged.
 
-**Architecture:** Neue pure Einheit `BorderLineSplit` (rekursiver Schnitt an dünnen durchgehenden dunklen H/V-Linien zwischen helleren Bereichen) wird in `PanelDetector` zwischen Connected-Components und Lesereihenfolge eingehängt; plus ein Bubble/Containment-Filter. Alles in `guided-view`, reines Kotlin, host-testbar.
+**Architecture:** New pure unit `BorderLineSplit` (recursive cut at thin, continuous dark H/V lines between lighter areas) is hooked into `PanelDetector` between connected components and reading order; plus a bubble/containment filter. All in `guided-view`, pure Kotlin, host-testable.
 
-**Tech Stack:** Kotlin, JUnit5 + kotlin.test. Bestehende Units: `ImageBinarization` (luminance/otsuThreshold/backgroundMask), `GutterFill`, `RegionLabeling`, `ReadingOrder`, `PanelDetector`, `PanelRect`, `ReadingDirection`, `RenderedPage`.
+**Tech Stack:** Kotlin, JUnit5 + kotlin.test. Existing units: `ImageBinarization` (luminance/otsuThreshold/backgroundMask), `GutterFill`, `RegionLabeling`, `ReadingOrder`, `PanelDetector`, `PanelRect`, `ReadingDirection`, `RenderedPage`.
 
-**Maßgeblich:** `docs/superpowers/specs/2026-06-07-panel-detector-v2-line-detection-design.md`. Worktree `feat/guided-comic-reader`. Baseline (alter Detektor, 300 Seiten): 41 % Fallback.
+**Binding:** `docs/superpowers/specs/2026-06-07-panel-detector-v2-line-detection-design.md`. Worktree `feat/guided-comic-reader`. Baseline (old detector, 300 pages): 41 % fallback.
 
 ---
 
-## Task 1: BorderLineSplit — rekursiver Schnitt an Rahmenlinien (pure, TDD)
+## Task 1: BorderLineSplit — recursive cut at frame lines (pure, test-driven)
 
 **Files:**
 - Create: `guided-view/src/main/kotlin/com/komgareader/guidedview/BorderLineSplit.kt`
 - Test: `guided-view/src/test/kotlin/com/komgareader/guidedview/BorderLineSplitTest.kt`
 
-Eine „Rahmenlinie" ist ein **dünnes, durchgehend dunkles** Zeilen-/Spaltenband, das einen großen Anteil der Region überspannt **und** von **helleren** Bereichen umgeben ist (so wird uniform-dunkle Art NICHT zerschnitten). `dark[y*width+x] == true` heißt Tinte/dunkel.
+A "frame line" is a **thin, continuously dark** row/column band that spans a large share of the region **and** is surrounded by **lighter** areas (so uniform-dark art is NOT cut). `dark[y*width+x] == true` means ink/dark.
 
 - [ ] **Step 1: Failing test** `BorderLineSplitTest.kt`:
 
@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BorderLineSplitTest {
-    // dark-Maske bauen: '#'=dunkel, '.'=hell
+    // build dark mask: '#'=dark, '.'=light
     private fun mask(vararg rows: String): Triple<BooleanArray, Int, Int> {
         val h = rows.size; val w = rows[0].length
         val m = BooleanArray(w * h)
@@ -40,8 +40,8 @@ class BorderLineSplitTest {
     private fun full(w: Int, h: Int) = PanelRect(0, 0, w, h)
 
     @Test
-    fun `zwei durch dunkle Querlinie getrennte helle Felder ergeben zwei`() {
-        // 10 breit, 9 hoch: helle Felder oben/unten, in der Mitte (y=4) eine volle dunkle Linie
+    fun `two bright fields separated by a dark horizontal line yield two`() {
+        // 10 wide, 9 high: light fields top/bottom, in the middle (y=4) a full dark line
         val rows = Array(9) { y -> if (y == 4) "##########" else ".........." }
         val (m, w, h) = mask(*rows)
         val out = BorderLineSplit.split(m, w, h, full(w, h), minPanel = 2)
@@ -50,24 +50,24 @@ class BorderLineSplitTest {
     }
 
     @Test
-    fun `kein klarer Strich ergibt unverändert ein Feld`() {
-        // gleichmäßig helle Region, keine Linie
+    fun `no clear line yields one unchanged field`() {
+        // uniformly light region, no line
         val rows = Array(9) { "." .repeat(10) }
         val (m, w, h) = mask(*rows)
         assertEquals(1, BorderLineSplit.split(m, w, h, full(w, h), minPanel = 2).size)
     }
 
     @Test
-    fun `uniform dunkle Region wird NICHT zersplittet`() {
-        // alles dunkel (z.B. dunkle Splash-Art) -> keine Linie zwischen HELLEN Bereichen -> 1 Feld
+    fun `uniform dark region is NOT split`() {
+        // all dark (e.g. dark splash art) -> no line between LIGHT areas -> 1 field
         val rows = Array(9) { "#".repeat(10) }
         val (m, w, h) = mask(*rows)
         assertEquals(1, BorderLineSplit.split(m, w, h, full(w, h), minPanel = 2).size)
     }
 
     @Test
-    fun `2x2 schwarz-umrandet ohne Weissgutter ergibt vier`() {
-        // Kreuz aus dunkler Linie (x=5 Spalte, y=4 Zeile), Felder hell
+    fun `2x2 black-bordered without white gutter yields four`() {
+        // cross of dark line (x=5 column, y=4 row), fields light
         val rows = Array(9) { y ->
             buildString { for (x in 0 until 11) append(if (y == 4 || x == 5) '#' else '.') }
         }
@@ -81,7 +81,7 @@ class BorderLineSplitTest {
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.BorderLineSplitTest"`
-Expected: FAIL — `BorderLineSplit` ungelöst.
+Expected: FAIL — `BorderLineSplit` unresolved.
 
 - [ ] **Step 3: Implement** `BorderLineSplit.kt`:
 
@@ -89,16 +89,16 @@ Expected: FAIL — `BorderLineSplit` ungelöst.
 package com.komgareader.guidedview
 
 /**
- * Zerlegt eine Region rekursiv an dünnen, durchgehend dunklen, von helleren Bereichen
- * umgebenen achsenparallelen Rahmenlinien. Trennt schwarz-umrandete/eng liegende Panels,
- * die der Weiß-Gutter-Flood verschmilzt. Uniform-dunkle Art wird NICHT zersplittet
- * (eine Linie zählt nur, wenn die Nachbarbänder deutlich heller sind). Reines Kotlin.
+ * Recursively decomposes a region at thin, continuously dark, axis-parallel frame lines surrounded
+ * by lighter areas. Separates black-bordered/tightly packed panels
+ * that the white-gutter flood merged. Uniform-dark art is NOT split
+ * (a line only counts when the neighboring bands are clearly lighter). Pure Kotlin.
  *
- * @param lineDarkFraction  Mindest-Dunkelanteil entlang der Linie (über die Regions-Spanne).
- * @param neighborMaxFraction  Max. Dunkelanteil der Nachbarbänder, damit die Linie als Grenze gilt.
- * @param maxLineThickness  Max. Dicke (px) eines Linienbands.
- * @param minPanel  Mindest-Sub-Panel-Größe (px) in der Schnitt-Achse.
- * @param maxDepth  Rekursionsgrenze.
+ * @param lineDarkFraction  Min. dark fraction along the line (across the region's span).
+ * @param neighborMaxFraction  Max. dark fraction of the neighboring bands for the line to count as a boundary.
+ * @param maxLineThickness  Max. thickness (px) of a line band.
+ * @param minPanel  Min. sub-panel size (px) in the cut axis.
+ * @param maxDepth  Recursion limit.
  */
 object BorderLineSplit {
 
@@ -118,7 +118,7 @@ object BorderLineSplit {
             split(dark, width, height, b, lineDarkFraction, neighborMaxFraction, maxLineThickness, minPanel, maxDepth - 1)
     }
 
-    /** Bester Schnitt (H oder V) oder null. Liefert die zwei Teil-Boxen (ohne das Linienband). */
+    /** Best cut (H or V) or null. Returns the two sub-boxes (without the line band). */
     private fun bestCut(
         dark: BooleanArray, width: Int, height: Int, box: PanelRect,
         lineDarkFraction: Double, neighborMaxFraction: Double, maxLineThickness: Int, minPanel: Int,
@@ -129,7 +129,7 @@ object BorderLineSplit {
         val v = bestLine(box, minPanel, maxLineThickness, lineDarkFraction, neighborMaxFraction) { pos ->
             darkFractionCol(dark, width, height, box, pos)
         }
-        // stärkeren Schnitt wählen (höherer Dunkelanteil)
+        // pick the stronger cut (higher dark fraction)
         val pickH = when {
             h == null -> false
             v == null -> true
@@ -153,8 +153,8 @@ object BorderLineSplit {
     }
 
     /**
-     * Findet das beste interne Linienband entlang einer Achse. [fractionAt] gibt den Dunkelanteil
-     * an Position pos (Zeile bzw. Spalte). Liefert (bandStart, score, bandEndExclusive) oder null.
+     * Finds the best internal line band along an axis. [fractionAt] gives the dark fraction
+     * at position pos (row resp. column). Returns (bandStart, score, bandEndExclusive) or null.
      */
     private inline fun bestLine(
         box: PanelRect, minPanel: Int, maxLineThickness: Int,
@@ -162,14 +162,14 @@ object BorderLineSplit {
         axisLength: () -> Int = { 0 },
         fractionAt: (Int) -> Double,
     ): Triple<Int, Double, Int>? {
-        // Achsenlänge implizit über box: für H = box.y..box.y+box.height, für V = box.x..box.x+box.width.
-        // Der Aufrufer übergibt die passende fractionAt; die Grenzen bestimmen wir hier generisch
-        // über minPanel-Rand. Da die Achse aus fractionAt nicht ableitbar ist, wird sie über die
-        // box im Aufrufer gekapselt -> hier nutzen wir das Intervall [lo, hi).
-        return null // ersetzt durch achsen-spezifische Implementierung unten
+        // Axis length implicitly via box: for H = box.y..box.y+box.height, for V = box.x..box.x+box.width.
+        // The caller passes the matching fractionAt; the bounds are determined generically here
+        // via the minPanel margin. Since the axis cannot be derived from fractionAt, it is encapsulated
+        // via the box in the caller -> here we use the interval [lo, hi).
+        return null // replaced by axis-specific implementation below
     }
 
-    // --- achsen-spezifische Hilfen ---
+    // --- axis-specific helpers ---
 
     private fun darkFractionRow(dark: BooleanArray, width: Int, height: Int, box: PanelRect, y: Int): Double {
         if (y < 0 || y >= height) return 0.0
@@ -191,83 +191,83 @@ object BorderLineSplit {
 }
 ```
 
-> Hinweis Implementierung: Die generische `bestLine` oben ist **Platzhalter** — implementiere stattdessen zwei konkrete Funktionen `bestHLine(dark,width,height,box,...)` und `bestVLine(...)`, die jeweils:
-> 1. das Intervall der inneren Positionen durchlaufen (`box.y+minPanel .. box.y+box.height-minPanel` bzw. x-analog),
-> 2. zusammenhängende Bänder mit `fraction >= lineDarkFraction` und Dicke `<= maxLineThickness` finden,
-> 3. prüfen, dass die Positionen unmittelbar **vor** dem Band und **nach** dem Band `fraction <= neighborMaxFraction` haben (heller — also echte Grenze, keine dunkle Art),
-> 4. das Band mit dem höchsten mittleren Dunkelanteil als (start, score, endExclusive) zurückgeben, sonst null.
+> Implementation note: the generic `bestLine` above is a **placeholder** — instead implement two concrete functions `bestHLine(dark,width,height,box,...)` and `bestVLine(...)`, each of which:
+> 1. iterates the interval of inner positions (`box.y+minPanel .. box.y+box.height-minPanel` resp. x-analog),
+> 2. finds contiguous bands with `fraction >= lineDarkFraction` and thickness `<= maxLineThickness`,
+> 3. checks that the positions immediately **before** and **after** the band have `fraction <= neighborMaxFraction` (lighter — i.e. a real boundary, not dark art),
+> 4. returns the band with the highest mean dark fraction as (start, score, endExclusive), else null.
 >
-> Die Tests in Step 1 definieren das Sollverhalten; implementiere `bestHLine`/`bestVLine` so, dass alle vier Tests grün werden. Entferne die Platzhalter-`bestLine`.
+> The tests in Step 1 define the target behavior; implement `bestHLine`/`bestVLine` so all four tests turn green. Remove the placeholder `bestLine`.
 
-- [ ] **Step 4: Run, expect PASS** (4 Tests)
+- [ ] **Step 4: Run, expect PASS** (4 tests)
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.BorderLineSplitTest"`
-Falls ein Test rot bleibt: NICHT die Tests aufweichen — den Algorithmus (Schwellen/Band-Logik) korrigieren bis korrekt.
+If a test stays red: do NOT soften the tests — correct the algorithm (thresholds/band logic) until correct.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/BorderLineSplit.kt guided-view/src/test/kotlin/com/komgareader/guidedview/BorderLineSplitTest.kt
-git commit -m "feat(guided-view): BorderLineSplit (Schnitt an achsenparallelen Rahmenlinien)"
+git commit -m "feat(guided-view): BorderLineSplit (cut at axis-parallel frame lines)"
 ```
 
 ---
 
-## Task 2: PanelDetector v2 — Split integrieren + Bubble-Filter (TDD)
+## Task 2: PanelDetector v2 — integrate split + bubble filter (test-driven)
 
 **Files:**
 - Modify: `guided-view/src/main/kotlin/com/komgareader/guidedview/PanelDetector.kt`
-- Modify: `guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorTest.kt` (Tests anhängen)
+- Modify: `guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorTest.kt` (append tests)
 
-`PanelDetector` baut bereits `background` (Otsu) und `flooded`; die Dunkel-Maske ist `!background[i]`. Nach `RegionLabeling` + Min-Fläche-Filter: jede Box, die seitenbreit/-hoch ist (z. B. Breite > 0.6*pageW UND Höhe > 0.5*pageH, oder sehr breit), durch `BorderLineSplit.split(darkMask, pageW, pageH, box)` ersetzen. Danach Bubble-Filter + Contained-Merge, dann Lesereihenfolge.
+`PanelDetector` already builds `background` (Otsu) and `flooded`; the dark mask is `!background[i]`. After `RegionLabeling` + min-area filter: replace each box that is page-wide/-high (e.g. width > 0.6*pageW AND height > 0.5*pageH, or very wide) via `BorderLineSplit.split(darkMask, pageW, pageH, box)`. Then bubble filter + contained merge, then reading order.
 
-- [ ] **Step 1: Failing tests** an `PanelDetectorTest` anhängen (nutzt `SyntheticPage`):
+- [ ] **Step 1: Failing tests** appended to `PanelDetectorTest` (uses `SyntheticPage`):
 
 ```kotlin
     @Test
-    fun `schwarz-umrandetes 2x2 ohne Weissgutter ergibt 4 Panels`() {
-        // 1000x800: 2x2 Panels, getrennt NUR durch dunkle Rahmenlinien (kein Weißgutter)
+    fun `black-bordered 2x2 without white gutter yields 4 panels`() {
+        // 1000x800: 2x2 panels, separated ONLY by dark frame lines (no white gutter)
         val px = IntArray(1000 * 800) { 0xFFFFFFFF.toInt() }
         fun vline(x: Int) { for (y in 0 until 800) for (dx in 0..5) px[y * 1000 + (x + dx)] = 0xFF101010.toInt() }
         fun hline(y: Int) { for (x in 0 until 1000) for (dy in 0..5) px[(y + dy) * 1000 + x] = 0xFF101010.toInt() }
-        // Rahmen außen + Kreuz innen
+        // outer frame + inner cross
         hline(10); hline(395); hline(784); vline(10); vline(495); vline(984)
-        // etwas Inhalt in jedes Feld (mittelgrau), damit Felder nicht „leer“ sind
+        // some content in each field (mid gray), so fields are not "empty"
         for (q in 0..1) for (r in 0..1) {
             val ox = 60 + r * 485; val oy = 60 + q * 385
             for (y in oy until oy + 250) for (x in ox until ox + 350) px[y * 1000 + x] = 0xFF808080.toInt()
         }
         val page = com.komgareader.domain.render.RenderedPage(1000, 800, px)
         val out = PanelDetector().detect(page, ReadingDirection.LEFT_TO_RIGHT)
-        assertEquals(4, out.size, "Erwarte 4 Panels (Rahmen-Split), war ${out.size}")
+        assertEquals(4, out.size, "Expected 4 panels (frame split), got ${out.size}")
     }
 
     @Test
-    fun `Sprechblase wird nicht als eigenes Panel gezählt`() {
-        // Ein großes Panel mit dunklem Inhalt + eine kleine weiße Insel mit „Text" (dunkle Punkte)
+    fun `speech bubble is not counted as a separate panel`() {
+        // One large panel with dark content + a small white island with "text" (dark dots)
         val panel = PanelRect(50, 50, 900, 700)
         val px = IntArray(1000 * 800) { 0xFFFFFFFF.toInt() }
         for (y in panel.y until panel.y + panel.height) for (x in panel.x until panel.x + panel.width)
-            px[y * 1000 + x] = 0xFF303030.toInt() // dunkler Panel-Inhalt
-        // weiße Blase
+            px[y * 1000 + x] = 0xFF303030.toInt() // dark panel content
+        // white bubble
         for (y in 300 until 450) for (x in 400 until 600) px[y * 1000 + x] = 0xFFFFFFFF.toInt()
-        // „Text" in der Blase
+        // "text" in the bubble
         for (y in 360 until 380) for (x in 440 until 560) px[y * 1000 + x] = 0xFF101010.toInt()
         val page = com.komgareader.domain.render.RenderedPage(1000, 800, px)
         val out = PanelDetector().detect(page, ReadingDirection.LEFT_TO_RIGHT)
-        assertEquals(1, out.size, "Blase darf kein eigenes Panel sein, war ${out.size}")
+        assertEquals(1, out.size, "Bubble must not be its own panel, got ${out.size}")
     }
 ```
 
-(Die bestehenden Tests — sauberes 3×2-Raster, Full-Bleed, Blank, Einzelpanel, verschmutzte Gasse, Otsu grau — müssen grün bleiben.)
+(The existing tests — clean 3×2 grid, full-bleed, blank, single panel, dirty gutter, Otsu gray — must stay green.)
 
-- [ ] **Step 2: Run, expect FAIL** (neue Tests rot)
+- [ ] **Step 2: Run, expect FAIL** (new tests red)
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.PanelDetectorTest"`
 
-- [ ] **Step 3: PanelDetector erweitern**
+- [ ] **Step 3: Extend PanelDetector**
 
-In `detect()` nach dem Min-Fläche-Filter (`filtered`):
+In `detect()` after the min-area filter (`filtered`):
 
 ```kotlin
 val darkMask = BooleanArray(background.size) { !background[it] }
@@ -286,10 +286,10 @@ val merged = dropContained(deBubbled)
 return ReadingOrder.sort(merged, direction)
 ```
 
-Bubble-Filter `dropContainedSmall` ergänzen (verwirft kleine Boxen, die vollständig in einer größeren liegen — Sprechblasen):
+Add the bubble filter `dropContainedSmall` (discards small boxes fully contained in a larger one — speech bubbles):
 
 ```kotlin
-/** Verwirft kleine Boxen (< [smallAreaFraction] Seitenfläche), die vollständig in einer größeren liegen (Sprechblasen). */
+/** Discards small boxes (< [smallAreaFraction] of page area) that lie fully inside a larger one (speech bubbles). */
 private fun dropContainedSmall(
     boxes: List<PanelRect>, pageW: Int, pageH: Int, smallAreaFraction: Double = 0.06,
 ): List<PanelRect> {
@@ -304,57 +304,57 @@ private fun dropContainedSmall(
 }
 ```
 
-> Konstanten (0.6/0.5/0.85, 0.06) sind Startwerte; in Task 3 (300-Validierung) nachjustieren, falls über-/unter-segmentiert.
+> Constants (0.6/0.5/0.85, 0.06) are starting values; re-tune in Task 3 (300 validation) if over-/under-segmented.
 
-- [ ] **Step 4: Run, expect PASS** (alle PanelDetectorTest grün, inkl. 2 neue + bestehende)
+- [ ] **Step 4: Run, expect PASS** (all PanelDetectorTest green, incl. 2 new + existing)
 
 Run: `./gradlew :guided-view:test`
-Erwartung: BUILD SUCCESSFUL (alle guided-view-Tests). Falls bestehende Tests brechen → Split/Filter-Schwellen so justieren, dass saubere Raster/Full-Bleed/Einzelpanel weiterhin korrekt sind (kein Test aufweichen).
+Expected: BUILD SUCCESSFUL (all guided-view tests). If existing tests break → adjust split/filter thresholds so clean grids/full-bleed/single-panel stay correct (do not soften any test).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/PanelDetector.kt guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorTest.kt
-git commit -m "feat(guided-view): PanelDetector v2 — Rahmen-Linien-Split + Bubble-Filter"
+git commit -m "feat(guided-view): PanelDetector v2 — frame-line split + bubble filter"
 ```
 
 ---
 
-## Task 3: 300-Seiten-Validierung + Tuning + Skill (Vorher/Nachher)
+## Task 3: 300-page validation + tuning + skill (before/after)
 
-**Files:** keine Produktionsänderung außer ggf. Schwellen-Tuning in `BorderLineSplit`/`PanelDetector`; `.claude/skills/komga-guided-comic-reader/SKILL.md`.
+**Files:** no production change except possibly threshold tuning in `BorderLineSplit`/`PanelDetector`; `.claude/skills/komga-guided-comic-reader/SKILL.md`.
 
-- [ ] **Step 1: Harness gegen die 300er-Stichprobe laufen lassen** (Korpus liegt schon in `guided-view/realpages/sample300/`):
+- [ ] **Step 1: Run the harness against the 300 sample** (corpus already in `guided-view/realpages/sample300/`):
 
 ```bash
-sed -i 's/@Disabled("Manueller Harness — lokal aktivieren")//' guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt
+sed -i 's/@Disabled("Manual harness — activate locally")//' guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt
 ./gradlew :guided-view:test --tests "com.komgareader.guidedview.RealPageHarness" --rerun-tasks -i > /tmp/v2.out 2>&1
 git checkout guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt
 grep -oE ': [0-9]+ Panels' /tmp/v2.out | grep -oE '[0-9]+' | sort -n | uniq -c
 ```
-Verteilung mit der Baseline (41 % Fallback, Ausreißer 24) vergleichen. **Ziel:** Fallback-Anteil deutlich gesunken auf echten Mehr-Panel-Seiten, keine 20+-Ausreißer mehr.
+Compare the distribution with the baseline (41 % fallback, outliers 24). **Goal:** fallback share clearly reduced on real multi-panel pages, no more 20+ outliers.
 
-- [ ] **Step 2: Overlays sichten** (Stichprobe, inkl. schwarz-umrandete + Blasen-Seiten) — Overlays in `guided-view/realpages/_out/`. Per Read-Tool ~10 Seiten prüfen: Boxen liegen plausibel auf Panels, keine Blasen-Box, keine Querbänder mehr. Bei systematischem Problem → Schwellen in `BorderLineSplit`/`dropContainedSmall` nachziehen, Task 2 erneut.
+- [ ] **Step 2: Inspect overlays** (sample, incl. black-bordered + bubble pages) — overlays in `guided-view/realpages/_out/`. Check ~10 pages via the read tool: boxes plausibly on panels, no bubble box, no more horizontal bands. On a systematic problem → re-tune thresholds in `BorderLineSplit`/`dropContainedSmall`, rerun Task 2.
 
-- [ ] **Step 3: Skill aktualisieren** — in `.claude/skills/komga-guided-comic-reader/SKILL.md` den Detektor-Absatz um die **Rahmen-Linien-Split-Stufe** (schwarz-umrandete Panels) und den **Bubble-Filter** (kleine enthaltene Box = keine Panel) ergänzen.
+- [ ] **Step 3: Update the skill** — in `.claude/skills/komga-guided-comic-reader/SKILL.md`, extend the detector paragraph with the **frame-line split stage** (black-bordered panels) and the **bubble filter** (small contained box = not a panel).
 
-- [ ] **Step 4: Voll-Verifikation**
+- [ ] **Step 4: Full verification**
 
 ```bash
 ./gradlew :guided-view:test :domain:test :app:assembleDebug
 ```
-Erwartung: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add .claude/skills/komga-guided-comic-reader/SKILL.md guided-view/src/main/kotlin/com/komgareader/guidedview/
-git commit -m "test+docs(guided-view): 300-Seiten-Validierung v2, Skill-Update, Schwellen-Tuning"
+git commit -m "test+docs(guided-view): 300-page validation v2, skill update, threshold tuning"
 ```
 
 ---
 
-## Danach (außerhalb dieses Plans, vom Controller gesteuert)
+## Afterwards (outside this plan, controller-driven)
 
-- On-Device-Test (Emulator: Test-Komga + COMIC-Regal): Comic über Stöbern → Panel-Tap → Zoom-Screenshot.
-- Merge nach master (eink-color-filter + Settings-Master-Detail integrieren, Farbfilter auf Comic-Seiten).
+- On-device test (emulator: test Komga + COMIC shelf): comic via Browse → panel tap → zoom screenshot.
+- Merge to master (integrate eink-color-filter + settings master-detail, color filter on comic pages).

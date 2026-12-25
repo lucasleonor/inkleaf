@@ -45,7 +45,7 @@ in the read path — invariant 4 remains intact.
   grayscale** (gray fraction = 1.000), comic colored (median 0.44), webtoon colored (median
   0.67); `0.96` cleanly separates manga (even excluding the grayest webtoon at 0.977).
   **Webtoon limit:** a **paginated** webtoon *is* physically just normal pages —
-  **no** pixel signal separates it from a comic; it falls to `null` (no wrong guess) and needs
+  **no** pixel signal separates it from a comic; it if to `null` (no wrong guess) and needs
   the library/server tag.
 - **Caveat:** gray decides **B/W-vs-color**, **never** reading direction — a B/W Western
   comic does not read backwards; RTL stays purely metadata-driven.

@@ -21,7 +21,7 @@ private class FakeReflowDoc : ReflowableDocument {
 }
 
 class ReflowableDocumentContractTest {
-    @Test fun `applyLayout merkt sich config, seek setzt anchor`() {
+    @Test fun `applyLayout remembers config, seek sets anchor`() {
         val d = FakeReflowDoc()
         d.applyLayout(ReflowConfig.DEFAULT.copy(fontSizeEm = 1.4f))
         assertEquals(1.4f, d.lastCfg!!.fontSizeEm)

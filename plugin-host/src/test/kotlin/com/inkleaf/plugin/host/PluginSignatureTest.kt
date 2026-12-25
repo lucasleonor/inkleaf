@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PluginSignatureTest {
-    @Test fun `sha256 ist deterministisch und 64 hex-zeichen`() {
+    @Test fun `sha256 is deterministic and 64 hex chars`() {
         val d = PluginSignature.sha256(byteArrayOf(1, 2, 3))
         assertEquals(d, PluginSignature.sha256(byteArrayOf(1, 2, 3)))
         assertEquals(64, d.length)
@@ -18,7 +18,7 @@ class PluginSignatureTest {
         )
     }
 
-    @Test fun `matches ist case- und whitespace-tolerant`() {
+    @Test fun `matches is case- and whitespace-tolerant`() {
         assertTrue(PluginSignature.matches("ABCDEF", " abcdef "))
         assertFalse(PluginSignature.matches("abc", "abd"))
     }

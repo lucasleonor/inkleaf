@@ -15,7 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** In-Memory-Fake des CollectionDao — testet die Mapping-/Sync-Logik ohne echtes Room. */
+/** In-memory fake of the CollectionDao — tests the mapping/sync logic without real Room. */
 private class FakeCollectionDao : CollectionDao {
     val collections = MutableStateFlow<List<CollectionEntity>>(emptyList())
     val members = MutableStateFlow<List<CollectionMemberEntity>>(emptyList())
@@ -89,15 +89,15 @@ private class FakeCollectionDao : CollectionDao {
 class RoomCollectionRepositoryTest {
 
     @Test
-    fun `create dann setMembers liefert geordnete kanonische Collection`() = runTest {
+    fun `create then setMembers yields ordered canonical collection`() = runTest {
         val dao = FakeCollectionDao()
         val repo = RoomCollectionRepository(dao)
 
-        val id = repo.create("Lese gerade", CollectionKind.SERIES)
+        val id = repo.create("Reading now", CollectionKind.SERIES)
         repo.setMembers(id, listOf(CollectionMember(1, "a", "A"), CollectionMember(2, "b", "B")))
 
         val c = repo.collections.first().single()
-        assertEquals("Lese gerade", c.name)
+        assertEquals("Reading now", c.name)
         assertEquals(listOf("a", "b"), c.members.map { it.remoteId })
 
         val linksList = repo.syncLinks(id).first()
@@ -107,35 +107,35 @@ class RoomCollectionRepositoryTest {
     }
 
     @Test
-    fun `delete räumt Members und SyncLinks mit — keine Orphans`() = runTest {
+    fun `delete clears members and syncLinks too — no orphans`() = runTest {
         val dao = FakeCollectionDao()
         val repo = RoomCollectionRepository(dao)
 
-        val id = repo.create("Orphan-Test", CollectionKind.SERIES)
+        val id = repo.create("Orphan test", CollectionKind.SERIES)
         repo.setMembers(id, listOf(CollectionMember(1, "a", "A"), CollectionMember(2, "b", "B")))
 
-        // Vor dem Löschen: Collection + Members + Links vorhanden
+        // Before deleting: collection + members + links present
         assertEquals(1, repo.collections.first().size)
         assertEquals(2, repo.syncLinks(id).first().size)
 
         repo.delete(id)
 
-        // Collection weg
-        assertTrue(repo.collections.first().isEmpty(), "collections soll leer sein nach delete")
-        // get() liefert null
-        assertEquals(null, repo.get(id), "get(id) soll null liefern nach delete")
-        // Keine verwaisten SyncLinks
-        assertTrue(repo.syncLinks(id).first().isEmpty(), "syncLinks soll leer sein — keine Orphans")
-        // Keine verwaisten Members im DAO
-        assertTrue(dao.members.value.none { it.collectionId == id }, "dao.members soll keine Orphan-Rows enthalten")
+        // collection gone
+        assertTrue(repo.collections.first().isEmpty(), "collections should be empty after delete")
+        // get() returns null
+        assertEquals(null, repo.get(id), "get(id) should return null after delete")
+        // no orphaned sync links
+        assertTrue(repo.syncLinks(id).first().isEmpty(), "syncLinks should be empty — no orphans")
+        // no orphaned members in the DAO
+        assertTrue(dao.members.value.none { it.collectionId == id }, "dao.members should contain no orphan rows")
     }
 
     @Test
-    fun `removeSource loescht Member und Links nur dieser Quelle`() = runTest {
+    fun `removeSource deletes members and links of only this source`() = runTest {
         val dao = FakeCollectionDao()
         val repo = RoomCollectionRepository(dao)
 
-        // Eine Sammlung über zwei Quellen (src=7 und src=8).
+        // One collection across two sources (src=7 and src=8).
         val id = repo.create("Gemischt", CollectionKind.SERIES)
         repo.setMembers(
             id,
@@ -144,51 +144,51 @@ class RoomCollectionRepositoryTest {
 
         repo.removeSource(7)
 
-        // Sammlung bleibt erhalten, nur die src7-Member sind weg, src8 bleibt.
+        // Collection is preserved, only the src7 members are gone, src8 remains.
         val c = repo.collections.first().single()
         assertEquals(id, c.id)
         assertEquals(listOf(8L), c.members.map { it.sourceId })
-        assertTrue(dao.members.value.none { it.sourceId == 7L }, "src7-Member sollen weg sein")
-        assertTrue(dao.members.value.any { it.sourceId == 8L }, "src8-Member sollen bleiben")
-        // Sync-Links analog: src7-Link weg, src8-Link bleibt.
-        assertTrue(dao.links.value.none { it.sourceId == 7L }, "src7-Link soll weg sein")
-        assertTrue(dao.links.value.any { it.sourceId == 8L }, "src8-Link soll bleiben")
+        assertTrue(dao.members.value.none { it.sourceId == 7L }, "src7 members should be gone")
+        assertTrue(dao.members.value.any { it.sourceId == 8L }, "src8 members should remain")
+        // sync links analogous: src7 link gone, src8 link remains.
+        assertTrue(dao.links.value.none { it.sourceId == 7L }, "src7 link should be gone")
+        assertTrue(dao.links.value.any { it.sourceId == 8L }, "src8 link should remain")
     }
 
     @Test
-    fun `removeSource entfernt eine reine Single-Source-Sammlung ganz`() = runTest {
+    fun `removeSource removes a pure single-source collection entirely`() = runTest {
         val dao = FakeCollectionDao()
         val repo = RoomCollectionRepository(dao)
 
-        // Sammlung nur mit src7-Member (+ src7-Link via setMembers).
-        val id = repo.create("Nur Quelle 7", CollectionKind.SERIES)
+        // Collection with only src7 members (+ src7 link via setMembers).
+        val id = repo.create("Only source 7", CollectionKind.SERIES)
         repo.setMembers(id, listOf(CollectionMember(7, "s7a", "S7A")))
 
         repo.removeSource(7)
 
-        // Komplett leer geworden UND von src7 berührt -> Sammlung ganz gelöscht.
-        assertTrue(repo.collections.first().isEmpty(), "collections soll leer sein")
-        assertEquals(null, repo.get(id), "get(id) soll null liefern")
-        assertTrue(dao.members.value.isEmpty(), "keine Orphan-Member")
-        assertTrue(dao.links.value.isEmpty(), "keine Orphan-Links")
+        // Became completely empty AND was touched by src7 -> collection deleted entirely.
+        assertTrue(repo.collections.first().isEmpty(), "collections should be empty")
+        assertEquals(null, repo.get(id), "get(id) should return null")
+        assertTrue(dao.members.value.isEmpty(), "no orphan members")
+        assertTrue(dao.links.value.isEmpty(), "no orphan links")
     }
 
     @Test
-    fun `removeSource laesst fremde leere Sammlung unberuehrt`() = runTest {
+    fun `removeSource leaves a foreign empty collection untouched`() = runTest {
         val dao = FakeCollectionDao()
         val repo = RoomCollectionRepository(dao)
 
-        // A: frisch angelegt, ohne Member/Links — von src7 nie berührt.
-        val idA = repo.create("Leer-A", CollectionKind.SERIES)
-        // B: nur src7-Member.
-        val idB = repo.create("Quelle-7-B", CollectionKind.SERIES)
+        // A: freshly created, without members/links — never touched by src7.
+        val idA = repo.create("Empty-A", CollectionKind.SERIES)
+        // B: only src7 members.
+        val idB = repo.create("Source-7-B", CollectionKind.SERIES)
         repo.setMembers(idB, listOf(CollectionMember(7, "s7a", "S7A")))
 
         repo.removeSource(7)
 
-        // B weg (leer + berührt), A bleibt erhalten (nie berührt -> nicht in 'affected').
+        // B gone (empty + touched), A preserved (never touched -> not in 'affected').
         val remaining = repo.collections.first()
         assertEquals(listOf(idA), remaining.map { it.id })
-        assertEquals(null, repo.get(idB), "B soll gelöscht sein")
+        assertEquals(null, repo.get(idB), "B should be deleted")
     }
 }

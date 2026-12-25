@@ -3,13 +3,13 @@ package com.inkleaf.ui.icons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Typsicherer Schlüssel mit **genau einem Eintrag pro [AppIcons]-Property** (gleiche Namen).
- * Ein Icon-Pack wird gegen diese Schlüssel abgefragt, nicht gegen die semantischen Properties —
- * so bleibt die Zuordnung Glyph⟷Bedeutung an genau einer Stelle ([DefaultIconPack]).
+ * Type-safe key with **exactly one entry per [AppIcons] property** (same names).
+ * An icon pack is queried against these keys, not against the semantic properties —
+ * so the glyph⟷meaning mapping stays at exactly one place ([DefaultIconPack]).
  *
- * Neuer Bedarf: hier einen Schlüssel ergänzen **und** das Mapping in [DefaultIconPack] (Glyph ggf.
- * via `tools/icons` generieren). Der `default-pack deckt jeden IconKey ab`-Test fängt ein
- * vergessenes Mapping.
+ * New need: add a key here **and** the mapping in [DefaultIconPack] (glyph possibly
+ * via `tools/icons`). The `default-pack covers every IconKey` test catches a
+ * forgotten mapping.
  */
 enum class IconKey {
     Close, Back, Forward, Check, Plus, Minus, ChevronRight, ChevronDown, ChevronUp, Home, Search,
@@ -20,18 +20,18 @@ enum class IconKey {
 }
 
 /**
- * Ein Icon-Pack liefert Glyphen für die semantischen [IconKey]s. Rückgabe `null` = diesen Key
- * **nicht** überschreiben → Fallback auf das [DefaultIconPack] (analog `StubSource`/Slot-Fallback).
- * So kann ein Teil-Pack nur einige Glyphen ersetzen, ohne ein Loch zu lassen.
+ * An icon pack supplies glyphs for the semantic [IconKey]s. Returning `null` = do **not**
+ * override this key → fallback to the [DefaultIconPack] (analogous to `StubSource`/slot fallback).
+ * So a partial pack can replace only some glyphs without leaving a hole.
  */
 fun interface IconPack {
     fun resolve(key: IconKey): ImageVector?
 }
 
 /**
- * Das mitgelieferte Default-Pack: die heutige Lucide-Zuordnung — die **eine** Map (kein Duplikat in
- * [AppIcons]). [resolve] ist hier non-null (deckt alle [IconKey]s ab); der [IconPack]-Vertrag erlaubt
- * aber `null`, weil Teil-Packs nur einige Keys überschreiben.
+ * The bundled default pack: today's Lucide mapping — the **one** map (no duplicate in
+ * [AppIcons]). [resolve] is non-null here (covers all [IconKey]s); the [IconPack] contract allows
+ * `null` though, because partial packs only override some keys.
  */
 object DefaultIconPack : IconPack {
     override fun resolve(key: IconKey): ImageVector = when (key) {
@@ -58,7 +58,7 @@ object DefaultIconPack : IconPack {
         IconKey.Overflow -> LucideIcons.EllipsisVertical
         IconKey.Stop -> LucideIcons.CircleStop
         IconKey.GridView -> LucideIcons.LayoutGrid
-        IconKey.LargeGridView -> LucideIcons.Grid2x2 // bewusst derselbe Glyph wie PanelMode (2×2-Gitter)
+        IconKey.LargeGridView -> LucideIcons.Grid2x2 // deliberately the same glyph as PanelMode (2×2 grid)
         IconKey.ListView -> LucideIcons.List
         IconKey.Bookmark -> LucideIcons.Bookmark
         IconKey.BookmarkFilled -> LucideIcons.BookmarkFilled
@@ -71,9 +71,9 @@ object DefaultIconPack : IconPack {
         IconKey.Language -> LucideIcons.Languages
         IconKey.Connection -> LucideIcons.Server
         IconKey.ReaderMode -> LucideIcons.GalleryVertical
-        IconKey.PanelMode -> LucideIcons.Grid2x2 // bewusst derselbe Glyph wie LargeGridView
+        IconKey.PanelMode -> LucideIcons.Grid2x2 // deliberately the same glyph as LargeGridView
         IconKey.Typography -> LucideIcons.Type
-        IconKey.TableOfContents -> LucideIcons.List // bewusst derselbe Glyph wie ListView
+        IconKey.TableOfContents -> LucideIcons.List // deliberately the same glyph as ListView
         IconKey.AlignLeft -> LucideIcons.AlignLeft
         IconKey.AlignJustify -> LucideIcons.AlignJustify
         IconKey.PasswordShow -> LucideIcons.Eye
@@ -87,16 +87,16 @@ object DefaultIconPack : IconPack {
 }
 
 /**
- * App-weiter, austauschbarer Icon-Pack-Halter. [current] wird app-weit gesetzt (z. B. am Start aus
- * einer Einstellung, später vom Pack-Lader). Bewusst **prozess-global** statt `CompositionLocal`,
- * weil [AppIcons] auch außerhalb von Composition gelesen wird (Datenklassen-Felder, Default-Argumente)
- * — Spec §2. [resolve] fällt pro Key sauber auf [DefaultIconPack] zurück, sodass ein Teil-Pack nie
- * ein Loch lässt.
+ * App-wide, swappable icon pack holder. [current] is set app-wide (e.g. at startup from
+ * a setting, later by the pack loader). Deliberately **process-global** instead of `CompositionLocal`,
+ * because [AppIcons] is also read outside Composition (data class fields, default arguments)
+ * — spec §2. [resolve] falls back per key cleanly to [DefaultIconPack], so a partial pack never
+ * leaves a hole.
  *
- * **Einschränkung:** Ein Wechsel von [current] löst **keine** Recomposition aus (globaler `var`, kein
- * `MutableState`). Für einmaliges Setzen am App-Start ist das unerheblich; ein Laufzeit-Tausch (mit dem
- * späteren Pack-Lader, L1/L2) muss die Re-Composition selbst anstoßen — z. B. `MutableState`-Wrapper
- * oder Activity-Neustart.
+ * **Limitation:** A change of [current] triggers **no** recomposition (global `var`, no
+ * `MutableState`). For one-time setting at app start that is irrelevant; a runtime swap (with the
+ * later pack loader, L1/L2) must trigger re-composition itself — e.g. `MutableState` wrapper
+ * or activity restart.
  */
 object ActiveIconPack {
     @Volatile

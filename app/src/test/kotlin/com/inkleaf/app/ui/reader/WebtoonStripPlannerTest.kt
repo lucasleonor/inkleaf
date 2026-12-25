@@ -6,17 +6,17 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Pinnt die **pure** Webtoon-Strip-Planung: aus den Kapiteln (remoteId + Seitenzahl), dem
- * geöffneten Buch und dessen lokalem Startseiten-Index entsteht der kapitelübergreifende
- * Strip, die flache Seiten-Liste und der globale Startindex — ohne I/O. Genau die Logik,
- * die vorher im God-`ReaderViewModel.loadWebtoonStrip` steckte.
+ * Pins the **pure** webtoon strip planning: from the chapters (remoteId + page count), the
+ * opened book and its local start-page index, the cross-chapter strip, the flat page list
+ * and the global start index emerge — without I/O. Exactly the logic
+ * that previously lived in the god-`ReaderViewModel.loadWebtoonStrip`.
  */
 class WebtoonStripPlannerTest {
 
     private fun chapter(remoteId: String, pageCount: Int) = WebtoonChapter(remoteId, pageCount)
 
     @Test
-    fun `flacher Seiten-Strip haengt alle Kapitel nahtlos aneinander`() {
+    fun `flat page strip appends all chapters seamlessly`() {
         val plan = buildWebtoonStrip(
             chapters = listOf(chapter("b1", 2), chapter("b2", 3)),
             openedBookRemoteId = "b1",
@@ -30,7 +30,7 @@ class WebtoonStripPlannerTest {
     }
 
     @Test
-    fun `Strip bildet Kapitel und Seitenzahlen ab`() {
+    fun `strip maps chapters and page counts`() {
         val plan = buildWebtoonStrip(
             chapters = listOf(chapter("b1", 2), chapter("b2", 3)),
             openedBookRemoteId = "b1",
@@ -41,8 +41,8 @@ class WebtoonStripPlannerTest {
     }
 
     @Test
-    fun `Startindex ist global - Startseite im geoeffneten Kapitel plus dessen Offset`() {
-        // Geöffnet: b2 (Offset 2), lokale Startseite 1 → globaler Index 3.
+    fun `start index is global - start page in the opened chapter plus its offset`() {
+        // Opened: b2 (offset 2), local start page 1 → global index 3.
         val plan = buildWebtoonStrip(
             chapters = listOf(chapter("b1", 2), chapter("b2", 3)),
             openedBookRemoteId = "b2",
@@ -52,7 +52,7 @@ class WebtoonStripPlannerTest {
     }
 
     @Test
-    fun `unbekanntes geoeffnetes Buch faellt auf das erste Kapitel zurueck`() {
+    fun `unknown opened book falls back to the first chapter`() {
         val plan = buildWebtoonStrip(
             chapters = listOf(chapter("b1", 2), chapter("b2", 3)),
             openedBookRemoteId = "unknown",
@@ -62,7 +62,7 @@ class WebtoonStripPlannerTest {
     }
 
     @Test
-    fun `leerer Strip hat Startindex 0 und keine Seiten`() {
+    fun `empty strip has start index 0 and no pages`() {
         val plan = buildWebtoonStrip(
             chapters = emptyList(),
             openedBookRemoteId = "b1",

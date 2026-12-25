@@ -1,148 +1,146 @@
-# Design: Roman-Reader (Reflow, crengine) — KOReader-artige Typografie
+# Design: novel reader (Reflow, crengine) — KOReader-like typography
 
-**Datum:** 2026-06-07
-**Status:** Freigegeben (Brainstorming)
-**Betrifft:** Naht B (`Document`), neues Modul `render-crengine`, `domain/render`,
-`ResolveViewerType`, neuer `ViewerType.NOVEL`, Sync-Queue (`SyncingSource`),
-neuer Reader-Screen + Typo-Panel (`eink-ui`), Fonts/Hyphenation-Assets, `NOTICE`/Provenance.
+**date:** 2026-06-07
+**Status:** Approved (brainstorming)
+**affects:** seam B (`Document`), new module `render-crengine`, `domain/render`,
+`ResolveViewerType`, new `ViewerType.NOVEL`, sync queue (`SyncingSource`),
+new reader screen + typo panel (`eink-ui`), font/hyphenation assets, `NOTICE`/provenance.
 
-## Problem & Ziel
+## Problem & goal
 
-Der bestehende EPUB-Pfad (`EpubReaderScreen` + `ReaderViewModel.renderEpubPage`)
-rendert EPUBs als **fixe Bitmap-Seiten** über MuPDF (`AndroidDrawDevice.drawPage`
-mit festem Zoom, kein `layout()`). Für **Romane** fehlt damit alles, was
-komfortables Lesen ausmacht: Schriftgröße, Zeilenabstand, Ränder, Schriftart,
-Blocksatz, Silbentrennung — die KOReader-Knöpfe.
+The existing EPUB path (`EpubReaderScreen` + `ReaderViewModel.renderEpubPage`)
+renders EPUBs as **fixed bitmap pages** via MuPDF (`AndroidDrawDevice.drawPage`
+with a fixed zoom, no `layout()`). For **novels**, everything that makes
+comfortable reading is missing: font size, line spacing, margins, font family,
+justification, hyphenation — the KOReader buttons.
 
-Ziel: ein **Roman-Reader** mit reflowbarem Text und KOReader-artiger
-Typografie-Kontrolle, **E-Ink-optimiert** und **offline-first**. Quellen-agnostisch
-über die bestehende Render-Naht — neue Engine **hinter** dem `Document`-Interface,
-kein Kern-Umbau. Der **bisherige fixe EPUB-Bitmap-Viewer wird abgeschafft**: jede
-reflowbare Datei läuft künftig über den NOVEL-Reader.
+Goal: a **novel reader** with reflowable text and KOReader-style
+typography control, **E-ink optimized** and **offline-first**. Source-agnostic
+via the existing render seam — new engine **behind** the `Document` interface,
+no core rebuild. The **previous fixed EPUB bitmap viewer is abolished**: every
+reflowable file will in future run through the NOVEL reader.
 
-### Reader-Typen nach diesem Umbau
+### Reader types after this change
 
-| ViewerType | Inhalt | Auslöser |
+| ViewerType | Content | Trigger |
 |---|---|---|
-| **PAGED** | Manga/Comic blättern (Bild pro Seite, Zoom/Crop) | Fallback (kein Tag) · CBZ/CBR/PDF |
+| **PAGED** | Manga/comic paging (image per page, zoom/crop) | Fallback (no tag) · CBZ/CBR/PDF |
 | **WEBTOON** | Endlos-Vertikal-Scroll | `webtoon`-Tag / readingDirection VERTICAL·WEBTOON |
-| **COMIC** | Geführtes Panel-Zoomen | `comic`-Tag |
-| **NOVEL** *(neu)* | **Reflow-Fließtext**, alle Typo-Knöpfe | `novel`-Tag · **jedes EPUB/MOBI/FB2-Format** |
+| **COMIC** | Guided panel zoom | `comic` tag |
+| **NOVEL** *(new)* | **Reflowable flowing text**, all typography buttons | `novel` tag · **every EPUB/MOBI/FB2 format** |
 
-`ViewerType.EPUB` **entfällt**; `EpubReaderScreen` + `ReaderViewModel.renderEpubPage`
-werden entfernt.
+`ViewerType.EPUB` **is removed**; `EpubReaderScreen` + `ReaderViewModel.renderEpubPage`
+are removed.
 
-### Formate (Recherche-Ergebnis)
+### Formate (Recherche-result)
 
-- **Reflowbar (Ziel dieses Readers):** EPUB, MOBI, FB2, AZW3 (DRM-frei) — crengine
-  deckt alle über denselben Pfad ab. („mimi-Format" = **MOBI**.)
-- **PDF: kein echtes Reflow.** Fester Text, absolut positioniert. Bleibt beim
-  bestehenden `PagedViewer` (Zoom/Crop), **nicht** Teil dieses Readers.
-- **DRM-Kindle (AZW mit DRM):** nicht unterstützt.
+- **Reflowable (goal of this reader):** EPUB, MOBI, FB2, AZW3 (DRM-free) — crengine
+  covers all via the same path. ("mimi format" = **MOBI**.)
+- **PDF: no true reflow.** Fixed text, absolutely positioned. Stays with the
+  existing `PagedViewer` (zoom/crop), **not** part of this reader.
+- **DRM Kindle (AZW with DRM):** not supported.
 
-## Entscheidungen (Brainstorming)
+## decisions (Brainstorming)
 
-| # | Entscheidung |
+| # | Decision |
 |---|---|
-| Verhältnis | **`ViewerType.NOVEL`** (Reflow) ersetzt den fixen EPUB-Bitmap-Viewer vollständig. `ViewerType.EPUB` + `EpubReaderScreen` werden entfernt. Alle EPUBs → NOVEL. |
-| Engine | **crengine-ng** (modernisierter CoolReader-Fork, **GPL-2.0-or-later** → AGPL-kompatibel; Phase-0-Gate bestanden) als neue `Document`-Impl. Echte KOReader-Typo-Qualität (Hyphenation, Blocksatz ohne „rivers"). Der KOReader-`crengine`-Fork schied im Gate aus (GPL-2.0-only). |
-| Typo-Knöpfe v1 | Schriftgröße · Zeilenabstand · Seitenränder · Schriftart + Blocksatz + Hyphenation. |
-| Bonus v1 | Status-Footer (% / Seite / Kapitel) · Inhaltsverzeichnis (TOC) · Volltextsuche · Gehe-zu-%. |
-| Settings-Scope | **Global**, persistiert (ein Satz für alle Romane). |
-| Anzeige | **Paged-only** (Blättern, Full-Refresh bei Bildwechsel). |
-| Fortschritt | **Lokal: crengine-xpointer** (exakt, font-unabhängig) als SSoT. **Zu Komga: nur `totalProgression`-%** über Sync-Queue. |
+| Ratio | **`ViewerType.NOVEL`** (reflow) fully replaces the fixed EPUB bitmap viewer. `ViewerType.EPUB` + `EpubReaderScreen` are removed. All EPUBs → NOVEL. |
+| Engine | **crengine-ng** (modernized CoolReader fork, **GPL-2.0-or-later** → AGPL-compatible; phase-0 gate passed) as new `Document` impl. Real KOReader typography quality (hyphenation, justification without "rivers"). The KOReader `crengine` fork was rejected in the gate (GPL-2.0-only). |
+| Typography buttons v1 | Font size · line spacing · page margins · font family + justification + hyphenation. |
+| Bonus v1 | Status footer (% / page / chapter) · table of contents (TOC) · full-text search · go-to-%. |
+| Settings scope | **Global**, persisted (one set for all novels). |
+| Display | **Paged-only** (paging, full refresh on image change). |
+| Progress | **Local: crengine xpointer** (exact, font-independent) as SSoT. **To Komga: only `totalProgression` %** via sync queue. |
 
-## Nicht-Ziele (YAGNI)
+## non-goals (YAGNI)
 
-- **Kein** Continuous-Scroll in v1 (E-Ink-Ghosting; ist Webtoon-Viewers Job).
-- **Kein** Pinch-Zoom (Reflow — „näher heran" = Schriftgröße hoch).
-- **Kein** Per-Buch-Typo-Override in v1 (global; Override später).
-- **Keine** volle CFI↔xpointer-Brücke (nur grobes %-Seek beim Komga-Pull).
-- **Kein** PDF-Reflow.
-- **Nicht in v1:** Lesezeichen/Markierungen/Notizen, Wörterbuch (StarDict),
-  Wikipedia, Übersetzen, Vokabel-Trainer, TTS, Lese-Statistik, Profile.
-- **Kein** stiller MuPDF-Fallback, wenn crengine ausfällt (siehe Phase 0).
+- **No** continuous scroll in v1 (e-ink ghosting; that is the webtoon viewer's job).
+- **No** pinch zoom (reflow — "closer" = larger font).
+- **No** per-book typography override in v1 (global; override later).
+- **No** full CFI↔xpointer bridge (only coarse %-seek on Komga pull).
+- **No** PDF reflow.
+- **Not in v1:** bookmarks/highlights/notes, dictionary (StarDict),
+  Wikipedia, translation, vocabulary trainer, TTS, reading stats, profiles.
+- **No** silent MuPDF fallback if crengine fails (see phase 0).
 
-## Phase 0 — Lizenz-Gate (hart, vor jeder NDK-Zeile) — ✅ bestanden (2026-06-07)
+## Phase 0 — license gate (hard, before any NDK line) — ✅ passed (2026-06-07)
 
-crengine ist GPL-2.0 (teils -or-later). Das Projekt ist **AGPL-3.0-or-later**
+crengine is GPL-2.0 (partly -or-later). The project is **AGPL-3.0-or-later**
 (MuPDF). **GPL-2.0-only ⨯ AGPL-3.0 = Lizenzkonflikt.** Nur GPL-2.0-**or-later**
-(oder anderweitig GPL-3-kompatibel) lässt sich auf (A)GPL-3 heben.
+(or otherwise GPL-3 compatible) can be raised to (A)GPL-3.
 
-**Ergebnis:** KOReader-`crengine`-Fork = **RED** (GPL-2.0-only). **`crengine-ng`**
+**result:** KOReader-`crengine`-Fork = **RED** (GPL-2.0-only). **`crengine-ng`**
 (`gitlab.com/coolreader-ng/crengine-ng` @ `ec57cc1`) = **GREEN** (GPL-2.0-or-later,
-README „or (at your option) any later version"; Kern `only=0`, alle `unklar` =
+README "or (at your option) any later version"; Kern `only=0`, all `unclear` =
 thirdparty MIT/BSD/MPL). Reports: `tools/crengine/LICENSE-SCAN.md` (RED) +
 `LICENSE-SCAN-NG.md` (GREEN). → **Engine = crengine-ng.**
 
-**Dieser Schritt lief VOR allem anderen. Kein Vendoren, kein Build davor.**
+**This step ran before everything else. No vendoring, no build before it.**
 
-- **0a — Header-Scan (automatisiert):** crengine-Quelle holen, Skript über alle
-  `.c/.cpp/.h/.hpp` im **Render-Pfad** laufen lassen. Pro Datei die Lizenz-Aussage
-  klassifizieren: SPDX-Tag (`GPL-2.0-or-later` vs `GPL-2.0-only`) bzw. den
-  Klartext-Header („version 2 … or … any later version" vs. „version 2" ohne
-  „later"). Report = Tabelle Datei → Befund. Dateien ohne klare Aussage werden
-  als **unklar** geflaggt (= behandelt wie rot, bis geklärt).
+- **0a — header scan (automated):** fetch crengine source, run a script over all
+  `.c/.cpp/.h/.hpp` in the **render path**. Classify the license statement per file:
+  SPDX tag (`GPL-2.0-or-later` vs `GPL-2.0-only`) or the plain-text header ("version 2 … or … any later version" vs. "version 2" without
+  "later"). Report = table file → finding. Files without a clear statement are
+  flagged as **unclear** (= treated as red until clarified).
+  flagged as **unclear** (= treated as red until clarified).
 - **0b — Entscheidungsknoten:**
-  - **Grün:** alle Dateien im Render-Pfad GPL-2.0-or-later / GPL-3-kompatibel →
-    weiter zu Phase 1.
-  - **Rot:** **eine einzige** GPL-2.0-only- oder unklare Datei im Render-Pfad →
-    **Stopp.** Feature wird nicht gebaut. Rückkehr zum Nutzer für Neu-Entscheid.
-    „So be it" ist als akzeptiertes Ergebnis vereinbart — kein automatischer
+  - **Green:** all files in the render path GPL-2.0-or-later / GPL-3 compatible →
+    continue to phase 1.
+  - **Red:** **a single** GPL-2.0-only or unclear file in the render path →
+    **stop.** Feature is not built. Return to the user for a new decision.
+    "So be it" is agreed as an accepted result — no automatic
     Fallback.
-- **0c — Dokumentation:** Lizenz-Befund, crengine-Quelle (Permalink), Version,
-  Erfassungsdatum → `NOTICE` + Provenance-Datei (Regel `data-provenance`).
-  Gebündelte Fonts und Hyphenation-Patterns ebenso (Name/URL/Lizenz/Version).
+- **0c — Documentation:** license finding, crengine source (permalink), version,
+  capture date → `NOTICE` + provenance file (rule `data-provenance`).
+  Bundled fonts and hyphenation patterns likewise (name/URL/license/version).
 
-## Architektur-Überblick
+## Architecture overview
 
 ```
-app (Compose) ─ NovelReaderScreen + Typo-Panel + Footer/TOC/Suche (eink-ui)
-     │ ruft über Domain-Interface, kennt KEINE Engine
+app (Compose) ─ NovelReaderScreen + Typo-Panel + Footer/TOC/Search (eink-ui)
+     │ calls via domain interface, knows NO engine
      ▼
 domain/render
-     ReflowableDocument : Document      ← Seam-Erweiterung (engine-neutral)
-     ReflowConfig (Wert)                ← em/lineHeight/margins/font/align/hyph
-     Chapter, SearchHit                 ← TOC / Suche
+     ReflowableDocument : Document      ← seam extension (engine-neutral)
+     ReflowConfig (value)                ← em/lineHeight/margins/font/align/hyph
+     Chapter, SearchHit                 ← TOC / Search
      │
      ▼ NAHT B
-render-crengine (NEU, NDK)              render-core (MuPDF, unverändert)
+render-crengine (NEW, NDK)              render-core (MuPDF, unchanged)
      CrengineDocument : ReflowableDocument
      cr3-JNI-Bridge → crengine (C++)
-     → rendert Seite in Bitmap → RenderedPage
+     → renders page into bitmap → RenderedPage
 ```
 
-- **Über der Naht** (`app`, `domain`) kein crengine-Wissen. Kein
-  `import …crengine…` außerhalb des Moduls — sonst Naht verletzt.
-- `render-crengine` hängt **nur** von `domain` ab (Modulgrenzen-Regel).
-- MuPDF (`render-core`) bleibt unangetastet; könnte später eine Teilmenge von
-  `ReflowableDocument` implementieren — Interface bleibt deshalb neutral.
+- **Above the seam** (`app`, `domain`) no crengine knowledge. No
+  `import …crengine…` outside the module — otherwise the seam is violated.
+- `render-crengine` depends **only** on `domain` (module boundary rule).
+- MuPDF (`render-core`) stays untouched; could later implement a subset of
+  `ReflowableDocument` — the interface therefore stays neutral.
 
-## Komponenten im Detail
+## components in the Detail
 
-### 1. Seam-Erweiterung — `ReflowableDocument` (domain/render)
+### 1. seam extension — `ReflowableDocument` (domain/render)
 
-Das bestehende `Document` (pageCount/pageSize/renderPage/close) kann kein Reflow.
-Neues Sub-Interface, **engine-agnostisch** (kein crengine-Jargon im Namen):
+The existing `Document` (pageCount/pageSize/renderPage/close) cannot do reflow.
+New sub-interface, **engine-agnostic** (no crengine jargon in the name):
 
 ```kotlin
 interface ReflowableDocument : Document {
-    /** Re-Layout mit neuer Typo-Konfiguration; danach ändert sich pageCount(). */
-    fun applyLayout(cfg: ReflowConfig)
-
-    /** Inhaltsverzeichnis: Titel + stabiler Anker. */
+     /** Re-layout with a new typography config; afterwards pageCount() changes. */
+    fun applyLayout(cfg: ReflowConfig)    /** Table of contents: title + stable anchor. */
     fun chapters(): List<Chapter>
 
-    /** xpointer der aktuell sichtbaren Seite (font-unabhängig stabil). */
+     /** xpointer of the currently visible page (font-independently stable). */
     fun currentAnchor(): String
 
-    /** Exakter Sprung (Resume am selben Gerät, TOC, Suchtreffer). */
+     /** Exact jump (resume on the same device, TOC, search hit). */
     fun seekToAnchor(anchor: String)
 
     /** Grobes %-Seek (Komga-Pull, Cross-Device). */
     fun seekToProgress(fraction: Float)
 
-    /** Volltextsuche; Hit = Anker + Snippet. */
+    /** full-text search; Hit = Anker + Snippet. */
     fun search(query: String): List<SearchHit>
 }
 
@@ -150,146 +148,145 @@ data class Chapter(val title: String, val anchor: String, val depth: Int)
 data class SearchHit(val anchor: String, val snippet: String)
 ```
 
-- `pageCount()`/`renderPage(index, …)` arbeiten nach `applyLayout` auf der
-  **aktuellen** Pagination (crengine paginiert intern nach Viewport+em).
-- Render-Target bleibt strikt Bitmap → `RenderedPage` (Domain Android-frei).
+- `pageCount()`/`renderPage(index, …)` operate on the
+  **current** pagination after `applyLayout` (crengine paginates internally by viewport+em).
+- render target stays strictly bitmap → `RenderedPage` (Domain Android-frei).
 
-### 2. `ReflowConfig` (Domain-Wert) + CSS-Mapping
+### 2. `ReflowConfig` (domain value) + CSS-Mapping
 
 ```kotlin
 data class ReflowConfig(
-    val fontSizeEm: Float,           // Schriftgröße (crengine: em / Render-DPI)
+     val fontSizeEm: Float,           // font size (crengine: em / render DPI)
     val lineHeight: Float,           // 1.0 .. 2.0
     val margin: Margins,             // T/B/L/R in dp/px
-    val fontFamily: String,          // gebündelter Font-Name
+     val fontFamily: String,          // bundled font name
     val textAlign: TextAlign,        // LEFT | JUSTIFY
     val hyphenation: Hyphenation,    // OFF | Language(lang)
 )
 ```
 
-- **Pure Mapping-Funktion** `ReflowConfig → crengine-Properties/CSS` —
-  unit-testbar ohne Engine. Zeilenabstand/Ränder/Align via crengine-Style-Props
-  bzw. User-CSS; Schriftgröße via em/Render-DPI; Hyphenation via Sprach-Pattern.
+- **pure mapping function** `ReflowConfig → crengine properties/CSS` —
+  unit-testable without an engine. Line spacing/margins/align via crengine style props
+  or user CSS; font size via em/render DPI; hyphenation via language patterns.
 
-### 3. ViewerType-Auflösung (`ResolveViewerType`)
+### 3. ViewerType resolution (`ResolveViewerType`)
 
-- `ViewerType` verliert `EPUB`, bekommt `NOVEL`. `ContentType.NOVEL` existiert
-  bereits.
-- **Stufen-Reihenfolge bleibt unverändert** (Regel `komga-viewer-type-resolution`,
-  „nicht umsortieren"). Nur zwei Ziele ändern sich:
-  - **Stufe 2:** `book.format == EPUB → NOVEL` (statt `→ EPUB`).
-  - **`map`:** `NOVEL → ViewerType.NOVEL` (statt `→ EPUB`).
-- Ergebnis-Regel:
+- `ViewerType` loses `EPUB`, gets `NOVEL`. `ContentType.NOVEL` exists
+  already.
+- **Stage order stays unchanged** (rule `komga-viewer-type-resolution`,
+  "do not reorder"). Only two targets change:
+  - **Step 2:** `book.format == EPUB → NOVEL` (instead of `→ EPUB`).
+  - **`map`:** `NOVEL → ViewerType.NOVEL` (instead of `→ EPUB`).
+- Result rule:
   1. Override → map · 2. Format EPUB → **NOVEL** · 3. VERTICAL/WEBTOON → WEBTOON
   · 4. Fallback → map · 5. CBZ/CBR/PDF → PAGED · 6. PAGED.
   `map`: MANGA→PAGED, COMIC→COMIC, WEBTOON→WEBTOON, **NOVEL→NOVEL**.
-- **Deterministisch**, kein Auto-Erkennen (Invariante #4). Jede `.epub`/reflowbare
-  Datei landet im NOVEL-Reader — kein Tag nötig; das `novel`-Tag deckt zusätzlich
-  Nicht-EPUB-Fälle/Regal-Defaults ab.
+- **Deterministic**, no auto-detection (invariant #4). Every `.epub`/reflowable
+  file lands in the NOVEL reader — no tag needed; the `novel` tag additionally
+  covers non-EPUB cases/shelf defaults.
 - `docs/domain/viewer-type-resolution.md` + Skill `komga-viewer-type-resolution`
-  entsprechend nachziehen (Stufe-2-Ziel, map-Tabelle, EPUB→NOVEL).
+  adjust accordingly (stage-2 target, map table, EPUB→NOVEL).
 
 ### 4. NovelReaderScreen (app, `eink-ui`)
 
-- **Paged**: HW-Tasten + Tap-Zonen blättern; Tap Mitte = Chrome ein/aus, sonst
-  immersiv. Seitenwechsel/Re-Layout als **bewusster Full-Refresh** über
+- **Paged**: HW buttons + tap zones page; tap center = chrome on/off, otherwise
+  immersive. Page change/re-layout as a **deliberate full refresh** over
   `RefreshScheduler`/`EinkController`.
 - **Render**: `renderPage(currentIndex)` → Bitmap → `FilteredReaderImage`
-  (E-Ink-Farbfilter-Naht bleibt erhalten).
-- **Keine Animation** — alle Übergänge über `LocalEinkMode` gegatet
-  (Regel `animation-gating`).
+  (E-Ink-color filter-seam is preserved).
+- **No animation** — all transitions gated via `LocalEinkMode`
+  (rule `animation-gating`).
 
 ### 5. Typo-Panel (app, `eink-ui`)
 
-- `BaseDialog`/Bottom-Sheet, max. ein Dialog gleichzeitig, Hardware-Back = zu.
-- Beschriftete **Lucide-Icons** via `AppIcons`-Registry; 1.5px-Border, flach.
-- Controls: Schriftgröße (±), Zeilenabstand, Ränder, Font-Auswahl,
-  Links/Blocksatz, Hyphenation an/aus. Änderung → `applyLayout` → Full-Refresh.
-- Alle Texte via `i18n` (DE+EN, echte Umlaute, Compile-Zeit-Parität).
+- `BaseDialog`/bottom sheet, max. one dialog at a time, hardware back = close.
+- Labeled **Lucide icons** via the `AppIcons` registry; 1.5px border, flat.
+- Controls: font size (±), line spacing, margins, font picker,
+  left/justify, hyphenation on/off. Change → `applyLayout` → full refresh.
+- All texts via `i18n` (DE+EN, real umlauts, compile-time parity).
 
-### 6. Fortschritt + Sync (offline-first)
+### 6. Progress + sync (offline-first)
 
-- **Lokal (SSoT):** Tabelle `novel_progress` (Room), Schlüssel `sourceId`+bookId,
-  Spalten: `anchor` (xpointer), `fraction` (0..1), `dirty`, `updatedAt`.
-  Resume am selben Gerät → `seekToAnchor(anchor)` exakt.
-- **Zu Komga:** über `SyncingSource`/Sync-Queue nur `totalProgression`-% pushen
-  (`dirty`→Queue, wie bestehender Progress-Sync). Pull = `seekToProgress(%)`
-  (grob, Cross-Device).
-- Room-Migration nach dem **Recreate-Table-Muster** (Regel
-  `room-migration-destructive-pitfall`) — kein `ALTER ADD COLUMN+DEFAULT`.
+- **Local (SSoT):** table `novel_progress` (Room), key `sourceId`+bookId,
+  columns: `anchor` (xpointer), `fraction` (0..1), `dirty`, `updatedAt`.
+  Resume on the same device → `seekToAnchor(anchor)` exact.
+- **To Komga:** via `SyncingSource`/sync queue only push `totalProgression` %
+  (`dirty`→queue, like the existing progress sync). Pull = `seekToProgress(%)`
+  (rough, cross-device).
+- Room migration following the **recreate-table pattern** (rule
+  `room-migration-destructive-pitfall`) — no `ALTER ADD COLUMN+DEFAULT`.
 
-### 7. TOC · Footer · Suche
+### 7. TOC · Footer · Search
 
-- **Footer:** %, Seite (der aktuellen Pagination), Kapiteltitel — via `i18n`.
-- **TOC:** `chapters()` → Liste → `seekToAnchor`.
-- **Suche:** Eingabe → `search(query)` → Treffer-Liste (Snippet) → `seekToAnchor`.
+- **Footer:** %, page (of the current pagination), chapter title — via `i18n`.
+- **TOC:** `chapters()` → list → `seekToAnchor`.
+- **Search:** input → `search(query)` → hit list (snippet) → `seekToAnchor`.
 
 ### 8. Fonts & Hyphenation (Assets)
 
-- 2–3 E-Ink-taugliche Fonts bündeln (Serif z.B. Literata/Bitter + ein Sans),
-  bei crengine registrieren.
-- Hyphenation-Patterns **DE + EN** mitliefern.
-- Lizenzen aller Assets → `NOTICE` + Provenance (Erfassungsdatum, URL, Lizenz).
+- Bundle 2–3 E-ink-suitable fonts (serif e.g. Literata/Bitter + one sans),
+  register them with crengine.
+- hyphenation patterns **DE + EN** include.
+- Licenses of all assets → `NOTICE` + provenance (capture date, URL, license).
 
-## Datenfluss
+## data flow
 
 ```
 Bytes (KomgaSource: Stream/Download)
    → CrengineDocument.open(bytes, formatHint)
-   → applyLayout(ReflowConfig aus globalen Settings)
-   → seekToAnchor(gespeicherter xpointer)  [Resume]
+   → applyLayout(ReflowConfig from global settings)
+   → seekToAnchor(stored xpointer)  [Resume]
    → renderPage(index) → Bitmap → FilteredReaderImage
-Blättern / Typo-Änderung → applyLayout/seek → Full-Refresh
-Seite gesettled → currentAnchor() + fraction → novel_progress (dirty)
-                → Sync-Queue → Komga totalProgression %
+paging / typography change → applyLayout/seek → full refresh
+page settled → currentAnchor() + fraction → novel_progress (dirty)
+                → sync queue → Komga totalProgression %
 ```
 
-## Fehlerbehandlung
+## error handling
 
-- crengine-Open scheitert (kaputtes/DRM-File) → klare Fehlerkachel im Reader,
-  kein Crash; Buch bleibt in Bibliothek.
-- Fehlender/ungültiger xpointer (z.B. nach Quell-Update) → Fallback auf
-  `seekToProgress(fraction)`, sonst Anfang.
-- Nicht-Boox-HW → `NoOpEinkController` (Full-Refresh = no-op), Reader läuft.
+- crengine-Open fails (broken/DRM-File) → clear error tile in the reader,
+  no crash; book stays in the library.
+- Missing/invalid xpointer (e.g. after a source update) → fallback to
+  `seekToProgress(fraction)`, otherwise the beginning.
+- Non-Boox HW → `NoOpEinkController` (full refresh = no-op), reader runs.
 
-## Tests (TDD + E2E)
+## Tests (test-driven + E2E)
 
-**Pure Unit (zuerst, gesetzt + leer/null):**
-- `ResolveViewerType` mit `NOVEL`-Tag und Fallbacks.
-- `ReflowConfig → crengine-Properties/CSS` Mapping.
-- Progress-Mapper: `currentAnchor`/`fraction` ↔ `novel_progress` ↔ Komga-%.
-- Lizenz-Scan-Klassifizierer (or-later vs only vs unklar) als reine Funktion.
+**Pure unit (first, set + empty/null):**
+- `ResolveViewerType` with `NOVEL` tag and fallbacks.
+- `ReflowConfig → crengine properties/CSS` Mapping.
+- progress mapper: `currentAnchor`/`fraction` ↔ `novel_progress` ↔ Komga-%.
+- License scan classifier (or-later vs only vs unclear) as a pure function.
 
-**Instrumented / E2E (lokale Test-Komga, Emulator `eink_test` 1264×1680@300):**
-- Roman öffnen → Schriftgröße ändern → `pageCount` ändert sich → Position
-  (xpointer) bleibt erhalten.
-- Fortschritt → `dirty` → %-Push zu Komga; Pull → grobes %-Seek.
+**Instrumented / E2E (local test Komga, emulator `eink_test` 1264×1680@300):**
+- Open novel → change font size → `pageCount` changes → position
+  (xpointer) is preserved.
+- Progress → `dirty` → %-push to Komga; pull → coarse %-seek.
 - TOC-Sprung, Suchtreffer-Sprung.
-- Boox-Screenshot für reale Typo-Qualität (Hyphenation/Blocksatz).
+- Boox screenshot for real typography quality (hyphenation/justification).
 
-## Bau-Reihenfolge
+## build order
 
-0. **Lizenz-Gate** (0a Scan → 0b Knoten → 0c Doku). Rot = Ende.
-1. **Spike:** crengine NDK-Cross-Build + minimaler JNI-Render **einer** Seite
-   in Bitmap (de-risk Build + Lizenz-Pfad).
-2. **Seam-Erweiterung** `ReflowableDocument`/`ReflowConfig`/`Chapter`/`SearchHit`
-   in `domain`, Unit-Tests fürs Mapping.
-3. **ViewerType.NOVEL** + `ResolveViewerType`-Eingriff (Stufe-2-Ziel + map,
-   `EPUB` raus); Doku/Skill nachziehen.
-4. **NovelReaderScreen** (paged) + Render-Pfad über `CrengineDocument`;
-   **`EpubReaderScreen` + `renderEpubPage` entfernen**, Reader-Dispatch umstellen.
-5. **Typo-Panel** + `ReflowConfig`-Anwendung + globale Settings-Persistenz.
-6. **Fortschritt** (`novel_progress`, xpointer) + Komga-%-Sync (`SyncingSource`).
-7. **TOC + Footer + Volltextsuche + Gehe-zu-%**.
-8. **Fonts/Hyphenation bündeln** + `NOTICE`/Provenance final.
+0. **License gate** (0a scan → 0b nodes → 0c docs). Red = end.
+1. **Spike:** crengine NDK cross-build + minimal JNI render of **one** page
+   into a bitmap (de-risk build + license path).
+2. **seam extension** `ReflowableDocument`/`ReflowConfig`/`Chapter`/`SearchHit`
+   in `domain`, unit tests for the mapping.
+3. **ViewerType.NOVEL** + `ResolveViewerType` change (stage-2 target + map,
+   `EPUB` out); update docs/skill.
+4. **NovelReaderScreen** (paged) + render path via `CrengineDocument`;
+   **remove `EpubReaderScreen` + `renderEpubPage`**, switch reader dispatch.
+5. **Typography panel** + `ReflowConfig` application + global settings persistence.
+6. **Progress** (`novel_progress`, xpointer) + Komga %-sync (`SyncingSource`).
+7. **TOC + footer + full-text search + go-to-%**.
+8. **Bundle fonts/hyphenation** + `NOTICE`/provenance final.
 
-## Risiken
+## Risks
 
-- **R0 (Showstopper):** crengine-Lizenz nicht or-later → Feature entfällt
-  (Phase 0, akzeptiert).
-- **R1:** crengine-NDK-Bau (freetype/harfbuzz/fribidi/png/jpeg/zlib/utf8proc) ist
-  aufwändig — Spike zuerst, CoolReader/KOReader als Vorlage.
-- **R2:** xpointer↔Komga-% ist verlustbehaftet (Cross-Device nur grob) — bewusst
-  akzeptiert; lokaler Resume bleibt exakt.
-- **R3:** crengine APK-Größenbeitrag (Engine + Fonts + Hyph-Patterns) — im Auge
-  behalten.
+- **R0 (showstopper):** crengine license not or-later → feature is dropped
+  (Phase 0, accepted).
+- **R1:** crengine NDK build (freetype/harfbuzz/fribidi/png/jpeg/zlib/utf8proc) is
+  costly — spike first, CoolReader/KOReader as reference.
+- **R2:** xpointer↔Komga-% is lossy (cross-device only coarse) — deliberate
+  accepted; local resume stays exact.
+- **R3:** crengine APK size contribution (engine + fonts + hyph patterns) — keep in view.

@@ -29,16 +29,15 @@ import com.inkleaf.ui.slots.ReaderOverlayState
 import com.inkleaf.ui.slots.UiSlotPack
 
 /**
- * Swap-Beweis: eine alternative Reader-Chrome-Menüleiste — **Shortcuts (Home/Einstellungen) links**,
- * **Titel zentriert**, Zurück rechts — dieselbe [ReaderOverlayState]-Surface anders angeordnet, ohne
- * das [ReaderScaffold] anzufassen. Belegt, dass ein UI-Pack die Leiste über die `overlay`-Region
- * ersetzen kann, während der Scaffold-Aufruf unverändert bleibt. NUR Debug/Preview, keine
- * Nutzer-Einstellung.
+ * Swap proof: an alternative reader chrome menu bar — **shortcuts (Home/Settings) on the left**,
+ * **title centered**, back on the right — the same [ReaderOverlayState] surface arranged
+ * differently, without touching the [ReaderScaffold]. Demonstrates that a UI pack can replace
+ * the bar via the `overlay` region while the scaffold call stays unchanged. ONLY debug/preview,
+ * not a user setting.
  *
- * Die reader-spezifischen [ReaderOverlayState.actions] werden in diesem Swap-Beweis bewusst
- * weggelassen (das zentrierte Titel-Layout hat keine Aktions-Spalte); produktive Packs sollten sie
- * platzieren. Der E-Ink-Scrim ([readerOverlayScrim]) + die Sichtbarkeit (chromeVisible) bleiben
- * host-erzwungen.
+ * The reader-specific [ReaderOverlayState.actions] are deliberately omitted in this swap proof
+ * (the centered title layout has no action column); production packs should place them. The
+ * E-Ink scrim ([readerOverlayScrim]) + the visibility (chromeVisible) remain host-enforced.
  */
 @Composable
 fun BoxScope.AlternativeReaderOverlay(state: ReaderOverlayState) {
@@ -73,15 +72,15 @@ fun BoxScope.AlternativeReaderOverlay(state: ReaderOverlayState) {
 }
 
 /**
- * Zeigt, dass derselbe Scaffold-Aufruf über ein Pack mit alternativem `overlay`-Slot die
- * [AlternativeReaderOverlay] rendert — gleiche Surface, andere Leiste, Call-Site unverändert.
+ * Shows that the same scaffold call, via a pack with an alternative `overlay` slot, renders the
+ * [AlternativeReaderOverlay] — same surface, different bar, call site unchanged.
  */
 @Preview(widthDp = 360, heightDp = 120)
 @Composable
 private fun AlternativeOverlayPreview() {
     val alternative: OverlaySlot = { state -> AlternativeReaderOverlay(state) }
     val state = ReaderOverlayState(
-        title = "Beispiel-Titel",
+        title = "Sample title",
         onBack = {},
         onHome = {},
         onSettings = {},
@@ -91,8 +90,8 @@ private fun AlternativeOverlayPreview() {
         LocalResolvedSlots provides resolveSlots(UiSlotPack(overlay = alternative)),
     ) {
         Box(Modifier.fillMaxSize().background(Color.DarkGray)) {
-            // overlay ist eine BoxScope-Extension; der BoxScope-Receiver (diese Box) wird über
-            // `with(this)` explizit gemacht (der implizite Receiver greift bei Funktionswerten nicht).
+            // overlay is a BoxScope extension; the BoxScope receiver (this Box) is made explicit
+            // via `with(this)` (the implicit receiver does not apply to function values).
             val overlay = LocalResolvedSlots.current.overlay
             with(this) { overlay(state) }
         }

@@ -10,13 +10,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Die EINE Stelle der Sync-/Discovery-Entscheidungen. Call-Sites melden nur das Ereignis
- * (App-Start, Server geändert, manueller Reload, Sammlungen-Tab betreten); WAS dann synct/entdeckt,
- * entscheidet ausschließlich diese Klasse. Quellen-agnostisch — delegiert an CollectionSyncManager
- * (Sammlungen) und PluginCatalog (Plugins). Werke/Libs laden reaktiv über die bestehenden
- * ActiveSource-Flows (LibraryViewModel); der App-Start-Sync stößt deren Sammlungs-/Plugin-Teil an.
+ * The one place for the Sync-/Discovery-Decisions. Call-Sites report only the Event
+ * (App-Start, Server changed, manual Reload, Collections-Tab enter); WHAT then syncs/discovered,
+ * decides exclusively this Class. Sources-agnostic  -  delegated to CollectionSyncManager
+ * (Collections) and PluginCatalog (Plugins). Works/Libs load reactive over the existing
+ * ActiveSource-Flows (LibraryViewModel); the App-Start-Sync encounters whose Collection/Plugin part.
  *
- * App lädt einmalig pro Launch (akkuschonend auf E-Ink): [onAppStart] ist latch-geschützt.
+ * App loads one-time per Launch (battery-saving on E-Ink): [onAppStart] is latch-protected.
  */
 @Singleton
 class SyncCoordinator(
@@ -51,7 +51,7 @@ class SyncCoordinator(
     private val appStartMutex = Mutex()
     private var appStartDone = false
 
-    /** Einmalig pro App-Launch: Sammlungs-Voll-Sync + lokaler Plugin-Scan + 1× Repo-Fetch. Best-effort je Domäne. */
+    /** One-time per App-Launch: Collection-Full-Sync + local Plugin-Scan + 1× Repo-Fetch. Best-effort je Domain. */
     suspend fun onAppStart() {
         appStartMutex.withLock {
             if (appStartDone) return
@@ -65,14 +65,14 @@ class SyncCoordinator(
         runCatching { prewarmCovers() }
     }
 
-    /** Server hinzugefügt/aktualisiert/entfernt (auch lokaler Ordner) → Sammlungen pullen + lokale Downloads spiegeln. */
+    /** Server added/updates/removed (also local Folder) → Collections pullen + local Downloads reflect. */
     suspend fun onServerChanged() {
         runCatching { pullOnlySync() }
         runCatching { syncLocalDownloads() }
         runCatching { prewarmCovers() }
     }
 
-    /** Reload-Button im Plugins-Tab: Repo neu holen + lokal neu scannen + lokale Downloads spiegeln. */
+    /** Reload-Button in Plugins-Tab: Repo new fetch + local new scan + local Downloads reflect. */
     suspend fun onManualReload() {
         runCatching { fetchRepos() }
         runCatching { scanLocal() }
@@ -80,14 +80,14 @@ class SyncCoordinator(
     }
 
     /**
-     * Plugins-Tab wird sichtbar (onResume): nur lokal neu scannen (kein Netz). Fängt Install/
-     * Uninstall ab, die über den OS-Dialog passierten — der lokale Scan prunt deinstallierte
-     * Quellen/Profile und zieht die Install-States der Entdeckungs-Liste nach. KEIN Repo-Fetch
-     * (akkuschonend; der Netz-Index ändert sich beim Uninstall nicht).
+     * Plugins-Tab becomes visible (onResume): only local new scan (no Network). Catches Install/
+     * Uninstall via the over the OS-Dialog passed  -  the local Scan prunt uninstalled
+     * Sources/Profile and pulls the Install-States the Discovery-List after. NO Repo-Fetch
+     * (battery-saving; the Network-Index changes itself at Uninstall not).
      */
     suspend fun onPluginsTabResumed() { runCatching { scanLocal() } }
 
-    /** Sammlungen-Tab betreten: auf Nicht-E-Ink zusätzlich voll synchronisieren (Akku-Gating). */
+    /** Collections-Tab enter: on Not-E-Ink additional full synchronize (Battery-Gating). */
     suspend fun onCollectionsTabEntered() {
         if (aggressiveSyncAllowed(displayMode())) {
             runCatching { fullSync() }

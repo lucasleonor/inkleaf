@@ -10,8 +10,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Der vereinheitlichende Aurora-Akzent (Cobalt/Royal). `internal`, damit Tests die Konstante statt
- *  wiederholter Magic-Hex referenzieren (analog `AccentVividLight` in `DesignTokens.kt`). */
+/** The unifying Aurora accent (cobalt/royal). `internal` so tests reference the constant instead of
+ *  repeated magic hex (analogous to `AccentVividLight` in `DesignTokens.kt`). */
 internal val Cobalt = Color(0xFF3D5AFE)
 
 private val AuroraDark = darkColorScheme(
@@ -26,7 +26,7 @@ private val AuroraDark = darkColorScheme(
 private val AuroraLight = lightColorScheme(
     primary = Cobalt, onPrimary = Color.White,
     primaryContainer = Color(0xFFDCE0FF), onPrimaryContainer = Color(0xFF11205E),
-    // Weiß als Haupt-Hintergrund + sauberes neutrales (nicht blaustichiges) Hellgrau für Flächen/Nav-Dock.
+    // White as the main background + clean neutral (not bluish) light gray for surfaces/nav dock.
     background = Color(0xFFFFFFFF), onBackground = Color(0xFF1A1B1E),
     surface = Color(0xFFEDEDEF), onSurface = Color(0xFF1A1B1E),
     surfaceVariant = Color(0xFFE1E1E4), onSurfaceVariant = Color(0xFF6B6C70),
@@ -48,9 +48,9 @@ private val AuroraTypography = AuroraBase.copy(
 )
 
 /**
- * Aurora: distinktiver Modern-Mobile-Look (LCD-Geräteklasse). Slate/Deeper-Grey + Cobalt, weiche große
- * Radien, Tiefe über Schatten, Motion erlaubt. Vierter [UiPack] hinter der Theme-Naht; gewählt im
- * Smartphone-Modus (`packFor`, Task 2). Spec: `2026-06-12-modern-mobile-ui-pack-aurora-design.md` §2.
+ * Aurora: distinctive modern mobile look (LCD device class). Slate/deeper grey + cobalt, soft large
+ * radii, depth via shadows, motion allowed. Fourth [UiPack] behind the theme seam; selected in
+ * smartphone mode (`packFor`, task 2). Spec: `2026-06-12-modern-mobile-ui-pack-aurora-design.md` §2.
  */
 val AuroraPack: UiPack = object : UiPack {
     override val id = "aurora"

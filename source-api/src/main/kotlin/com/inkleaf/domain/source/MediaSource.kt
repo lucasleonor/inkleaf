@@ -5,25 +5,25 @@ import com.inkleaf.domain.model.ReadProgress
 import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.model.SourceKind
 
-/** Naht A: jede Backend-Quelle (Komga, lokal, Online-Plugin) implementiert dies. */
+/** Seam A: every backend source (Komga, local, online plugin) implements this. */
 interface MediaSource {
     val id: Long
     val name: String
     val kind: SourceKind
 }
 
-/** Eine Seite Ergebnisse mit Cursor-Flag. */
+/** One page of results with a cursor flag. */
 data class PagedResult<T>(val items: List<T>, val hasNextPage: Boolean)
 
-/** Filter für [BrowsableSource.browse]. [containerIds] leer = kein Container-Filter. */
+/** Filter for [BrowsableSource.browse]. [containerIds] empty = no container filter. */
 data class SourceFilter(
     val seriesId: String? = null,
     val containerIds: List<String> = emptyList(),
 )
 
 /**
- * Verweis auf eine einzelne Seite (Bild) eines Buchs. [index] ist 0-basiert
- * (interne Position), [pageNumber] 1-basiert (wie von der Quelle adressiert).
+ * Reference to a single page (image) of a book. [index] is 0-based
+ * (internal position), [pageNumber] 1-based (as addressed by the source).
  */
 data class PageRef(
     val index: Int,
@@ -32,28 +32,28 @@ data class PageRef(
     val url: String,
 )
 
-/** Quelle, die durchsucht und gelesen werden kann. */
+/** Source that can be browsed and read. */
 interface BrowsableSource : MediaSource {
     suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series>
     suspend fun search(query: String, page: Int): PagedResult<Series>
     suspend fun books(seriesRemoteId: String): List<Book>
 
     /**
-     * Reichhaltige Metadaten zu einer einzelnen Serie (Beschreibung, Status, Genres).
-     * Quellen, die kein eigenes Serien-Detail liefern können, geben `null` zurück;
-     * die UI fällt dann auf das aus [books] abgeleitete Minimum zurück.
+     * Rich metadata for a single series (description, status, genres).
+     * Sources that cannot provide their own series detail return `null`;
+     * the UI then falls back to the minimum derived from [books].
      */
     suspend fun seriesDetail(seriesRemoteId: String): Series?
 
     suspend fun pages(bookRemoteId: String): List<PageRef>
-    /** Liefert die rohen Bytes einer Seite (Stream) oder des Buchs (Download). */
+    /** Returns the raw bytes of a page (stream) or of the book (download). */
     suspend fun openPage(ref: PageRef): ByteArray
 
     /**
-     * Lädt die komplette Buchdatei (z.B. EPUB/CBZ) als rohe Bytes. Für Reader, die das
-     * ganze Dokument brauchen (Reflow, MuPDF) statt seitenweisem Streaming über [openPage].
-     * [onProgress] meldet `(gelesene Bytes, Gesamtbytes)` fortlaufend (Gesamt `-1`/`0` wenn
-     * unbekannt); Quellen ohne Stream-Fortschritt melden best-effort am Ende. Default = ignorieren.
+     * Loads the complete book file (e.g. EPUB/CBZ) as raw bytes. For readers that need the
+     * whole document (reflow, MuPDF) instead of page-by-page streaming via [openPage].
+     * [onProgress] reports `(read bytes, total bytes)` continuously (total `-1`/`0` when
+     * unknown); sources without streaming progress report best-effort at the end. Default = ignore.
      */
     suspend fun downloadFile(
         bookRemoteId: String,
@@ -61,12 +61,12 @@ interface BrowsableSource : MediaSource {
     ): ByteArray
 
     /**
-     * Streamt die komplette Buchdatei in [out], ohne sie als Ganzes im RAM zu halten — der
-     * speicherschonende Pfad für **Downloads** (die Bytes gehen direkt auf die Platte). Wichtig auf
-     * E-Ink-Geräten mit kleinem Heap: [downloadFile] puffert die ganze Datei (und kopiert sie bei
-     * `toByteArray()` kurz doppelt), was bei mehreren/großen Downloads zu `OutOfMemoryError` führt.
-     * Default = gepuffert über [downloadFile] (abwärtskompatibel); Quellen mit echtem Stream
-     * überschreiben es. [out] wird **nicht** geschlossen — der Aufrufer besitzt den Strom.
+     * Streams the complete book file into [out] without holding it entirely in RAM — the
+     * memory-friendly path for **downloads** (the bytes go straight to disk). Important on
+     * e-ink devices with a small heap: [downloadFile] buffers the whole file (and briefly copies
+     * it twice during `toByteArray()`), which leads to `OutOfMemoryError` with multiple/large
+     * downloads. Default = buffered via [downloadFile] (backward compatible); sources with real
+     * streaming override it. [out] is **not** closed — the caller owns the stream.
      */
     suspend fun downloadTo(
         bookRemoteId: String,
@@ -77,42 +77,42 @@ interface BrowsableSource : MediaSource {
     }
 
     /**
-     * Löst auf, zu welcher Serie ein Buch gehört (für die Kapitel-Liste des Webtoon-Strips).
-     * Gibt die quellen-interne Serien-`remoteId` zurück.
+     * Resolves which series a book belongs to (for the chapter list of the webtoon strip).
+     * Returns the source-internal series `remoteId`.
      */
     suspend fun seriesIdOf(bookRemoteId: String): String
 
     /**
-     * Rohe Bytes des Titelbilds (Cover) — einer Serie ([isSeriesCover] = true) oder eines
-     * Buchs/Kapitels. So lädt die UI Cover über die Naht (Coil-Fetcher) statt über eine
-     * quellen-spezifische URL + Auth-Header. Quellen ohne Cover werfen/liefern leer.
+     * Raw bytes of the cover image — of a series ([isSeriesCover] = true) or of a
+     * book/chapter. This way the UI loads covers via the seam (Coil fetcher) instead of via a
+     * source-specific URL + auth header. Sources without covers throw/return empty.
      */
     suspend fun coverBytes(remoteId: String, isSeriesCover: Boolean): ByteArray
 }
 
-/** Quelle, die Lese-Fortschritt server-seitig synchronisieren kann (z.B. Komga). */
+/** Source that can sync reading progress server-side (e.g. Komga). */
 interface SyncingSource : MediaSource {
     suspend fun pushProgress(bookRemoteId: String, progress: ReadProgress)
     suspend fun pullProgress(bookRemoteId: String): ReadProgress?
 
     /**
-     * Markiert ein Buch server-seitig als gelesen ([read] = true → letzte Seite/komplett)
-     * oder hebt die Markierung auf ([read] = false → Fortschritt löschen). [pageCount] ist
-     * die Seitenzahl, die beim Setzen als gelesene Position gemeldet wird.
+     * Marks a book as read server-side ([read] = true → last page/complete)
+     * or removes the mark ([read] = false → delete progress). [pageCount] is
+     * the page count reported as the read position when setting.
      */
     suspend fun setRead(bookRemoteId: String, read: Boolean, pageCount: Int)
 }
 
 /**
- * Server-seitiger Container (Komga-Library, OPDS-Feed, …), der Serien gruppiert.
- * Quellen-agnostisch (Naht C): die UI mappt ihn auf App-Bibliotheken.
+ * Server-side container (Komga library, OPDS feed, …) that groups series.
+ * Source-agnostic (seam C): the UI maps it to app libraries.
  */
 data class SourceContainer(val id: String, val name: String)
 
 /**
- * Optionale Capability: Quelle kann ihre Top-Level-Container auflisten. Quellen
- * ohne native Gruppierung implementieren das schlicht nicht — die UI behandelt
- * sie dann als „ganze Quelle, keine Container".
+ * Optional capability: source can list its top-level containers. Sources
+ * without native grouping simply do not implement it — the UI then treats
+ * them as "whole source, no containers".
  */
 interface ContainerSource : MediaSource {
     suspend fun listContainers(): List<SourceContainer>

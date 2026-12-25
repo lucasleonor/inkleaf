@@ -1,13 +1,13 @@
 package com.inkleaf.domain.render
 
 /**
- * Persistierte Roman-Typografie als reine Primitive (Strings/Floats), wie sie in
- * den App-Settings liegen. Engine- und UI-neutral; [toReflowConfig] ist der reine
- * Mapper auf die [ReflowConfig], die die Reflow-Engine (Naht B) versteht.
+ * Persisted novel typography as pure primitives (strings/floats), as stored in the
+ * app settings. Engine- and UI-neutral; [toReflowConfig] is the pure
+ * mapper to the [ReflowConfig] that the reflow engine (seam B) understands.
  *
- * Die Defaults entsprechen den Settings-Defaults (em 1.0, lineHeight 1.0, Rand
- * NORMAL, Schrift = [NovelFonts.DEFAULT] "DejaVu Sans", Ausrichtung JUSTIFY,
- * Trennung aus).
+ * The defaults match the settings defaults (em 1.0, lineHeight 1.0, margin
+ * NORMAL, font = [NovelFonts.DEFAULT] "DejaVu Sans", alignment JUSTIFY,
+ * hyphenation off).
  */
 data class NovelSettings(
     val fontSizeEm: Float = 1.0f,
@@ -57,29 +57,29 @@ data class NovelSettings(
             MARGIN_NARROW, MARGIN_NORMAL, MARGIN_WIDE, MARGIN_XWIDE,
         )
 
-        /** Schrift-Grundstärke (crengine `font.face.base.weight`): 400 = normal, höher = dicker. */
+        /** Base font weight (crengine `font.face.base.weight`): 400 = normal, higher = bolder. */
         const val FONT_WEIGHT_DEFAULT = 400
         const val FONT_WEIGHT_MIN = 400
         const val FONT_WEIGHT_MAX = 900
         const val FONT_WEIGHT_STEP = 100
 
-        /** Schriftgröße (em): Minimum, Maximum, Schrittweite — SSOT für Reader-Panel + Settings. */
+        /** Font size (em): minimum, maximum, step — SSOT for reader panel + settings. */
         const val FONT_SIZE_MIN = 0.7f
         const val FONT_SIZE_MAX = 2.5f
         const val FONT_SIZE_STEP = 0.1f
 
-        /** Zeilenabstand (em-Multiplikator): Minimum, Maximum, Schrittweite. */
+        /** Line height (em multiplier): minimum, maximum, step. */
         const val LINE_HEIGHT_MIN = 0.8f
         const val LINE_HEIGHT_MAX = 2.0f
         const val LINE_HEIGHT_STEP = 0.1f
 
         /**
-         * Preset-String → konkrete [Margins]; unbekannt fällt auf NORMAL zurück.
+         * Preset string → concrete [Margins]; unknown falls back to NORMAL.
          *
-         * Die px-Werte müssen in der crengine-ng-Erlaubnisliste liegen
-         * ({…,12,…,20,25,…,40,50,…}, siehe `LVDocView::propsUpdateDefaults`):
-         * `limitValueList` setzt einen NICHT gelisteten Wert still auf den Default (8) zurück,
-         * sodass z. B. 24/48 beide auf 8 kollabierten und der Rand-Regler wirkungslos blieb.
+         * The px values must be in the crengine-ng allow-list
+         * ({…,12,…,20,25,…,40,50,…}, see `LVDocView::propsUpdateDefaults`):
+         * `limitValueList` silently resets a NOT-listed value to the default (8),
+         * so e.g. 24/48 both collapsed to 8 and the margin slider became ineffective.
          * Confirmed-listed: 12, 20, 25, 40, 50 → NARROW < SNUG < NORMAL < RELAXED < WIDE.
          *
          * XWIDE = 100: device-confirmed that 60 IS crengine-listed (it rendered wider, not collapsed

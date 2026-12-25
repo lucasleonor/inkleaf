@@ -1,85 +1,85 @@
-# Data-Plugin-Fundament — Design-Spec
+# Data-Plugin Foundation — Design-Spec
 
-**Datum:** 2026-06-12
-**Branch:** `feat/json-data-plugins` (Worktree, abgezweigt von `feat/modular-home-header`)
-**Status:** Spec 1 von 2. Dies ist das **Fundament**. Spec 2 baut die drei Features
-(Source-Plugin-in-Settings-Fix, Reader-Preset-Plugins, Sprach-Plugins) darauf.
+**Date:** 2026-06-12
+**Branch:** `feat/json-data-plugins` (worktree, branched from `feat/modular-home-header`)
+**Status:** Spec 1 of 2. This is the **foundation**. Spec 2 builds the three features
+(source-plugin-in-settings fix, reader-preset plugins, language plugins) on top of it.
 
-> **Korrektur (2026-06-12):** Abschnitt E („`/plugins`-Layout + Template") beruhte auf einer
-> falschen Annahme — Plugins werden **nicht** als je eigenes gitignoretes Repo unter
-> `komga-reader/plugins/` verwaltet. Die echte Distribution ist **ein** separates Repo
-> `Gabriel-Graf/KomgaReaderPlugins` (`PluginRepoDefaults.OFFICIAL_URL`) mit `repo.json`-Index +
-> gebauten, debug-signierten APKs; der Repo-Browser lädt von dort. Abschnitt E ist damit
-> hinfällig; der eingeführte `komga-reader/plugins/`-Ordner wurde zurückgebaut. Der Rest des
-> Fundaments (PluginCategory, ABI, `discoverDataPlugins`, Parser) bleibt gültig.
+> **Correction (2026-06-12):** Section E ("`/plugins` layout + template") was based on a
+> wrong assumption — plugins are **not** managed as separate gitignored repos under
+> `komga-reader/plugins/`. The real distribution is **one** separate repo
+> `Gabriel-Graf/KomgaReaderPlugins` (`PluginRepoDefaults.OFFICIAL_URL`) with a `repo.json` index +
+> built, debug-signed APKs; the repo browser downloads from there. Section E is therefore
+> obsolete; the introduced `komga-reader/plugins/` folder was rolled back. The rest of the
+> foundation (PluginCategory, ABI, `discoverDataPlugins`, parser) remains valid.
 
-## Problem & Motivation
+## Problem & motivation
 
-Die App hat heute genau **zwei** Plugin-Mechaniken, unterschieden allein durch die Präsenz
-eines Manifest-Keys:
+Today the app has exactly **two** plugin mechanisms, distinguished solely by the presence
+of a manifest key:
 
-- **Code-Quelle** (`ENTRY_CLASS`) — `SourcePlugin` über `PathClassLoader`, TOFU-Signatur.
-- **Color-Preset** (`COLOR_PRESETS`) — **data-only APK** (kein Code), JSON-Asset via
-  `createPackageContext(pkg, 0)` gelesen, in `color_profiles` importiert.
+- **Code source** (`ENTRY_CLASS`) — `SourcePlugin` via `PathClassLoader`, TOFU signature.
+- **Color preset** (`COLOR_PRESETS`) — **data-only APK** (no code), JSON asset read via
+  `createPackageContext(pkg, 0)`, imported into `color_profiles`.
 
-Geplant sind zwei weitere **data-only** Kategorien (Spec 2): **Reader-Settings-Presets** und
-**Sprachen** (es/fr/it). Beide passen exakt aufs Color-Preset-Muster (JSON-Asset, kein Code),
-aber der heutige Loader ist auf die eine Kategorie `COLOR_PRESETS` festverdrahtet
-(`discoverColorPresetPlugins()`). Ohne Verallgemeinerung würde jede neue Kategorie den
-Discovery-/Host-Code duplizieren.
+Two more **data-only** categories are planned (Spec 2): **reader settings presets** and
+**languages** (es/fr/it). Both fit the color-preset pattern exactly (JSON asset, no code),
+but today's loader is hard-wired to the single category `COLOR_PRESETS`
+(`discoverColorPresetPlugins()`). Without generalization, each new category would duplicate the
+discovery/host code.
 
-**Dieses Fundament** verallgemeinert die data-only-Mechanik zu einem **kategorisierten**
-Mechanismus: eine generische Discovery + ein Kategorie-Enum im ABI. Danach braucht eine neue
-data-only Kategorie nur noch einen reinen Parser/Importer + ihre Heimat-UI — keinen
-Discovery-Umbau.
+**This foundation** generalizes the data-only mechanism into a **categorized**
+mechanism: a generic discovery + a category enum in the ABI. After that, a new
+data-only category only needs a pure parser/importer + its home UI — no
+discovery rework.
 
 ## Scope
 
-### Im Fundament (dieser Spec)
-1. `PluginCategory`-Enum + ABI-Bump in `plugin-api`.
-2. Generische Manifest-Keys (`DATA_CATEGORY`/`DATA_ASSET`) + Legacy-Alias für `COLOR_PRESETS`.
-3. Generische `discoverDataPlugins(category)` im `plugin-host`; `discoverColorPresetPlugins()`
-   wird dünner Wrapper darüber.
-4. Color-Preset auf die neue Discovery umhängen (Regressions-Beweis, E2E grün).
-5. `/plugins/`-Layout-Konvention + data-only-Plugin-Template.
+### In the foundation (this spec)
+1. `PluginCategory` enum + ABI bump in `plugin-api`.
+2. Generic manifest keys (`DATA_CATEGORY`/`DATA_ASSET`) + legacy alias for `COLOR_PRESETS`.
+3. Generic `discoverDataPlugins(category)` in `plugin-host`; `discoverColorPresetPlugins()`
+   becomes a thin wrapper over it.
+4. Rewire color preset to the new discovery (regression proof, E2E green).
+5. `/plugins/` layout convention + data-only plugin template.
 
-### NICHT im Fundament (Spec 2)
-- Source-Plugin-Surfacing im „Server hinzufügen"-Selektor (Bugfix).
-- Reader-Preset-JSON-Form, Storage, Apply-UI.
-- Sprach-Override-Schicht (`MapBackedStrings`), Sprach-JSON-Form, Picker-Integration.
-- Verschieben bestehender Plugin-Repos nach `/plugins/` (nur Konvention+Template jetzt).
+### NOT in the foundation (Spec 2)
+- Source-plugin surfacing in the "add server" selector (bugfix).
+- Reader-preset JSON shape, storage, apply UI.
+- Language override layer (`MapBackedStrings`), language JSON shape, picker integration.
+- Moving existing plugin repos to `/plugins/` (only convention+template now).
 
-## Entwurf
+## Draft
 
-### A · `plugin-api` — Kategorie + ABI
+### A · `plugin-api` — category + ABI
 
 ```kotlin
-// Neu: data-only Plugin-Kategorien. Code-Quellen bleiben über ENTRY_CLASS (kein Enum-Eintrag).
+// New: data-only plugin categories. Code sources stay via ENTRY_CLASS (no enum entry).
 enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE }
 ```
 
 ```kotlin
 object PluginAbi {
-    const val VERSION = 2        // war 1 — additive Erweiterung (Kategorien)
-    const val MIN_SUPPORTED = 1  // color-preset-v1-APKs laden weiter
+    const val VERSION = 2        // was 1 — additive extension (categories)
+    const val MIN_SUPPORTED = 1  // color-preset v1 APKs keep loading
 }
 ```
 
-Doc-Kommentar an `PluginCategory`/`PluginAbi`: neue Kategorie = additiv, **kein** ABI-Bruch;
-`MIN_SUPPORTED` bleibt 1, solange v1-Plugins kompatibel sind.
+Doc comment on `PluginCategory`/`PluginAbi`: new category = additive, **no** ABI break;
+`MIN_SUPPORTED` stays 1 as long as v1 plugins are compatible.
 
-### B · `PluginManifestKeys` — generische Keys
+### B · `PluginManifestKeys` — generic keys
 
 ```kotlin
 const val DATA_CATEGORY = "com.komgareader.plugin.DATA_CATEGORY" // "COLOR_PRESET"|"READER_PRESET"|"LANGUAGE"
-const val DATA_ASSET    = "com.komgareader.plugin.DATA_ASSET"    // Asset-Dateiname der JSON
-// Legacy (bleibt): COLOR_PRESETS = "...COLOR_PRESETS" → category=COLOR_PRESET, asset=value
+const val DATA_ASSET    = "com.komgareader.plugin.DATA_ASSET"    // asset file name of the JSON
+// Legacy (stays): COLOR_PRESETS = "...COLOR_PRESETS" → category=COLOR_PRESET, asset=value
 ```
 
-Legacy-Alias: ein APK mit altem `COLOR_PRESETS`-Key wird so behandelt, als trüge es
-`DATA_CATEGORY=COLOR_PRESET` + `DATA_ASSET=<wert>`. Das vorhandene Kindle-Preset-APK bricht nicht.
+Legacy alias: an APK with the old `COLOR_PRESETS` key is treated as if it carried
+`DATA_CATEGORY=COLOR_PRESET` + `DATA_ASSET=<value>`. The existing Kindle preset APK does not break.
 
-### C · `plugin-host` — generische Discovery
+### C · `plugin-host` — generic discovery
 
 ```kotlin
 data class DiscoveredDataPlugin(
@@ -87,70 +87,69 @@ data class DiscoveredDataPlugin(
     val category: PluginCategory,
     val abiVersion: Int,
     val assetName: String,
-    val displayName: String,   // pm.getApplicationLabel, vom Color-Preset-Wrapper genutzt
+    val displayName: String,   // pm.getApplicationLabel, used by the color-preset wrapper
     val assetJson: String,
 )
-// Kein signatureSha256: data-only Plugins laden nie Code (Flags 0) → kein TOFU/Pinning nötig.
+// No signatureSha256: data-only plugins never load code (flags 0) → no TOFU/pinning needed.
 
 fun discoverDataPlugins(category: PluginCategory): List<DiscoveredDataPlugin>
 ```
 
-- Scannt installierte Pakete (`QUERY_ALL_PACKAGES`, schon vorhanden), liest `DATA_CATEGORY`
-  (oder Legacy `COLOR_PRESETS`) + `DATA_ASSET`, filtert auf die angefragte `category`.
-- Lädt das Asset via `createPackageContext(pkg, 0)` — **Flags 0 = nur Ressourcen, kein
-  Classloader / kein TOFU / kein Multidex** (identisch zum heutigen Color-Preset-Pfad).
-- ABI-Gate über `AbiGate` (abiVersion in `[MIN_SUPPORTED, VERSION]`).
-- `discoverColorPresetPlugins()` wird ein **dünner Wrapper**: `discoverDataPlugins(COLOR_PRESET)`
-  → Mapping auf den bestehenden `DiscoveredPresetPlugin`-Typ (oder dessen Ersetzung durch
-  `DiscoveredDataPlugin`, falls call-site-arm). Kein duplizierter Scan-Code.
+- Scans installed packages (`QUERY_ALL_PACKAGES`, already present), reads `DATA_CATEGORY`
+  (or legacy `COLOR_PRESETS`) + `DATA_ASSET`, filters to the requested `category`.
+- Loads the asset via `createPackageContext(pkg, 0)` — **flags 0 = resources only, no
+  classloader / no TOFU / no multidex** (identical to today's color-preset path).
+- ABI gate via `AbiGate` (abiVersion in `[MIN_SUPPORTED, VERSION]`).
+- `discoverColorPresetPlugins()` becomes a **thin wrapper**: `discoverDataPlugins(COLOR_PRESET)`
+  → mapping onto the existing `DiscoveredPresetPlugin` type (or its replacement by
+  `DiscoveredDataPlugin`, if that is lower-touch at the call sites). No duplicated scan code.
 
-### D · `:data` — Parse-Naht + Color-Preset-Beweis
+### D · `:data` — parse seam + color-preset proof
 
-- Die reinen, kategorie-spezifischen Parser bleiben in `:data`/`plugin-host` (heute
-  `PresetSpecParser` → `ColorPresetImporter`). Das Fundament generalisiert nur die **Discovery**,
-  nicht die Interpretation.
-- **Color-Preset wird auf die neue `discoverDataPlugins` umgehängt.** Der bestehende
-  Color-Preset-Import-/E2E-Pfad muss unverändert funktionieren = Regressions-Beweis, dass die
-  Generalisierung verlustfrei ist.
-- Reader-Preset-/Language-Parser+Importer kommen in Spec 2.
+- The pure, category-specific parsers stay in `:data`/`plugin-host` (today
+  `PresetSpecParser` → `ColorPresetImporter`). The foundation generalizes only the **discovery**,
+  not the interpretation.
+- **Color preset is rewired to the new `discoverDataPlugins`.** The existing
+  color-preset import/E2E path must keep working unchanged = regression proof that the
+  generalization is lossless.
+- Reader-preset/language parsers+importers come in Spec 2.
 
-### E · `/plugins`-Layout + Template
+### E · `/plugins` layout + template
 
-- **Konvention:** jedes Plugin = eigenes Git-Repo unter `/plugins/<name>/`, im Haupt-Repo
-  gitignored (wie Kavita heute unter `plugin/komga-kavita-source/`). Ziel-Konvention `/plugins/`.
-- **Data-only-Template** `/plugins/_template-data/`: minimales APK-Gradle-Setup,
-  Manifest-Metadata-Stub (`DATA_CATEGORY`/`DATA_ASSET`), Beispiel-`assets/data.json`, README mit
-  Schritt-für-Schritt (Kategorie wählen, JSON füllen, bauen, lokal installieren, in der App
-  entdecken). Linkt `:plugin-sdk` `compileOnly` (data-only braucht zwar keinen Code, aber
-  konsistente Vorlage).
-- **Move bestehender Repos:** NICHT jetzt (nur Konvention dokumentieren). Kavita + ggf.
-  Color-Preset-Repo bleiben, wo sie sind; Verschieben ist ein separater, risikoarmer Schritt.
+- **Convention:** each plugin = its own git repo under `/plugins/<name>/`, gitignored in the main
+  repo (like Kavita today under `plugin/komga-kavita-source/`). Target convention `/plugins/`.
+- **Data-only template** `/plugins/_template-data/`: minimal APK Gradle setup,
+  manifest metadata stub (`DATA_CATEGORY`/`DATA_ASSET`), example `assets/data.json`, README with
+  step-by-step (choose category, fill JSON, build, install locally, discover in the app).
+  left `:plugin-sdk` `compileOnly` (data-only needs no code, but a consistent template).
+- **Move of existing repos:** NOT now (only document the convention). Kavita + possibly the
+  color-preset repo stay where they are; moving is a separate, low-risk step.
 
 ### F · Tests
 
-- **Unit (rein):** `discoverDataPlugins` Kategorie-Filter; Legacy-Alias-Mapping
-  (`COLOR_PRESETS` → `COLOR_PRESET`); ABI-Gate (in/außerhalb Spanne). Bestehende
-  Color-Preset-Parser-Tests bleiben grün.
-- **E2E:** der vorhandene Color-Preset-E2E (data-only APK → Discovery → Import → `color_profiles`)
-  **muss grün bleiben**. Das ist der Beweis der verlustfreien Generalisierung. Kein neuer E2E
-  nötig im Fundament (neue Kategorien bringen ihre E2Es in Spec 2 mit).
+- **Unit (pure):** `discoverDataPlugins` category filter; legacy alias mapping
+  (`COLOR_PRESETS` → `COLOR_PRESET`); ABI gate (inside/outside range). Existing
+  color-preset parser tests stay green.
+- **E2E:** the existing color-preset E2E (data-only APK → discovery → import → `color_profiles`)
+  **must stay green**. That is the proof of the lossless generalization. No new E2E
+  needed in the foundation (new categories bring their E2Es in Spec 2).
 
-## Architektur-Bezug (verbindliche Rules)
+## Architecture references (binding rules)
 
-- `architecture-seams.md` — Loader-Ist-Stand; Discovery bleibt im `plugin-host`, `domain` netzfrei.
-- `plugin-domain` Skill — data-only-Plugin-Muster, Kategorie-Philosophie, „neue Capability = additiv".
-- `big-picture-and-goals.md` — Plugins-Sektion (Reihenfolge Preset→Quelle→UI; data-only = risikoärmst).
-- `source-extensibility.md` — Kochrezept-Denke (neue Kategorie = Parser+Importer+UI, kein Kern-Umbau).
-- `docs-match-code` — diese Spec + `architecture-seams.md` im selben Commit auf den Ist-Stand
-  nachziehen, sobald gebaut.
+- `architecture-seams.md` — loader current state; discovery stays in `plugin-host`, `domain` network-free.
+- `plugin-domain` skill — data-only plugin pattern, category philosophy, "new capability = additive".
+- `big-picture-and-goals.md` — plugins section (order preset→source→UI; data-only = lowest risk).
+- `source-extensibility.md` — recipe thinking (new category = parser+importer+UI, no core rework).
+- `docs-match-code` — update this spec + `architecture-seams.md` in the same commit to the actual state
+  once built.
 
-## Entscheidungen (festgehalten)
+## Decisions (recorded)
 
-| Fork | Entscheidung |
+| Fork | Decision |
 |---|---|
-| Schnitt | Fundament = 1 Spec/Plan; die 3 Features = 1 Spec/Plan (danach). |
-| i18n-Ansatz (Spec 2) | Override-Schicht minimal: `MapBackedStrings`, `map["prop"] ?: fallback(EN). |
-| Kategorie-Mechanik | Generischer `DATA_CATEGORY`-Key + `PluginCategory`-Enum + ein `discoverDataPlugins`. |
-| Surfacing (Spec 2) | Heimat-Ort je Kategorie + Plugins-Tab als Install-Hub. |
-| Legacy `COLOR_PRESETS` | Als Alias behalten (keine Regression, Kindle-APK bleibt). |
-| `/plugins/`-Move | Nur Konvention+Template jetzt; Repos verschieben später. |
+| Cut | Foundation = 1 spec/plan; the 3 features = 1 spec/plan (after). |
+| i18n approach (Spec 2) | Minimal override layer: `MapBackedStrings`, `map["prop"] ?: fallback(EN)`. |
+| Category mechanism | Generic `DATA_CATEGORY` key + `PluginCategory` enum + one `discoverDataPlugins`. |
+| Surfacing (Spec 2) | Home location per category + plugins tab as install hub. |
+| Legacy `COLOR_PRESETS` | Keep as alias (no regression, Kindle APK stays). |
+| `/plugins/` move | Only convention+template now; move repos later. |

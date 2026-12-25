@@ -1,98 +1,98 @@
-# Font-Plugins P1 — Generische Plugin-Discover-UX (Info-Modal + Vorschau-Bild)
+# Font-Plugins P1 — Generic Plugin Discover UX (info modal + preview image)
 
-> Datum: 2026-06-13 · Status: **umgesetzt** (Branch `feat/font-plugins-p1`) · Phase: P1 von 3 (Font-Plugin-Vorhaben)
+> Date: 2026-06-13 · Status: **implemented** (branch `feat/font-plugins-p1`) · Phase: P1 of 3 (font plugin project)
 
-> **Ist-Nachtrag (2026-06-13):** Umgesetzt mit `multiplatform-markdown-renderer` **0.28.0** statt 0.41.0
-> — 0.41.0 ist mit Kotlin 2.2 gebaut (Metadata 2.2.0 + stdlib 2.3.21) und bricht gegen das Projekt-Kotlin
-> 2.0.21; 0.28.0 ist die neueste 2.0.21-kompatible Release mit **identischer API** (m3-`Markdown`,
-> `Coil2ImageTransformerImpl`, `markdownAnimations{this}`) und transitiv Coil 2.7.0. Dadurch **kein**
-> Projekt-Kotlin- und **kein** compileSdk-Bump nötig (bleibt 34). Die unten genannte „0.41.0" gilt
-> als Soll der Recherche; der Ist ist 0.28.0. Der Loading-Zustand nutzt `LoadingIndicator` (nicht den
-> ursprünglich geplanten dedizierten i18n-Text — animation-gating-Konvention).
+> **Actual addendum (2026-06-13):** Implemented with `multiplatform-markdown-renderer` **0.28.0** instead of 0.41.0
+> — 0.41.0 is built with Kotlin 2.2 (metadata 2.2.0 + stdlib 2.3.21) and breaks against the project Kotlin
+> 2.0.21; 0.28.0 is the newest 2.0.21-compatible release with **identical API** (m3-`Markdown`,
+> `Coil2ImageTransformerImpl`, `markdownAnimations{this}`) and transitively Coil 2.7.0. Therefore **no**
+> project-Kotlin and **no** compileSdk bump needed (stays 34). The "0.41.0" mentioned below counts
+> as the research target; the actual is 0.28.0. The loading state uses `LoadingIndicator` (not the
+> originally planned dedicated i18n text — animation-gating convention).
 
-## Einordnung: das 3-Spec-Vorhaben
+## Context: the 3-spec project
 
-Ziel des Gesamtvorhabens: **Schriftarten als nutzer-installierbare Plugins**, mit guter
-Discover-UX und sauberer Lizenz-Hygiene. Zu groß für einen Plan → drei Specs, je eigener
-Spec→Plan→Bau, in dieser Reihenfolge:
+Goal of the overall project: **fonts as user-installable plugins**, with good
+discover UX and clean license hygiene. Too big for one plan → three specs, each with its own
+spec→plan→build, in this order:
 
-- **P1 (dieses Dokument) — Generische Discover-UX:** Info-Button → Modal mit gerendertem
-  README + generisches Vorschau-Bild. Font-unabhängig, gilt sofort für **alle** Plugin-Typen
-  (Quellen, Presets, Sprachen, UI-Packs, später Fonts). Niedrigstes Risiko, Fundament.
-- **P2 — Font-Plugin-Subsystem:** `PluginCategory.FONT` (additiv), Discovery, TTF aus
-  Fremd-APK-Assets, `nativeAddFont`-JNI (crengine live, ohne Neustart), **SPDX-Lizenz-Gate**
-  (Allowlist, harter Block), Settings-Integration (Plugin-Fonts in `NovelFonts` mergen,
-  Picker, Live-Sample im echten Font).
-- **P3 — 5 Fonts + Specimen-Generator:** Build-Script TTF→Specimen-PNG, fünf data-only
-  Font-APKs (OFL-1.1), `repo.json`-Einträge mit `license`+`previewUrl`+`readmeUrl`,
-  Provenance/NOTICE je Schrift. (Schriften + Upstreams stehen im Memory `font-plugins-research`.)
+- **P1 (this document) — Generic discover UX:** info button → modal with rendered
+  README + generic preview image. Font-independent, applies immediately to **all** plugin types
+  (sources, presets, languages, UI packs, later fonts). Lowest risk, foundation.
+- **P2 — Font plugin subsystem:** `PluginCategory.FONT` (additive), discovery, TTF from
+  third-party APK assets, `nativeAddFont` JNI (crengine live, without restart), **SPDX license gate**
+  (allowlist, hard block), settings integration (merge plugin fonts into `NovelFonts`,
+  picker, live sample in the real font).
+- **P3 — 5 fonts + specimen generator:** build script TTF→specimen PNG, five data-only
+  font APKs (OFL-1.1), `repo.json` entries with `license`+`previewUrl`+`readmeUrl`,
+  provenance/NOTICE per font. (Fonts + upstreams are in the memory `font-plugins-research`.)
 
-Dieses Dokument spezifiziert **nur P1**.
+This document specifies **only P1**.
 
 ## Motivation
 
-Heute zeigt der Plugins-Tab pro entdecktem Repo-Eintrag nur Name + Typ + Version + ABI + Repo
-(`RepoRow` in `app/ui/plugins/PluginsScreen.kt`). Ein Nutzer kann **vor** der Installation nicht
-sehen, **was** ein Plugin ist oder — bei Fonts besonders wichtig — **wie eine Schrift aussieht**.
+Today the plugins tab shows only name + type + version + ABI + repo per discovered repo entry
+(`RepoRow` in `app/ui/plugins/PluginsScreen.kt`). A user cannot see **before** installation
+**what** a plugin is or — especially important for fonts — **what a font looks like**.
 
-P1 schließt diese Lücke generisch: ein Info-Button öffnet ein Modal, das das README des Plugins
-formatiert rendert (inkl. eingebetteter Bilder) und ein optionales Vorschau-Bild zeigt. Weil
-das Vorschau-Bild als generisches Feld liegt, profitieren UI-Packs später ohne Zusatzarbeit
-(„evtl. später auch bei UI-Packs Bilder" — User).
+P1 closes this gap generically: an info button opens a modal that renders the plugin's README
+formatted (incl. embedded images) and shows an optional preview image. Because the preview
+image is a generic field, UI packs benefit later without extra work
+("possibly later also images for UI packs" — user).
 
-## Ziele
+## Goals
 
-1. `RepoPluginEntry` trägt drei **optionale, vorwärtskompatible** Metadaten-Felder
-   (`previewUrl`, `readmeUrl`, `license`) — generisch für alle Plugin-Typen.
-2. Ein **ℹ-Info-Button** links neben dem Download/Install-Control in jeder **Discover-Zeile**.
-3. Ein **Plugin-Info-Modal**, das zeigt: Kopf (Name/Typ/Version/SPDX-Lizenz), optionales
-   Vorschau-Bild, gerendertes README (mit Remote-Bildern → ein im README eingebettetes
-   Font-Specimen erscheint automatisch). Fallback auf das vorhandene `description`-Feld, wenn
-   kein README vorhanden/ladbar.
-4. README-Markdown rendern über eine **AGPL-kompatible, compose-native** Lib mit Remote-Bild-
-   Support; E-Ink-Bewegungs-Invariante **host-erzwungen** (keine Lade-Animation).
-5. Lizenz-/Dokumentations-Pflichten der neuen Lib erfüllt (`NOTICE` + README).
+1. `RepoPluginEntry` carries three **optional, forward-compatible** metadata fields
+   (`previewUrl`, `readmeUrl`, `license`) — generic for all plugin types.
+2. An **ℹ info button** to the left of the download/install control in every **discover row**.
+3. A **plugin info modal** showing: header (name/type/version/SPDX license), optional
+   preview image, rendered README (with remote images → a font specimen embedded in the
+   README appears automatically). Fallback to the existing `description` field when
+   no README is present/loadable.
+4. Render README markdown via an **AGPL-compatible, compose-native** lib with remote-image
+   support; E-Ink motion invariant **host-enforced** (no loading animation).
+5. License/documentation obligations of the new lib fulfilled (`NOTICE` + README).
 
-## Nicht-Ziele (bewusst ausgeklammert)
+## Non-goals (deliberately excluded)
 
-- Font-Kategorie, Font-Settings, Live-Font-Sample → **P2**.
-- Lizenz-**Enforcement** (Allowlist, Install-**Block**) → **P2**. P1 **zeigt** die Lizenz nur an.
-- Specimen-PNG-Generierung, die 5 Font-APKs, `repo.json`-Inhalte → **P3**.
-- Info-Button für **installierte** Plugins: installierte kommen aus dem `PackageManager`
-  (`DiscoveredPlugin`/`DiscoveredDataPlugin`), tragen keine README/Preview-URL → kein README
-  verfügbar. Bleibt draußen (YAGNI); nur Discover-Zeilen (`RepoRow`).
-- Eigene README-Bild-Caching-Strategie jenseits des bestehenden Coil-`ImageLoader`.
+- Font category, font settings, live font sample → **P2**.
+- License **enforcement** (allowlist, install **block**) → **P2**. P1 only **shows** the license.
+- Specimen PNG generation, the 5 font APKs, `repo.json` contents → **P3**.
+- Info button for **installed** plugins: installed ones come from the `PackageManager`
+  (`DiscoveredPlugin`/`DiscoveredDataPlugin`), carry no README/preview URL → no README
+  available. Stays out (YAGNI); only discover rows (`RepoRow`).
+- Own README image caching strategy beyond the existing Coil `ImageLoader`.
 
-## Architektur
+## Architecture
 
-### Abhängigkeit: Markdown-Renderer
+### Dependency: markdown renderer
 
-`com.mikepenz:multiplatform-markdown-renderer` **0.41.0** (stabil; **nicht** 0.42.0-b01 beta).
-Recherche-verifiziert (LICENSE-Datei + Maven-POM geöffnet, Workflow 2026-06-13, Details im
-Memory `font-plugins-research`):
+`com.mikepenz:multiplatform-markdown-renderer` **0.41.0** (stable; **not** 0.42.0-b01 beta).
+Research-verified (LICENSE file + Maven POM opened, workflow 2026-06-13, details in the
+memory `font-plugins-research`):
 
-- **Apache-2.0** — one-way **AGPL-3.0-or-later-kompatibel** (FSF-bestätigt: Apache-2.0 →
-  GPLv3/AGPLv3). Trailing-MIT-Block (Erik Hellman) für geforkte Teile, ebenfalls kompatibel.
-- **Pure Jetpack Compose** (kein TextView/Markwon-View-Interop).
-- **Coil-2-Variante** verwenden (App ist auf **Coil 2.7.0**, nicht Coil 3 — sonst zweiter
-  Coil-Stack). Module:
+- **Apache-2.0** — one-way **AGPL-3.0-or-later compatible** (FSF-confirmed: Apache-2.0 →
+  GPLv3/AGPLv3). Trailing MIT block (Erik Hellman) for forked parts, also compatible.
+- **Pure Jetpack Compose** (no TextView/Markwon view interop).
+- **Use the Coil 2 variant** (app is on **Coil 2.7.0**, not Coil 3 — otherwise a second
+  Coil stack). Modules:
   - `com.mikepenz:multiplatform-markdown-renderer-android:0.41.0`
-  - `com.mikepenz:multiplatform-markdown-renderer-m3:0.41.0` (Material3-Theming)
-  - `com.mikepenz:multiplatform-markdown-renderer-coil2:0.41.0` (Remote-Bilder)
-  Version in `gradle/libs.versions.toml` zentral pflegen.
-- Remote-Bilder: `Markdown(text, imageTransformer = <coil2-Transformer>)`; der App-`ImageLoader`
-  aus `app/di/AppModule.kt` wird übergeben (geteilter Cache; `crossfade(false)` für E-Ink).
-- **E-Ink-Invariante (Pflicht):** Default `markdownAnimations()` ruft `animateContentSize()`
-  beim Bild-Laden → verletzt `animation-gating.md`. Opt-out über `LocalEinkMode`:
+  - `com.mikepenz:multiplatform-markdown-renderer-m3:0.41.0` (Material3 theming)
+  - `com.mikepenz:multiplatform-markdown-renderer-coil2:0.41.0` (remote images)
+  Version maintained centrally in `gradle/libs.versions.toml`.
+- Remote images: `Markdown(text, imageTransformer = <coil2 transformer>)`; the app `ImageLoader`
+  from `app/di/AppModule.kt` is passed in (shared cache; `crossfade(false)` for E-Ink).
+- **E-Ink invariant (mandatory):** default `markdownAnimations()` calls `animateContentSize()`
+  when loading an image → violates `animation-gating.md`. Opt-out via `LocalEinkMode`:
   `animations = markdownAnimations(animateTextSize = { mod -> if (eink) mod else mod.animateContentSize() })`.
-  Auf E-Ink wird der Modifier unverändert zurückgegeben → keine Bewegung. Die exakte
-  Signatur/Klassennamen des coil2-Transformers + `markdownAnimations` werden zur Implementierung
-  gegen die 0.41.0-Quelle fixiert (Plan-Aufgabe).
+  On E-Ink the modifier is returned unchanged → no motion. The exact
+  signature/class names of the coil2 transformer + `markdownAnimations` are pinned against the
+  0.41.0 source during implementation (plan task).
 
-### Datenvertrag (Modul `:data`)
+### Data contract (module `:data`)
 
-`data/.../plugin/repo/RepoModels.kt` — `RepoPluginEntry` um drei Felder erweitern, alle mit
-Default `""` (toleranter Parse; `parseRepoIndex` ignoriert unbekannte Felder bereits):
+`data/.../plugin/repo/RepoModels.kt` — extend `RepoPluginEntry` with three fields, all with
+default `""` (tolerant parsing; `parseRepoIndex` already ignores unknown fields):
 
 ```kotlin
 @Serializable
@@ -106,134 +106,134 @@ data class RepoPluginEntry(
     val versionName: String = "",
     val apkUrl: String = "",
     val fingerprint: String = "",
-    val previewUrl: String = "",   // NEU — generisches Vorschau-Bild (alle Typen)
-    val readmeUrl: String = "",    // NEU — README.md zum Rendern
-    val license: String = "",      // NEU — SPDX (P1: nur Anzeige; P2: Allowlist/Block)
+    val previewUrl: String = "",   // NEW — generic preview image (all types)
+    val readmeUrl: String = "",    // NEW — README.md to render
+    val license: String = "",      // NEW — SPDX (P1: display only; P2: allowlist/block)
 )
 ```
 
-- `parseRepoIndex` bleibt unverändert (Pflichtfelder-Filter unberührt; die drei neuen Felder
-  sind optional). `previewUrl`/`readmeUrl` werden — wenn relativ — wie `apkUrl` über
-  `resolveApkUrl(repoUrl, …)` gegen die Repo-Basis aufgelöst (gemeinsame Auflösung
-  wiederverwenden, nicht duplizieren — `shared-structure-before-variants.md`).
-- Die Felder fließen unverändert durch `BrowsableEntry` → `BrowserRow` (beide tragen schon
-  `entry`/`item.entry`, also kein Strukturumbau — die UI liest `row.item.entry.previewUrl` etc.).
+- `parseRepoIndex` stays unchanged (required-field filter untouched; the three new fields
+  are optional). `previewUrl`/`readmeUrl` are — when relative — resolved like `apkUrl` via
+  `resolveApkUrl(repoUrl, …)` against the repo base (reuse the shared resolution, don't
+  duplicate — `shared-structure-before-variants.md`).
+- The fields flow unchanged through `BrowsableEntry` → `BrowserRow` (both already carry
+  `entry`/`item.entry`, so no structural change — the UI reads `row.item.entry.previewUrl` etc.).
 
-### README-Fetch (Modul `:data`)
+### README fetch (module `:data`)
 
-`data/.../plugin/repo/PluginRepoClient.kt` — Schwester zu `fetchIndex`:
+`data/.../plugin/repo/PluginRepoClient.kt` — sibling of `fetchIndex`:
 
 ```kotlin
-/** Lädt beliebigen Text (README-Markdown); null bei Netz-/HTTP-Fehler. */
+/** Loads arbitrary text (README markdown); null on network/HTTP error. */
 suspend fun fetchText(url: String): String?
 ```
 
-Reines I/O auf `Dispatchers.IO`, identisches Fehlerverhalten wie `fetchIndex` (null bei
-Fehler/nicht-2xx). Kein Parsen.
+Pure I/O on `Dispatchers.IO`, identical error behavior to `fetchIndex` (null on
+error/non-2xx). No parsing.
 
-### State (Modul `:app`)
+### State (module `:app`)
 
-`app/ui/plugins/PluginsViewModel.kt` — Info-Modal-Zustand:
+`app/ui/plugins/PluginsViewModel.kt` — info modal state:
 
-- `infoFor: StateFlow<BrowserRow?>` — welche Zeile das Modal zeigt (null = zu).
-- `readmeState: StateFlow<ReadmeState>` — `Loading | Loaded(text) | Empty` (Empty = kein
-  README/Fehler → Fallback auf `description`).
-- `openInfo(row)` setzt `infoFor`, startet (falls `readmeUrl` nicht leer) `fetchText` und füllt
-  `readmeState`; sonst `Empty`. `closeInfo()` räumt beides ab.
+- `infoFor: StateFlow<BrowserRow?>` — which row the modal shows (null = closed).
+- `readmeState: StateFlow<ReadmeState>` — `Loading | Loaded(text) | Empty` (Empty = no
+  README/error → fallback to `description`).
+- `openInfo(row)` sets `infoFor`, starts (if `readmeUrl` is not empty) `fetchText` and fills
+  `readmeState`; otherwise `Empty`. `closeInfo()` clears both.
 
-### UI (Modul `:app`)
+### UI (module `:app`)
 
 `app/ui/plugins/PluginsScreen.kt`:
 
-1. `RepoRow` bekommt `onInfo: () -> Unit`. Ein **ℹ-`IconButton`** wird **vor** dem
-   Install/Update/Status-Block gerendert (links davon). Glyphe: `AppIcons.Info` (existiert in der
-   Icon-Registry verifizieren; sonst `IconKey` + Mapping in `DefaultIconPack` ergänzen, siehe
-   `eink-design-language.md` / Icon-System). Flacher 1.5px-Stil unverändert.
-2. Ein neues `PluginInfoModal` (privates Composable, `EinkInfoDialog`-Basis — die etablierte
-   Dialog-Naht, `eink-design-language.md`):
-   - **Kopf:** Name (`entry.name`), Typ-Label (vorhandenes `typeLabel`-Mapping), `v{versionName}`,
-     und — falls `entry.license` nicht leer — die SPDX-Lizenz als gedämpfte Zeile.
-   - **Vorschau-Bild:** falls `entry.previewUrl` nicht leer → `FilteredImage`/`AsyncImage` mit dem
-     App-`ImageLoader`, `crossfade(false)`. Fehlt/Fehler → weglassen (kein Platzhalter-Spuk).
-   - **Body:** `readmeState` → `Loading` = `LoadingIndicator`; `Loaded` = gerendertes Markdown
-     (Lib, Remote-Bilder an, E-Ink-Anim aus); `Empty` = `entry.description` als einfacher Text
-     (oder ein „Keine Beschreibung"-Hinweis, falls auch `description` leer).
-3. `PluginsScreen` verdrahtet `onInfo = { viewModel.openInfo(row) }` und rendert
-   `PluginInfoModal` an `infoFor`.
+1. `RepoRow` gets `onInfo: () -> Unit`. An **ℹ `IconButton`** is rendered **before** the
+   install/update/status block (to its left). Glyph: `AppIcons.Info` (verify it exists in the
+   icon registry; otherwise add `IconKey` + mapping in `DefaultIconPack`, see
+   `eink-design-language.md` / icon system). Flat 1.5px style unchanged.
+2. A new `PluginInfoModal` (private composable, `EinkInfoDialog` base — the established
+   dialog seam, `eink-design-language.md`):
+   - **header:** name (`entry.name`), type label (existing `typeLabel` mapping), `v{versionName}`,
+     and — if `entry.license` is not empty — the SPDX license as a muted line.
+   - **Preview image:** if `entry.previewUrl` is not empty → `FilteredImage`/`AsyncImage` with the
+     app `ImageLoader`, `crossfade(false)`. Missing/error → omit (no placeholder ghosting).
+   - **Body:** `readmeState` → `Loading` = `LoadingIndicator`; `Loaded` = rendered markdown
+     (lib, remote images on, E-Ink animations off); `Empty` = `entry.description` as plain text
+     (or a "no description" hint if `description` is also empty).
+3. `PluginsScreen` wires `onInfo = { viewModel.openInfo(row) }` and renders
+   `PluginInfoModal` at `infoFor`.
 
-### i18n (`app/i18n/Strings.kt`, de+en, Compile-Parität)
+### i18n (`app/i18n/Strings.kt`, de+en, compile parity)
 
-Neue Keys: `pluginInfo` (Button-Label/ContentDescription), `pluginInfoTitle` (optional), 
-`pluginInfoLicense` (Label „Lizenz"), `pluginInfoNoReadme`/`pluginInfoLoadingReadme`. Echte
-Umlaute.
+New keys: `pluginInfo` (button label/contentDescription), `pluginInfoTitle` (optional),
+`pluginInfoLicense` (label "License"), `pluginInfoNoReadme`/`pluginInfoLoadingReadme`. Real
+umlauts.
 
-## Datenfluss
+## Data flow
 
 ```
-repo.json (P3 füllt previewUrl/readmeUrl/license)
-  → PluginRepoClient.fetchIndex → parseRepoIndex (RepoPluginEntry inkl. 3 neue Felder)
+repo.json (P3 fills previewUrl/readmeUrl/license)
+  → PluginRepoClient.fetchIndex → parseRepoIndex (RepoPluginEntry incl. 3 new fields)
   → mergeRepoEntries → BrowsableEntry → BrowserRow
   → PluginsScreen RepoRow [ℹ]  --onInfo-->  PluginsViewModel.openInfo(row)
-       │                                        ├─ readmeUrl leer? → readmeState=Empty
-       │                                        └─ sonst PluginRepoClient.fetchText(readmeUrl)
-       │                                              → Loaded(text) | Empty (Fehler)
+       │                                        ├─ readmeUrl empty? → readmeState=Empty
+       │                                        └─ else PluginRepoClient.fetchText(readmeUrl)
+       │                                              → Loaded(text) | Empty (error)
        └─ PluginInfoModal(infoFor, readmeState)
-            Kopf(name/typ/version/license) + previewUrl-Bild + Markdown(readme) / description-Fallback
+            header(name/type/version/license) + previewUrl image + Markdown(readme) / description fallback
 ```
 
-## Fehlerbehandlung
+## Error handling
 
-- `readmeUrl` leer **oder** `fetchText` liefert null → `Empty` → `description` zeigen (oder
-  Hinweistext, wenn auch leer). Nie Spinner-Hänger.
-- `previewUrl` leer **oder** Bild-Laden scheitert (Coil) → Bild-Sektion weglassen.
-- Unbekannte/zukünftige `repo.json`-Felder → von `Json { ignoreUnknownKeys = true }` ignoriert
-  (Bestand).
-- Kein Netz beim Modal-Öffnen → README `Empty`, Bild fehlt → Modal zeigt nur Kopf + ggf.
-  `description`. Kein Crash.
+- `readmeUrl` empty **or** `fetchText` returns null → `Empty` → show `description` (or
+  a hint text if that is empty too). Never a spinner hang.
+- `previewUrl` empty **or** image loading fails (Coil) → omit the image section.
+- Unknown/future `repo.json` fields → ignored by `Json { ignoreUnknownKeys = true }`
+  (existing behavior).
+- No network when the modal opens → README `Empty`, image missing → modal shows only header + maybe
+  `description`. No crash.
 
-## E-Ink-Invarianten (host-erzwungen)
+## E-Ink invariants (host-enforced)
 
-- **Keine Bewegung:** `markdownAnimations`-Opt-out über `LocalEinkMode` (s. o.); Coil
-  `crossfade(false)`. Verifizieren, dass die Lib sonst keine Motion einbringt (Recherche: tut
-  sie nicht — reiner Text/Bild-Renderer).
-- Flacher Onyx-Look: Modal über `EinkInfoDialog` (1.5px-Border, kein Schatten), Icons via
-  `AppIcons`. Konform `eink-design-language.md`.
-- Akzent/Theme über Tokens (kein Hardcode).
+- **No motion:** `markdownAnimations` opt-out via `LocalEinkMode` (see above); Coil
+  `crossfade(false)`. Verify that the lib otherwise introduces no motion (research: it
+  doesn't — pure text/image renderer).
+- Flat Onyx look: modal via `EinkInfoDialog` (1.5px border, no shadow), icons via
+  `AppIcons`. Conformant with `eink-design-language.md`.
+- Accent/theme via tokens (no hardcoding).
 
-## Lizenz- & Doku-Pflichten (Teil von P1)
+## License & documentation obligations (part of P1)
 
-- `NOTICE`: Eintrag „multiplatform-markdown-renderer (Markdown-Render im Plugin-Info-Modal) —
-  Apache-2.0, Mike Penz" + den eingebetteten MIT-Hinweis (Erik Hellman 2021) + Coil-Transitiv
-  (Apache-2.0, falls nicht schon gelistet) — mit Repo-URL.
-- `README.md`: Bundled-/Dependency-Lizenzzeile um die Lib ergänzen; **Link zum Lib-Repo**
-  (`https://github.com/mikepenz/multiplatform-markdown-renderer`). (User-Wunsch: README verlinkt
-  die einzelnen Projekte.)
-- `komga-doc-sync`: betroffene Rules/Docs im selben Commit nachziehen, soweit P1 sie berührt
-  (Plugin-Discover-UX). `data-provenance.md` betrifft P1 nicht (keine Datenquelle), greift in P3.
+- `NOTICE`: entry "multiplatform-markdown-renderer (markdown rendering in the plugin info modal) —
+  Apache-2.0, Mike Penz" + the embedded MIT notice (Erik Hellman 2021) + Coil transitive
+  (Apache-2.0, if not already listed) — with repo URL.
+- `README.md`: add a bundled/dependency license line for the lib; **link to the lib repo**
+  (`https://github.com/mikepenz/multiplatform-markdown-renderer`). (User request: README links
+  the individual projects.)
+- `komga-doc-sync`: pull along affected rules/docs in the same commit as far as P1 touches
+  them (plugin discover UX). `data-provenance.md` does not concern P1 (no data source), kicks in at P3.
 
 ## Tests
 
-- **Unit, pure (`:data`):** `RepoIndexParserTest` erweitern — `parseRepoIndex` mit gesetzten
-  `previewUrl`/`readmeUrl`/`license` **und** mit fehlenden (Default `""`); relative
-  `previewUrl`/`readmeUrl` werden korrekt gegen die Repo-Basis aufgelöst.
-- **ViewModel-Logik:** `openInfo` mit leerem `readmeUrl` → `Empty` ohne Netz-Call; mit gesetztem
-  → `fetchText` aufgerufen, `Loaded`/`Empty` je Ergebnis (mit Fake-Client).
-- **E-Ink-Gating:** Verdrahtung der `markdownAnimations`-Opt-out gegen `LocalEinkMode` belegt
-  (Unit/Preview oder kleiner UI-Test — der Pfad muss existieren).
-- **E2E/manuell:** Test-`repo.json`-Fixture (MockWebServer, Muster `PluginRepoClientTest`) mit
-  einem Eintrag inkl. `readmeUrl`+`previewUrl` → Info-Modal zeigt Bild + gerendertes README
-  (Emulator `eink_test`, Boox-Maße). Beweis per Screenshot.
+- **Unit, pure (`:data`):** extend `RepoIndexParserTest` — `parseRepoIndex` with set
+  `previewUrl`/`readmeUrl`/`license` **and** with missing ones (default `""`); relative
+  `previewUrl`/`readmeUrl` are resolved correctly against the repo base.
+- **ViewModel logic:** `openInfo` with empty `readmeUrl` → `Empty` without a network call; with a set
+  one → `fetchText` called, `Loaded`/`Empty` depending on the result (with fake client).
+- **E-Ink gating:** wiring of the `markdownAnimations` opt-out against `LocalEinkMode` proven
+  (unit/preview or small UI test — the path must exist).
+- **E2E/manual:** test `repo.json` fixture (MockWebServer, pattern `PluginRepoClientTest`) with
+  one entry incl. `readmeUrl`+`previewUrl` → info modal shows image + rendered README
+  (emulator `eink_test`, Boox dimensions). Proof via screenshot.
 
-## Risiken / offene Punkte
+## Risks / open points
 
-- **Exakte 0.41.0-API** (coil2-Transformer-Klasse, `markdownAnimations`-Signatur) muss zur
-  Implementierung gegen die Quelle fixiert werden — Plan-Aufgabe, kein Design-Risiko.
-- Lib zieht Coil-2-Transitiv: passt zum App-Stack (kein neuer Coil). Method-Count minimal.
-- Markdown-Render auf großem README: README bewusst klein halten (Font-Plugins: Name +
-  Specimen-Bild + 2–3 Zeilen). Kein Paging nötig (Modal scrollt).
+- **Exact 0.41.0 API** (coil2 transformer class, `markdownAnimations` signature) must be pinned
+  against the source during implementation — plan task, not a design risk.
+- Lib pulls Coil 2 transitively: fits the app stack (no new Coil). Method count minimal.
+- Markdown rendering on a large README: keep the README deliberately small (font plugins: name +
+  specimen image + 2–3 lines). No paging needed (modal scrolls).
 
-## Abgrenzung zur Folge
+## Boundary to follow-ups
 
-P2 baut **auf** den `license`-Feldern auf (Allowlist/Block) und nutzt `previewUrl`/`readmeUrl`
-für die Font-Discover-Zeilen unverändert weiter. P3 **füllt** die Felder in den realen
-`repo.json`-Einträgen + liefert die Specimen-PNGs (die im README eingebettet via P1 erscheinen).
+P2 builds **on** the `license` fields (allowlist/block) and uses `previewUrl`/`readmeUrl`
+for the font discover rows unchanged. P3 **fills** the fields in the real
+`repo.json` entries + delivers the specimen PNGs (which appear embedded in the README via P1).

@@ -30,9 +30,9 @@ import org.junit.jupiter.api.Test
 class EpubBytesLoaderTest {
 
     /**
-     * Quellen-agnostische Test-Quelle: implementiert nur die für den Loader relevanten
-     * Methoden ([downloadFile] über [BrowsableSource], [pullProgress] über [SyncingSource]).
-     * Beweist, dass der Loader über die Naht arbeitet — kein Komga-Wissen nötig.
+     * Source-agnostic test source: implements only the methods relevant for the loader
+     * ([downloadFile] via [BrowsableSource], [pullProgress] via [SyncingSource]).
+     * Proves that the loader works via the seam — no Komga knowledge needed.
      */
     private class FakeSource(
         override val id: Long = 7L,
@@ -65,7 +65,7 @@ class EpubBytesLoaderTest {
         override suspend fun clear() = error("not used")
     }
 
-    /** [ActiveSource] ist `open`; der Test liefert eine feste Quelle, statt eine echte aufzubauen. */
+    /** [ActiveSource] is `open`; the test supplies a fixed source instead of building a real one. */
     private class FakeActiveSource(private val source: BrowsableSource?) : ActiveSource(
         sources = SourceManager(),
         servers = FakeServerRepository(),
@@ -99,7 +99,7 @@ class EpubBytesLoaderTest {
     )
 
     @Test
-    fun `load mit forceStream liefert die downloadFile-Bytes der Quelle dieses Werks`() = runBlocking {
+    fun `load with forceStream returns the downloadFile bytes of this work's source`() = runBlocking {
         val loader = loader(FakeSource(fileBytes = "EPUB".toByteArray()))
 
         val bytes = loader.load(bookId = "b1", sourceId = 7L, forceStream = true)
@@ -108,7 +108,7 @@ class EpubBytesLoaderTest {
     }
 
     @Test
-    fun `load ohne forceStream bevorzugt den lokalen Download`() = runBlocking {
+    fun `load without forceStream prefers the local download`() = runBlocking {
         val local = DownloadedBook(
             bookRemoteId = "b1", sourceId = 7L, seriesRemoteId = "s1",
             title = "T", format = "epub", localPath = "/tmp/x.epub", totalPages = 1,
@@ -125,8 +125,8 @@ class EpubBytesLoaderTest {
     }
 
     @Test
-    fun `startProgressFraction bildet pullProgress auf relative Position ab`() = runBlocking {
-        // page 26 von totalPages 51 → (26-1)/(51-1) = 25/50 = 0.5
+    fun `startProgressFraction maps pullProgress to a relative position`() = runBlocking {
+        // page 26 of totalPages 51 → (26-1)/(51-1) = 25/50 = 0.5
         val loader = loader(
             FakeSource(progress = ReadProgress(bookId = 0, page = 26, totalPages = 51, updatedAt = 0)),
         )
@@ -137,7 +137,7 @@ class EpubBytesLoaderTest {
     }
 
     @Test
-    fun `startProgressFraction ist 0 ohne aktive Quelle`() = runBlocking {
+    fun `startProgressFraction is 0 without an active source`() = runBlocking {
         val loader = loader(source = null)
 
         assertEquals(0f, loader.startProgressFraction(bookId = "b1", sourceId = 7L))

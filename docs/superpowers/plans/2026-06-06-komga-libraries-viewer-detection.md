@@ -1,48 +1,48 @@
-# Komga-Libraries + echte Viewer-Erkennung — Implementation Plan
+# Komga libraries + actual viewer detection — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Den Lese-Modus (Webtoon vs. Paged) aus echten Komga-Metadaten erkennen statt aus einem erzwungenen Gruppen-Typ, und Komga-Libraries frei in benennbare, nachträglich editierbare App-Bibliotheken bündeln.
+**Goal:** Detect the reading mode (Webtoon vs. Paged) from real Komga metadata instead of an enforced group type, and bundle Komga libraries into freely nameable, later-editable app libraries.
 
-**Architecture:** Naht A trägt `readingDirection` quellen-agnostisch ins Domain-Modell. Naht B (`ResolveViewerType`) wird zu einer 6-stufigen Prioritätsregel, aufgelöst pro Buch beim Öffnen. Naht C führt eine optionale `ContainerSource`-Capability ein (Komga-Libraries); `KomgaSource` implementiert sie und filtert `browse` per `library_id`. Die `Shelf` (App-Bibliothek) bündelt pro Quelle ausgewählte Container und trägt einen optionalen Default-Typ als Viewer-Notnagel.
+**Architecture:** Seam A carries `readingDirection` source-agnostically into the domain model. Seam B (`ResolveViewerType`) becomes a 6-stage priority rule, resolved per book on open. Seam C introduces an optional `ContainerSource` capability (Komga libraries); `KomgaSource` implements it and filters `browse` by `library_id`. The `Shelf` (app library) bundles selected containers per source and carries an optional default type as a viewer fallback.
 
 **Tech Stack:** Kotlin, Hilt, Room (Migration v5→v6), Retrofit/kotlinx.serialization, Jetpack Compose, kotlin.test + MockWebServer.
 
-**Wichtige Architektur-Erkenntnis:** `ViewerMode` (App) hat nur `{PAGED, WEBTOON}`. EPUB/Novel wird bereits über `BookFormat.EPUB` zum EpubReader geleitet — daher betrifft die Viewer-Erkennung ausschließlich **Webtoon vs. Paged**. Die Domain-`ViewerType.EPUB` bleibt für Vollständigkeit/Doku erhalten, wird in der App aber auf `ViewerMode.PAGED` gemappt (EPUB-Bücher wählen den Reader per Format).
+**Important architecture insight:** `ViewerMode` (app) only has `{PAGED, WEBTOON}`. EPUB/Novel is already routed to the EpubReader via `BookFormat.EPUB` — therefore viewer detection concerns exclusively **Webtoon vs. Paged**. The domain `ViewerType.EPUB` remains for completeness/docs, but is mapped to `ViewerMode.PAGED` in the app (EPUB books choose the reader by format).
 
 ---
 
 ## File Structure
 
 **Domain (`domain/`)**
-- Create `model/ReadingDirection.kt` — neutrales Enum `LTR, RTL, VERTICAL, WEBTOON`.
-- Modify `model/Series.kt` — Feld `readingDirection: ReadingDirection?`.
-- Modify `model/Shelf.kt` — `sources: List<ShelfSource>` + `defaultContentType: ContentType?`; neue `ShelfSource`.
+- Create `model/ReadingDirection.kt` — neutral enum `LTR, RTL, VERTICAL, WEBTOON`.
+- Modify `model/Series.kt` — field `readingDirection: ReadingDirection?`.
+- Modify `model/Shelf.kt` — `sources: List<ShelfSource>` + `defaultContentType: ContentType?`; new `ShelfSource`.
 - Modify `source/MediaSource.kt` — `SourceContainer`, `ContainerSource`, `SourceFilter.containerIds`.
-- Modify `usecase/ResolveViewerType.kt` — neue Signatur + Prioritätsregel.
-- Modify `repository/ShelfRepository.kt` — `add` gibt `Long` zurück, neues `update`.
+- Modify `usecase/ResolveViewerType.kt` — new signature + priority rule.
+- Modify `repository/ShelfRepository.kt` — `add` returns `Long`, new `update`.
 
 **Source-Komga (`source-komga/`)**
-- Modify `dto/KomgaDtos.kt` — `SeriesMetadataDto.readingDirection`; neues `LibraryDto`.
+- Modify `dto/KomgaDtos.kt` — `SeriesMetadataDto.readingDirection`; new `LibraryDto`.
 - Modify `KomgaMapper.kt` — `readingDirection`-Mapping.
 - Modify `KomgaApi.kt` — `listLibraries()`, `library_id`-Param an `listSeries`.
 - Modify `KomgaSource.kt` — `ContainerSource`-Impl + `browse`-Filter.
 
 **Data (`data/`)**
-- Modify `db/Entities.kt` — `ShelfEntity` Spalten `sources`, `defaultContentType`.
+- Modify `db/Entities.kt` — `ShelfEntity` columns `sources`, `defaultContentType`.
 - Modify `db/AppDatabase.kt` — Version 6, `MIGRATION_5_6`.
-- Modify `db/ShelfDao.kt` — `update` (bereits via REPLACE-Insert abgedeckt; kein neuer Code nötig).
+- Modify `db/ShelfDao.kt` — `update` (already covered via REPLACE-insert; no new code needed).
 - Modify `repository/RoomShelfRepository.kt` — Encode/Decode + `update`.
-- Modify `di/DataModule.kt` — `MIGRATION_5_6` registrieren.
+- Modify `di/DataModule.kt` — register `MIGRATION_5_6`.
 
 **App (`app/`)**
-- Modify `ui/groups/GroupsViewModel.kt` — Container laden, `add/updateGroup` mit neuem Modell.
-- Modify `ui/groups/GroupsScreen.kt` — `LibraryEditDialog` (create+edit), Settings-Icon je Karte.
-- Modify `ui/groups/GroupBrowseViewModel.kt` — Container-Filter, kein Viewer mehr im Grid.
+- Modify `ui/groups/GroupsViewModel.kt` — load containers, `add/updateGroup` with the new model.
+- Modify `ui/groups/GroupsScreen.kt` — `LibraryEditDialog` (create+edit), settings icon ever map.
+- Modify `ui/groups/GroupBrowseViewModel.kt` — container filter, no viewer in the grid anymore.
 - Modify `ui/groups/GroupBrowseRoute.kt` — `onOpenSeries(seriesId, shelfId)`.
-- Modify `ui/series/SeriesDetailViewModel.kt` — per-Buch Viewer via `ResolveViewerType` + optionalem Shelf-Fallback.
-- Modify `ui/series/SeriesDetailScreen.kt` — `onOpenBook` mit `viewerMode`.
-- Modify `MainActivity.kt` — Nav: `shelfId` statt `viewerMode` nach SeriesDetail tragen.
+- Modify `ui/series/SeriesDetailViewModel.kt` — per-book viewer via `ResolveViewerType` + optional shelf fallback.
+- Modify `ui/series/SeriesDetailScreen.kt` — `onOpenBook` with `viewerMode`.
+- Modify `MainActivity.kt` — nav: carry `shelfId` instead of `viewerMode` to SeriesDetail.
 - Modify `i18n/Strings.kt` — Rename DE+EN.
 
 **Docs/Skill**
@@ -51,7 +51,7 @@
 
 ---
 
-## Task 1: readingDirection durch das Komga-Mapping
+## Task 1: readingDirection through the Komga mapping
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ReadingDirection.kt`
@@ -60,11 +60,11 @@
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt:21-30` (toSeries)
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperTest.kt`
 
-- [ ] **Step 1: Failing Test schreiben** — am Ende von `KomgaMapperTest` (vor letzter `}`), neue Tests anhängen:
+- [ ] **Step 1: Write failing test** — at the end of `KomgaMapperTest` (before the last `}`), append new tests:
 
 ```kotlin
     @Test
-    fun `Series-readingDirection wird aus Komga-Wert gemappt`() {
+    fun `Series readingDirection is mapped from the Komga value`() {
         val webtoon = mapper.toSeries(
             SeriesDto(id = "S1", name = "Tower", metadata = SeriesMetadataDto(readingDirection = "WEBTOON")),
         )
@@ -76,24 +76,24 @@
     }
 
     @Test
-    fun `Series-readingDirection ist null bei leer oder unbekannt`() {
-        val leer = mapper.toSeries(SeriesDto(id = "S3", name = "X"))
-        val unbekannt = mapper.toSeries(
+    fun `Series readingDirection is null when empty or unknown`() {
+        val empty = mapper.toSeries(SeriesDto(id = "S3", name = "X"))
+        val unknown = mapper.toSeries(
             SeriesDto(id = "S4", name = "Y", metadata = SeriesMetadataDto(readingDirection = "DIAGONAL")),
         )
-        assertNull(leer.readingDirection)
-        assertNull(unbekannt.readingDirection)
+        assertNull(empty.readingDirection)
+        assertNull(unknown.readingDirection)
     }
 ```
 
-Import oben ergänzen: `import com.komgareader.domain.model.ReadingDirection`.
+Add import at the top: `import com.komgareader.domain.model.ReadingDirection`.
 
-- [ ] **Step 2: Test laufen lassen — muss fehlschlagen**
+- [ ] **Step 2: Run the test — must fail**
 
 Run: `./gradlew :source-komga:test --tests "com.komgareader.source.komga.KomgaMapperTest"`
 Expected: FAIL — `Unresolved reference: ReadingDirection` / `readingDirection`.
 
-- [ ] **Step 3: `ReadingDirection` anlegen**
+- [ ] **Step 3: `ReadingDirection` create**
 
 `domain/src/main/kotlin/com/komgareader/domain/model/ReadingDirection.kt`:
 
@@ -101,16 +101,16 @@ Expected: FAIL — `Unresolved reference: ReadingDirection` / `readingDirection`
 package com.komgareader.domain.model
 
 /**
- * Lese-Richtung einer Serie, quellen-agnostisch (Naht A). `VERTICAL`/`WEBTOON`
- * bedeuten vertikalen Strip; `LTR`/`RTL` paginierte Comics/Manga. `null` =
- * unbekannt → der Viewer fällt auf Format bzw. Bibliotheks-Default zurück.
+ * Reading direction of a series, source-agnostic (seam A). `VERTICAL`/`WEBTOON`
+ * mean a vertical strip; `LTR`/`RTL` paginated comics/manga. `null` =
+ * unknown → the viewer falls back to format or library default.
  */
 enum class ReadingDirection { LTR, RTL, VERTICAL, WEBTOON }
 ```
 
-- [ ] **Step 4: `Series` um `readingDirection` erweitern**
+- [ ] **Step 4: Extend `Series` with `readingDirection`**
 
-In `domain/src/main/kotlin/com/komgareader/domain/model/Series.kt`, nach `genres`:
+In `domain/src/main/kotlin/com/komgareader/domain/model/Series.kt`, after `genres`:
 
 ```kotlin
     val genres: List<String> = emptyList(),
@@ -118,7 +118,7 @@ In `domain/src/main/kotlin/com/komgareader/domain/model/Series.kt`, nach `genres
 )
 ```
 
-- [ ] **Step 5: DTO-Feld ergänzen**
+- [ ] **Step 5: Add DTO field**
 
 In `KomgaDtos.kt` `SeriesMetadataDto`:
 
@@ -132,9 +132,9 @@ data class SeriesMetadataDto(
 )
 ```
 
-- [ ] **Step 6: Mapping im `KomgaMapper`**
+- [ ] **Step 6: Mapping in the `KomgaMapper`**
 
-In `KomgaMapper.kt` Imports ergänzen: `import com.komgareader.domain.model.ReadingDirection`. In `toSeries(...)` nach `genres = dto.metadata.genres,`:
+In `KomgaMapper.kt` add imports: `import com.komgareader.domain.model.ReadingDirection`. In `toSeries(...)` after `genres = dto.metadata.genres,`:
 
 ```kotlin
         genres = dto.metadata.genres,
@@ -150,31 +150,31 @@ In `KomgaMapper.kt` Imports ergänzen: `import com.komgareader.domain.model.Read
     }
 ```
 
-(Die schließende `)` von `toSeries` entfällt an alter Stelle — siehe oben.)
+(The closing `)` of `toSeries` is removed at the old spot — see above.)
 
-- [ ] **Step 7: Test laufen lassen — muss bestehen**
+- [ ] **Step 7: Run the test — must pass**
 
 Run: `./gradlew :source-komga:test --tests "com.komgareader.source.komga.KomgaMapperTest"`
-Expected: PASS (alle Tests grün).
+Expected: PASS (all tests green).
 
 - [ ] **Step 8: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/ReadingDirection.kt domain/src/main/kotlin/com/komgareader/domain/model/Series.kt source-komga/src/main/kotlin/com/komgareader/source/komga/dto/KomgaDtos.kt source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperTest.kt
-git commit -m "feat(domain): readingDirection aus Komga-Metadaten mappen (Naht A)"
+git commit -m "feat(domain): readingDirection aus Komga metadata mappen (seam A)"
 ```
 
 ---
 
-## Task 2: ResolveViewerType — Prioritätsregel (Naht B)
+## Task 2: ResolveViewerType — priority rule (seam B)
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt`
 
-> Hinweis: Der einzige bisherige Aufrufer (`GroupBrowseViewModel`) wird erst in Task 6 angepasst. Damit das Domain-Modul nach diesem Task **isoliert** grün baut, kompiliert die App-Schicht erst nach Task 6 wieder. Das ist gewollt — committe trotzdem (Domain-Tests laufen unabhängig). Falls der gewählte Ausführungsmodus einen vollen App-Build pro Task erzwingt, Task 2 und Task 6 zusammen ausführen.
+> Note: the only previous caller (`GroupBrowseViewModel`) is adapted only in Task 6. So that the domain module still builds green in isolation after this task, the app layer only compiles again after Task 6. That is intended — still commit (domain tests run independently). If the chosen execution mode enforces a full app build per task, run Task 2 and Task 6 together.
 
-- [ ] **Step 1: Test-Datei ersetzen** durch die Prioritätsregel-Tests:
+- [ ] **Step 1: Replace test file** with the priority-rule tests:
 
 `domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt`:
 
@@ -206,53 +206,53 @@ class ResolveViewerTypeTest {
         Book(id = 0, sourceId = 0, seriesId = 0, remoteId = "B", title = "t", format = format, pageCount = 1)
 
     @Test
-    fun `Stufe 1 — Serien-Override schlaegt alles`() {
+    fun `step 1 — series override beats everything`() {
         val result = resolve(series(override = ContentType.WEBTOON), book(BookFormat.CBZ), fallback = ContentType.MANGA)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Stufe 2 — EPUB-Format ergibt EPUB`() {
+    fun `step 2 — EPUB format yields NOVEL`() {
         val result = resolve(series(direction = ReadingDirection.WEBTOON), book(BookFormat.EPUB), fallback = null)
         assertEquals(ViewerType.EPUB, result)
     }
 
     @Test
-    fun `Stufe 3 — vertikale Leserichtung ergibt WEBTOON trotz Archiv-Format`() {
+    fun `step 3 — vertical reading direction yields WEBTOON despite archive format`() {
         val result = resolve(series(direction = ReadingDirection.VERTICAL), book(BookFormat.CBZ), fallback = null)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Stufe 4 — Archiv-Format ohne vertikale Richtung ergibt PAGED`() {
+    fun `step 4 — archive format without vertical direction yields PAGED`() {
         val result = resolve(series(direction = ReadingDirection.LTR), book(BookFormat.CBR), fallback = null)
         assertEquals(ViewerType.PAGED, result)
     }
 
     @Test
-    fun `Stufe 5 — ohne Metadaten greift der Fallback-Typ`() {
+    fun `step 5 — without metadata the fallback type applies`() {
         val result = resolve(series(), book(BookFormat.PDF).copy(format = BookFormat.PDF), fallback = ContentType.WEBTOON)
-        // PDF ist Archiv-Format → Stufe 4 würde PAGED liefern; Fallback greift NUR wenn kein Format greift.
-        // Daher: leeres Format-Szenario simulieren wir über NOVEL-Fallback bei EPUB-losem Buch unten.
+        // PDF is an archive format → stage 4 would yield PAGED; the fallback applies ONLY when no format matches.
+        // Therefore: simulate the empty-format scenario via the NOVEL fallback for a book without EPUB below.
         assertEquals(ViewerType.PAGED, result)
     }
 
     @Test
-    fun `Stufe 6 — kein Signal ergibt PAGED als Default`() {
+    fun `step 6 — no signal yields PAGED as default`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null)
         assertEquals(ViewerType.PAGED, result)
     }
 }
 ```
 
-> Begründung zur Reihenfolge im Test „Stufe 5": Da jedes `Book` ein konkretes `BookFormat` trägt, greift in der Praxis fast immer Stufe 2 oder 4 vor dem Fallback. Der Fallback (Stufe 5) ist die dokumentierte Reserve für Quellen ohne Format/Richtung (z.B. künftige Plugins). Der Test fixiert das aktuelle deterministische Verhalten.
+> Rationale for the order in the "stage 5" test: since every `Book` carries a concrete `BookFormat`, in practice stage 2 or 4 almost always fires before the fallback. The fallback (stage 5) is the documented reserve for sources without format/direction (e.g. future plugins). The test pins the current deterministic behavior.
 
-- [ ] **Step 2: Test laufen lassen — muss fehlschlagen**
+- [ ] **Step 2: Run test — must fail**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveViewerTypeTest"`
-Expected: FAIL — Signatur `invoke(series, book, fallback)` existiert nicht.
+Expected: FAIL — signature `invoke(series, book, fallback)` does not exist.
 
-- [ ] **Step 3: `ResolveViewerType` neu implementieren**
+- [ ] **Step 3: Reimplement `ResolveViewerType`**
 
 `domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt`:
 
@@ -267,15 +267,15 @@ import com.komgareader.domain.model.Series
 import com.komgareader.domain.model.ViewerType
 
 /**
- * Bestimmt den Lese-Modus pro Buch nach fester Prioritätsregel (Naht B).
- * Vollständige Begründung: docs/domain/viewer-type-resolution.md.
+ * Determines the reading mode per book by a fixed priority rule (seam B).
+ * Full rationale: docs/domain/viewer-type-resolution.md.
  *
- * 1. Serien-Override (manuell)        → map(override)
- * 2. Buch-Format EPUB                 → EPUB
- * 3. Leserichtung VERTICAL/WEBTOON    → WEBTOON
- * 4. Archiv-Format (CBZ/CBR/PDF)      → PAGED
- * 5. Bibliotheks-Default (Fallback)   → map(fallback)
- * 6. sonst                            → PAGED
+ * 1. series override (manual)        → map(override)
+ * 2. Book format EPUB               → EPUB
+ * 3. Reading direction VERTICAL/WEBTOON → WEBTOON
+ * 4. Archive format (CBZ/CBR/PDF)    → PAGED
+ * 5. library default (Fallback)   → map(fallback)
+ * 6. otherwise                            → PAGED
  */
 class ResolveViewerType {
 
@@ -306,7 +306,7 @@ class ResolveViewerType {
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen — muss bestehen**
+- [ ] **Step 4: Run the test — must pass**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveViewerTypeTest"`
 Expected: PASS.
@@ -315,62 +315,62 @@ Expected: PASS.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt
-git commit -m "feat(domain): ResolveViewerType als Prioritaetsregel pro Buch (Naht B)"
+git commit -m "feat(domain): ResolveViewerType as priority rule per book (seam B)"
 ```
 
 ---
 
-## Task 3: ContainerSource + SourceFilter.containerIds (Naht C, Domain)
+## Task 3: ContainerSource + SourceFilter.containerIds (seam C, Domain)
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/source/MediaSource.kt`
 
-Rein additive Deklarationen — kompiliert sofort, Verhalten getestet in Task 4.
+Purely additive declarations — compiles immediately, behavior tested in Task 4.
 
-- [ ] **Step 1: `SourceFilter` erweitern** (`MediaSource.kt`, bestehende Zeile ersetzen):
+- [ ] **Step 1: Extend `SourceFilter`** (`MediaSource.kt`, replace the existing line):
 
 ```kotlin
-/** Filter für [BrowsableSource.browse]. [containerIds] leer = kein Container-Filter. */
+/** Filter for [BrowsableSource.browse]. [containerIds] empty = no container filter. */
 data class SourceFilter(
     val seriesId: String? = null,
     val containerIds: List<String> = emptyList(),
 )
 ```
 
-- [ ] **Step 2: `SourceContainer` + `ContainerSource` ergänzen** (ans Ende von `MediaSource.kt`):
+- [ ] **Step 2: Add `SourceContainer` + `ContainerSource`** (at the end of `MediaSource.kt`):
 
 ```kotlin
 /**
- * Server-seitiger Container (Komga-Library, OPDS-Feed, …), der Serien gruppiert.
- * Quellen-agnostisch (Naht C): die UI mappt ihn auf App-Bibliotheken.
+ * Server-side container (Komga library, OPDS feed, …) that groups series.
+ * Source-agnostic (seam C): the UI maps it to app libraries.
  */
 data class SourceContainer(val id: String, val name: String)
 
 /**
- * Optionale Capability: Quelle kann ihre Top-Level-Container auflisten. Quellen
- * ohne native Gruppierung implementieren das schlicht nicht — die UI behandelt
- * sie dann als „ganze Quelle, keine Container".
+ * Optional capability: a source can list its top-level containers. Sources
+* without native grouping simply don't implement it — the UI then treats
+* them as "whole source, no containers".
  */
 interface ContainerSource : MediaSource {
     suspend fun listContainers(): List<SourceContainer>
 }
 ```
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :domain:compileDebugKotlin -q`
-Expected: erfolgreich (keine Ausgabe).
+Expected: successful (no output).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/source/MediaSource.kt
-git commit -m "feat(domain): ContainerSource-Capability + SourceFilter.containerIds (Naht C)"
+git commit -m "feat(domain): ContainerSource-Capability + SourceFilter.containerIds (seam C)"
 ```
 
 ---
 
-## Task 4: KomgaSource implementiert ContainerSource + Library-Filter
+## Task 4: KomgaSource implemented ContainerSource + library filter
 
 **Files:**
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/dto/KomgaDtos.kt`
@@ -378,11 +378,11 @@ git commit -m "feat(domain): ContainerSource-Capability + SourceFilter.container
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaSourceTest.kt`
 
-- [ ] **Step 1: Failing Tests anhängen** (in `KomgaSourceTest`, vor letzter `}`):
+- [ ] **Step 1: Append failing tests** (in `KomgaSourceTest`, before the last `}`):
 
 ```kotlin
     @Test
-    fun `listContainers mappt die Komga-Libraries`() = runTest {
+    fun `listContainers maps the Komga libraries`() = runTest {
         server.enqueue(MockResponse().setBody("""
             [{"id":"L1","name":"Manga"},{"id":"L2","name":"Comics"}]
         """.trimIndent()).addHeader("Content-Type", "application/json"))
@@ -393,27 +393,27 @@ git commit -m "feat(domain): ContainerSource-Capability + SourceFilter.container
         assertEquals("L1", containers[0].id)
         assertEquals("Comics", containers[1].name)
         val req = server.takeRequest()
-        assertTrue(req.path!!.startsWith("/api/v1/libraries"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.startsWith("/api/v1/libraries"), "path was: ${req.path}")
     }
 
     @Test
-    fun `browse mit containerIds setzt library_id-Filter`() = runTest {
+    fun `browse with containerIds sets the library_id filter`() = runTest {
         server.enqueue(MockResponse().setBody("""{"content":[],"last":true,"number":0,"totalPages":0}"""))
         source().browse(page = 0, filter = SourceFilter(containerIds = listOf("L1", "L2")))
         val req = server.takeRequest()
-        assertTrue(req.path!!.contains("library_id=L1"), "Pfad war: ${req.path}")
-        assertTrue(req.path!!.contains("library_id=L2"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.contains("library_id=L1"), "path was: ${req.path}")
+        assertTrue(req.path!!.contains("library_id=L2"), "path was: ${req.path}")
     }
 ```
 
-Import ergänzen: `import com.komgareader.domain.source.SourceContainer` (nur falls direkt genutzt — hier nicht zwingend).
+Add import: `import com.komgareader.domain.source.SourceContainer` (only if used directly — not strictly needed here).
 
-- [ ] **Step 2: Tests laufen lassen — müssen fehlschlagen**
+- [ ] **Step 2: Run tests — must fail**
 
 Run: `./gradlew :source-komga:test --tests "com.komgareader.source.komga.KomgaSourceTest"`
-Expected: FAIL — `listContainers` fehlt / `library_id` nicht im Pfad.
+Expected: FAIL — `listContainers` missing / `library_id` not in the path.
 
-- [ ] **Step 3: `LibraryDto` ergänzen** (`KomgaDtos.kt`, oben bei den anderen DTOs):
+- [ ] **Step 3: Add `LibraryDto`** (`KomgaDtos.kt`, at the top with the other DTOs):
 
 ```kotlin
 @Serializable
@@ -423,9 +423,9 @@ data class LibraryDto(
 )
 ```
 
-- [ ] **Step 4: `KomgaApi` erweitern**
+- [ ] **Step 4: `KomgaApi` extend**
 
-`listSeries` um `library_id` ergänzen und `listLibraries` hinzufügen:
+Extend `listSeries` with `library_id` and add `listLibraries`:
 
 ```kotlin
     @GET("series")
@@ -440,18 +440,18 @@ data class LibraryDto(
     suspend fun listLibraries(): List<LibraryDto>
 ```
 
-Import ergänzen: `import com.komgareader.source.komga.dto.LibraryDto`.
+Add import: `import com.komgareader.source.komga.dto.LibraryDto`.
 
-- [ ] **Step 5: `KomgaSource` implementiert `ContainerSource` + Filter**
+- [ ] **Step 5: `KomgaSource` implemented `ContainerSource` + Filter**
 
-Imports ergänzen:
+Add imports:
 
 ```kotlin
 import com.komgareader.domain.source.ContainerSource
 import com.komgareader.domain.source.SourceContainer
 ```
 
-Klassen-Header erweitern:
+Extend the class header:
 
 ```kotlin
 class KomgaSource internal constructor(
@@ -462,7 +462,7 @@ class KomgaSource internal constructor(
 ) : BrowsableSource, SyncingSource, ContainerSource {
 ```
 
-`browse` ersetzen + `listContainers` ergänzen:
+Replace `browse` + add `listContainers`:
 
 ```kotlin
     override suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series> {
@@ -475,10 +475,10 @@ class KomgaSource internal constructor(
         api.listLibraries().map { SourceContainer(id = it.id, name = it.name) }
 ```
 
-- [ ] **Step 6: Tests laufen lassen — müssen bestehen**
+- [ ] **Step 6: Run tests — must pass**
 
 Run: `./gradlew :source-komga:test --tests "com.komgareader.source.komga.KomgaSourceTest"`
-Expected: PASS (alle, inkl. der bestehenden `browse`-Tests — `library_id` ist optional).
+Expected: PASS (all, incl. the existing `browse` tests — `library_id` is optional).
 
 - [ ] **Step 7: Commit**
 
@@ -489,7 +489,7 @@ git commit -m "feat(komga): ContainerSource (Libraries) + library_id-Filter in b
 
 ---
 
-## Task 5: Shelf-Modell, Persistenz & Migration v5→v6
+## Task 5: Shelf model, persistence & migration v5→v6
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/model/Shelf.kt`
@@ -498,11 +498,11 @@ git commit -m "feat(komga): ContainerSource (Libraries) + library_id-Filter in b
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt`
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomShelfRepository.kt`
 - Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`
-- Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomShelfRepositoryEncodingTest.kt` (neu)
+- Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomShelfRepositoryEncodingTest.kt` (new)
 
-> Dieser Task fasst Modell + Persistenz zusammen, weil ein Datentyp-Wechsel atomar rippeln muss. Die App-ViewModels (`GroupsViewModel`/`GroupBrowseViewModel`) referenzieren noch `shelf.contentType`/`sourceIds` und brechen — sie werden in Task 6 angepasst. Das `data`-Modul baut nach diesem Task isoliert grün.
+> This task bundles model + persistence because a data-type change must ripple atomically. The app ViewModels (`GroupsViewModel`/`GroupBrowseViewModel`) still reference `shelf.contentType`/`sourceIds` and break — they are adapted in Task 6. The `data` module builds green in isolation after this task.
 
-- [ ] **Step 1: Encode/Decode-Test schreiben** (neu):
+- [ ] **Step 1: Write encode/decode test** (new):
 
 `data/src/test/kotlin/com/komgareader/data/repository/RoomShelfRepositoryEncodingTest.kt`:
 
@@ -516,7 +516,7 @@ import kotlin.test.assertEquals
 class RoomShelfRepositoryEncodingTest {
 
     @Test
-    fun `encode und decode sind invers fuer mehrere Quellen mit Containern`() {
+    fun `encode and decode are inverse for multiple sources with containers`() {
         val sources = listOf(
             ShelfSource(sourceId = 11L, containerIds = listOf("L1", "L2")),
             ShelfSource(sourceId = 22L, containerIds = emptyList()),
@@ -526,13 +526,13 @@ class RoomShelfRepositoryEncodingTest {
     }
 
     @Test
-    fun `decode toleriert leeren String`() {
+    fun `decode toleriert clear String`() {
         assertEquals(emptyList(), ShelfSourceCodec.decode(""))
     }
 
     @Test
-    fun `decode der Migrations-Form ganze-Quelle ergibt leere Container`() {
-        // MIGRATION_5_6 wandelt altes "11,22" in "11=|22="
+    fun `decode of the migration form whole-source yields empty containers`() {
+        // MIGRATION_5_6 converts old "11,22" in "11=|22="
         assertEquals(
             listOf(ShelfSource(11L, emptyList()), ShelfSource(22L, emptyList())),
             ShelfSourceCodec.decode("11=|22="),
@@ -541,12 +541,12 @@ class RoomShelfRepositoryEncodingTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen — muss fehlschlagen**
+- [ ] **Step 2: Run test — must fail**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomShelfRepositoryEncodingTest"`
-Expected: FAIL — `ShelfSource` / `ShelfSourceCodec` fehlen.
+Expected: FAIL — `ShelfSource` / `ShelfSourceCodec` missing.
 
-- [ ] **Step 3: `Shelf` + `ShelfSource` neu**
+- [ ] **Step 3: `Shelf` + `ShelfSource` new**
 
 `domain/src/main/kotlin/com/komgareader/domain/model/Shelf.kt`:
 
@@ -554,9 +554,9 @@ Expected: FAIL — `ShelfSource` / `ShelfSourceCodec` fehlen.
 package com.komgareader.domain.model
 
 /**
- * Nutzer-definierte App-Bibliothek. Bündelt pro Quelle ausgewählte Container
- * (Komga-Libraries). [defaultContentType] ist der optionale Viewer-Notnagel,
- * wenn Metadaten einer Serie keine Leserichtung hergeben (siehe ResolveViewerType).
+ * User-defined app library. Bundles selected containers per source
+ * (Komga libraries). [defaultContentType] is the optional viewer fallback,
+ * when a series' metadata yields no reading direction (see ResolveViewerType).
  */
 data class Shelf(
     val id: Long,
@@ -565,14 +565,14 @@ data class Shelf(
     val defaultContentType: ContentType? = null,
 )
 
-/** Auswahl innerhalb einer Quelle. [containerIds] leer = ganze Quelle. */
+/** Selection within a source. [containerIds] empty = whole source. */
 data class ShelfSource(
     val sourceId: Long,
     val containerIds: List<String> = emptyList(),
 )
 ```
 
-- [ ] **Step 4: `ShelfRepository` erweitern**
+- [ ] **Step 4: `ShelfRepository` extend**
 
 `domain/src/main/kotlin/com/komgareader/domain/repository/ShelfRepository.kt`:
 
@@ -590,12 +590,12 @@ interface ShelfRepository {
 }
 ```
 
-- [ ] **Step 5: `ShelfEntity` umbauen**
+- [ ] **Step 5: `ShelfEntity` rebuild**
 
-In `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` die `ShelfEntity` ersetzen:
+In `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` the `ShelfEntity` replace:
 
 ```kotlin
-/** Nutzer-definierte App-Bibliothek. [sources] kodiert (siehe ShelfSourceCodec). */
+/** User-defined app library. [sources] encoded (see ShelfSourceCodec). */
 @Entity(tableName = "shelves")
 data class ShelfEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -605,9 +605,9 @@ data class ShelfEntity(
 )
 ```
 
-- [ ] **Step 6: `RoomShelfRepository` mit Codec + `update`**
+- [ ] **Step 6: `RoomShelfRepository` with codec + `update`**
 
-`data/src/main/kotlin/com/komgareader/data/repository/RoomShelfRepository.kt` komplett ersetzen:
+`data/src/main/kotlin/com/komgareader/data/repository/RoomShelfRepository.kt` completely replace:
 
 ```kotlin
 package com.komgareader.data.repository
@@ -622,9 +622,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Kodiert [ShelfSource]-Listen in einen flachen String für Room.
- * Form: `sourceId=cid1,cid2|sourceId=...`. Container-IDs enthalten nie `|=,`
- * (Komga-Library-IDs sind alphanumerisch).
+ * Encodes [ShelfSource] lists into a flat string for Room.
+ * Form: `sourceId=cid1,cid2|sourceId=...`. Container IDs never contain `|=,`
+ * (Komga library IDs are alphanumeric).
  */
 object ShelfSourceCodec {
     fun encode(sources: List<ShelfSource>): String =
@@ -654,7 +654,7 @@ class RoomShelfRepository(private val dao: ShelfDao) : ShelfRepository {
     override suspend fun add(shelf: Shelf): Long = dao.insert(toEntity(shelf))
 
     override suspend fun update(shelf: Shelf) {
-        dao.insert(toEntity(shelf)) // REPLACE-Insert aktualisiert per PrimaryKey
+        dao.insert(toEntity(shelf)) // REPLACE insert updates via primary key
     }
 
     override suspend fun delete(id: Long) {
@@ -678,25 +678,25 @@ class RoomShelfRepository(private val dao: ShelfDao) : ShelfRepository {
 }
 ```
 
-- [ ] **Step 7: `ShelfDao.insert` muss die ID liefern**
+- [ ] **Step 7: `ShelfDao.insert` must return the ID**
 
-In `data/src/main/kotlin/com/komgareader/data/db/ShelfDao.kt` die Insert-Signatur auf `Long` (Row-ID) ändern:
+In `data/src/main/kotlin/com/komgareader/data/db/ShelfDao.kt` change the insert signature to `Long` (row ID):
 
 ```kotlin
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: ShelfEntity): Long
 ```
 
-- [ ] **Step 8: DB-Version 6 + `MIGRATION_5_6`**
+- [ ] **Step 8: DB version 6 + `MIGRATION_5_6`**
 
-In `AppDatabase.kt` `version = 5` → `version = 6`. Am Ende der Datei ergänzen:
+In `AppDatabase.kt` `version = 5` → `version = 6`. Append at the end of the file:
 
 ```kotlin
 /**
- * v5 → v6: shelves-Tabelle restrukturiert. `contentType`+`sourceIds` (CSV)
- * werden zu `sources` (kodiert `id=container,…|…`) und nullable `defaultContentType`.
- * Bestehende Gruppen bleiben erhalten: alte sourceIds werden als „ganze Quelle"
- * übernommen, der alte contentType wird zum Viewer-Default.
+ * v5 → v6: shelves table restructured. `contentType`+`sourceIds` (CSV)
+ * become `sources` (encoded `id=container,…|…`) and nullable `defaultContentType`.
+* Existing groups are preserved: old sourceIds become "whole source"
+ * carried over, the old contentType becomes the viewer default.
  */
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -719,34 +719,34 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
 }
 ```
 
-- [ ] **Step 9: Migration registrieren**
+- [ ] **Step 9: Register migration**
 
-In `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`: Import `import com.komgareader.data.db.MIGRATION_5_6` ergänzen und die `addMigrations`-Zeile erweitern:
+In `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`: add import `import com.komgareader.data.db.MIGRATION_5_6` and extend the `addMigrations` line:
 
 ```kotlin
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 ```
 
-- [ ] **Step 10: Encoding-Test laufen lassen — muss bestehen**
+- [ ] **Step 10: Run the encoding test — must pass**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomShelfRepositoryEncodingTest"`
 Expected: PASS.
 
-- [ ] **Step 11: `data`-Modul baut grün**
+- [ ] **Step 11: `data` module builds green**
 
 Run: `./gradlew :data:compileDebugKotlin -q`
-Expected: erfolgreich.
+Expected: successful.
 
 - [ ] **Step 12: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/Shelf.kt domain/src/main/kotlin/com/komgareader/domain/repository/ShelfRepository.kt data/src/main/kotlin/com/komgareader/data/db/Entities.kt data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt data/src/main/kotlin/com/komgareader/data/db/ShelfDao.kt data/src/main/kotlin/com/komgareader/data/repository/RoomShelfRepository.kt data/src/main/kotlin/com/komgareader/data/di/DataModule.kt data/src/test/kotlin/com/komgareader/data/repository/RoomShelfRepositoryEncodingTest.kt
-git commit -m "feat(data): Shelf als Multi-Source/Multi-Container + Migration v5->v6"
+git commit -m "feat(data): shelf as multi-source/multi-container + migration v5->v6"
 ```
 
 ---
 
-## Task 6: App-Verdrahtung — Bibliotheken, Container-Browse, per-Buch-Viewer
+## Task 6: App wiring — libraries, container browse, per-book viewer
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/groups/GroupsViewModel.kt`
@@ -756,11 +756,11 @@ git commit -m "feat(data): Shelf als Multi-Source/Multi-Container + Migration v5
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-> UI-Verdrahtung ohne neue Unit-Tests (Compose/Nav). Verifikation am Ende über vollen Build + manuellen E2E-Smoke gegen die Test-Komga. Das `LibraryEditDialog`-UI kommt in Task 7; hier zunächst die ViewModels/Nav lauffähig machen, sodass die App baut und browst.
+> UI wiring without new unit tests (Compose/nav). Verification at the end via full build + manual E2E smoke against the test Komga. The `LibraryEditDialog` UI comes in Task 7; here first make the ViewModels/nav runnable so the app builds and browses.
 
-- [ ] **Step 1: `GroupBrowseViewModel` auf Container-Filter umstellen, Viewer aus Grid entfernen**
+- [ ] **Step 1: Switch `GroupBrowseViewModel` to container filter, remove viewer from grid**
 
-Datei komplett ersetzen:
+Replace the file completely:
 
 ```kotlin
 package com.komgareader.app.ui.groups
@@ -818,7 +818,7 @@ class GroupBrowseViewModel @Inject constructor(
             flow {
                 val shelf = shelves.firstOrNull { it.id == shelfId }
                 if (shelf == null) {
-                    emit(GroupBrowseUiState.Error("Bibliothek nicht gefunden"))
+                    emit(GroupBrowseUiState.Error("Library not found"))
                     return@flow
                 }
                 emit(GroupBrowseUiState.Loading)
@@ -840,7 +840,7 @@ class GroupBrowseViewModel @Inject constructor(
                                 serverConfig = config,
                             )
                         },
-                        { GroupBrowseUiState.Error(it.message ?: "Verbindung fehlgeschlagen") },
+                        { GroupBrowseUiState.Error(it.message ?: "Connection failed") },
                     ))
             }
         }
@@ -852,7 +852,7 @@ class GroupBrowseViewModel @Inject constructor(
 
 - [ ] **Step 2: `GroupBrowseRoute` — `onOpenSeries(seriesId, shelfId)`**
 
-Die `onOpenSeries`-Signatur und der Aufruf in `GroupBrowseRoute.kt` ändern sich von `(seriesId, viewerMode)` zu `(seriesId)`; die Route kennt `shelfId` bereits als Parameter. Ersetze die Funktions-Signatur:
+The `onOpenSeries` signature and the call in `GroupBrowseRoute.kt` change from `(seriesId, viewerMode)` to `(seriesId)`; the route already knows `shelfId` as a parameter. Replace the function signature:
 
 ```kotlin
 fun GroupBrowseRoute(
@@ -863,7 +863,7 @@ fun GroupBrowseRoute(
 ) {
 ```
 
-Und im `GroupSeriesCover`-Aufruf (im `Content`-Zweig) den `onClick`:
+And in the `GroupSeriesCover` call (in the `Content` branch) the `onClick`:
 
 ```kotlin
                         GroupSeriesCover(
@@ -873,13 +873,13 @@ Und im `GroupSeriesCover`-Aufruf (im `Content`-Zweig) den `onClick`:
                         )
 ```
 
-Der Import `import com.komgareader.app.ui.reader.ViewerMode` in `GroupBrowseRoute.kt` wird nicht mehr gebraucht — entfernen.
+The import `import com.komgareader.app.ui.reader.ViewerMode` in `GroupBrowseRoute.kt` is no longer needed — remove it.
 
-- [ ] **Step 3: `MainActivity` Nav — `shelfId` statt `viewerMode` tragen**
+- [ ] **Step 3: `MainActivity` Nav — `shelfId` instead of `viewerMode` carry**
 
 In `MainActivity.kt`:
 
-(a) `group/{shelfId}`-Composable: `onOpenSeries` trägt jetzt die `shelfId` weiter:
+(a) `group/{shelfId}` composable: `onOpenSeries` now passes on the `shelfId`:
 
 ```kotlin
                             GroupBrowseRoute(
@@ -910,7 +910,7 @@ In `MainActivity.kt`:
                         }
 ```
 
-(c) Die einfache `series/{seriesId}`-Route (Library-Tab, ohne Shelf) ebenfalls auf die neue `onOpenBook`-Signatur heben und den Viewer mittragen:
+(c) Also raise the plain `series/{seriesId}` route (library tab, without shelf) to the new `onOpenBook` signature and carry the viewer along:
 
 ```kotlin
                         composable(
@@ -926,9 +926,9 @@ In `MainActivity.kt`:
                         }
 ```
 
-- [ ] **Step 4: `SeriesDetailViewModel` — per-Buch Viewer auflösen**
+- [ ] **Step 4: `SeriesDetailViewModel` — resolve per-book viewer**
 
-Imports ergänzen:
+Add imports:
 
 ```kotlin
 import com.komgareader.domain.model.ContentType
@@ -938,7 +938,7 @@ import com.komgareader.domain.model.ViewerType
 import com.komgareader.app.ui.reader.ViewerMode
 ```
 
-Konstruktor um `private val shelfRepository: ShelfRepository` erweitern. Nach `seriesId` ergänzen:
+Extend the constructor with `private val shelfRepository: ShelfRepository`. After `seriesId`:
 
 ```kotlin
     private val seriesId: String = checkNotNull(savedStateHandle["seriesId"])
@@ -946,7 +946,7 @@ Konstruktor um `private val shelfRepository: ShelfRepository` erweitern. Nach `s
     private val resolveViewerType = ResolveViewerType()
 ```
 
-`Content` um `viewerModes: Map<String, String>` (bookRemoteId → ViewerMode.name) erweitern:
+Extend `Content` with `viewerModes: Map<String, String>` (bookRemoteId → ViewerMode.name):
 
 ```kotlin
     data class Content(
@@ -961,7 +961,7 @@ Konstruktor um `private val shelfRepository: ShelfRepository` erweitern. Nach `s
     ) : SeriesDetailUiState
 ```
 
-Im `fold`-Erfolgszweig (nach `val detail = ...`) den Fallback laden und Viewer je Buch berechnen. Ersetze den Block ab `val resolvedTitle` bis zum `SeriesDetailUiState.Content(...)`-Aufruf durch:
+In the `fold` success branch (after `val detail = ...`) load the fallback and compute the viewer per book. Replace the block from `val resolvedTitle` to the `SeriesDetailUiState.Content(...)` call with:
 
 ```kotlin
                             val resolvedTitle = detail?.title?.takeIf { it.isNotBlank() }
@@ -991,24 +991,24 @@ Im `fold`-Erfolgszweig (nach `val detail = ...`) den Fallback laden und Viewer j
                             )
 ```
 
-Mapping-Helfer in die Klasse (z.B. vor `companion object`):
+Add a mapping helper to the class (e.g. before `companion object`):
 
 ```kotlin
     private fun mapViewerMode(type: ViewerType): ViewerMode = when (type) {
         ViewerType.WEBTOON -> ViewerMode.WEBTOON
-        else -> ViewerMode.PAGED // PAGED und EPUB lesen paginiert; EPUB-Buch wählt Reader per Format
+        else -> ViewerMode.PAGED // PAGED and EPUB read paginated; an EPUB book chooses the reader by format
     }
 ```
 
-- [ ] **Step 5: `SeriesDetailScreen` — `onOpenBook` mit `viewerMode`**
+- [ ] **Step 5: `SeriesDetailScreen` — `onOpenBook` with `viewerMode`**
 
-Beide `onOpenBook`-Signaturen (Zeilen ~68 und ~155) erweitern:
+Extend both `onOpenBook` signatures (lines ~68 and ~155):
 
 ```kotlin
     onOpenBook: (bookId: String, pageCount: Int, format: String, forceStream: Boolean, viewerMode: String) -> Unit,
 ```
 
-Den Content-Composable, der die Bücher rendert, braucht die `viewerModes`-Map. Wo `Content` an die innere Composable übergeben wird, die Map mitreichen, und im Klick-Handler (Zeile ~184) nutzen:
+The content composable that renders the books needs the `viewerModes` map. Where `Content` is passed to the inner composable, pass the map along, and use it in the click handler (line ~184):
 
 ```kotlin
                         onOpenBook(
@@ -1017,11 +1017,11 @@ Den Content-Composable, der die Bücher rendert, braucht die `viewerModes`-Map. 
                         )
 ```
 
-Dazu die innere Composable um einen Parameter `viewerModes: Map<String, String>` ergänzen und vom `Content`-State (`current.viewerModes`) durchreichen. (Exakte Stelle: der Lambda-Block, der pro Buch `onOpenBook(...)` aufruft — dort ist `viewerModes` im Scope nötig.)
+For that, extend the inner composable with a `viewerModes: Map<String, String>` parameter and pass it through from the `Content` state (`current.viewerModes`). (Exact spot: the lambda block that calls `onOpenBook(...)` per book — `viewerModes` must be in scope there.)
 
-- [ ] **Step 6: `GroupsViewModel` — neues Shelf-Modell (vorläufig, UI folgt in Task 7)**
+- [ ] **Step 6: `GroupsViewModel` — new shelf model (provisional, UI follows in Task 7)**
 
-`addGroup`/`deleteGroup` auf das neue Modell heben, damit es baut. `state`/`computeSourceId` bleiben. Ersetze `addGroup`:
+Raise `addGroup`/`deleteGroup` to the new model so it builds. `state`/`computeSourceId` stay. Replace `addGroup`:
 
 ```kotlin
     fun addGroup(name: String, defaultContentType: ContentType?) {
@@ -1039,11 +1039,11 @@ Dazu die innere Composable um einen Parameter `viewerModes: Map<String, String>`
     }
 ```
 
-Import ergänzen: `import com.komgareader.domain.model.ShelfSource`. (Die vollständige Container-Auswahl + Edit folgt in Task 7; hier nur baufähig.)
+Add import: `import com.komgareader.domain.model.ShelfSource`. (The full container selection + edit follows in Task 7; here only buildable.)
 
-- [ ] **Step 7: `GroupsScreen` an die geänderte `addGroup`-Signatur anpassen**
+- [ ] **Step 7: Adapt `GroupsScreen` to the changed `addGroup` signature**
 
-Im `CreateGroupDialog`-Aufruf den Callback auf `(name, contentType)` → `addGroup(name, contentType)` anpassen, sodass es baut (Detail-UI in Task 7). Falls `CreateGroupDialog` `onCreate(name, ContentType)` liefert: in `defaultContentType` weiterreichen.
+In the `CreateGroupDialog` call, adapt the callback from `(name, contentType)` → `addGroup(name, contentType)` so it builds (detail UI in Task 7). If `CreateGroupDialog` yields `onCreate(name, ContentType)`: pass it through as `defaultContentType`.
 
 - [ ] **Step 8: Voller Build**
 
@@ -1054,20 +1054,20 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/
-git commit -m "feat(app): Container-Browse + per-Buch Viewer-Aufloesung, Shelf-Modell verdrahtet"
+git commit -m "feat(app): container browse + per-book viewer resolution, shelf model wired"
 ```
 
 ---
 
-## Task 7: Modal — Bibliothek erstellen & bearbeiten (Container-Auswahl)
+## Task 7: Modal — create & edit library (container selection)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/groups/GroupsViewModel.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/groups/GroupsScreen.kt`
 
-- [ ] **Step 1: `GroupsViewModel` — Container laden + `updateGroup`**
+- [ ] **Step 1: `GroupsViewModel` — load containers + `updateGroup`**
 
-Imports ergänzen:
+Add imports:
 
 ```kotlin
 import com.komgareader.app.data.KomgaSourceProvider
@@ -1076,7 +1076,7 @@ import com.komgareader.domain.source.SourceContainer
 import kotlinx.coroutines.flow.first
 ```
 
-Konstruktor um `private val sourceProvider: KomgaSourceProvider` erweitern. `GroupsUiState` um die verfügbaren Container ergänzen:
+Extend the constructor with `private val sourceProvider: KomgaSourceProvider`. Extend `GroupsUiState` with the available containers:
 
 ```kotlin
 data class GroupsUiState(
@@ -1086,13 +1086,13 @@ data class GroupsUiState(
 )
 ```
 
-Neuen State-Flow + Lade-Funktion für Container hinzufügen:
+Add a new state flow + load function for containers:
 
 ```kotlin
     private val _containers = MutableStateFlow<List<SourceContainer>>(emptyList())
     val containers: StateFlow<List<SourceContainer>> = _containers
 
-    /** Lädt die Library-Liste der verbundenen Quelle (für das Modal). */
+    /** Loads the library list of the connected source (for the modal). */
     fun loadContainers() {
         viewModelScope.launch {
             val config = serverRepository.config.first()
@@ -1106,9 +1106,9 @@ Neuen State-Flow + Lade-Funktion für Container hinzufügen:
     }
 ```
 
-(`MutableStateFlow`/`StateFlow` ggf. importieren.)
+(`MutableStateFlow`/`StateFlow` import if needed.)
 
-`addGroup` auf vollständige Auswahl erweitern und `updateGroup` hinzufügen:
+Extend `addGroup` to a full selection and add `updateGroup`:
 
 ```kotlin
     fun saveGroup(id: Long, name: String, containerIds: List<String>, defaultContentType: ContentType?) {
@@ -1125,16 +1125,16 @@ Neuen State-Flow + Lade-Funktion für Container hinzufügen:
     }
 ```
 
-Die in Task 6 angelegte `addGroup` kann entfernt werden (durch `saveGroup` ersetzt).
+The `addGroup` created in Task 6 can be removed (replaced by `saveGroup`).
 
-- [ ] **Step 2: `GroupsScreen` — `LibraryEditDialog` (create+edit) + Settings-Icon**
+- [ ] **Step 2: `GroupsScreen` — `LibraryEditDialog` (create+edit) + settings icon**
 
-Den bisherigen `CreateGroupDialog` ersetzen durch einen Dialog, der eine optionale `Shelf` zum Editieren annimmt, die Container-Checkboxen rendert und Default-Typ-Chips zeigt. Skizze (an bestehenden Stil/`LocalStrings` anpassen):
+Replace the previous `CreateGroupDialog` with a dialog that takes an optional `Shelf` for editing, renders container checkboxes and shows default-type chips. Sketch (adapt to the existing style/`LocalStrings`):
 
 ```kotlin
 @Composable
 private fun LibraryEditDialog(
-    existing: Shelf?,                       // null = neu
+    existing: Shelf?,                       // null = new
     containers: List<SourceContainer>,
     onSave: (id: Long, name: String, containerIds: List<String>, type: ContentType?) -> Unit,
     onDismiss: () -> Unit,
@@ -1195,7 +1195,7 @@ private fun LibraryEditDialog(
 }
 ```
 
-Im `GroupsScreen` Composable State für „welcher Dialog offen" halten (`var editing by remember { mutableStateOf<Shelf?>(null) }` + `var showDialog by ...`), beim Öffnen `viewModel.loadContainers()` aufrufen, `containers` per `collectAsState()` lesen, und in der Bibliotheks-Karte ein `IconButton` mit `Icons.Filled.Settings` ergänzen, das `editing = shelf; showDialog = true` setzt. „+"-FAB öffnet mit `editing = null`.
+In the `GroupsScreen` composable keep state for "which dialog is open" (`var editing by remember { mutableStateOf<Shelf?>(null) }` + `var showDialog by ...`), on open call `viewModel.loadContainers()`, read `containers` via `collectAsState()`, and add an `IconButton` with `Icons.Filled.Settings` on the library card that sets `editing = shelf; showDialog = true`. The "+" FAB opens with `editing = null`.
 
 - [ ] **Step 3: Build**
 
@@ -1206,7 +1206,7 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/groups/
-git commit -m "feat(app): Bibliothek-Modal mit Library-Auswahl + Bearbeiten nach Erstellen"
+git commit -m "feat(app): library modal with library selection + edit after create"
 ```
 
 ---
@@ -1216,7 +1216,7 @@ git commit -m "feat(app): Bibliothek-Modal mit Library-Auswahl + Bearbeiten nach
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: Interface-Keys ergänzen** (im `Strings`-Interface, bei den Tab-/Tag-Keys):
+- [ ] **Step 1: Add interface keys** (in the `Strings` interface, with the tab/tag keys):
 
 ```kotlin
     val tagAuto: String
@@ -1229,25 +1229,25 @@ git commit -m "feat(app): Bibliothek-Modal mit Library-Auswahl + Bearbeiten nach
     val fallbackType: String
 ```
 
-(Falls `save`/`cancel` schon existieren, nicht doppeln.)
+(If `save`/`cancel` already exist, do not duplicate.)
 
-- [ ] **Step 2: DE-Werte** (im deutschen Objekt):
+- [ ] **Step 2: DE values** (in the German object):
 
 ```kotlin
-    override val tabBrowse = "Browsen"
-    override val tabGroups = "Bibliotheken"
+    override val tabBrowse = "Browse"
+    override val tabGroups = "Libraries"
     override val tagAuto = "Auto"
-    override val save = "Speichern"
-    override val cancel = "Abbrechen"
-    override val createLibrary = "Bibliothek erstellen"
-    override val editLibrary = "Bibliothek bearbeiten"
+    override val save = "Save"
+    override val cancel = "Cancel"
+    override val createLibrary = "Create library"
+    override val editLibrary = "Edit library"
     override val libraryName = "Name"
-    override val selectLibraries = "Komga-Libraries"
-    override val fallbackType = "Fallback-Typ (optional)"
-    override val noGroupsHint = "Noch keine Bibliotheken. Tippe auf + um eine anzulegen."
+    override val selectLibraries = "Komga libraries"
+    override val fallbackType = "Fallback type (optional)"
+    override val noGroupsHint = "No libraries yet. Tap + to create one."
 ```
 
-- [ ] **Step 3: EN-Werte** (im englischen Objekt):
+- [ ] **Step 3: EN values** (in the English object):
 
 ```kotlin
     override val tabBrowse = "Browse"
@@ -1266,136 +1266,136 @@ git commit -m "feat(app): Bibliothek-Modal mit Library-Auswahl + Bearbeiten nach
 - [ ] **Step 4: Build**
 
 Run: `./gradlew :app:assembleDebug -q`
-Expected: BUILD SUCCESSFUL (Compile-Parität DE/EN durch das Interface erzwungen).
+Expected: BUILD SUCCESSFUL (DE/EN parity enforced by the interface).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "i18n: Gruppen->Bibliotheken, Stoebern->Browsen (DE+EN)"
+git commit -m "i18n: Groups->Libraries, Browse->browse (DE+EN)"
 ```
 
 ---
 
-## Task 9: Doku + Projekt-Skill
+## Task 9: docs + project skill
 
 **Files:**
 - Create: `docs/domain/viewer-type-resolution.md`
 - Create: `.claude/skills/komga-viewer-type-resolution/SKILL.md`
 
-- [ ] **Step 1: Doku schreiben** — `docs/domain/viewer-type-resolution.md`:
+- [ ] **Step 1: write the docs** — `docs/domain/viewer-type-resolution.md`:
 
 ```markdown
-# Domain-Regel: Viewer-Typ-Auflösung
+# Domain rule: viewer type resolution
 
-`ResolveViewerType(series, book, fallback)` bestimmt deterministisch den
-Lese-Modus. Reihenfolge ist verbindlich — nicht umsortieren.
+`ResolveViewerType(series, book, fallback)` deterministically determines the
+reading mode. The order is binding — do not reorder.
 
-| Stufe | Bedingung | Ergebnis |
+| step | condition | result |
 |-------|-----------|----------|
 | 1 | `series.contentTypeOverride != null` | map(override) |
 | 2 | `book.format == EPUB` | EPUB |
 | 3 | `series.readingDirection ∈ {VERTICAL, WEBTOON}` | WEBTOON |
 | 4 | `book.format ∈ {CBZ, CBR, PDF}` | PAGED |
 | 5 | `fallback != null` | map(fallback) |
-| 6 | sonst | PAGED |
+| 6 | otherwise | PAGED |
 
 map: MANGA/COMIC→PAGED, WEBTOON→WEBTOON, NOVEL→EPUB.
 
-## Komga-Feld-Mapping (Naht A)
+## Komga field mapping (seam A)
 - `series.metadata.readingDirection`: LEFT_TO_RIGHT→LTR, RIGHT_TO_LEFT→RTL,
-  VERTICAL→VERTICAL, WEBTOON→WEBTOON, sonst null.
-- EPUB/Novel wird über `BookFormat.EPUB` erkannt (mediaProfile), nicht über die
-  Leserichtung.
+  VERTICAL→VERTICAL, WEBTOON→WEBTOON, otherwise null.
+- EPUB/Novel is detected via `BookFormat.EPUB` (mediaProfile), not via the
+  reading direction.
 
-## Bekanntes Risiko
-Komgas Default-Leserichtung ist `LEFT_TO_RIGHT`. Schlecht getaggte Webtoons
-zeigen daher Paged, bis (a) die Serie in Komga korrekt getaggt oder (b) der
-Bibliotheks-Default (Stufe 5) bzw. ein Serien-Override (Stufe 1) greift.
+## Known risk
+Komga's default reading direction is `LEFT_TO_RIGHT`. Poorly tagged webtoons
+therefore show Paged until (a) the series is tagged correctly in Komga or (b) the
+library default (stage 5) or a series override (stage 1) applies.
 
 ## App-Mapping
-`ViewerMode` kennt nur PAGED/WEBTOON. `ViewerType.EPUB`/`PAGED` → `ViewerMode.PAGED`
-(EPUB-Bücher wählen den Reader per Format), `ViewerType.WEBTOON` → `ViewerMode.WEBTOON`.
+`ViewerMode` only knows PAGED/WEBTOON. `ViewerType.EPUB`/`PAGED` → `ViewerMode.PAGED`
+(EPUB books choose the reader by format), `ViewerType.WEBTOON` → `ViewerMode.WEBTOON`.
 ```
 
-- [ ] **Step 2: Skill schreiben** — `.claude/skills/komga-viewer-type-resolution/SKILL.md`:
+- [ ] **Step 2: write the skill** — `.claude/skills/komga-viewer-type-resolution/SKILL.md`:
 
 ```markdown
 ---
 name: komga-viewer-type-resolution
-description: Use when touching Viewer-/Reader-Mode selection in the Komga-Reader (ResolveViewerType, readingDirection mapping, Shelf defaultContentType fallback). Hält die verbindliche 6-stufige Prioritätsregel fest, damit sie nicht versehentlich gebrochen wird.
+description: Use when touching viewer/reader-mode selection in the Komga-Reader (ResolveViewerType, readingDirection mapping, Shelf defaultContentType fallback). Pins the binding 6-stage priority rule so it is not accidentally broken.
 ---
 
-# Viewer-Typ-Auflösung (Domain-Regel)
+# Viewer type resolution (domain rule)
 
-`ResolveViewerType(series, book, fallback)` — Reihenfolge NICHT ändern:
+`ResolveViewerType(series, book, fallback)` — do NOT change the order:
 
 1. `series.contentTypeOverride` → map
 2. `book.format == EPUB` → EPUB
 3. `readingDirection ∈ {VERTICAL, WEBTOON}` → WEBTOON
 4. `book.format ∈ {CBZ,CBR,PDF}` → PAGED
 5. `fallback (shelf.defaultContentType)` → map
-6. sonst → PAGED
+6. otherwise → PAGED
 
 map: MANGA/COMIC→PAGED, WEBTOON→WEBTOON, NOVEL→EPUB.
 
 Komga `readingDirection`: LEFT_TO_RIGHT→LTR, RIGHT_TO_LEFT→RTL, VERTICAL→VERTICAL,
-WEBTOON→WEBTOON, sonst null. EPUB/Novel = `BookFormat.EPUB`, nicht Leserichtung.
+WEBTOON→WEBTOON, else null. EPUB/Novel = `BookFormat.EPUB`, not reading direction.
 
-App: `ViewerMode` nur PAGED/WEBTOON; EPUB-Buch → Reader per Format.
+App: `ViewerMode` only PAGED/WEBTOON; EPUB book → reader by format.
 
-Volltext + Begründung: docs/domain/viewer-type-resolution.md.
-Tests: domain/.../ResolveViewerTypeTest.kt (ein Test pro Stufe).
+Full text + rationale: docs/domain/viewer-type-resolution.md.
+Tests: domain/.../ResolveViewerTypeTest.kt (one test per step).
 ```
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add docs/domain/viewer-type-resolution.md .claude/skills/komga-viewer-type-resolution/SKILL.md
-git commit -m "docs(domain): Viewer-Typ-Aufloesung dokumentiert + Projekt-Skill"
+git commit -m "docs(domain): viewer type resolution documented + project skill"
 ```
 
 ---
 
-## Task 10: E2E-Verifikation gegen Test-Komga + Gerät
+## Task 10: E2E verification against test Komga + device
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
-- [ ] **Step 1: Voller Build + alle Tests**
+- [ ] **Step 1: Full build + all tests**
 
 Run: `./gradlew assembleDebug testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
-- [ ] **Step 2: Auf Boox installieren**
+- [ ] **Step 2: Auf Boox install**
 
 Run: `adb -s db4c96d install -r app/build/outputs/apk/debug/app-debug.apk`
 Expected: `Success`.
 
-- [ ] **Step 3: Manueller Smoke (gegen Test-Komga / NAS-Daten)**
-  - Bibliothek erstellen → Komga-Libraries erscheinen als Checkboxen → auswählen → speichern.
-  - Settings-Icon auf der Bibliotheks-Karte → Auswahl/Name editierbar, persistiert nach Neustart.
-  - Eine Webtoon-Serie (readingDirection=WEBTOON in Komga) öffnen → Lesen → **Webtoon-Strip**.
-  - Eine Manga-/Comic-Serie öffnen → **Paged**. Eine Novel (EPUB) → **EpubReader**.
-  - Tabs heißen „Browsen" und „Bibliotheken" (DE), „Browse"/„Libraries" (EN).
+- [ ] **Step 3: Manual smoke (against test Komga / NAS data)**
+  - Create a library → Komga libraries appear as checkboxes → select → save.
+  - Settings icon on the library card → selection/name editable, persisted after restart.
+  - Open a webtoon series (readingDirection=WEBTOON in Komga) → read → **webtoon strip**.
+  - Open a manga/comic series → **Paged**. A novel (EPUB) → **EpubReader**.
+  - Tabs are called "Browse" and "Libraries" (EN).
 
-- [ ] **Step 4: Bei Erfolg — kein Commit nötig (reine Verifikation).** Beobachtungen dem Nutzer berichten.
+- [ ] **Step 4: On success — no commit needed (pure verification).** Report observations to the user.
 
 ---
 
 ## Self-Review
 
-**Spec-Abdeckung:**
-- Naht A (readingDirection) → Task 1 ✓
-- Naht B (ResolveViewerType-Regel) → Task 2 ✓
-- Naht C (ContainerSource/Filter) → Task 3 + 4 ✓
-- Naht D (Shelf Multi-Source/Container + update) → Task 5 ✓
-- Naht E (Container-Browse-Flow) → Task 6 ✓
-- Naht F (Modal create+edit) → Task 7 ✓
-- Naht G (i18n-Rename) → Task 8 ✓
-- Naht H (Doku + Skill) → Task 9 ✓
+**spec coverage:**
+- seam A (readingDirection) → Task 1 ✓
+- Seam B (ResolveViewerType rule) → Task 2 ✓
+- seam C (ContainerSource/Filter) → Task 3 + 4 ✓
+- seam D (Shelf Multi-Source/Container + update) → Task 5 ✓
+- seam E (Container-Browse-Flow) → Task 6 ✓
+- seam F (Modal create+edit) → Task 7 ✓
+- seam G (i18n-Rename) → Task 8 ✓
+- seam H (docs + Skill) → Task 9 ✓
 - Migration v5→v6 → Task 5 ✓
 - E2E → Task 10 ✓
 
-**Typ-Konsistenz:** `ResolveViewerType(series, book, fallback: ContentType?)` einheitlich in Task 2 (Def), Task 6 (Aufruf). `ShelfSource(sourceId, containerIds)`, `Shelf(sources, defaultContentType)` konsistent Task 5↔6↔7. `ShelfRepository.add(): Long` / `update` konsistent Task 5↔6↔7. `onOpenBook(..., viewerMode)` konsistent Task 6 (Screen+Nav). `SourceFilter(containerIds)` Task 3↔4↔6.
+**Type consistency:** `ResolveViewerType(series, book, fallback: ContentType?)` used uniformly in Task 2 (def), Task 6 (call). `ShelfSource(sourceId, containerIds)`, `Shelf(sources, defaultContentType)` consistent across Task 5↔6↔7. `ShelfRepository.add(): Long` / `update` consistent across Task 5↔6↔7. `onOpenBook(..., viewerMode)` consistent Task 6 (screen+nav). `SourceFilter(containerIds)` Task 3↔4↔6.
 
-**Bekannte Reihenfolge-Abhängigkeit:** Task 2 bricht den App-Build bis Task 6; bei Ausführungsmodus mit Voll-Build-Gate Task 2+5+6 als Block fahren. Im Plan dokumentiert.
+**Known order dependency:** Task 2 breaks the app build until Task 6; in an execution mode with a full-build gate, run Task 2+5+6 as a block. Documented in the plan.

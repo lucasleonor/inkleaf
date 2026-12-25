@@ -5,12 +5,12 @@ import com.inkleaf.domain.repository.ServerConfig
 import com.inkleaf.plugin.host.DiscoveredPlugin
 
 /**
- * Reine Hilfsfunktion: baut eine [ServerConfig] für eine bestätigte Plugin-Quelle.
- * Kapselt die Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin) an einer Stelle —
- * genutzt von [PluginsViewModel] und [SettingsViewModel] (DRY, keine Duplikation).
+ * Pure Helper: builds a [ServerConfig] for a confirmed Plugin-Source.
+ * Encapsulates the Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin) at a position  - 
+ * used from [PluginsViewModel] and [SettingsViewModel] (DRY, no Duplication).
  *
- * [id] == 0 legt eine neue Verbindung an; ein bestehender Rowid lässt `save()` die Plugin-Quelle
- * **in-place aktualisieren** (Bearbeiten der URL/Config), statt einen zweiten Eintrag anzulegen.
+ * [id] == 0 places a new connection; a existing Rowid lets `save()` the Plugin-Source
+ * **in-place update** (Edit the URL/Config), instead a seconds Entry to.
  */
 fun pluginServerConfig(
     plugin: DiscoveredPlugin,

@@ -15,34 +15,34 @@ import com.inkleaf.domain.render.DocumentOpenException
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Semantische Fehlerklasse für nutzerfreundliche Meldungen. */
+/** Semantic Error for user-friendly Messages. */
 enum class ErrorKind { NO_CONNECTION, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVER, FILE_ERROR, UNKNOWN }
 
-/** Klare Klasse + rohe technische Detailzeile (z. B. "HTTP 401 Unauthorized"). */
+/** Clear Class + raw technical Detail (e.g. "HTTP 401 Unauthorized"). */
 data class UiError(val kind: ErrorKind, val detail: String)
 
 private val HTTP_CODE = Regex("""HTTP (\d{3})""")
 
 /**
- * Bildet ein Throwable auf eine [UiError] ab. `app` hat keine Retrofit-Abhängigkeit, daher:
- * IO-Fehler (auch in der cause-Kette) = keine Verbindung; HTTP-Status wird aus der (Retrofit-)
- * Message geparst. [UiError.detail] trägt die rohe Meldung für die Diagnose-Zeile.
+ * Forms a Throwable from a [UiError]. `app` has no Retrofit-Dependency, therefore:
+ * IO-Error (also in the cause-Kette) = no Connection; HTTP-Status becomes out the (Retrofit-)
+ * Message parsed. [UiError.detail] carries the raw Message for the Diagnose-Row.
  */
 fun uiErrorOf(t: Throwable?): UiError {
     if (t == null) return UiError(ErrorKind.UNKNOWN, "")
-    val detail = t.message?.takeIf { it.isNotBlank() } ?: (t::class.simpleName ?: "Fehler")
+    val detail = t.message?.takeIf { it.isNotBlank() } ?: (t::class.simpleName ?: "Error")
     val code = HTTP_CODE.find(t.message ?: "")?.groupValues?.get(1)?.toIntOrNull()
     val kind = when {
         code == 401 -> ErrorKind.UNAUTHORIZED
         code == 403 -> ErrorKind.FORBIDDEN
         code == 404 -> ErrorKind.NOT_FOUND
         code != null && code >= 500 -> ErrorKind.SERVER
-        code != null -> ErrorKind.UNKNOWN // sonstige 4xx
+        code != null -> ErrorKind.UNKNOWN // other 4xx
         // DocumentOpenException wraps local-file open failures and its cause chain can also
-        // contain a FileNotFoundException — the more specific wrapper must match first,
+        // contain a FileNotFoundException  -  the more specific wrapper must match first,
         // otherwise a vanished local download is reported as NOT_FOUND instead of FILE_ERROR.
         hasCause(t) { it is DocumentOpenException } -> ErrorKind.FILE_ERROR
-        // FileNotFoundException is an IOException — check it before the connection-error branch.
+        // FileNotFoundException is an IOException  -  check it before the connection-error branch.
         hasCause(t) { it is FileNotFoundException } -> ErrorKind.NOT_FOUND
         isConnectionError(t) -> ErrorKind.NO_CONNECTION
         else -> ErrorKind.UNKNOWN
@@ -56,7 +56,7 @@ private fun isConnectionError(t: Throwable): Boolean =
 private fun hasCause(t: Throwable, predicate: (Throwable) -> Boolean): Boolean =
     generateSequence(t) { it.cause }.any(predicate)
 
-/** Lokalisierte, klare Meldung für die [ErrorKind] — ohne Compose (z. B. für Snackbars). */
+/** Localized, clear Message for the [ErrorKind]  -  without Compose (e.g. for Snackbars). */
 fun ErrorKind.label(s: Strings): String =
     when (this) {
         ErrorKind.NO_CONNECTION -> s.errorNoConnection
@@ -68,11 +68,11 @@ fun ErrorKind.label(s: Strings): String =
         ErrorKind.UNKNOWN -> s.errorUnknown
     }
 
-/** Einzeilige Snackbar-Meldung: klare Meldung + roher Code in Klammern, falls vorhanden. */
+/** Single-line Snackbar-Message: clear Message + raw Code in Brackets, that present. */
 fun UiError.snackbar(s: Strings): String =
     if (detail.isNotBlank()) "${kind.label(s)} ($detail)" else kind.label(s)
 
-/** Lokalisierte, klare Meldung für die [ErrorKind]. */
+/** Localized, clear Message for the [ErrorKind]. */
 @Composable
 fun ErrorKind.label(): String {
     val s = LocalStrings.current
@@ -88,8 +88,8 @@ fun ErrorKind.label(): String {
 }
 
 /**
- * Zweizeiliger Fehlerblock: klare Meldung groß, rohe Detailzeile klein/gedämpft darunter.
- * E-Ink: gedämpftes Detail über `onSurfaceVariant` + `bodySmall`, keine Animation.
+ * Two-line Error: clear Message big, raw Detail small/dimmed below.
+ * E-Ink: dimmed Detail over `onSurfaceVariant` + `bodySmall`, no Animation.
  */
 @Composable
 fun UiErrorText(error: UiError, modifier: Modifier = Modifier) {

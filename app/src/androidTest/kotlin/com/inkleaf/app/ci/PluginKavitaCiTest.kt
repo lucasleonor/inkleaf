@@ -15,13 +15,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Source-Plugin-Lade-Kette gegen die reproduzierbare CI-Kavita (Plan 6 Task 4, Port 25710). URL/apiKey
- * via Instrumentation-Argument (`kavitaUrl`/`kavitaKey`), vom Fixture-Seed (`up.sh` → `.keys.env`) an die
- * Gradle-Invocation gereicht. Ohne Argument (lokaler Ad-hoc-Lauf) wird der Test übersprungen statt rot —
- * der manuelle Pfad ist [com.inkleaf.app.KavitaPluginLiveTest] gegen den Dev-Container (Port 5001).
+ * Source plugin load chain against the reproducible CI Kavita (plan 6 task 4, port 25710). URL/apiKey
+ * via instrumentation argument (`kavitaUrl`/`kavitaKey`), passed to the
+ * Gradle invocation by the fixture seed (`up.sh` → `.keys.env`). Without an argument (local ad-hoc run)
+ * the test is skipped instead of failing —
+ * the manual path is [com.inkleaf.app.KavitaPluginLiveTest] against the dev container (port 5001).
  *
- * Beweist auf dem Gerät: Entdeckung (PackageManager) → TOFU-Signatur → Laden → Lesen über die Naht
- * ([BrowsableSource.browse]) gegen eine frisch geseedete Kavita.
+ * Proves on the device: discovery (PackageManager) → TOFU signature → load → reading via the seam
+ * ([BrowsableSource.browse]) against a freshly seeded Kavita.
  */
 @RunWith(AndroidJUnit4::class)
 class PluginKavitaCiTest {
@@ -30,17 +31,17 @@ class PluginKavitaCiTest {
     private val host = PluginHost(ctx)
     private val pkg = "com.inkleaf.plugin.kavita"
 
-    @Test fun kavita_plugin_gegen_ci_kavita() = runTest {
+    @Test fun kavita_plugin_against_ci_kavita() = runTest {
         val args = InstrumentationRegistry.getArguments()
         val url = args.getString("kavitaUrl")
         val key = args.getString("kavitaKey")
         assumeTrue(
-            "kavitaUrl/kavitaKey nicht gesetzt — übersprungen (manueller Pfad: KavitaPluginLiveTest)",
+            "kavitaUrl/kavitaKey not set — skipped (manual path: KavitaPluginLiveTest)",
             url != null && key != null,
         )
 
         val discovered = host.discoverPlugins().firstOrNull { it.packageName == pkg }
-        assertNotNull("Kavita-Plugin nicht entdeckt (installiert?)", discovered)
+        assertNotNull("Kavita plugin not discovered (installed?)", discovered)
         discovered!!
 
         val source = host.sourceFor(
@@ -49,10 +50,10 @@ class PluginKavitaCiTest {
             discovered.signatureSha256,
             mapOf("url" to url!!, "apiKey" to key!!),
         )
-        assertNotNull("sourceFor lieferte null (Signatur-Pin/Load fehlgeschlagen?)", source)
+        assertNotNull("sourceFor returned null (signature pin/load failed?)", source)
         source as BrowsableSource
 
         val items = source.browse(1, SourceFilter()).items
-        assertTrue("CI-Kavita muss mind. eine Serie liefern, war: ${items.map { it.title }}", items.isNotEmpty())
+        assertTrue("CI Kavita must deliver at least one series, was: ${items.map { it.title }}", items.isNotEmpty())
     }
 }

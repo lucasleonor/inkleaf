@@ -161,7 +161,7 @@ declares its category via manifest metadata. See
 - Follow the surrounding code: match its naming, comment density and idioms.
 - Keep `domain` pure. Put concrete/Android/network types only in the modules that own them.
 - All user‑visible text goes through the type‑safe `i18n` layer (English + German, compile‑time
-  parity). Use real umlauts/ß in German strings.
+  parity). Use real umlaut characters and sharp-s in German strings.
 - Prefer immutability and pure functions for transformations; keep side effects at the edges.
 
 ---
@@ -171,7 +171,7 @@ declares its category via manifest metadata. See
 This project keeps a large amount of design prose (`CLAUDE.md`, `.claude/rules/`,
 `docs/superpowers/specs/`). That prose has drifted from code before. The rule is: **when you
 build or change a seam/component, update the relevant doc in the same commit**, and describe
-*intended* (Soll) vs *actual* (Ist) state separately. Never document a type as real that `grep`
+*target* (intended) vs *current* (actual) state separately. Never document a type as real that `grep`
 can't find. When in doubt, the code is the source of truth — verify before asserting.
 
 > Most internal design specs are currently written in **German**. New community‑facing docs

@@ -4,7 +4,7 @@ import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import kotlinx.coroutines.flow.Flow
 
-/** App-weite Einstellungen (Theme, Sprache, Anzeige-Modus, Download-Ordner) als Strings (UI-neutral). */
+/** App-wide settings (theme, language, display mode, download folder) as strings (UI-neutral). */
 interface SettingsRepository {
     val themeMode: Flow<String>      // "LIGHT" | "DARK" | "SYSTEM"
     val language: Flow<String>       // "auto" | "de" | "en" — auto = system locale, EN fallback (#30)
@@ -14,34 +14,34 @@ interface SettingsRepository {
     val bookmarkMarkerStyle: Flow<String>
     /** "ASK" | "IMPORT" | "READ_ONLY" — what to do when an external book file is opened. */
     val externalOpenBehavior: Flow<String>
-    val downloadDir: Flow<String?>   // SAF-Tree-URI oder null (= interner App-Speicher)
+    val downloadDir: Flow<String?>   // SAF tree URI or null (= internal app storage)
     /** SAF-Tree-URI of the misdetection-capture folder, null = not set (capture button hidden). */
     val misdetectionDir: Flow<String?>
-    val guidedPanelOverlay: Flow<Boolean>   // Debug: erkannte Panel-Rahmen im Comic-Reader einblenden
-    /** Comic-Guided: Panel-Erkennung per ML-Modell-Plugin (PANEL_MODEL); aus = Geometrie-Fallback. Default true. */
+    val guidedPanelOverlay: Flow<Boolean>   // Debug: show detected panel frames in the comic reader
+    /** Comic-Guided: Panel detection via ML model plugin (PANEL_MODEL); off = geometry fallback. Default true. */
     val useMlDetection: Flow<Boolean>
-    val activeColorProfileId: Flow<Long?>  // id des aktiven Farbfilter-Profils, null = noch keines gesetzt
-    val webtoonOverlapPercent: Flow<Int>  // Überlappung zwischen Webtoon-Streifen in Prozent (0–50)
+    val activeColorProfileId: Flow<Long?>  // id of the active color filter profile, null = none set yet
+    val webtoonOverlapPercent: Flow<Int>  // overlap between webtoon strips in percent (0–50)
     /** Spread mode in the PAGED reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
     val pagedSpreadMode: Flow<String>
     /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
     val pagedSpreadOffset: Flow<Boolean>
-    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — Kapitel als Textliste oder Cover-Gitter
+    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — chapters as text list or cover grid
     val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — Bibliotheken-Tab (Default LIST)
-    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — Sammlungen-Tab (Default LARGE_TILE)
-    // Roman-Reader-Typografie (global, gilt für alle Romane). Strings/Floats UI-neutral;
-    // der Mapper NovelSettings.toReflowConfig() setzt sie in eine ReflowConfig um.
-    val novelFontSizeEm: Flow<Float>          // Schriftgröße in em (1.0 = Basis)
-    val novelLineHeight: Flow<Float>          // Zeilenhöhe als Faktor (1.0 = einfach)
+    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — collections tab (default LARGE_TILE)
+    // Novel reader typography (global, applies to all novels). Strings/Floats UI-neutral;
+    // the mapper NovelSettings.toReflowConfig() converts them into a ReflowConfig.
+    val novelFontSizeEm: Flow<Float>          // font size in em (1.0 = base)
+    val novelLineHeight: Flow<Float>          // line height as factor (1.0 = single)
     val novelMarginPreset: Flow<String>       // "NARROW" | "NORMAL" | "WIDE"
-    val novelFontFamily: Flow<String>         // Registrierter Familienname (gebündelt, z.B. "DejaVu Sans")
+    val novelFontFamily: Flow<String>         // registered family name (bundled, e.g. "DejaVu Sans")
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
-    val novelHyphenationLang: Flow<String>    // "" = aus, sonst Sprachcode ("de"/"en")
-    val novelFontWeight: Flow<Int>            // Grund-Schriftstärke (400 = normal, höher = dicker)
-    val readerAutoAdvance: Flow<Boolean>      // am Buchende automatisch zum nächsten Buch wechseln
-    /** Ob das offizielle Plugin-Repo im Browser geladen wird (Default true). */
+    val novelHyphenationLang: Flow<String>    // "" = off, otherwise language code ("de"/"en")
+    val novelFontWeight: Flow<Int>            // base font weight (400 = normal, higher = bolder)
+    val readerAutoAdvance: Flow<Boolean>      // automatically switch to the next book at the end of a book
+    /** Whether the official plugin repo is loaded in the browser (default true). */
     val officialRepoEnabled: Flow<Boolean>
-    /** packageName des aktiven UI-Packs (data-only Plugin-Kategorie UI_PACK); "" = keiner (Host-Default). */
+    /** packageName of the active UI pack (data-only plugin category UI_PACK); "" = none (host default). */
     val activeUiPack: Flow<String>
     /** Last app version (versionName) the user has seen. "" = never set (first run). Basis for the
      *  "what's new" modal: shows the release notes exactly once after a version bump. */

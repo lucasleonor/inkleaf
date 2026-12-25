@@ -12,9 +12,9 @@ import org.junit.Rule
 import javax.inject.Inject
 
 /**
- * Basis für alle Compose-UI-Integrationstests: isolierte Hilt-in-memory-DB (über [TestDataModule]),
- * Seed VOR dem Activity-Start, dann manueller Launch. Subklassen seeden in @Before via [seedServers]
- * und rufen [launch]. Selektion über sichtbare DE-Texte (keine testTags außer Reader-Roots).
+ * Base for all Compose UI integration tests: isolated Hilt in-memory DB (via [TestDataModule]),
+ * seed BEFORE the activity start, then manual launch. Subclasses seed in @Before via [seedServers]
+ * and call [launch]. Selection via visible UI texts (no testTags except reader roots).
  */
 abstract class UiTestBase {
 
@@ -25,21 +25,21 @@ abstract class UiTestBase {
 
     private var scenario: ActivityScenario<MainActivity>? = null
 
-    /** Injiziert den Hilt-Graphen. In @Before VOR dem Seeden aufrufen. */
+    /** Injects the Hilt graph. Call in @Before BEFORE seeding. */
     fun inject() = hiltRule.inject()
 
     fun seedServers(vararg configs: ServerConfig) =
         runBlocking { configs.forEach { servers.save(it) } }
 
-    /** Startet MainActivity — erst NACH dem Seeden aufrufen. */
+    /** Launches MainActivity — only call AFTER seeding. */
     fun launch() { scenario = ActivityScenario.launch(MainActivity::class.java) }
 
     /**
-     * Schließt die Activity nach jedem Test. Ohne das leakt jede Test-`MainActivity` über die
-     * ganze Suite; eine noch aktive (animierende/ladende) Activity hält die prozess-globale
-     * Compose-Espresso-Idling-Resource dauerhaft „busy" → spätere Tests werfen bei ihrer ersten
-     * Interaktion `ComposeNotIdleException`. Das Schließen zerstört den Compose-Owner und gibt die
-     * Idling-Resource frei.
+     * Closes the activity after each test. Without this, every test `MainActivity` leaks across
+     * the whole suite; a still active (animating/loading) activity keeps the process-global
+     * Compose Espresso idling resource permanently "busy" → later tests throw
+     * `ComposeNotIdleException` on their first interaction. Closing destroys the Compose owner
+     * and releases the idling resource.
      */
     @After fun closeActivity() {
         scenario?.close()

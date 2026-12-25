@@ -22,7 +22,7 @@ import javax.inject.Singleton
  * Two layers, both idempotent:
  *  - **Server cover bytes** ([SourceCoverCache]) for each work's series + book cover, fetched via the
  *    source ([ActiveSource], Seam A). This is the cover the user saw online and the one the cover tile
- *    requests first — cached for **every format** (the gap that left CBZ/EPUB covers slow offline,
+ *    requests first  -  cached for **every format** (the gap that left CBZ/EPUB covers slow offline,
  *    since [LocalCoverStore] only app-renders PDF/CBR).
  *  - **File-rendered covers** ([LocalCoverStore]) as the offline fallback when the source cover is
  *    unreachable and the format is app-renderable.

@@ -108,7 +108,7 @@ interface EinkController {
 ```
 
 - Onyx impl drives the SDK FrontLight controller (the existing `setContrast`
-  stub already notes "FrontLightController wäre der richtige Ort"). Warm/cold
+  stub already notes "FrontLightController would be the right place"). Warm/cold
   split is optional and can be deferred; v1 = single brightness level.
 - NoOp impl: `brightnessRange = null`, `setBrightness` no-op. The brightness bar
   and edge-swipe are then hidden — agnostic by construction.
@@ -157,6 +157,6 @@ hardware long-press is only a shortcut.
 
 ## Docs to update in the same commit (docs-match-code)
 
-`CLAUDE.md` + `.claude/rules/architecture-seams.md` (Naht B: new
+`CLAUDE.md` + `.claude/rules/architecture-seams.md` (seam B: new
 `ButtonEvent.press`, frontlight capability, real `refresh()`), and the
 `ReaderTapZones` note for the new `EdgeSwipe` case.

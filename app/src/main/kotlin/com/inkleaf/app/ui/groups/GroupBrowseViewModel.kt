@@ -38,7 +38,7 @@ sealed interface GroupBrowseUiState {
         val shelf: Shelf,
         val series: List<Series>,
         val serverConfig: ServerConfig?,
-        /** true = Server nicht erreichbar, nur lokal verfügbare Werke gezeigt. */
+        /** true = Server not reachable, only local available Works shown. */
         val offline: Boolean = false,
     ) : GroupBrowseUiState
     data class Error(val error: UiError) : GroupBrowseUiState
@@ -57,7 +57,7 @@ class GroupBrowseViewModel @Inject constructor(
     private val shelfId: Long = checkNotNull(savedStateHandle["shelfId"])
     private val refreshTrigger = MutableStateFlow(0)
 
-    /** Serien mit lokalem Inhalt → Download-Badge statt Cloud. */
+    /** Series with local Content → Download-Badge instead Cloud. */
     val localSeriesIds: StateFlow<Set<String>> = downloadRepository.downloads
         .map { list -> list.mapTo(mutableSetOf()) { it.seriesRemoteId } as Set<String> }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -75,14 +75,14 @@ class GroupBrowseViewModel @Inject constructor(
                     return@flow
                 }
                 emit(GroupBrowseUiState.Loading)
-                // Quellen-agnostisch + multi-source: jede im Regal referenzierte Quelle (Naht A)
-                // über ihre `sourceId` auflösen und mit ihren eigenen containerIds browsen, dann
-                // mergen. Funktioniert für ein Regal mit einer Quelle (heute) wie mit mehreren.
+                // Source-agnostic + multi-source: each source referenced in the shelf (Seam A)
+                // is resolved via its `sourceId` and browsed with its own containerIds, then
+                // merged. Works for a shelf with one source (today) as well as several.
                 val resolved = shelf.sources.mapNotNull { ss ->
                     active.get(ss.sourceId)?.let { src -> src to ss.containerIds }
                 }
                 if (config == null || resolved.isEmpty()) {
-                    // Getrennt: trotzdem lokale Werke zeigen, sonst „kein Server".
+                    // Separate: nevertheless local Works show, otherwise "no Server".
                     val local = downloadRepository.downloads.first().localSeries()
                     emit(
                         if (local.isNotEmpty()) GroupBrowseUiState.Content(shelf, local, config, offline = true)
@@ -101,7 +101,7 @@ class GroupBrowseViewModel @Inject constructor(
                             serverConfig = config,
                         )
                     } else {
-                        // Keine Quelle erreichbar → nur lokal vorhandene Werke der Regal-Quellen zeigen.
+                        // No source reachable → show only existing local works of the shelf sources.
                         val downloads = downloadRepository.downloads.first()
                         val local = shelf.sources.flatMap { downloads.localSeries(it.sourceId) }
                         if (local.isNotEmpty()) {
@@ -117,7 +117,7 @@ class GroupBrowseViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupBrowseUiState.Loading)
 
     /** Spins the refresh button. Dedicated latch (not [GroupBrowseUiState.Loading]) so a fast/offline
-     *  refresh — whose Loading would be conflated away — still shows a visible turn. */
+     *  refresh  -  whose Loading would be conflated away  -  still shows a visible turn. */
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 

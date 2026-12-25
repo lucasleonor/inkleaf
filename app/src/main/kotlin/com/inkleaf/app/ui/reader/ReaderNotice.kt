@@ -1,10 +1,10 @@
 package com.inkleaf.app.ui.reader
 
-/** Einmalige Warnung des Readers an den UI-Host (wird als Snackbar gerendert). */
+/** One-time Warning the Readers to the UI-Host (becomes as Snackbar rendered). */
 enum class ReaderNotice {
-    /** Vorwärts-Versuch an der letzten Seite, aber die Serie hat kein nächstes Buch. */
+    /** Forward-Attempt to the last Page, but the Series has no next Book. */
     NO_NEXT_BOOK,
 
-    /** Rückwärts-Versuch an der ersten Seite, aber die Serie hat kein vorheriges Buch. */
+    /** Backward-Attempt to the first Page, but the Series has no previous Book. */
     NO_PREVIOUS_BOOK,
 }

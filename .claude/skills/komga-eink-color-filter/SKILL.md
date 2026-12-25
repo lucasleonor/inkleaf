@@ -1,70 +1,70 @@
 ---
 name: komga-eink-color-filter
-description: Use when touching the central E-Ink color filter in the Komga-Reader (covers + reader pages getting saturation/contrast/brightness adjustment, ColorProfile, buildColorMatrix, LocalImageFilter, FilteredAsyncImage/FilteredImage, color_profiles table, built-in profile seeding). Hält die Naht und die Seeding-Regel fest, damit sie nicht versehentlich gebrochen werden.
+description: Use when touching the central E-Ink color filter in the Komga-Reader (covers + reader pages getting saturation/contrast/brightness adjustment, ColorProfile, buildColorMatrix, LocalImageFilter, FilteredAsyncImage/FilteredImage, color_profiles table, built-in profile seeding). Keeps the seam and the seeding rule fixed so they are not accidentally broken.
 ---
 
-# E-Ink-Farbfilter (Domain-Regel)
+# E-Ink color filter (domain rule)
 
-Ziel: alle angezeigten Bilder (Cover + Reader-Seiten) zentral fürs Kaleido-3-Display anpassen
-(Sättigung anheben gegen CFA-Dämpfung, Kontrast/Helligkeit). Default-Profil „Boox Go Color 7 Gen2".
+Goal: adjust all displayed images (covers + reader pages) centrally for the Kaleido-3 display
+(raise saturation against CFA damping, contrast/brightness). Default profile "Boox Go Color 7 Gen2".
 
-## Die eine Naht — NICHT umgehen
+## The one seam — do NOT bypass it
 
-Genau **ein** `CompositionLocal` trägt den Filter:
-`LocalImageFilter: ColorFilter?` (`app/ui/components/FilteredImage.kt`), **einmal** am NavHost-Root
-in `MainActivity` aus `SettingsViewModel.activeColorProfile.toColorFilterOrNull()` bereitgestellt.
+Exactly **one** `CompositionLocal` carries the filter:
+`LocalImageFilter: ColorFilter?` (`app/ui/components/FilteredImage.kt`), provided **once** at the NavHost root
+in `MainActivity` from `SettingsViewModel.activeColorProfile.toColorFilterOrNull()`.
 
-Alle Bilder laufen durch **zwei Wrapper**, sonst nichts:
-- `FilteredAsyncImage` (Coil) — Cover + gestreamte Seiten (Library, SeriesDetail, GroupBrowse, Paged, Webtoon)
-- `FilteredImage` (Compose `Image`) — MuPDF-Bitmap (EPUB/PDF)
+All images go through **two wrappers**, nothing else:
+- `FilteredAsyncImage` (Coil) — covers + streamed pages (library, SeriesDetail, GroupBrowse, Paged, Webtoon)
+- `FilteredImage` (Compose `Image`) — MuPDF bitmap (EPUB/PDF)
 
-`colorFilterOverride` + `useOverride=true` übersteuern den globalen Filter (Live-Vorschau im Editor).
+`colorFilterOverride` + `useOverride=true` override the global filter (live preview in the editor).
 
-**Falsch (sofort ablehnen):** `colorFilter=` direkt pro Aufrufstelle setzen · Coil-Interceptor /
-Bitmap-Kopie (Allokation pro Bild, gecachtes Filterresultat nicht umschaltbar, verfehlt MuPDF) ·
-Pixel-Schleife über das Bitmap. Phase 1 = reiner Compose-`colorFilter`, keine Bitmap-Verarbeitung.
+**Wrong (reject immediately):** setting `colorFilter=` directly per call site · Coil interceptor /
+bitmap copy (allocation per image, cached filter result not switchable, misses MuPDF) ·
+pixel loop over the bitmap. Phase 1 = pure Compose `colorFilter`, no bitmap processing.
 
-## Die Mathematik (pure, domain)
+## The math (pure, domain)
 
 `domain/color/ColorFilterMatrix.kt`: `buildColorMatrix(saturation, contrast, brightness): FloatArray`
-— row-major 4×5 im 0..255-Raum, Rec.709-Luminanz (0.213/0.715/0.072), Kontrast-Pivot 127.5,
-Helligkeit linear (`*255`). Pure Kotlin, unit-getestet (`ColorFilterMatrixTest`).
+— row-major 4×5 in 0..255 space, Rec.709 luminance (0.213/0.715/0.072), contrast pivot 127.5,
+brightness linear (`*255`). Pure Kotlin, unit-tested (`ColorFilterMatrixTest`).
 
-`ColorProfile.toColorFilterOrNull()` gibt **`null`** zurück, wenn `isNeutral`
-(`saturation==1 && contrast==1 && brightness==0`) → Compose filtert gar nicht (keine Allokation).
-`ColorProfile.OFF` (id 1, „Aus") ist das kanonische neutrale Profil.
+`ColorProfile.toColorFilterOrNull()` returns **`null`** when `isNeutral`
+(`saturation==1 && contrast==1 && brightness==0`) → Compose doesn't filter at all (no allocation).
+`ColorProfile.OFF` (id 1, "Off") is the canonical neutral profile.
 
-## Persistenz: Liste vs. aktiver Zeiger
+## Persistence: list vs. active pointer
 
-- **Profilliste:** Tabelle `color_profiles` (`ColorProfileDao`, `RoomColorProfileRepository`).
-- **Aktiver Zeiger:** **getrennt** als Settings-KV-Key `active_color_profile_id`
-  (`SettingsRepository.activeColorProfileId: Flow<Long?>`), per Konstruktor in das Repo injiziert
-  (SRP — Repo kennt `SettingsRepository` nicht direkt).
-- `observeActive()` kombiniert beide; fehlt/ungültig → Fallback `ColorProfile.OFF`.
+- **Profile list:** table `color_profiles` (`ColorProfileDao`, `RoomColorProfileRepository`).
+- **Active pointer:** **separate** as a settings KV key `active_color_profile_id`
+  (`SettingsRepository.activeColorProfileId: Flow<Long?>`), injected into the repo via constructor
+  (SRP — the repo doesn't know `SettingsRepository` directly).
+- `observeActive()` combines both; missing/invalid → fallback `ColorProfile.OFF`.
 
-## Seeding-Gotcha (am leichtesten zu brechen)
+## Seeding gotcha (easiest to break)
 
-Built-ins werden in **`seedColorProfiles(db)`** (`AppDatabase.kt`) gesetzt — aufgerufen von **ZWEI**
-Pfaden, die beide nötig sind:
-1. `MIGRATION_6_7` → Bestands-Upgrades (v6 → v7).
-2. `SEED_CALLBACK.onCreate` (in `DataModule` via `.addCallback(...)`) → **Frisch-Installationen**
-   (Room legt Tabellen direkt aus Entities an, **Migration läuft dann NICHT**).
+Built-ins are set in **`seedColorProfiles(db)`** (`AppDatabase.kt`) — called from **TWO**
+paths, both of which are needed:
+1. `MIGRATION_6_7` → existing upgrades (v6 → v7).
+2. `SEED_CALLBACK.onCreate` (in `DataModule` via `.addCallback(...)`) → **fresh installs**
+   (Room creates tables directly from entities, **the migration does NOT run** then).
 
-Ein neues Built-in hinzufügen heißt: Zeile in `seedColorProfiles` **und** eine **neue** Migration
-(`MIGRATION_7_8`, registrieren + `@Database(version=…)` bumpen) für Bestands-Installationen.
-`seedColorProfiles` allein deckt nur Neu-Installationen ab.
+Adding a new built-in means: a row in `seedColorProfiles` **and** a **new** migration
+(`MIGRATION_7_8`, register it + bump `@Database(version=…)`) for existing installs.
+`seedColorProfiles` alone covers only fresh installs.
 
-## Phase 2 (offen)
+## Phase 2 (open)
 
-Gamma/Tonwertkurve, Unsharp-Mask, Dithering klinken sich hinter **dieselben Wrapper** als
-Bitmap-Post-Process ein; `ColorProfile` wächst per Felder mit neutralem Default. Keine Aufrufstellen-Umstellung.
+Gamma/tone curve, unsharp mask, dithering hook in behind **the same wrappers** as
+bitmap post-process; `ColorProfile` grows by fields with a neutral default. No call-site migration.
 
-## Pointer
+## Pointers
 
-Spec/Plan: `docs/superpowers/specs/2026-06-06-eink-color-filter-design.md`,
+Spec/plan: `docs/superpowers/specs/2026-06-06-eink-color-filter-design.md`,
 `docs/superpowers/plans/2026-06-06-eink-color-filter.md`.
-Kern: `domain/color/ColorFilterMatrix.kt`, `domain/model/ColorProfile.kt`,
+Core: `domain/color/ColorFilterMatrix.kt`, `domain/model/ColorProfile.kt`,
 `app/ui/components/FilteredImage.kt`, `app/ui/settings/ColorFilterViewModel.kt` + `ColorFilterSettingsScreen.kt`,
 `data/db/AppDatabase.kt` (`seedColorProfiles`/`MIGRATION_6_7`/`SEED_CALLBACK`), `data/repository/RoomColorProfileRepository.kt`.
-Tests: `ColorFilterMatrixTest`, `RoomColorProfileRepositoryTest`, `ColorProfileSeedTest` (instrumentiert).
-Gehört zu [[project-komga-eink-reader]]; UI-Look siehe `komga-eink-ui-polish`.
+Tests: `ColorFilterMatrixTest`, `RoomColorProfileRepositoryTest`, `ColorProfileSeedTest` (instrumented).
+Belongs to [[project-komga-eink-reader]]; UI look see `komga-eink-ui-polish`.

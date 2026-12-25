@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** In-Memory-Fake des DAO — testet die Mapping-/dirty-/Clamp-Logik ohne echtes Room. */
+/** In-memory fake of the DAO — tests the mapping/dirty/clamp logic without real Room. */
 private class FakeNovelProgressDao : NovelProgressDao {
     val rows = mutableListOf<NovelProgressEntity>()
     private fun key(e: NovelProgressEntity) = e.sourceId to e.bookId
@@ -30,7 +30,7 @@ private class FakeNovelProgressDao : NovelProgressDao {
 class RoomNovelProgressRepositoryTest {
 
     @Test
-    fun `save schreibt Anker und Anteil als dirty`() = runTest {
+    fun `save writes anchor and share as dirty`() = runTest {
         val dao = FakeNovelProgressDao()
         val repo = RoomNovelProgressRepository(dao)
 
@@ -43,7 +43,7 @@ class RoomNovelProgressRepositoryTest {
     }
 
     @Test
-    fun `save klemmt den Anteil in 0 bis 1`() = runTest {
+    fun `save clamps the share to 0 to 1`() = runTest {
         val repo = RoomNovelProgressRepository(FakeNovelProgressDao())
         repo.save(1, "low", "/a", -1f)
         repo.save(1, "high", "/b", 2f)
@@ -52,14 +52,14 @@ class RoomNovelProgressRepositoryTest {
     }
 
     @Test
-    fun `get einer fremden Quelle liefert null`() = runTest {
+    fun `get for a foreign source returns null`() = runTest {
         val repo = RoomNovelProgressRepository(FakeNovelProgressDao())
         repo.save(1, "b1", "/a", 0.2f)
         assertNull(repo.get(2, "b1"))
     }
 
     @Test
-    fun `markSynced raeumt den Eintrag aus dirty`() = runTest {
+    fun `markSynced removes the entry from dirty`() = runTest {
         val repo = RoomNovelProgressRepository(FakeNovelProgressDao())
         repo.save(1, "b1", "/a", 0.2f)
         repo.markSynced(1, "b1")

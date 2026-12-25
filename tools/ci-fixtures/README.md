@@ -1,37 +1,37 @@
-# CI-Fixtures — Komga-Integrationstest-Backends
+# CI-Fixtures — Komga integration-test backends
 
-Fährt reproduzierbar 3 Komga-Instanzen mit deterministischem Test-Content hoch.
+Brings up 3 Komga instances reproducibly with deterministic test content.
 
-## Schnellstart (lokal)
+## Quick start (local)
 
-    ./up.sh        # compose up + seed + verify; druckt pro Instanz baseUrl + API-Key
-    ./down.sh      # stoppt (config-Volumes bleiben; -v zum Wipen)
+    ./up.sh        # compose up + seed + verify; prints baseUrl + API key per instance
+    ./down.sh      # stops (config volumes remain; -v to wipe)
 
-## Topologie
+## Topology
 
 | Instanz | Port  | Libraries                     |
 |---------|-------|-------------------------------|
 | komga-a | 25701 | Manga (cbz) + Novels-A (epub) |
 | komga-b | 25702 | Webtoon (cbz) + Novels-B (epub, disjunkt) |
-| komga-c | 25703 | Spiegel von A (n-gleiche-Server-Test) |
+| komga-c | 25703 | Mirror of A (same-server-count test) |
 
-Vom Android-Emulator erreichbar über `http://10.0.2.2:<port>/api/v1/`.
+Reachable from the Android emulator via `http://10.0.2.2:<port>/api/v1/`.
 
-## Content-Tiers
+## Content tiers
 
-- **Tier 1** (`content/`, committet, CC0): selbst generiert via `gen-fixtures.py`.
-  Trägt die Masse der Tests, CI-portabel ohne NAS.
-- **Tier 2** (runner-lokal, NIE committet): echter NAS-Subset via `freeze-from-nas.sh`,
-  nur für Render-Smoke. Siehe `PROVENANCE.md`.
+- **Tier 1** (`content/`, committed, CC0): self-generated via `gen-fixtures.py`.
+  Carries the bulk of the tests, CI-portable without a NAS.
+- **Tier 2** (runner-local, NEVER committed): real NAS subset via `freeze-from-nas.sh`,
+  only for render smoke tests. See `PROVENANCE.md`.
 
-## Determinismus
+## Determinism
 
-`manifest.json` hält erwartete Serien/Counts/Typen + SHAs. `verify.sh` asserted dagegen.
-Tier-1-Content ist committet → jeder Lauf identisch.
+`manifest.json` holds expected series/counts/types + SHAs. `verify.sh` asserts against it.
+Tier-1 content is committed → every run is identical.
 
 ## CI
 
-Die GitLab-Pipeline (`.gitlab-ci.yml` im Repo-Root) fährt diese Fixtures im `integration`-Stage
-automatisch hoch (`up.sh`) und nach den Tests wieder runter (`down.sh`). Sie braucht einen
-shell-executor-Runner mit Tag `android-kvm` (Docker + /dev/kvm + Android-SDK + AVD `eink_test`).
-Siehe `docs/superpowers/plans/2026-06-10-integration-ci-pipeline.md`.
+The GitLab pipeline (`.gitlab-ci.yml` in the repo root) brings these fixtures up automatically
+in the `integration` stage (`up.sh`) and back down after the tests (`down.sh`). It needs a
+shell-executor runner with the tag `android-kvm` (Docker + /dev/kvm + Android SDK + AVD `eink_test`).
+See `docs/superpowers/plans/2026-06-10-integration-ci-pipeline.md`.

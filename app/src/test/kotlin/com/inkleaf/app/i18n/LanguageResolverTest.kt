@@ -14,7 +14,7 @@ class LanguageResolverTest {
         val es = LanguageSpec("es", "Español", 2, mapOf("libraryTitle" to "Biblioteca"))
         val s = resolveStrings("es", listOf(es))
         assertEquals("Biblioteca", s.libraryTitle)
-        assertEquals(StringsEn.appName, s.appName)   // Fallback EN
+        assertEquals(StringsEn.appName, s.appName)   // falls back to EN
     }
 
     @Test fun unknownCodeFallsBackToEnglish() {

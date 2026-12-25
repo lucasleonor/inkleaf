@@ -53,8 +53,8 @@ fun ReaderRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
 
-    // Buch-Wechsel an den Kanten (#18): next-at-end → nächstes Buch (Auto-Advance),
-    // prev-at-start → vorheriges Buch — beides über dieselbe Reader-Route.
+    // Book-Switch to the Kanten (#18): next-at-end → next Book (Auto-Advance),
+    // prev-at-start → previous Book  -  both over same Reader-Route.
     LaunchedEffect(Unit) {
         viewModel.advanceToNext.collect { book ->
             onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
@@ -65,7 +65,7 @@ fun ReaderRoute(
             onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
         }
     }
-    // Kanten-Warnungen (kein nächstes/vorheriges Buch) als Snackbar.
+    // Kanten-Warnings (no next/previous Book) as Snackbar.
     LaunchedEffect(Unit) {
         viewModel.notice.collect { n ->
             snackbarHostState.showSnackbar(

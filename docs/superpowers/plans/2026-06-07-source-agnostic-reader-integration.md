@@ -1,79 +1,79 @@
-# Source-Agnostic Reader Integration + OPDS-Canary — Implementierungs-Plan
+# Source-Agnostic Reader Integration + OPDS-Canary — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die App von Komga-Hartverdrahtung lösen — ViewModels und Bild-/Byte-Laden gehen über `SourceManager` + die `MediaSource`-Naht statt über `KomgaSourceProvider`/`AuthHeaders`/Komga-URLs — und mit OPDS als end-to-end lesbarer Quelle beweisen, dass die Naht trägt.
+**Goal:** Decouple the app from Komga hard-wiring — ViewModels and image/byte loading go via `SourceManager` + the `MediaSource` seam instead of `KomgaSourceProvider`/`AuthHeaders`/Komga URLs — and prove the seam holds with OPDS as an end-to-end readable source.
 
-**Architecture:** Eine agnostische Quellen-Grenze (`SourceManager` + `ActiveSource`-Resolver in `app/data`) ersetzt die `KomgaSourceProvider`-Injektion in allen ViewModels. Byte-/Seiten-Zugriff fließt über `BrowsableSource` (neue Naht-Methoden `downloadFile`, `seriesIdOf`; bestehende `openPage`), Bilder über einen Coil-`Fetcher`, der `openPage` aufruft — keine quellen-spezifischen URLs/Auth mehr in der UI. Der konkrete Quellen-Typ lebt nur noch in *einer* Wiring-Klasse. OPDS wird registriert und als Canary durchgelesen.
+**Architecture:** An agnostic source boundary (`SourceManager` + `ActiveSource` resolver in `app/data`) replaces `KomgaSourceProvider` injection in all ViewModels. Byte/page access flows through `BrowsableSource` (new seam methods `downloadFile`, `seriesIdOf`; existing `openPage`), images via a Coil `Fetcher` that calls `openPage` — no source-specific URLs/auth in the UI anymore. The concrete source type lives in only *one* wiring class. OPDS is registered and read through as a canary.
 
 **Tech Stack:** Kotlin, Jetpack Compose, Hilt, Coil 3 (custom `Fetcher`), Retrofit/OkHttp, Room, JUnit + MockWebServer.
 
-**Verbindliche Regeln/Skills:** `source-agnostic-integration` (diese Arbeit setzt sie um), `big-picture-and-goals`, `architecture-seams` (Soll vs. Ist), `source-extensibility` (Kochrezept A/B), `docs-match-code`, `tdd`, `roadmap-and-invariants` (E2E pro Feature), `concurrent-worktree-sessions` (Novel-Branch ist parallele Session).
+**Binding rules/skills:** `source-agnostic-integration` (this work implements it), `big-picture-and-goals`, `architecture-seams` (target vs. actual), `source-extensibility` (recipe A/B), `docs-match-code`, `tdd`, `roadmap-and-invariants` (E2E per feature), `concurrent-worktree-sessions` (Novel branch is a parallel session).
 
 ---
 
-## Vorbemerkung — Stand & Koordination (lesen)
+## Preliminary — state & coordination (read)
 
-Der Roman-Reader (`feat/novel-reflow-reader`) ist weit: `ReaderChromeState` + `ReaderScaffold`
-(geteilte Reader-Basis), `NovelReaderViewModel` + `NovelReaderScreen`, `EpubBytesLoader`
-(zentralisiertes Byte-Holen für paged-EPUB **und** Novel), crengine-Engine, EPUB→NOVEL. Dieser
-Refactor **baut auf diesem Stand auf** — nicht auf dem alten `master`.
+The novel reader (`feat/novel-reflow-reader`) is far along: `ReaderChromeState` + `ReaderScaffold`
+(shared reader base), `NovelReaderViewModel` + `NovelReaderScreen`, `EpubBytesLoader`
+(centralized byte fetching for paged EPUB **and** Novel), crengine engine, EPUB→NOVEL. This
+refactor **builds on this state** — not on the old `master`.
 
-**Zwei Naht-Punkte, die die Novel-Arbeit schon geschaffen hat und die dieser Plan agnostisch macht:**
-1. `EpubBytesLoader` (`app/ui/reader/EpubBytesLoader.kt`) — zentralisiert „gib mir die Bytes eines
-   Buchs", injiziert aber noch `KomgaSourceProvider` + ruft `source.downloadFile()`.
-2. `ReaderScaffold`/`ReaderChromeState` — die geteilte Reader-Basis (Chrome/Tap/HW), schon agnostisch.
+**Two seam points the Novel work already created and this plan makes agnostic:**
+1. `EpubBytesLoader` (`app/ui/reader/EpubBytesLoader.kt`) — centralizes "give me the bytes of a
+   book", but still injects `KomgaSourceProvider` + calls `source.downloadFile()`.
+2. `ReaderScaffold`/`ReaderChromeState` — the shared reader base (chrome/tap/HW), already agnostic.
 
-**Koordinationsstrategie (vom Koordinator bestätigt):** Novel zuerst. Phase 0 merget die aktuellen
-Novel-Commits in den Refactor-Branch; gearbeitet wird darauf. Der Novel-Agent läuft parallel weiter;
-der finale Merge wird vom Koordinator (Mensch) gemacht, wenn beide fertig sind.
+**Coordination strategy (confirmed by the coordinator):** Novel first. Phase 0 merges the current
+Novel commits into the refactor branch; work happens on top of that. The Novel agent keeps running in parallel;
+the final merge is done by the coordinator (human) when both are done.
 
-**Ist-Kopplung, die dieser Plan beseitigt (verifiziert im Code):**
-- 6 ViewModels injizieren `KomgaSourceProvider` (Library, Groups, GroupBrowse, SeriesDetail, ColorFilter, Reader).
-- `EpubBytesLoader` injiziert `KomgaSourceProvider`.
-- Konkrete KomgaSource-Methoden im App-Pfad: `downloadFile`, `seriesIdOf`, `pageRefsFromCount` (alle **nicht** auf `BrowsableSource`).
-- `AuthHeaders.forCovers(config)` + Komga-URLs in 7 UI-Dateien → Coil lädt direkt mit Komga-Auth.
-- `SourceManager` (domain) + `OpdsSource` (Modul) existieren, sind aber in `app` **nicht verdrahtet**.
+**Actual coupling this plan removes (verified in code):**
+- 6 ViewModels inject `KomgaSourceProvider` (Library, Groups, GroupBrowse, SeriesDetail, ColorFilter, Reader).
+- `EpubBytesLoader` injected `KomgaSourceProvider`.
+- Concrete KomgaSource methods in the app path: `downloadFile`, `seriesIdOf`, `pageRefsFromCount` (all **not** on `BrowsableSource`).
+- `AuthHeaders.forCovers(config)` + Komga URLs in 7 UI files → Coil loads directly with Komga auth.
+- `SourceManager` (domain) + `OpdsSource` (module) exist but are **not wired** in `app`.
 
 ---
 
-## File Structure (was entsteht/sich ändert)
+## File structure (what is created/changed)
 
-**Neu:**
-- `app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt` — agnostische Quellen-Grenze (kapselt den konkreten Typ).
-- `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt` — registriert Quellen aus `ServerConfig` in `SourceManager`.
-- `app/src/main/kotlin/com/komgareader/app/data/coil/SourcePageFetcher.kt` + `SourcePageKeyer.kt` — Coil-`Fetcher`, der Seiten/Cover über `openPage` lädt.
-- `app/src/main/kotlin/com/komgareader/app/data/coil/SourceImage.kt` — Coil-Model `data class SourceImage(sourceId, bookRemoteId, pageNumber)`.
+**New:**
+- `app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt` — agnostic source boundary (encapsulates the concrete type).
+- `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt` — registers sources from `ServerConfig` in `SourceManager`.
+- `app/src/main/kotlin/com/komgareader/app/data/coil/SourcePageFetcher.kt` + `SourcePageKeyer.kt` — Coil `Fetcher` loading pages/covers via `openPage`.
+- `app/src/main/kotlin/com/komgareader/app/data/coil/SourceImage.kt` — Coil model `data class SourceImage(sourceId, bookRemoteId, pageNumber)`.
 - `domain/src/main/kotlin/com/komgareader/domain/source/PageRefs.kt` — pure Helper `buildPageRefs(bookRemoteId, pageCount)`.
 
-**Geändert (domain — Naht erweitern, Kochrezept A):**
-- `domain/source/MediaSource.kt` — `BrowsableSource` bekommt `downloadFile(bookRemoteId): ByteArray` und `seriesIdOf(bookRemoteId): String`.
+**Changed (domain — extend the seam, recipe A):**
+- `domain/source/MediaSource.kt` — `BrowsableSource` gets `downloadFile(bookRemoteId): ByteArray` and `seriesIdOf(bookRemoteId): String`.
 
-**Geändert (Quellen-Module — jede implementiert die neuen Methoden):**
-- `source-komga/.../KomgaSource.kt` — `downloadFile`/`seriesIdOf` werden `override` (Logik existiert schon konkret); `pageRefsFromCount` entfällt zugunsten des Domain-Helpers.
-- `source-opds/.../OpdsSource.kt` — `downloadFile` (Acquisition-Link), `seriesIdOf` (Feed-Hierarchie oder leer).
+**Changed (source modules — each implements the new methods):**
+- `source-komga/.../KomgaSource.kt` — `downloadFile`/`seriesIdOf` become `override` (the logic already exists concretely); `pageRefsFromCount` is dropped in favor of the domain helper.
+- `source-opds/.../OpdsSource.kt` — `downloadFile` (acquisition link), `seriesIdOf` (feed hierarchy or empty).
 
-**Geändert (app — Entkopplung):**
-- `EpubBytesLoader.kt`, `ReaderViewModel.kt`, alle 6 oben genannten ViewModels, die Cover-ladenden Screens, `MainActivity` (Registrierung), DI-Module.
+**Changed (app — decoupling):**
+- `EpubBytesLoader.kt`, `ReaderViewModel.kt`, all 6 ViewModels mentioned above, the cover-loading screens, `MainActivity` (registration), DI modules.
 
-**Entfernt am Ende:**
-- `KomgaSourceProvider` als VM-Dependency (nur noch von `ActiveSource`/`SourceRegistration` genutzt), `AuthHeaders` (durch Fetcher ersetzt).
+**Removed at the end:**
+- `KomgaSourceProvider` as a VM dependency (only used by `ActiveSource`/`SourceRegistration`), `AuthHeaders` (replaced by the fetcher).
 
 ---
 
-## Phase 0 — Refactor-Branch + Novel-Basis hereinmergen
+## Phase 0 — refactor branch + novel base hereinmergen
 
-### Task 0: Branch anlegen, Novel-Commits mergen, grün verifizieren
+### Task 0: Create branch, merge Novel commits, verify green
 
-**Files:** keine (Git + Build).
+**Files:** none (git + build).
 
-- [ ] **Step 1: Rule-Änderungen committen** (sie liegen uncommittet auf `master`)
+- [ ] **Step 1: Commit rule changes** (they are uncommitted on `master`)
 
 ```bash
-git add .claude/rules CLAUDE.md && git commit -m "docs(rules): source-agnostic-integration + big-picture-and-goals + seams Soll/Ist"
+git add .claude/rules CLAUDE.md && git commit -m "docs(rules): source-agnostic-integration + big-picture-and-goals + seams target/actual"
 ```
 
-- [ ] **Step 2: Refactor-Branch von master**
+- [ ] **Step 2: Refactor branch from master**
 
 ```bash
 git switch -c feat/source-agnostic-integration
@@ -82,27 +82,27 @@ git switch -c feat/source-agnostic-integration
 - [ ] **Step 3: Aktuellen Novel-Stand hereinmergen**
 
 ```bash
-git merge --no-ff feat/novel-reflow-reader -m "merge: novel-reflow-reader Basis (ReaderScaffold + EpubBytesLoader) fuer agnostik-Refactor"
+git merge --no-ff feat/novel-reflow-reader -m "merge: novel-reflow-reader base (ReaderScaffold + EpubBytesLoader) for the agnostic refactor"
 ```
-Erwartung: Merge ohne Konflikte (Novel zweigte von master ab, master hat seither nur Doku-Änderungen). Bei Konflikt nur in `.claude/`/Doku: zugunsten beider auflösen.
+Expectation: merge without conflicts (Novel branched from master, master has only doc changes since). On conflict only in `.claude/`/docs: resolve in favor of both.
 
-- [ ] **Step 4: Build grün**
+- [ ] **Step 4: Build green**
 
 Run: `./gradlew :domain:test :data:test :source-komga:test :source-opds:test`
-Erwartung: BUILD SUCCESSFUL (Novel-Basis + bestehende Tests grün).
+Expectation: BUILD SUCCESSFUL (Novel base + existing tests green).
 
-- [ ] **Step 5: Ausgangs-Kopplung dokumentieren (Beweis-Baseline)**
+- [ ] **Step 5: Document the starting coupling (proof baseline)**
 
 Run: `grep -rln 'KomgaSourceProvider\|AuthHeaders' app/src/main/kotlin | sort`
-Erwartung: die bekannte Liste (6 VMs + EpubBytesLoader + Cover-Screens). Festhalten — am Planende muss sie leer/auf `ActiveSource`+`SourceRegistration` reduziert sein.
+Expectation: the known list (6 VMs + EpubBytesLoader + cover screens). Record it — at the end of the plan it must be empty/reduced to `ActiveSource`+`SourceRegistration`.
 
 ---
 
-## Phase 1 — Domain: Naht erweitern (TDD, pure)
+## Phase 1 — Domain: seam extend (test-driven, pure)
 
-### Task 1: `buildPageRefs` — quellen-neutraler Seiten-Ref-Builder
+### Task 1: `buildPageRefs` — source-neutral page-ref builder
 
-Ersetzt das Komga-spezifische `pageRefsFromCount`. `PageRef.url` wird leer gelassen — Bilder lädt künftig der Coil-`Fetcher` über `openPage`, nicht über die URL.
+Replaces the Komga-specific `pageRefsFromCount`. `PageRef.url` is left empty — images are in future loaded by the Coil `Fetcher` via `openPage`, not via the URL.
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/source/PageRefs.kt`
@@ -116,13 +116,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PageRefsTest {
-    @Test fun `buildPageRefs erzeugt 1-basierte pageNumbers und 0-basierte indizes`() {
+    @Test fun `buildPageRefs creates 1-based pageNumbers and 0-based indices`() {
         val refs = buildPageRefs(bookRemoteId = "b1", pageCount = 3)
         assertEquals(3, refs.size)
         assertEquals(PageRef(index = 0, bookRemoteId = "b1", pageNumber = 1, url = ""), refs[0])
         assertEquals(PageRef(index = 2, bookRemoteId = "b1", pageNumber = 3, url = ""), refs[2])
     }
-    @Test fun `buildPageRefs bei 0 Seiten ist leer`() {
+    @Test fun `buildPageRefs with 0 pages is empty`() {
         assertEquals(emptyList(), buildPageRefs("b1", 0))
     }
 }
@@ -130,28 +130,28 @@ class PageRefsTest {
 
 - [ ] **Step 2: Run, verify fail** — `./gradlew :domain:test --tests '*PageRefsTest*'` → FAIL (unresolved `buildPageRefs`).
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 ```kotlin
 package com.komgareader.domain.source
 
-/** Baut deterministisch [PageRef]s aus einer Seitenzahl — ohne Netzabruf, quellen-neutral.
- *  `url` bleibt leer; Bytes liefert die Quelle über [BrowsableSource.openPage]. */
+/** Deterministically builds [PageRef]s from a page count — without network fetch, source-neutral.
+ * `url` stays empty; bytes are supplied by the source via [BrowsableSource.openPage]. */
 fun buildPageRefs(bookRemoteId: String, pageCount: Int): List<PageRef> =
     (1..pageCount).map { n -> PageRef(index = n - 1, bookRemoteId = bookRemoteId, pageNumber = n, url = "") }
 ```
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(domain): buildPageRefs (quellen-neutral, ersetzt pageRefsFromCount)"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(domain): buildPageRefs (source-neutral, replaces pageRefsFromCount)"`
 
-### Task 2: `BrowsableSource` um `downloadFile` + `seriesIdOf` erweitern
+### Task 2: Extend `BrowsableSource` with `downloadFile` + `seriesIdOf`
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/source/MediaSource.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/source/BrowsableSourceContractTest.kt`
 
-- [ ] **Step 1: Failing test** (ein Fake erfüllt den erweiterten Vertrag)
+- [ ] **Step 1: Failing test** (a fake fulfills the extended contract)
 
 ```kotlin
 package com.komgareader.domain.source
@@ -172,7 +172,7 @@ private class FakeBrowsable : BrowsableSource {
 }
 
 class BrowsableSourceContractTest {
-    @Test fun `downloadFile und seriesIdOf erfuellbar ueber das interface`() = kotlinx.coroutines.test.runTest {
+    @Test fun `downloadFile and seriesIdOf satisfiable via the interface`() = kotlinx.coroutines.test.runTest {
         val s: BrowsableSource = FakeBrowsable()
         assertEquals("epub:b1", String(s.downloadFile("b1")))
         assertEquals("s-b1", s.seriesIdOf("b1"))
@@ -180,71 +180,71 @@ class BrowsableSourceContractTest {
 }
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL (Interface kennt die Methoden nicht).
+- [ ] **Step 2: Run, verify fail** → FAIL (the interface does not know the methods).
 
-- [ ] **Step 3: Interface erweitern** (in `MediaSource.kt`, in `interface BrowsableSource`)
+- [ ] **Step 3: Interface extend** (in `MediaSource.kt`, in `interface BrowsableSource`)
 
 ```kotlin
-    /** Rohe Bytes des kompletten Buchs (z. B. EPUB-Download / Reflow-Quelle). */
+    /** Raw bytes of the whole book (e.g. EPUB download / reflow source). */
     suspend fun downloadFile(bookRemoteId: String): ByteArray
 
-    /** Die Serien-Remote-ID, zu der ein Buch gehört (für kapitelübergreifende Ansichten). */
+    /** The series remote-ID a book belongs to (for cross-chapter views). */
     suspend fun seriesIdOf(bookRemoteId: String): String
 ```
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(domain): BrowsableSource.downloadFile + seriesIdOf (Naht A erweitert)"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(domain): BrowsableSource.downloadFile + seriesIdOf (seam A extended)"`
 
 ---
 
-## Phase 2 — Quellen implementieren die neue Naht (TDD pro Quelle)
+## Phase 2 — Sources implement the new seam (test-driven per source)
 
-### Task 3: KomgaSource — `downloadFile`/`seriesIdOf` zu `override`, `pageRefsFromCount` raus
+### Task 3: KomgaSource — `downloadFile`/`seriesIdOf` become `override`, `pageRefsFromCount` out
 
 **Files:**
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt`
-- Modify: Aufrufer von `pageRefsFromCount` (siehe Phase 3).
-- Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaSourceContractTest.kt` (MockWebServer-Muster wie vorhandene Komga-Tests)
+- Modify: callers of `pageRefsFromCount` (see Phase 3).
+- Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaSourceContractTest.kt` (MockWebServer pattern like existing Komga tests)
 
-- [ ] **Step 1: Failing test** — `downloadFile`/`seriesIdOf` über das Interface-Handle
+- [ ] **Step 1: Failing test** — `downloadFile`/`seriesIdOf` via the interface handle
 
 ```kotlin
-// Arrange: MockWebServer liefert book-bytes + series-Zuordnung (Muster aus bestehenden KomgaSource-Tests übernehmen)
-@Test fun `downloadFile laedt buch-bytes ueber interface-handle`() = runTest {
-    val source: BrowsableSource = komgaSourcePointingAt(server)   // Helper wie in bestehenden Tests
+// Arrange: MockWebServer serves book bytes + series mapping (take the pattern from existing KomgaSource tests)
+@Test fun `downloadFile loads book bytes via the interface handle`() = runTest {
+    val source: BrowsableSource = komgaSourcePointingAt(server)   // Helper wie in existing Tests
     server.enqueue(MockResponse().setBody(Buffer().write("EPUBBYTES".toByteArray())))
     assertEquals("EPUBBYTES", String(source.downloadFile("book-1")))
 }
 ```
 
-- [ ] **Step 2: Run, verify fail** → FAIL (kein `override`, Typ `BrowsableSource` kennt's noch nicht via KomgaSource bis override gesetzt — bzw. Signatur-Mismatch).
+- [ ] **Step 2: Run, verify fail** → FAIL (no `override`, type `BrowsableSource` does not know it via KomgaSource until override is set — resp. signature mismatch).
 
-- [ ] **Step 3: Implementieren** — bestehende Methoden als `override` markieren
+- [ ] **Step 3: Implement** — mark existing methods as `override`
 
-In `KomgaSource.kt`: `suspend fun downloadFile(...)` → `override suspend fun downloadFile(bookRemoteId: String): ByteArray` (Signatur an Interface angleichen — bestehende Mehr-Parameter-Variante als privates Detail behalten, falls nötig). `suspend fun seriesIdOf(...)` → `override`. `fun pageRefsFromCount(...)` **löschen** (Aufrufer nutzen ab Phase 3 `buildPageRefs`).
+In `KomgaSource.kt`: `suspend fun downloadFile(...)` → `override suspend fun downloadFile(bookRemoteId: String): ByteArray` (align the signature with the interface — keep the existing multi-parameter variant as a private detail if needed). `suspend fun seriesIdOf(...)` → `override`. **Delete** `fun pageRefsFromCount(...)` (callers use `buildPageRefs` from Phase 3).
 
 - [ ] **Step 4: Run, verify pass** → `./gradlew :source-komga:test` PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(source-komga): downloadFile/seriesIdOf override, pageRefsFromCount entfernt"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(source-komga): downloadFile/seriesIdOf override, pageRefsFromCount removed"`
 
-### Task 4: OpdsSource — `downloadFile`/`seriesIdOf` implementieren
+### Task 4: OpdsSource — `downloadFile`/`seriesIdOf` implement
 
 **Files:**
 - Modify: `source-opds/src/main/kotlin/com/komgareader/source/opds/OpdsSource.kt`
 - Test: `source-opds/src/test/kotlin/com/komgareader/source/opds/OpdsSourceContractTest.kt`
 
-- [ ] **Step 1: Failing test** — `downloadFile` über den OPDS-Acquisition-Link
+- [ ] **Step 1: Failing test** — `downloadFile` via the OPDS acquisition link
 
 ```kotlin
-@Test fun `downloadFile folgt dem acquisition-link des eintrags`() = runTest {
+@Test fun `downloadFile follows the acquisition link of the entry`() = runTest {
     val source: BrowsableSource = opdsSourcePointingAt(server)
-    // Feed-Entry mit <link rel="http://opds-spec.org/acquisition" href="/dl/book-1.epub"/>
-    server.enqueue(MockResponse().setBody(opdsEntryFeed))      // erst Entry/Link auflösen ...
-    server.enqueue(MockResponse().setBody(Buffer().write("OPDSBYTES".toByteArray())))  // ... dann Bytes
+    // feed entry with <link rel="http://opds-spec.org/acquisition" href="/dl/book-1.epub"/>
+    server.enqueue(MockResponse().setBody(opdsEntryFeed))      // resolve entry/link first ...
+    server.enqueue(MockResponse().setBody(Buffer().write("OPDSBYTES".toByteArray())))  // ... then bytes
     assertEquals("OPDSBYTES", String(source.downloadFile("book-1")))
 }
-@Test fun `seriesIdOf faellt auf bookId zurueck wenn der feed keine serie kennt`() = runTest {
+@Test fun `seriesIdOf falls back to bookId when the feed does not know a series`() = runTest {
     val source: BrowsableSource = opdsSourcePointingAt(server)
     assertEquals("book-1", source.seriesIdOf("book-1"))
 }
@@ -252,37 +252,37 @@ In `KomgaSource.kt`: `suspend fun downloadFile(...)` → `override suspend fun d
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren** — `downloadFile` lädt über den Acquisition-Link des Eintrags (vorhandener OPDS-Parser liefert Links); `seriesIdOf` nutzt die Feed-Hierarchie, sonst `bookRemoteId` als Fallback (leerer/flacher Feed). `openPage` für OPDS: falls der Feed keine Einzelseiten liefert, über den heruntergeladenen Container — oder dokumentiert nicht unterstützt (dann ist OPDS reflow-/download-only; im Canary über NOVEL/Download-Pfad lesbar).
+- [ ] **Step 3: Implement** — `downloadFile` loads via the entry's acquisition link (the existing OPDS parser provides links); `seriesIdOf` uses the feed hierarchy, otherwise `bookRemoteId` as fallback (empty/flat feed). `openPage` for OPDS: if the feed provides no individual pages, go via the downloaded container — or document as unsupported (then OPDS is reflow-/download-only; readable in the canary via the NOVEL/download path).
 
 - [ ] **Step 4: Run, verify pass** → `./gradlew :source-opds:test` PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(source-opds): downloadFile (Acquisition) + seriesIdOf"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(source-opds): downloadFile (Acquisition) + seriesIdOf"`
 
 ---
 
-## Phase 3 — Agnostische Quellen-Grenze in `app` (Registrierung + Resolver)
+## Phase 3 — agnostic agnostic source boundary in `app` (registration + resolver)
 
-### Task 5: `SourceRegistration` — Quellen aus `ServerConfig` in `SourceManager` registrieren
+### Task 5: `SourceRegistration` — register sources from `ServerConfig` in `SourceManager`
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt`
-- Modify: `domain/source/SourceManager.kt` (nichts — API reicht: `register`/`unregister`/`get`)
+- Modify: `domain/source/SourceManager.kt` (nothing — the API suffices: `register`/`unregister`/`get`)
 - Test: `app/src/test/kotlin/com/komgareader/app/data/SourceRegistrationTest.kt`
 
-- [ ] **Step 1: Failing test** — bei Config-Wechsel wird genau eine Quelle registriert
+- [ ] **Step 1: Failing test** — on config change exactly one source is registered
 
 ```kotlin
-@Test fun `config setzt registriert komga-quelle mit deterministischer id`() = runTest {
+@Test fun `config registers komga source with deterministic id`() = runTest {
     val sm = SourceManager()
     val reg = SourceRegistration(sm, KomgaSourceProvider())
-    val cfg = ServerConfig(name = "Heim", baseUrl = "http://h", apiKey = "k")
-    val id = reg.activate(cfg)                        // registriert + liefert sourceId
-    assertEquals(SourceId.of("Heim", SourceKind.KOMGA, "http://h"), id)
+    val cfg = ServerConfig(name = "Home", baseUrl = "http://h", apiKey = "k")
+    val id = reg.activate(cfg)                        // registers + returns sourceId
+    assertEquals(SourceId.of("Home", SourceKind.KOMGA, "http://h"), id)
     assertTrue(sm.get(id) is BrowsableSource)
 }
-@Test fun `null-config deaktiviert die zuvor aktive quelle`() = runTest {
+@Test fun `null config deactivates the previously active source`() = runTest {
     val sm = SourceManager(); val reg = SourceRegistration(sm, KomgaSourceProvider())
-    val id = reg.activate(ServerConfig("Heim", "http://h", apiKey = "k"))
+    val id = reg.activate(ServerConfig("Home", "http://h", apiKey = "k"))
     reg.activate(null)
     assertNull(sm.get(id))
 }
@@ -290,7 +290,7 @@ In `KomgaSource.kt`: `suspend fun downloadFile(...)` → `override suspend fun d
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 ```kotlin
 package com.komgareader.app.data
@@ -302,8 +302,8 @@ import com.komgareader.domain.source.SourceManager
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Registriert die aktive Quelle (heute: eine Komga-Verbindung) im [SourceManager].
- *  Der konkrete Quellen-Typ (KomgaSourceProvider) lebt NUR hier in der Wiring-Schicht. */
+/** Registers the active source (today: one Komga connection) in the [SourceManager].
+ *  The concrete source type (KomgaSourceProvider) lives ONLY here in the wiring layer. */
 @Singleton
 class SourceRegistration @Inject constructor(
     private val sources: SourceManager,
@@ -311,13 +311,13 @@ class SourceRegistration @Inject constructor(
 ) {
     private var activeId: Long? = null
 
-    /** Aktiviert die Quelle aus [config] (registriert sie); null deaktiviert die bisherige. Gibt die aktive sourceId zurück (null wenn keine). */
+    /** Activates the source from [config] (registers it); null deactivates the previous one. Returns the active sourceId (null if none). */
     fun activate(config: ServerConfig?): Long? {
         activeId?.let { sources.unregister(it) }
         if (config == null) { activeId = null; return null }
         val id = SourceId.of(config.name, SourceKind.KOMGA, config.baseUrl)
         val source = komgaProvider.from(config) ?: run { activeId = null; return null }
-        sources.register(SourceHandle(id, source))   // SourceHandle: dünner Wrapper, der MediaSource.id = id erzwingt
+        sources.register(SourceHandle(id, source))   // SourceHandle: thin wrapper enforcing MediaSource.id = id
         activeId = id
         return id
     }
@@ -325,13 +325,13 @@ class SourceRegistration @Inject constructor(
     fun activeSourceId(): Long? = activeId
 }
 ```
-Hinweis: Falls `KomgaSource.id` nicht bereits `SourceId.of(...)` liefert, statt `SourceHandle` die `id` direkt in `KomgaSourceFactory.create(...)` durchreichen (sauberer). Den Weg wählen, der ohne Wrapper auskommt — Wrapper nur falls `id` sonst nicht setzbar.
+Note: if `KomgaSource.id` does not already return `SourceId.of(...)`, instead of `SourceHandle` pass the `id` directly into `KomgaSourceFactory.create(...)` (cleaner). Choose the path that works without a wrapper — wrapper only if `id` cannot be set otherwise.
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(app): SourceRegistration verdrahtet SourceManager (konkreter Typ nur hier)"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(app): SourceRegistration wires SourceManager (concrete type only here)"`
 
-### Task 6: `ActiveSource` — agnostischer Resolver für ViewModels
+### Task 6: `ActiveSource` — agnostic resolver for ViewModels
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt`
@@ -340,15 +340,15 @@ Hinweis: Falls `KomgaSource.id` nicht bereits `SourceId.of(...)` liefert, statt 
 - [ ] **Step 1: Failing test**
 
 ```kotlin
-@Test fun `current liefert die aktive quelle als BrowsableSource`() = runTest {
+@Test fun `current delivers the active source as BrowsableSource`() = runTest {
     val sm = SourceManager()
-    val servers = FakeServerRepository(ServerConfig("Heim", "http://h", apiKey = "k"))
+    val servers = FakeServerRepository(ServerConfig("Home", "http://h", apiKey = "k"))
     val reg = SourceRegistration(sm, KomgaSourceProvider())
     val active = ActiveSource(sm, servers, reg)
     val s = active.current()
     assertTrue(s is BrowsableSource)
 }
-@Test fun `current ist null ohne server`() = runTest {
+@Test fun `current is null without a server`() = runTest {
     val active = ActiveSource(SourceManager(), FakeServerRepository(null), reg)
     assertNull(active.current())
 }
@@ -356,7 +356,7 @@ Hinweis: Falls `KomgaSource.id` nicht bereits `SourceId.of(...)` liefert, statt 
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 ```kotlin
 package com.komgareader.app.data
@@ -368,15 +368,15 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Die einzige Art, wie ein ViewModel eine Quelle bekommt: agnostisch, als [BrowsableSource].
- *  Kein ViewModel kennt KomgaSourceProvider — siehe Regel source-agnostic-integration. */
+/** The only way a ViewModel gets a source: agnostic, as a [BrowsableSource].
+ *  No ViewModel knows KomgaSourceProvider — see rule source-agnostic-integration. */
 @Singleton
 class ActiveSource @Inject constructor(
     private val sources: SourceManager,
     private val servers: ServerRepository,
     private val registration: SourceRegistration,
 ) {
-    /** Stellt sicher, dass die aktuelle Config registriert ist, und liefert die aktive Quelle (oder null). */
+    /** Ensures the current config is registered and returns the active source (or null). */
     suspend fun current(): BrowsableSource? {
         val config = servers.config.first()
         val id = registration.activate(config) ?: return null
@@ -387,40 +387,40 @@ class ActiveSource @Inject constructor(
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "feat(app): ActiveSource — agnostische Quellen-Grenze fuer ViewModels"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(app): ActiveSource — agnostic source boundary for ViewModels"`
 
 ---
 
-## Phase 4 — Bild-Laden über die Naht (Coil-Fetcher statt URL+Auth)
+## Phase 4 — Image loading via the seam (Coil fetcher instead of URL+auth)
 
-### Task 7: Coil-`SourceImage`-Model + `Fetcher` über `openPage`
+### Task 7: Coil `SourceImage` model + `Fetcher` via `openPage`
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/coil/SourceImage.kt`
 - Create: `app/src/main/kotlin/com/komgareader/app/data/coil/SourcePageFetcher.kt`
-- Modify: Coil-`ImageLoader`-Setup (DI/`MainActivity`) — `Fetcher.Factory` registrieren.
+- Modify: Coil-`ImageLoader`-Setup (DI/`MainActivity`) — register `Fetcher.Factory`.
 - Test: `app/src/test/kotlin/com/komgareader/app/data/coil/SourcePageFetcherTest.kt`
 
-- [ ] **Step 1: Failing test** — Fetcher liefert die Bytes aus `openPage`
+- [ ] **Step 1: Failing test** — Fetcher delivers the bytes from `openPage`
 
 ```kotlin
-@Test fun `fetcher laedt seite ueber openPage der registrierten quelle`() = runTest {
+@Test fun `loadPageBytes resolves bytes via openPage of the registered source`() = runTest {
     val sm = SourceManager()
     sm.register(fakeSourceReturning(pageBytes = "PAGE7".toByteArray(), forPage = 7, id = 42L))
     val fetcher = SourcePageFetcher(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 7), sm)
     val result = fetcher.fetch()
-    assertEquals("PAGE7", result.readBytesAsString())   // SourceResult → Buffer prüfen
+    assertEquals("PAGE7", result.readBytesAsString())   // check SourceResult → Buffer
 }
 ```
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 ```kotlin
 // SourceImage.kt
 package com.komgareader.app.data.coil
-/** Coil-Model für ein quellen-geladenes Bild (Seite/Cover). Keyer macht daraus den Cache-Key. */
+/** Coil model for a source-loaded image (page/cover). The keyer turns it into the cache key. */
 data class SourceImage(val sourceId: Long, val bookRemoteId: String, val pageNumber: Int)
 ```
 ```kotlin
@@ -440,7 +440,7 @@ class SourcePageFetcher(
 ) : Fetcher {
     override suspend fun fetch(): coil3.fetch.FetchResult {
         val source = sources.get(model.sourceId) as? BrowsableSource
-            ?: error("Quelle ${model.sourceId} nicht registriert")
+            ?: error("Source ${model.sourceId} not registered")
         val bytes = source.openPage(PageRef(model.pageNumber - 1, model.bookRemoteId, model.pageNumber, url = ""))
         return SourceFetchResult(
             source = coil3.decode.ImageSource(Buffer().apply { write(bytes) }, fileSystem = okio.FileSystem.SYSTEM),
@@ -454,30 +454,30 @@ class SourcePageFetcher(
     }
 }
 ```
-(API-Details von Coil 3 via Context7 verifizieren — `Fetcher`/`SourceFetchResult`/`ImageSource`-Signaturen.)
+(Verify Coil 3 API details via Context7 — `Fetcher`/`SourceFetchResult`/`ImageSource` signatures.)
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: `Fetcher.Factory` im ImageLoader registrieren** (DI/`MainActivity`): `add(SourcePageFetcher.Factory(sourceManager))` zum `ImageLoader.Builder().components { … }`. Build grün.
+- [ ] **Step 5: Register `Fetcher.Factory` in the ImageLoader** (DI/`MainActivity`): `add(SourcePageFetcher.Factory(sourceManager))` to `ImageLoader.Builder().components { … }`. Build green.
 
-- [ ] **Step 6: Commit** — `git commit -am "feat(app): Coil SourcePageFetcher laedt Bilder ueber openPage (Naht)"`
+- [ ] **Step 6: Commit** — `git commit -at the "feat(app): Coil SourcePageFetcher loads images via openPage (seam)"`
 
 ---
 
-## Phase 5 — Reader entkoppeln (auf der Novel-Basis)
+## Phase 5 — Decouple the reader (on the Novel base)
 
-### Task 8: `EpubBytesLoader` → `SourceContentLoader` (agnostisch)
+### Task 8: `EpubBytesLoader` → `SourceContentLoader` (agnostic)
 
-Generalisiert den von der Novel-Arbeit geschaffenen Loader: `KomgaSourceProvider` → `ActiveSource`, `source.downloadFile`/`pullProgress` über das Interface. **NovelReaderViewModel profitiert ohne eigene Änderung** (es injiziert nur den Loader).
+Generalizes the loader created by the Novel work: `KomgaSourceProvider` → `ActiveSource`, `source.downloadFile`/`pullProgress` via the interface. **NovelReaderViewModel benefits without its own change** (it only injects the loader).
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/EpubBytesLoader.kt` (Rename optional → `SourceContentLoader`)
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/reader/SourceContentLoaderTest.kt`
 
-- [ ] **Step 1: Failing test** — Loader nutzt `ActiveSource`, kein KomgaSourceProvider
+- [ ] **Step 1: Failing test** — Loader uses `ActiveSource`, no KomgaSourceProvider
 
 ```kotlin
-@Test fun `load holt bytes ueber die aktive quelle wenn kein download da ist`() = runTest {
+@Test fun `load fetches bytes via the active source when there is no download`() = runTest {
     val active = FakeActiveSource(sourceReturningDownload("EPUB!".toByteArray()))
     val loader = SourceContentLoader(active, FakeDownloadRepository(empty = true), downloadManager)
     assertEquals("EPUB!", String(loader.load("b1", forceStream = true)))
@@ -486,120 +486,120 @@ Generalisiert den von der Novel-Arbeit geschaffenen Loader: `KomgaSourceProvider
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren** — Konstruktor: `(active: ActiveSource, downloadRepository, downloadManager)`. `load`: lokaler Download bevorzugt; sonst `active.current()?.downloadFile(bookId) ?: error(...)`. `startProgressFraction`: `active.current()?.pullProgress(bookId)`. **Kein** `servers`/`sourceProvider` mehr.
+- [ ] **Step 3: Implement** — constructor: `(active: ActiveSource, downloadRepository, downloadManager)`. `load`: local download preferred; else `active.current()?.downloadFile(bookId) ?: error(...)`. `startProgressFraction`: `active.current()?.pullProgress(bookId)`. **No** `servers`/`sourceProvider` anymore.
 
 - [ ] **Step 4: Run, verify pass** → PASS.
 
-- [ ] **Step 5: Commit** — `git commit -am "refactor(reader): EpubBytesLoader -> agnostischer SourceContentLoader (ActiveSource)"`
+- [ ] **Step 5: Commit** — `git commit -at the "refactor(reader): EpubBytesLoader -> agnostic SourceContentLoader (ActiveSource)"`
 
-### Task 9: `ReaderViewModel` entkoppeln (paged + webtoon + epub)
+### Task 9: `ReaderViewModel` decouple (paged + webtoon + epub)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ReaderViewModel.kt`
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ReaderContent.kt` (Streamed/Webtoon: `authHeaders`/`url` raus → `SourceImage`-Modelle)
-- Modify: betroffene Screens (`PagedReaderScreen`, `WebtoonReaderScreen`) — Coil lädt `SourceImage` statt URL.
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ReaderContent.kt` (Streamed/Webtoon: remove `authHeaders`/`url` → `SourceImage` models)
+- Modify: affected screens (`PagedReaderScreen`, `WebtoonReaderScreen`) — Coil loads `SourceImage` instead of URL.
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/reader/ReaderViewModelTest.kt` (Fake `ActiveSource`)
 
-- [ ] **Step 1: Failing test** — VM ohne `KomgaSourceProvider`/`KomgaSource`
+- [ ] **Step 1: Failing test** — VM without `KomgaSourceProvider`/`KomgaSource`
 
 ```kotlin
-@Test fun `paged-laden nutzt active source und liefert SourceImage-seiten`() = runTest {
+@Test fun `paged loading uses active source and delivers SourceImage pages`() = runTest {
     val vm = readerVmWith(active = FakeActiveSource(sourceWithPages("b1", count = 5)), bookId = "b1", mode = PAGED)
     val content = vm.content.value as ReaderContent.Streamed
     assertEquals(5, content.pages.size)
-    assertEquals(SourceImage(sourceId = anyId, "b1", 1), content.pages.first())   // kein url/authHeaders mehr
+    assertEquals(SourceImage(sourceId = anyId, "b1", 1), content.pages.first())   // no more url/authHeaders
 }
-@Test fun `webtoon-strip baut refs ueber seriesIdOf + books + buildPageRefs`() = runTest { /* … */ }
+@Test fun `webtoon strip builds refs via seriesIdOf + books + buildPageRefs`() = runTest { /* … */ }
 ```
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
 
-- [ ] **Step 3: Implementieren**
-  - Konstruktor: `sourceProvider: KomgaSourceProvider` → `active: ActiveSource`; `servers`/`AuthHeaders` raus.
-  - `loadBook`: `val source = active.current() ?: error("Kein Server")`; EPUB-Pfad nutzt `SourceContentLoader`; paged: `source.pages(bookId)` → `ReaderContent.Streamed(pages = refs.map { SourceImage(source.id, bookId, it.pageNumber) }, initialPage)`.
-  - `loadWebtoonStrip(source: BrowsableSource, …)`: `source.seriesIdOf(bookId)`, `source.books(seriesId)`, je Kapitel `buildPageRefs(remoteId, pageCount)` → `SourceImage`s. (`pageRefsFromCount` entfällt.)
-  - `MupdfDocumentFactory()` als injizierte `DocumentFactory` aufnehmen (DIP; siehe Task 10) — hier mindestens nicht mehr direkt für den Stream-Pfad nötig.
-  - `ReaderContent.Streamed`/`Webtoon`: `pages: List<SourceImage>`, `authHeaders` Feld entfernen.
+- [ ] **Step 3: implement**
+  - constructor: `sourceProvider: KomgaSourceProvider` → `active: ActiveSource`; `servers`/`AuthHeaders` removed.
+  - `loadBook`: `val source = active.current() ?: error("No server")`; the EPUB path uses `SourceContentLoader`; paged: `source.pages(bookId)` → `ReaderContent.Streamed(pages = refs.map { SourceImage(source.id, bookId, it.pageNumber) }, initialPage)`.
+  - `loadWebtoonStrip(source: BrowsableSource, …)`: `source.seriesIdOf(bookId)`, `source.books(seriesId)`, per chapter `buildPageRefs(remoteId, pageCount)` → `SourceImage`s. (`pageRefsFromCount` is gone.)
+  - Take `MupdfDocumentFactory()` as an injected `DocumentFactory` (DIP; see Task 10) — at least no longer needed directly for the stream path here.
+  - `ReaderContent.Streamed`/`Webtoon`: `pages: List<SourceImage>`, remove the `authHeaders` field.
 
 - [ ] **Step 4: Run, verify pass** → `./gradlew :app:testDebugUnitTest --tests '*ReaderViewModelTest*'` PASS.
 
-- [ ] **Step 5: Screens anpassen** — `AsyncImage(model = sourceImage)` statt `model = url + headers`. Build grün, Instrumented-Smoke (paged + webtoon öffnen, Seiten erscheinen).
+- [ ] **Step 5: Adapt screens** — `AsyncImage(model = sourceImage)` instead of `model = url + headers`. Build green, instrumented smoke (open paged + webtoon, pages appear).
 
-- [ ] **Step 6: Commit** — `git commit -am "refactor(reader): ReaderViewModel ueber ActiveSource + SourceImage, AuthHeaders raus"`
+- [ ] **Step 6: Commit** — `git commit -at the "refactor(reader): ReaderViewModel via ActiveSource + SourceImage, AuthHeaders removed"`
 
-### Task 10: `DocumentFactory` injizieren (DIP, Engine-Wahl)
+### Task 10: `DocumentFactory` inject (DIP, Engine-choice)
 
 **Files:**
-- Modify: DI-Modul (`app/.../di/…`) — `@Provides DocumentFactory = MupdfDocumentFactory()`.
-- Modify: `ReaderViewModel` (und ggf. `SourceContentLoader`-Konsumenten) — `MupdfDocumentFactory()` → injiziertes `DocumentFactory`.
-- Test: vorhandene Reader-Tests bleiben grün (Fake `DocumentFactory` möglich).
+- Modify: DI module (`app/.../di/…`) — `@Provides DocumentFactory = MupdfDocumentFactory()`.
+- Modify: `ReaderViewModel` (and possibly `SourceContentLoader` consumers) — `MupdfDocumentFactory()` → injected `DocumentFactory`.
+- Test: existing reader tests stay green (fake `DocumentFactory` possible).
 
-- [ ] **Step 1: Failing test** — VM nutzt injizierte Factory (Fake liefert Fake-Document)
+- [ ] **Step 1: Failing test** — VM uses injected factory (fake delivers fake document)
 - [ ] **Step 2: Run, verify fail** → FAIL.
-- [ ] **Step 3: Implementieren** — `@Provides fun documentFactory(): DocumentFactory = MupdfDocumentFactory()`; Konstruktor-Param ergänzen, `MupdfDocumentFactory()`-Direktaufrufe ersetzen.
+- [ ] **Step 3: Implement** — `@Provides fun documentFactory(): DocumentFactory = MupdfDocumentFactory()`; add the constructor param, replace direct `MupdfDocumentFactory()` calls.
 - [ ] **Step 4: Run, verify pass** → PASS.
-- [ ] **Step 5: Commit** — `git commit -am "refactor(render): DocumentFactory injiziert (DIP, Engine-Wahl vorbereitet)"`
+- [ ] **Step 5: Commit** — `git commit -at the "refactor(render): DocumentFactory injected (DIP, engine choice prepared)"`
 
 ---
 
-## Phase 6 — Restliche ViewModels + Cover-Laden entkoppeln
+## Phase 6 — Remaining ViewModels + cover loading decoupled
 
-### Task 11: 5 Browse-/Detail-ViewModels auf `ActiveSource` umstellen
+### Task 11: Switch 5 browse/detail ViewModels to `ActiveSource`
 
-Betrifft: `LibraryViewModel`, `GroupsViewModel`, `GroupBrowseViewModel`, `SeriesDetailViewModel`, `ColorFilterViewModel`.
+affects: `LibraryViewModel`, `GroupsViewModel`, `GroupBrowseViewModel`, `SeriesDetailViewModel`, `ColorFilterViewModel`.
 
-**Files (je VM):** Modify VM + zugehöriger Test.
+**Files (per VM):** modify VM + associated test.
 
-- [ ] **Step 1: Failing test (je VM, gleiche Form)** — VM-Konstruktor nimmt `ActiveSource`, lädt über das Interface; Fake mit OPDS-artiger Quelle liefert dieselben Ergebnisse.
+- [ ] **Step 1: Failing test (per VM, same form)** — VM constructor takes `ActiveSource`, loads via the interface; a fake with an OPDS-like source delivers the same results.
 
 ```kotlin
-@Test fun `library laedt serien ueber active source (quellen-agnostisch)`() = runTest {
+@Test fun `state loads series via active source (source-agnostic)`() = runTest {
     val vm = LibraryViewModel(active = FakeActiveSource(sourceWithSeries(3)), shelfRepository, …)
     assertEquals(3, (vm.state.value as Content).series.size)
 }
 ```
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
-- [ ] **Step 3: Implementieren (je VM)** — `KomgaSourceProvider`/`servers.config→from(config)` → `active.current()` (typisiert `BrowsableSource`). `runCatching { … }.getOrNull()`-Fallbacks beibehalten.
+- [ ] **Step 3: implement (ever VM)** — `KomgaSourceProvider`/`servers.config→from(config)` → `active.current()` (typisiert `BrowsableSource`). `runCatching { … }.getOrNull()`-Fallbacks retained.
 - [ ] **Step 4: Run, verify pass** → `./gradlew :app:testDebugUnitTest` PASS.
-- [ ] **Step 5: Commit (einer pro VM)** — `git commit -am "refactor(<feature>): ViewModel ueber ActiveSource statt KomgaSourceProvider"`
+- [ ] **Step 5: Commit (one per VM)** — `git commit -at the "refactor(<feature>): ViewModel via ActiveSource instead of KomgaSourceProvider"`
 
-> Diese 5 sind dieselbe mechanische Änderung; je VM ein eigener Test + Commit (Confidence + reviewbar).
+> These 5 are the same mechanical change; one test + commit per VM (confidence + reviewable).
 
-### Task 12: Cover-Laden über `SourceImage`-Fetcher (Browse-Screens)
+### Task 12: Cover loading via the `SourceImage` fetcher (browse screens)
 
-Betrifft die Cover-ladenden Screens: `LibraryScreen`, `GroupsScreen`, `GroupBrowseRoute/Screen`, `SeriesDetailScreen`, `ColorFilterViewModel`-Vorschau.
+affects the cover-loading screens: `LibraryScreen`, `GroupsScreen`, `GroupBrowseRoute/Screen`, `SeriesDetailScreen`, `ColorFilterViewModel`-preview.
 
-**Files (je Screen):** Modify Screen.
+**Files (ever Screen):** Modify Screen.
 
-- [ ] **Step 1: Cover-Fetcher-Pfad ergänzen** — Cover braucht u. U. eine eigene Capability. Pragmatisch: `SourceImage` mit `pageNumber = 0` = „Cover"; `SourcePageFetcher` ruft dann `source.seriesCover(bookRemoteId)`/`bookCover(...)`. Falls noch nicht auf der Naht: **Task 12a** zuvor — `BrowsableSource.coverBytes(remoteId, isSeriesCover): ByteArray` (Kochrezept A, KomgaSource: vorhandene Thumbnail-URL; OPDS: Thumbnail-Link). TDD wie Task 2/3/4.
-- [ ] **Step 2: Screens umstellen** — `AsyncImage(model = SourceImage(activeSourceId, remoteId, 0))` statt `"${baseUrl}…/thumbnail"` + `AuthHeaders`. Je Screen Build + Screenshot-Smoke.
-- [ ] **Step 3: Commit (einer pro Screen)** — `git commit -am "refactor(<screen>): Cover ueber SourceImage-Fetcher statt URL+AuthHeaders"`
+- [ ] **Step 1: Add the cover fetcher path** — covers may need their own capability. Pragmatic: `SourceImage` with `pageNumber = 0` = "cover"; `SourcePageFetcher` then calls `source.seriesCover(bookRemoteId)`/`bookCover(...)`. If not yet on the seam: **Task 12a** first — `BrowsableSource.coverBytes(remoteId, isSeriesCover): ByteArray` (recipe A; KomgaSource: existing thumbnail URL; OPDS: thumbnail link). test-driven like Task 2/3/4.
+- [ ] **Step 2: migrate the screens** — `AsyncImage(model = SourceImage(activeSourceId, remoteId, 0))` instead of `"${baseUrl}…/thumbnail"` + `AuthHeaders`. Per screen: build + screenshot smoke test.
+- [ ] **Step 3: Commit (one per screen)** — `git commit -at the "refactor(<screen>): cover via SourceImage fetcher instead of URL+AuthHeaders"`
 
-### Task 13: `AuthHeaders` entfernen, Kopplungs-Beweis
+### Task 13: Remove `AuthHeaders`, coupling proof
 
-**Files:** Delete `app/.../data/AuthHeaders.kt`; letzte Aufrufer entfernen.
+**Files:** delete `app/.../data/AuthHeaders.kt`; remove the last callers.
 
-- [ ] **Step 1: Datei + Reste löschen.** Run: `grep -rln 'AuthHeaders' app/src/main` → erwartet **leer**.
-- [ ] **Step 2: VM-Kopplungs-Beweis.** Run: `grep -rln 'KomgaSourceProvider' app/src/main/kotlin` → erwartet **nur** `ActiveSource.kt`/`SourceRegistration.kt` (Wiring), **kein** ViewModel, **kein** `EpubBytesLoader`/`SourceContentLoader`.
-- [ ] **Step 3: Build + alle Unit-Tests grün.** Run: `./gradlew testDebugUnitTest`.
-- [ ] **Step 4: Commit** — `git commit -am "refactor(app): AuthHeaders entfernt — Bild-Laden vollstaendig ueber die Naht"`
+- [ ] **Step 1: Delete file + remains.** Run: `grep -rln 'AuthHeaders' app/src/main` → expected **empty**.
+- [ ] **Step 2: VM coupling proof.** Run: `grep -rln 'KomgaSourceProvider' app/src/main/kotlin` → expected **only** `ActiveSource.kt`/`SourceRegistration.kt` (wiring), **no** ViewModel, **no** `EpubBytesLoader`/`SourceContentLoader`.
+- [ ] **Step 3: Build + all unit tests green.** Run: `./gradlew testDebugUnitTest`.
+- [ ] **Step 4: Commit** — `git commit -at the "refactor(app): AuthHeaders removed — image loading fully via the seam"`
 
 ---
 
-## Phase 7 — OPDS-Canary (der Beweis, dass die Naht trägt)
+## Phase 7 — OPDS canary (the proof that the seam holds)
 
-### Task 14: OPDS als zweite registrierbare Quelle + Auswahl
+### Task 14: OPDS as a second registrable source + selection
 
 **Files:**
-- Modify: `SourceRegistration` — Quellenart aus Config ableiten (Komga vs OPDS); `OpdsSourceFactory` injizieren.
-- Modify: `ServerConfig` — `kind: SourceKind` ergänzen (Default KOMGA, migrationsfrei da String-Setting; Server-Anlage-UI um Typ-Wahl erweitern).
-- Test: `SourceRegistrationTest` — OPDS-Config registriert eine `OpdsSource`.
+- Modify: `SourceRegistration` — derive source type from config (Komga vs OPDS); `OpdsSourceFactory` inject.
+- Modify: `ServerConfig` — add `kind: SourceKind` (default KOMGA, migration-free as a string setting; extend the server-creation UI with a type picker).
+- Test: `SourceRegistrationTest` — OPDS config registers an `OpdsSource`.
 
 - [ ] **Step 1: Failing test**
 
 ```kotlin
-@Test fun `opds-config registriert opds-quelle`() = runTest {
+@Test fun `opds config registers an opds source with deterministic id`() = runTest {
     val sm = SourceManager()
     val reg = SourceRegistration(sm, KomgaSourceProvider(), OpdsSourceFactory)
     val id = reg.activate(ServerConfig("Feed", "http://o/opds", kind = SourceKind.OPDS))
@@ -609,54 +609,54 @@ Betrifft die Cover-ladenden Screens: `LibraryScreen`, `GroupsScreen`, `GroupBrow
 ```
 
 - [ ] **Step 2: Run, verify fail** → FAIL.
-- [ ] **Step 3: Implementieren** — `SourceRegistration.activate`: `when (config.kind) { KOMGA -> komgaProvider.from(...); OPDS -> opdsFactory.create(...) }`. `ServerConfig.kind` + UI-Typwahl bei Server-Anlage.
+- [ ] **Step 3: Implement** — `SourceRegistration.activate`: `when (config.kind) { KOMGA -> komgaProvider.from(...); OPDS -> opdsFactory.create(...) }`. `ServerConfig.kind` + UI type picker on server creation.
 - [ ] **Step 4: Run, verify pass** → PASS.
-- [ ] **Step 5: Commit** — `git commit -am "feat(app): OPDS als registrierbare Quelle (SourceRegistration nach kind)"`
+- [ ] **Step 5: Commit** — `git commit -at the "feat(app): OPDS as registrable source (SourceRegistration by kind)"`
 
-### Task 15: E2E — OPDS browsen + ein Buch lesen
+### Task 15: E2E — browse OPDS + read a book
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/OpdsCanaryInstrumentedTest.kt`
-- Tooling: lokaler OPDS-Feed (Komga liefert selbst `/opds/v2` — gegen die lokale Test-Komga, [[local-test-komga]]) oder gemockter Feed-Server.
+- Tooling: local OPDS feed (Komga itself serves `/opds/v2` — against the local test Komga, [[local-test-komga]]) or a mocked feed server.
 
-- [ ] **Step 1: Test** — OPDS-Server konfigurieren → Bibliothek zeigt Serien → Buch öffnen → Reader rendert Seite 1 (Download/NOVEL-Pfad). Kein Komga-spezifischer Code im Pfad.
+- [ ] **Step 1: Test** — configure the OPDS server → library shows series → open a book → reader renders page 1 (download/NOVEL path). No Komga-specific code in the path.
 
 ```kotlin
 @Test fun opds_browse_and_read_works_without_komga() { /* compose-rule: connect OPDS, open series, open book, assert page rendered */ }
 ```
 
-- [ ] **Step 2: Run** — `./gradlew :app:connectedDebugAndroidTest --tests '*OpdsCanary*'` → PASS auf `eink_test`.
-- [ ] **Step 3: Beweis festhalten** — Screenshot/Log: OPDS-Serie gelesen. **Das ist der Lackmustest aus `source-agnostic-integration.md`.**
-- [ ] **Step 4: Commit** — `git commit -am "test(e2e): OPDS-Canary — browsen + lesen ohne Komga-Pfad"`
+- [ ] **Step 2: Run** — `./gradlew :app:connectedDebugAndroidTest --tests '*OpdsCanary*'` → PASS on `eink_test`.
+- [ ] **Step 3: Record the proof** — screenshot/log: OPDS series read. **This is the acid test from `source-agnostic-integration.md`.**
+- [ ] **Step 4: Commit** — `git commit -at the "test(e2e): OPDS canary — browse + read without Komga path"`
 
 ---
 
-## Phase 8 — Doku nachziehen + Abschluss
+## Phase 8 — update docs + wrap-up
 
-### Task 16: Regeln/Doku auf neuen Ist-Stand (docs-match-code)
+### Task 16: Update rules/docs to the new actual state (docs-match-code)
 
 **Files:** `.claude/rules/source-agnostic-integration.md`, `architecture-seams.md`, `big-picture-and-goals.md`.
 
-- [ ] **Step 1:** In `source-agnostic-integration.md` das „SourceManager noch nicht verdrahtet"-Caveat entfernen (jetzt verdrahtet), `ActiveSource`/`SourceRegistration`/`SourcePageFetcher` als Ist-Pattern eintragen.
-- [ ] **Step 2:** In `architecture-seams.md` den Ist-Stand aktualisieren: App geht jetzt über `SourceManager`; Bild-Laden über `SourcePageFetcher`; OPDS end-to-end lesbar (Naht-Beweis).
-- [ ] **Step 3:** `big-picture-and-goals.md`: Multi-Server-Ziel als „Naht bewiesen (OPDS)" markieren.
-- [ ] **Step 4: Commit** — `git commit -am "docs: Naht-Ist-Stand nach Agnostik-Refactor (docs-match-code)"`
+- [ ] **Step 1:** In `source-agnostic-integration.md` remove the "SourceManager not wired yet" caveat (now wired), register `ActiveSource`/`SourceRegistration`/`SourcePageFetcher` as actual patterns.
+- [ ] **Step 2:** In `architecture-seams.md` update the actual state: the app now goes via `SourceManager`; image loading via `SourcePageFetcher`; OPDS readable end-to-end (seam proof).
+- [ ] **Step 3:** `big-picture-and-goals.md`: mark the multi-server goal as "seam proven (OPDS)".
+- [ ] **Step 4: Commit** — `git commit -at the "docs: seam actual state after agnosticism refactor (docs-match-code)"`
 
-### Abschluss-Checks
+### final checks
 
-- [ ] `./gradlew testDebugUnitTest` (alle Module) grün.
-- [ ] `grep -rln 'KomgaSourceProvider' app/src/main/kotlin` → nur `ActiveSource`/`SourceRegistration`.
-- [ ] `grep -rln 'AuthHeaders' app/src/main` → leer.
-- [ ] Kein ViewModel-Konstruktor nennt `KomgaSource`/`*SourceProvider` (Red-Flag-Scan aus `source-agnostic-integration.md`).
-- [ ] Lackmustest grün: OPDS-Canary-E2E (browsen + lesen) **und** Komga weiter funktionsfähig (Regressionstest).
-- [ ] Novel-Reader funktioniert unverändert (NovelReaderViewModel über den jetzt-agnostischen `SourceContentLoader`).
-- [ ] Koordinations-Hinweis an den Menschen: bereit für finalen Merge mit `feat/novel-reflow-reader`.
+- [ ] `./gradlew testDebugUnitTest` (all modules) green.
+- [ ] `grep -rln 'KomgaSourceProvider' app/src/main/kotlin` → only `ActiveSource`/`SourceRegistration`.
+- [ ] `grep -rln 'AuthHeaders' app/src/main` → empty.
+- [ ] No ViewModel constructor references `KomgaSource`/`*SourceProvider` (red-flag scan from `source-agnostic-integration.md`).
+- [ ] Acid test green: OPDS canary E2E (browse + read) **and** Komga still functional (regression test).
+- [ ] Novel reader works unchanged (NovelReaderViewModel via the now-agnostic `SourceContentLoader`).
+- [ ] Coordination note to the human: ready for the final merge with `feat/novel-reflow-reader`.
 
 ---
 
-## Self-Review-Notiz
+## Self-review note
 
-- **Webtoon multi-chapter:** hing an Komgas `pageRefsFromCount`; ersetzt durch `seriesIdOf`+`books`+`buildPageRefs` (alles Naht/Domain). Verifizieren, dass kein N-Request-Sturm entsteht (Refs aus pageCount, Bilder lazy via Fetcher).
-- **OPDS-Seitenmodell:** Liefert ein OPDS-Feed keine Einzelseiten, ist OPDS download-/reflow-only — Canary dann über NOVEL/Download-Pfad lesen (nicht paged-streamed). Das ist akzeptabel und beweist die Naht trotzdem.
-- **Coil 3 API:** `Fetcher`/`SourceFetchResult`/`ImageSource`-Signaturen vor Implementierung via Context7 gegen die im Projekt genutzte Coil-Version prüfen.
-- **Offen gelassen (YAGNI):** echtes Multi-Source-gleichzeitig (mehrere `ServerConfig`s) — `ActiveSource` kapselt die Auswahl an einer Stelle, sodass das später ohne VM-Änderung kommt.
+- **Webtoon multi-chapter:** hung on Komga's `pageRefsFromCount`; replaced by `seriesIdOf`+`books`+`buildPageRefs` (all seam/domain). Verify no N-request storm arises (refs from pageCount, images lazy via fetcher).
+- **OPDS page model:** if an OPDS feed provides no individual pages, OPDS is download-/reflow-only — the canary is then read via the NOVEL/download path (not paged-streamed). That is acceptable and still proves the seam.
+- **Coil 3 API:** check `Fetcher`/`SourceFetchResult`/`ImageSource` signatures before implementing via Context7 against the Coil version used in the project.
+- **Deliberately left open (YAGNI):** real multi-source simultaneously (several `ServerConfig`s) — `ActiveSource` encapsulates the selection in one place, so it can come later without VM changes.

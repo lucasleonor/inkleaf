@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-/** Spec §9 Block A — Verbindung & Multi-Source (Naht A). Live gegen die CI-Komga-Instanzen. */
+/** Spec §9 Block A — connection & multi-source (seam A). Live against the CI Komga instances. */
 @RunWith(AndroidJUnit4::class)
 class BlockAConnectionTest {
 
@@ -24,59 +24,59 @@ class BlockAConnectionTest {
     private suspend fun titlesOf(source: com.inkleaf.domain.source.BrowsableSource): List<String> =
         source.browse(0, SourceFilter()).items.map { it.title }
 
-    /** A1: Eine Quelle verbunden → Bibliothek der Quelle ist browsebar. */
-    @Test fun a1_eine_quelle_verbunden_liefert_bibliothek() = runTest {
+    /** A1: One source connected → the source's library is browsable. */
+    @Test fun a1_one_source_connected_delivers_library() = runTest {
         stack.register(CiKomga.A)
         val all = stack.activeSource.all()
-        assertEquals("Genau eine Quelle erwartet", 1, all.size)
+        assertEquals("Exactly one source expected", 1, all.size)
         val titles = titlesOf(all.first())
-        assertTrue("Manga-Serie muss erscheinen: $titles", titles.contains(CiFixtures.MANGA_SERIES))
+        assertTrue("Manga series must appear: $titles", titles.contains(CiFixtures.MANGA_SERIES))
     }
 
-    /** A2: n unterschiedliche Server (A+B) → all() aggregiert beide, sourceId stimmt je Werk. */
-    @Test fun a2_zwei_unterschiedliche_server_aggregiert() = runTest {
+    /** A2: n different servers (A+B) → all() aggregates both, sourceId matches per work. */
+    @Test fun a2_two_different_servers_aggregated() = runTest {
         stack.register(CiKomga.A, CiKomga.B)
         val all = stack.activeSource.all()
-        assertEquals("Zwei Quellen erwartet", 2, all.size)
+        assertEquals("Two sources expected", 2, all.size)
 
         val fromA = all.first { CiFixtures.MANGA_SERIES in titlesOf(it) }
         val fromB = all.first { CiFixtures.WEBTOON_SERIES in titlesOf(it) }
-        assertNotEquals("A und B müssen unterschiedliche sourceIds haben", fromA.id, fromB.id)
+        assertNotEquals("A and B must have different sourceIds", fromA.id, fromB.id)
 
-        // Jede Serie trägt die sourceId IHRER Quelle (nicht „die erste/aktive").
+        // Each series carries the sourceId of ITS source (not "the first/active" one).
         val mangaSeries = fromA.browse(0, SourceFilter()).items.first { it.title == CiFixtures.MANGA_SERIES }
-        assertEquals("Manga-Serie muss sourceId von A tragen", fromA.id, mangaSeries.sourceId)
+        assertEquals("Manga series must carry sourceId of A", fromA.id, mangaSeries.sourceId)
         val webtoonSeries = fromB.browse(0, SourceFilter()).items.first { it.title == CiFixtures.WEBTOON_SERIES }
-        assertEquals("Webtoon-Serie muss sourceId von B tragen", fromB.id, webtoonSeries.sourceId)
+        assertEquals("Webtoon series must carry sourceId of B", fromB.id, webtoonSeries.sourceId)
     }
 
-    /** A3a: derselbe Server zweimal registriert → stabile sourceId → eine Quelle (Dedup). */
-    @Test fun a3_gleicher_server_doppelt_dedupliziert() = runTest {
-        // Zweite Registrierung mit identischer Konfiguration (anderer Settings-Eintrag, gleiche URL/Creds).
+    /** A3a: same server registered twice → stable sourceId → one source (dedup). */
+    @Test fun a3_same_server_twice_deduplicated() = runTest {
+        // Second registration with identical configuration (different settings entry, same URL/creds).
         stack.register(CiKomga.A, CiKomga.A.copy(name = CiKomga.A.name))
         val all = stack.activeSource.all()
-        assertEquals("Identische Quelle darf nur EINE sourceId erzeugen (deterministischer Hash)", 1, all.size)
+        assertEquals("Identical source may only produce ONE sourceId (deterministic hash)", 1, all.size)
     }
 
-    /** A3b: Spiegel-Server C (gleicher Inhalt, andere URL) → zwei verschiedene sourceIds. */
-    @Test fun a3_spiegel_server_zwei_quellen() = runTest {
+    /** A3b: mirror server C (same content, different URL) → two different sourceIds. */
+    @Test fun a3_mirror_server_two_sources() = runTest {
         stack.register(CiKomga.A, CiKomga.C)
         val all = stack.activeSource.all()
-        assertEquals("A und Spiegel-C sind zwei verschiedene Quellen", 2, all.size)
-        // Gleicher Inhalt, aber getrennte Identitäten.
+        assertEquals("A and mirror C are two different sources", 2, all.size)
+        // Same content, but separate identities.
         assertNotEquals(all[0].id, all[1].id)
     }
 
-    /** A4: Server entfernen → er verschwindet aus all(), die übrige Bibliothek bleibt. */
-    @Test fun a4_server_entfernen_bricht_bibliothek_nicht() = runTest {
+    /** A4: remove server → it disappears from all(), the remaining library stays. */
+    @Test fun a4_remove_server_does_not_break_library() = runTest {
         stack.register(CiKomga.A, CiKomga.B)
         assertEquals(2, stack.activeSource.all().size)
 
-        // B (zweite gespeicherte Verbindung) hat Rowid 2 (A=1). Robuster: über configs die Rowid finden.
+        // B (second stored connection) has rowid 2 (A=1). More robust: find the rowid via configs.
         stack.remove(2)
         val all = stack.activeSource.all()
-        assertEquals("Nach Entfernen bleibt eine Quelle", 1, all.size)
-        assertEquals("Verbleibende Quelle ist A (KOMGA, Manga)", SourceKind.KOMGA, all.first().kind)
-        assertTrue("A bleibt browsebar", CiFixtures.MANGA_SERIES in titlesOf(all.first()))
+        assertEquals("One source remains after removal", 1, all.size)
+        assertEquals("Remaining source is A (KOMGA, manga)", SourceKind.KOMGA, all.first().kind)
+        assertTrue("A stays browsable", CiFixtures.MANGA_SERIES in titlesOf(all.first()))
     }
 }

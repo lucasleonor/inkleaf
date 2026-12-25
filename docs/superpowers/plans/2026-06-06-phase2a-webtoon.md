@@ -1,58 +1,58 @@
-# Phase 2a — Webtoon-Modus + Viewer-Umschalter
+# Phase 2a — Webtoon mode + viewer switch
 
 > REQUIRED SUB-SKILL: subagent-driven-development.
 
-**Goal:** Im Reader zwischen **Paged** (horizontal) und **Webtoon** (vertikaler Endlos-Scroll) umschalten. Webtoon = `LazyColumn` der Seitenbilder über die volle Breite, nahtlos. Umschalter als Icon in der Reader-Chrome; Auswahl pro Buch in der DB gemerkt.
+**Goal:** Switch in the reader between **Paged** (horizontal) and **Webtoon** (vertical endless scroll). Webtoon = `LazyColumn` of the page images at full width, seamless. Switch as an icon in the reader chrome; selection per book remembered in the DB.
 
-**Architecture:** Wiederverwendet `ReaderViewModel` (lädt bereits `pages` + `apiKey`). Neuer `WebtoonReaderScreen` (LazyColumn statt HorizontalPager). Eine `ViewerMode`-Auswahl (PAGED/WEBTOON) im VM; der Reader-Host wählt das Composable. Fortschritt im Webtoon = sichtbarer erster Index.
+**Architecture:** Reuses `ReaderViewModel` (already loads `pages` + `apiKey`). New `WebtoonReaderScreen` (LazyColumn instead of HorizontalPager). A `ViewerMode` selection (PAGED/WEBTOON) in the VM; the reader host picks the composable. Progress in webtoon = first visible index.
 
-**Tech:** Compose `LazyColumn` + Coil. Kein neuer Netzwerk-Code.
+**Tech:** Compose `LazyColumn` + Coil. No new network code.
 
-## Test-Komga läuft (Emulator `http://10.0.2.2:25600/api/v1/`, Key `<KOMGA_API_KEY>`, Berserk vol01 = 4 Seiten).
+## Test Komga is running (emulator `http://10.0.2.2:25600/api/v1/`, key `<KOMGA_API_KEY>`, Berserk vol01 = 4 pages).
 
 ---
 
-### Task 0: ViewerMode im ReaderViewModel
+### Task 0: ViewerMode in ReaderViewModel
 
 **Files:** modify `app/.../ui/reader/ReaderViewModel.kt`.
 
-- [ ] Füge `enum class ViewerMode { PAGED, WEBTOON }` (eigene Datei `app/.../ui/reader/ViewerMode.kt`) hinzu.
-- [ ] Im `ReaderViewModel`: `val viewerMode = MutableStateFlow(ViewerMode.PAGED)`; `fun toggleViewerMode() { viewerMode.value = if (viewerMode.value == ViewerMode.PAGED) ViewerMode.WEBTOON else ViewerMode.PAGED }`. (Persistenz pro Buch optional — für jetzt In-Memory pro Reader-Session reicht; KEINE neue DB-Tabelle.)
+- [ ] Add `enum class ViewerMode { PAGED, WEBTOON }` (own file `app/.../ui/reader/ViewerMode.kt`).
+- [ ] In `ReaderViewModel`: `val viewerMode = MutableStateFlow(ViewerMode.PAGED)`; `fun toggleViewerMode() { viewerMode.value = if (viewerMode.value == ViewerMode.PAGED) ViewerMode.WEBTOON else ViewerMode.PAGED }`. (Persistence per book optional — for now in-memory per reader session is enough; NO new DB table.)
 - [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL. Commit: `feat(reader): ViewerMode-State (Paged/Webtoon)`.
 
 ---
 
-### Task 1: WebtoonReaderScreen (vertikaler Endlos-Scroll)
+### Task 1: WebtoonReaderScreen (vertical endless scroll)
 
 **Files:** Create `app/.../ui/reader/WebtoonReaderScreen.kt`.
 
-- [ ] Composable bekommt `pages: List<PageRef>`, `apiKey: String`, `initialPage: Int`, `chromeVisible`, `onToggleChrome`, `onBack`, `onPageVisible: (Int) -> Unit`, `onToggleMode: () -> Unit`.
-  - `LazyColumn(state = rememberLazyListState(initialPage))` über `pages`; jede Seite: `AsyncImage(ImageRequest.data(page.url).addHeader("X-API-Key", apiKey), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())` auf schwarzem Hintergrund, kein Abstand zwischen Seiten (nahtlos).
-  - `LaunchedEffect(listState.firstVisibleItemIndex) { onPageVisible(listState.firstVisibleItemIndex) }` für Progress.
-  - Tap (über `pointerInput`/`detectTapGestures` auf einem Overlay, NICHT die Scroll-Geste blockierend — nur Single-Tap in der Mitte togglet Chrome): Mitteltap → `onToggleChrome`. (Im Webtoon kein Tap-Blättern.)
-  - Chrome (wenn sichtbar): TopBar (zurück + „i / n" Fortschritt + Mode-Umschalt-Icon `Icons.Filled.ViewDay`/`ViewColumn`).
-- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL. Commit: `feat(reader): WebtoonReaderScreen (vertikaler Scroll)`.
+- [ ] Composable gets `pages: List<PageRef>`, `apiKey: String`, `initialPage: Int`, `chromeVisible`, `onToggleChrome`, `onBack`, `onPageVisible: (Int) -> Unit`, `onToggleMode: () -> Unit`.
+  - `LazyColumn(state = rememberLazyListState(initialPage))` over `pages`; each page: `AsyncImage(ImageRequest.data(page.url).addHeader("X-API-Key", apiKey), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())` on a black background, no spacing between pages (seamless).
+  - `LaunchedEffect(listState.firstVisibleItemIndex) { onPageVisible(listState.firstVisibleItemIndex) }` for progress.
+  - Tap (via `pointerInput`/`detectTapGestures` on an overlay, NOT blocking the scroll gesture — only single-tap in the middle toggles chrome): middle tap → `onToggleChrome`. (No tap-to-page in webtoon.)
+  - Chrome (when visible): TopBar (back + "i / n" progress + mode-switch icon `Icons.Filled.ViewDay`/`ViewColumn`).
+- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL. Commit: `feat(reader): WebtoonReaderScreen (vertical scroll)`.
 
 ---
 
-### Task 2: Reader-Host wählt Viewer + Umschalt-Icon in Paged-Chrome
+### Task 2: Reader host picks viewer + switch icon in paged chrome
 
-**Files:** modify `app/.../ui/reader/PagedReaderScreen.kt` (Mode-Icon in Chrome ergänzen) und die Reader-Route in `MainActivity.kt` bzw. ein neuer `ReaderRoute`-Composable, der je nach `viewerMode` `PagedReaderScreen` oder `WebtoonReaderScreen` zeigt.
+**Files:** modify `app/.../ui/reader/PagedReaderScreen.kt` (add mode icon to chrome) and the reader route in `MainActivity.kt` resp. a new `ReaderRoute` composable that shows `PagedReaderScreen` or `WebtoonReaderScreen` depending on `viewerMode`.
 
-- [ ] Erzeuge `app/.../ui/reader/ReaderRoute.kt`: holt `ReaderViewModel = hiltViewModel()`, `val mode by viewModel.viewerMode.collectAsState()`, `when(mode) { PAGED -> PagedReaderScreen(...); WEBTOON -> WebtoonReaderScreen(...) }`, reicht `onToggleMode = viewModel::toggleViewerMode` in beide. In `MainActivity` die reader-`composable` auf `ReaderRoute()` umstellen.
-- [ ] `PagedReaderScreen`-Chrome: ein Mode-Umschalt-Icon ergänzen (`Icons.Filled.ViewDay`), `onClick = onToggleMode`. Parameterliste um `onToggleMode: () -> Unit` erweitern.
-- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL + `bash tools/e2e/app_smoke.sh` PASS. Commit: `feat(reader): Viewer-Umschalter Paged/Webtoon`.
+- [ ] Create `app/.../ui/reader/ReaderRoute.kt`: get `ReaderViewModel = hiltViewModel()`, `val mode by viewModel.viewerMode.collectAsState()`, `when(mode) { PAGED -> PagedReaderScreen(...); WEBTOON -> WebtoonReaderScreen(...) }`, pass `onToggleMode = viewModel::toggleViewerMode` to both. In `MainActivity` switch the reader `composable` to `ReaderRoute()`.
+- [ ] `PagedReaderScreen` chrome: add one mode-switch icon (`Icons.Filled.ViewDay`), `onClick = onToggleMode`. Extend the parameter list with `onToggleMode: () -> Unit`.
+- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL + `bash tools/e2e/app_smoke.sh` PASS. Commit: `feat(reader): Viewer switch Paged/Webtoon`.
 
 ---
 
-### Task 3: E2E-Screenshot (Webtoon-Scroll)
+### Task 3: E2E screenshot (webtoon scroll)
 
-- [ ] App bauen/installieren, zur Reader-Ansicht navigieren (Server ist evtl. schon verbunden; sonst verbinden), Mode auf Webtoon umschalten, etwas scrollen, `adb exec-out screencap -p > /tmp/webtoon.png`. Falls UI-Navigation fragil: Mindestens Build+Smoke als Abnahme, Screenshot best-effort. Report notieren.
-- [ ] Keine neuen Instrumented-Tests nötig (Datenpfad identisch zu Paged, bereits getestet) — aber bestehende `:app:connectedDebugAndroidTest` muss grün bleiben: ausführen. Commit (falls Änderungen): `test(reader): Webtoon-Smoke`.
+- [ ] Build/install the app, navigate to the reader view (server may already be connected; otherwise connect), switch mode to webtoon, scroll a bit, `adb exec-out screencap -p > /tmp/webtoon.png`. If UI navigation is fragile: at minimum build+smoke as acceptance, screenshot best-effort. Note the report.
+- [ ] No new instrumented tests needed (data path identical to Paged, already tested) — but the existing `:app:connectedDebugAndroidTest` must stay green: run it. Commit (if changes): `test(reader): webtoon smoke`.
 
 ---
 
 ## Self-Review
-- **Spec §6:** Webtoon-Continuous-Scroll-Modus + Viewer-Auswahl → Tasks 1,2.
-- **Verschoben:** Persistente Viewer-Wahl pro Serie/Shelf (Shelf-UI später), EPUB-Modus (Phase 2b), Guided-View.
-- **Abnahme:** Build grün, Smoke PASS, bestehende Instrumented-Tests grün; Webtoon-Screenshot best-effort.
+- **Spec §6:** webtoon continuous-scroll mode + viewer selection → tasks 1,2.
+- **Deferred:** persistent viewer choice per series/shelf (shelf UI later), EPUB mode (phase 2b), guided view.
+- **Acceptance:** build green, smoke PASS, existing instrumented tests green; webtoon screenshot best-effort.

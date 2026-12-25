@@ -1,5 +1,5 @@
-# 3 Komga-Instanzen für Integrationstests. Content read-only gemountet (schützt Repo-Fixtures),
-# config-Volumes pro Instanz (halten Scan-Ergebnis → Volume-Cache).
+# 3 Komga instances for integration tests. Content mounted read-only (protects repo fixtures),
+# config volumes per instance (hold the scan result → volume cache).
 services:
   komga-a:
     image: gotson/komga:latest
@@ -28,8 +28,8 @@ services:
       - komga-c-config:/config
       - ./content/manga:/content/manga:ro
       - ./content/novels-a:/content/novels-a:ro
-  # Kavita als zweite Server-Art für den Source-Plugin-E2E (Kavita-Quellen-Plugin). Bewusst
-  # dieselben CC0-Manga-Fixtures wie Komga — bekannter, deterministischer Inhalt; eigener Port.
+  # Kavita as a second server type for the source-plugin E2E (Kavita source plugin). Deliberately
+  # the same CC0 manga fixtures as Komga — known, deterministic content; own port.
   kavita:
     image: jvmilazz0/kavita:latest
     ports: ["25710:5000"]

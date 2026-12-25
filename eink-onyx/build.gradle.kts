@@ -21,7 +21,7 @@ android {
 
 dependencies {
     implementation(project(":domain"))
-    // Onyx Boox SDK – E-Ink-Steuern auf echten BOOX-Geräten
+    // Onyx Boox SDK – e-ink control on real BOOX devices
     implementation("com.onyx.android.sdk:onyxsdk-device:1.3.5")
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

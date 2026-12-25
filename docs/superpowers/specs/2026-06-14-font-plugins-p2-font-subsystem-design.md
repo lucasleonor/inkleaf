@@ -1,70 +1,70 @@
-# Font-Plugins P2 — Font-Subsystem (data-only FONT-Plugins, crengine-Live-Registrierung, Lizenz-Gate)
+# Font plugins P2 — font subsystem (data-only FONT plugins, crengine live registration, license gate)
 
-> Datum: 2026-06-14 · Status: Design freigegeben · Phase: P2 von 3 (Font-Plugin-Vorhaben)
+> Date: 2026-06-14 · Status: design approved · Phase: P2 of 3 (font plugin project)
 
-## Einordnung: das 3-Spec-Vorhaben
+## classification: the 3-Spec-Vorhaben
 
-Ziel des Gesamtvorhabens: **Schriftarten als nutzer-installierbare Plugins** für den
-NOVEL-/crengine-Reader, mit guter Discover-UX und sauberer Lizenz-Hygiene. Drei Specs, je
-eigener Spec→Plan→Bau:
+Goal of the overall project: **fonts as user-installable plugins** for the
+NOVEL/crengine reader, with good discover UX and clean license hygiene. Three specs, each
+own spec→plan→build:
 
-- **P1 (fertig, auf main) — Generische Discover-UX:** Info-Button → Modal mit gerendertem
-  README + Vorschau-Bild; `RepoPluginEntry` trägt `previewUrl`/`readmeUrl`/`license`.
-- **P2 (dieses Dokument) — Font-Plugin-Subsystem:** `PluginCategory.FONT` (additiv), Discovery,
-  TTF aus Fremd-APK-Assets, `nativeAddFont`-JNI (crengine live, ohne Neustart), **SPDX-Lizenz-Gate**
-  (Allowlist, harter Block), Settings-Integration (Plugin-Fonts in `NovelFonts` mergen, Picker,
-  Live-Sample im echten Font).
-- **P3 — 5 Fonts + Specimen-Generator:** Build-Script TTF→Specimen-PNG, fünf data-only Font-APKs
-  (OFL-1.1), `repo.json`-Einträge, Provenance/NOTICE je Schrift.
+- **P1 (done, on main) — generic discover UX:** info button → modal with rendered
+  README + preview image; `RepoPluginEntry` carries `previewUrl`/`readmeUrl`/`license`.
+- **P2 (this document) — font plugin subsystem:** `PluginCategory.FONT` (additive), discovery,
+  TTF from third-party APK assets, `nativeAddFont` JNI (crengine live, without restart), **SPDX license gate**
+  (Allowlist, hard Block), settings integration (Plugin-Fonts in `NovelFonts` merge, Picker,
+  Live sample in the actual font).
+- **P3 — 5 fonts + specimen generator:** build script TTF→specimen PNG, five data-only font APKs
+  (OFL-1.1), `repo.json` entries, provenance/NOTICE per font.
 
-Dieses Dokument spezifiziert **nur P2**. Es baut auf P1 (`license`-Feld, Info-Modal) auf und ist
-Voraussetzung für P3 (das die Kategorie + das Gate nutzt).
+This document specifies **only P2**. It builds on P1 (`license` field, info modal) and is
+a prerequisite for P3 (which uses the category + the gate).
 
 ## Motivation
 
-Heute sind Lese-Schriften fest gebündelt (`NovelFonts.ALL`: DejaVu Sans, Literata, Bitter) und
-über `assets/fonts/*.ttf` vor dem ersten crengine-Init registriert. Der Nutzer kann keine
-weiteren Schriften hinzufügen. P2 macht Schriften **nutzer-installierbar** über denselben
-data-only-Plugin-Mechanismus, der schon Color-Presets, Sprachen, Reader-Presets und UI-Packs
-trägt — als neue Kategorie `FONT`, hinter Naht B (Render-Engine) live registriert, ohne
-App-Neustart und ohne den crengine-Kern umzubauen.
+Today, reading fonts are bundled fixed (`NovelFonts.ALL`: DejaVu Sans, Literata, Bitter) and
+registered via `assets/fonts/*.ttf` before the first crengine init. The user cannot
+add more fonts. P2 makes fonts **user-installable** via the same
+data-only plugin mechanism that already carries color presets, languages, reader presets and UI packs
+— as a new category `FONT`, registered live behind seam B (render engine), without
+app restart and without rebuilding the crengine core.
 
-Schriften sind lizenzrechtlich heikel (viele verbreitete Fonts sind proprietär). Darum ein
-**harter SPDX-Lizenz-Gate**: nur Schriften unter einer Allowlist-Lizenz werden je installiert
-oder registriert — bei Repo-Install **und** bei Sideload.
+Fonts are license-sensitive (many common fonts are proprietary). Therefore a
+**hard SPDX license gate**: only fonts under an allowlist license are ever installed
+or registered — on repo install **and** on sideload.
 
-## Ziele
+## goals
 
-1. Neue data-only Kategorie `PluginCategory.FONT` (additiv, `PluginAbi.VERSION` bleibt **2**).
-2. crengine registriert Plugin-TTFs **zur Laufzeit** (`nativeAddFont` + `RegisterFont`), ohne
-   Neustart und ohne zweites `nativeInit`. Naht B bleibt gewahrt (Domain crengine-frei).
-3. TTF-Assets aus dem Fremd-APK in **permanenten** App-Speicher extrahieren, versioniert (kein
-   stale TTF bei Plugin-Update).
-4. **SPDX-Lizenz-Gate** mit Allowlist `{OFL-1.1, Apache-2.0, CC0-1.0, MIT, Ubuntu-1.0}`, harter
-   Block (fehlend/nicht in Liste → nie installiert, nie registriert) — Repo-Install **und** Sideload.
-5. Settings-Integration: Plugin-Fonts in die Font-Auswahl gemergt; Picker zeigt **Live-Sample im
-   echten Font**; aktive Font-Familie wird bereinigt, wenn ihr Plugin verschwindet.
-6. Plugins-Tab listet Font-Plugins (P1-Info-Modal greift automatisch); Repo-Kind `font`.
+1. New data-only category `PluginCategory.FONT` (additive, `PluginAbi.VERSION` stays **2**).
+2. crengine registers plugin TTFs **at runtime** (`nativeAddFont` + `RegisterFont`), without
+   restart and without a second `nativeInit`. Seam B stays intact (domain crengine-free).
+3. Extract TTF assets from the third-party APK into **permanent** app storage, versioned (no
+   stale TTF on plugin update).
+4. **SPDX license gate** with allowlist `{OFL-1.1, Apache-2.0, CC0-1.0, MIT, Ubuntu-1.0}`, hard
+   block (missing/not in list → never installed, never registered) — repo install **and** sideload.
+5. settings integration: Plugin-Fonts in the Font-selection merged; Picker shows **Live-Sample in the
+   real font**; the active font family is cleaned up when its plugin disappears.
+6. Plugins tab lists font plugins (P1 info modal applies automatically); repo kind `font`.
 
-## Nicht-Ziele (bewusst ausgeklammert)
+## non-goals (deliberately cut out)
 
-- **UI-Typografie-Fonts** (App-Schrift) — andere Mechanik (`Typography`/`UiPack`), später.
-- Variable Fonts — nur STATIC-Instanzen (Android/Compose-VF-Achsen fragil). P3-Konvention.
-- Die 5 realen Schriften, der Specimen-PNG-Generator, `repo.json`-Inhalte → **P3**.
-- Per-Font-Gewichte/-Styles (Bold/Italic-Varianten als eigene Faces) — eine Familie = eine TTF
-  in P2. Mehr-Face-Familien sind additiv später möglich (FontSpec ist erweiterbar).
-- Hyphenation-/Sprach-Pakete für Schriften — orthogonal, nicht P2.
+- **UI typography fonts** (app font) — different mechanism (`Typography`/`UiPack`), later.
+- Variable fonts — only STATIC instances (Android/Compose VF axes fragile). P3 convention.
+- The 5 real fonts, the specimen PNG generator, `repo.json` contents → **P3**.
+- Per-font weights/styles (bold/italic variants as own faces) — one family = one TTF
+   in P2. Multi-face families are additively possible later (FontSpec is extensible).
+- Hyphenation/language packs for fonts — orthogonal, not P2.
 
 ## Architektur
 
-Vier Module sind berührt, streng entlang der bestehenden Schichten. Reihenfolge wie gebaut wird:
-Naht B (render) → Vertrag/Discovery (plugin-api/host) → reine Parser/Policy (data) → Verdrahtung/UI
+Four modules are touched, strictly along the existing layers. Build order:
+seam B (render) → contract/Discovery (plugin-api/host) → reine Parser/Policy (data) → Verdrahtung/UI
 (app).
 
-### A) Naht B — crengine Live-Font-Registrierung
+### A) seam B — crengine Live-Font-registration
 
-**`render-crengine/.../cpp/cr3_bridge.cpp`** — neue JNI-Funktion nach `nativeInit` (JNI verwendet
-**Auto-Naming**, keine `RegisterNatives`-Tabelle → eine zusätzliche Funktion genügt):
+**`render-crengine/.../cpp/cr3_bridge.cpp`** — new JNI function after `nativeInit` (JNI uses
+**auto-naming**, no `RegisterNatives` table → one additional function is enough):
 
 ```cpp
 JNIEXPORT jboolean JNICALL
@@ -83,13 +83,13 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeAddFont(
 }
 ```
 
-`RegisterFont` ist nach `InitFontManager` jederzeit aufrufbar; ein zweiter Aufruf mit gleichem
-Pfad liefert `false` (schon bekannt) — kein Fehler.
+`RegisterFont` can be called at any time after `InitFontManager`; a second call with the same
+path returns `false` (already known) — not an error.
 
 **`render-crengine/.../CrengineNative.kt`** — `external fun nativeAddFont(absolutePath: String): Boolean`
-(nach `nativeFontFaces`).
+(after `nativeFontFaces`).
 
-**`domain/render/Document.kt`** → `interface ReflowableDocumentFactory` — Default-Methode:
+**`domain/render/Document.kt`** → `interface ReflowableDocumentFactory` — Default-method:
 
 ```kotlin
 /**
@@ -100,8 +100,8 @@ Pfad liefert `false` (schon bekannt) — kein Fehler.
 fun registerFont(absolutePath: String): Boolean = false
 ```
 
-**`render-crengine/.../CrengineDocumentFactory.kt`** — die Live-/Pending-Mechanik. `nativeInit`
-darf **nur einmal** laufen (`fontManagerReady: AtomicBoolean`), darum:
+**`render-crengine/.../CrengineDocumentFactory.kt`** — the Live-/pending mechanics. `nativeInit`
+must run **only once** (`fontManagerReady: AtomicBoolean`), therefore:
 
 ```kotlin
 private val pendingFontPaths = mutableListOf<String>()
@@ -118,7 +118,7 @@ override fun registerFont(absolutePath: String): Boolean {
 }
 ```
 
-`ensureFontManager()` gibt **`NovelFonts.ALL`-Pfade + `pendingFontPaths`** an `nativeInit`:
+`ensureFontManager()` passes **`NovelFonts.ALL`-paths + `pendingFontPaths`** to `nativeInit`:
 
 ```kotlin
 private fun ensureFontManager() {
@@ -131,24 +131,24 @@ private fun ensureFontManager() {
 }
 ```
 
-> **Race-Notiz:** `registerFont` (Install-Zeit, selten) vs. `ensureFontManager`/`nativeApplyLayout`
-> (Lese-Zeit). `@Synchronized` auf `registerFont` + `compareAndSet`-Boot decken den realen Fall ab.
-> Verbleibende Lücke (Pending-Add genau während `ensureFontManager` die Liste schnappt) ist benigne:
-> der Font wird beim nächsten `registerFont`-Aufruf nach Boot live nachgezogen, oder beim nächsten
-> `scanLocal` re-registriert (idempotent). Dokumentiert, nicht über ein zweites `nativeInit` „gelöst".
+> **Race note:** `registerFont` (install time, rare) vs. `ensureFontManager`/`nativeApplyLayout`
+> (read time). `@Synchronized` on `registerFont` + compareAndSet boot cover the real case.
+> Remaining gap (pending add exactly while `ensureFontManager` grabs the list) is benign:
+> the font is live-added on the next `registerFont` call after boot, or re-registered on the next
+> `scanLocal` (idempotent). Documented, not "solved" via a second `nativeInit`.
 
-`@Singleton`-Bindung von `ReflowableDocumentFactory` in `AppModule` existiert bereits.
+`@Singleton` binding of `ReflowableDocumentFactory` in `AppModule` already exists.
 
-### B) Vertrag + Discovery (plugin-api / plugin-host)
+### B) contract + Discovery (plugin-api / plugin-host)
 
-**`plugin-api/.../PluginCategory.kt`** — additiv:
+**`plugin-api/.../PluginCategory.kt`** — additive:
 
 ```kotlin
 enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE, UI_PACK, FONT }
 ```
 
-**`domain/render/FontSpec.kt`** (NEU, neben `NovelFont.kt`, nur Primitive — keine plugin-api-/
-Android-Abhängigkeit):
+**`domain/render/FontSpec.kt`** (NEW, next to `NovelFont.kt`, primitives only — no plugin-api-/
+Android dependency):
 
 ```kotlin
 package com.komgareader.domain.render
@@ -167,7 +167,7 @@ data class FontSpec(
 )
 ```
 
-**`data/.../plugin/FontSpecParser.kt`** (NEU, pur, unit-getestet — spiegelt `parseReaderPresetSpecs`):
+**`data/.../plugin/FontSpecParser.kt`** (NEW, pure, unit-tested — mirrors `parseReaderPresetSpecs`):
 
 ```kotlin
 fun parseFontSpecs(json: String, manifestAbi: Int): List<FontSpec>? {
@@ -185,17 +185,17 @@ fun parseFontSpecs(json: String, manifestAbi: Int): List<FontSpec>? {
 }
 ```
 
-Schlechte/teil-leere Einträge werden übersprungen (`family`/`asset` Pflicht). `manifestAbi`-Parameter
-mitgeführt für Signatur-Symmetrie zu den Geschwister-Parsern (in P2 nicht weiter ausgewertet).
+Bad/partially-empty entries are skipped (`family`/`asset` required). The `manifestAbi` parameter is
+carried along for signature symmetry with the sibling parsers (not further evaluated in P2).
 
-**`plugin-host/.../PluginManifestKeys.kt`** — neuer Key:
+**`plugin-host/.../PluginManifestKeys.kt`** — new key:
 
 ```kotlin
 const val LICENSE = "com.komgareader.plugin.LICENSE"
 ```
 
-**`plugin-host/.../DiscoveredDataPlugin.kt`** — zwei Felder (mit Defaults, damit bestehende
-Konstruktion + Tests tolerant bleiben):
+**`plugin-host/.../DiscoveredDataPlugin.kt`** — two fields (with defaults, so existing
+Construction + tests stay tolerant):
 
 ```kotlin
 data class DiscoveredDataPlugin(
@@ -210,10 +210,10 @@ data class DiscoveredDataPlugin(
 )
 ```
 
-**`plugin-host/.../PluginHost.kt`** — `discoverDataPlugins` liest beide neuen Felder:
-`license = meta.getString(PluginManifestKeys.LICENSE)?.trim().orEmpty()` und
-`versionCode = PackageInfoCompat.getLongVersionCode(pkg)` (bzw. `pkg.longVersionCode`), und reicht
-sie in `DiscoveredDataPlugin` durch. Neue Methode:
+**`plugin-host/.../PluginHost.kt`** — `discoverDataPlugins` reads both new fields:
+`license = meta.getString(PluginManifestKeys.LICENSE)?.trim().orEmpty()` and
+`versionCode = PackageInfoCompat.getLongVersionCode(pkg)` (resp. `pkg.longVersionCode`), and passes
+them through into `DiscoveredDataPlugin`. New method:
 
 ```kotlin
 /**
@@ -225,22 +225,22 @@ sie in `DiscoveredDataPlugin` durch. Neue Methode:
 fun extractFontAsset(packageName: String, assetPath: String, destRoot: File): File?
 ```
 
-Implementierungs-Skizze: `versionCode` via `PackageManager.getPackageInfo`; Ziel
-`destRoot/<pkg>/<versionCode>/`; vorab andere `<versionCode>`-Unterordner unter `destRoot/<pkg>/`
-löschen; Asset über `createPackageContext(pkg, 0).assets.open(assetPath)` nach Ziel kopieren (wenn
-nicht vorhanden); `File` zurück, `null` bei Fehler.
+Implementation sketch: `versionCode` via `PackageManager.getPackageInfo`; target
+`destRoot/<pkg>/<versionCode>/`; beforehand delete other `<versionCode>` subfolders under `destRoot/<pkg>/`;
+copy the asset via `createPackageContext(pkg, 0).assets.open(assetPath)` to the target (if
+not present); return `File`, `null` on error.
 
-### C) Font-Plugin-APK-Form (data-only) — für P3, hier nur Vertrag
+### C) Font-plugin APK form (data-only) — for P3, only the contract here
 
-Manifest-Metadata: `DATA_CATEGORY=FONT`, `DATA_ASSET=<index.json>`, `ABI_VERSION=2`,
+manifest metadata: `DATA_CATEGORY=FONT`, `DATA_ASSET=<index.json>`, `ABI_VERSION=2`,
 `LICENSE=<SPDX>`, `android:hasCode="false"`. Assets: `assets/fonts/*.ttf` (STATIC) +
-`assets/<index.json>` (JSON-Array von `FontSpec`: `family`/`label`/`asset`/`license`). Standalone-Repo,
-gitignored. P2 verifiziert den Vertrag mit **einem Test-APK** (eine freie OFL-Schrift, z. B. eine
-schon gebündelte zum Sideload-Test) + einem **Negativ-APK** (nicht-allowlisted Lizenz).
+`assets/<index.json>` (JSON array of `FontSpec`: `family`/`label`/`asset`/`license`). Standalone repo,
+gitignored. P2 verifies the contract with **one test APK** (one free OFL font, e.g. an
+already bundled one for the sideload test) + one **negative APK** (non-allowlisted license).
 
-### D) Lizenz-Gate (data, pur)
+### D) License gate (data, pure)
 
-**`data/.../plugin/repo/FontLicensePolicy.kt`** (NEU, pur, unit-getestet):
+**`data/.../plugin/repo/FontLicensePolicy.kt`** (NEW, pure, unit-tested):
 
 ```kotlin
 /** SPDX identifiers permitted for installable FONT plugins. Hard allowlist. */
@@ -259,38 +259,38 @@ fun isLicenseAllowed(spdx: String): Boolean {
 }
 ```
 
-**Entscheidung (Case):** case-insensitiv nach trim. **Entscheidung (Autorität):** das Gate
-prüft die **APK-Ebene** — Repo-Install: `RepoPluginEntry.license`; Sideload:
-`DiscoveredDataPlugin.license` (Manifest-`LICENSE`). `FontSpec.license` ist Anzeige/Provenance pro
-Schrift, **nicht** das Gate.
+**Decision (case):** case-insensitive after trim. **Decision (authority):** the gate
+checks the **APK level** — repo install: `RepoPluginEntry.license`; sideload:
+`DiscoveredDataPlugin.license` (Manifest-`LICENSE`). `FontSpec.license` is display/provenance per
+font, **not** the gate.
 
 ### E) Verdrahtung + UI (app)
 
-**`app/.../data/PluginCatalog.kt`** — neue Dep `ReflowableDocumentFactory`; FONT-Block in
+**`app/.../data/PluginCatalog.kt`** — new dep `ReflowableDocumentFactory`; FONT-Block in
 `scanLocal` (analog `rawUiPacks`):
 
 1. `rawFonts = pluginHost.discoverDataPlugins(PluginCategory.FONT)`
 2. **Gate B (Sideload):** `allowedFonts = rawFonts.filter { isLicenseAllowed(it.license) }`
-   (nicht-erlaubte still skippen — nie registriert).
+   (skip non-allowed silently — never registered).
 3. Pro erlaubtem Plugin: `parseFontSpecs(assetJson, abiVersion)` → pro `FontSpec`:
    `extractFontAsset(pkg, spec.asset, fontsRoot)` → `reflowableDocumentFactory.registerFont(file.path)`
-   → `NovelFont(family = spec.family, label = spec.label, asset = file.path)` + Eintrag `family → file`.
-4. StateFlows setzen:
-   - `fontDataPlugins: StateFlow<List<DiscoveredDataPlugin>>` = `rawFonts` (roh, Plugins-Tab; **alle**
-     entdeckten, auch geblockte — bleiben deinstallierbar, werden aber nie registriert/gemergt).
+   → `NovelFont(family = spec.family, label = spec.label, asset = file.path)` + entry `family → file`.
+4. StateFlows set:
+   - `fontDataPlugins: StateFlow<List<DiscoveredDataPlugin>>` = `rawFonts` (raw, plugins tab; **all**
+     discovered, also blocked ones — stay uninstallable, but are never registered/merged).
    - `allNovelFonts: StateFlow<List<NovelFont>>` = `NovelFonts.ALL + Plugin-Fonts`.
-   - `fontSampleFiles: StateFlow<Map<String, File>>` = Plugin-`family→file` **+** extrahierte
-     Built-in-TTFs (`NovelFonts.ALL` einmalig nach `filesDir` extrahiert) — fürs Live-Sample.
-5. **Active-Font-Prune** (Muster active-ui-pack): `val active = settings.novelFontFamily.first()`;
-   wenn `active` nicht in `allNovelFonts`-Familien → `settings.setNovelFontFamily(NovelFonts.DEFAULT)`.
+   - `fontSampleFiles: StateFlow<Map<String, File>>` = Plugin-`family→file` **+** extracted
+     Built-in TTFs (`NovelFonts.ALL` extracted once to `filesDir`) — for the live sample.
+5. **Active-font prune** (pattern active-ui-pack): `val active = settings.novelFontFamily.first()`;
+   if `active` is not in the `allNovelFonts` families → `settings.setNovelFontFamily(NovelFonts.DEFAULT)`.
 
-`fontsRoot = File(context.filesDir, "plugin-fonts")`. Registrierung läuft auf `Dispatchers.IO`
-(wie die anderen Discovery-Schritte); `registerFont` ist `@Synchronized`.
+`fontsRoot = File(context.filesDir, "plugin-fonts")`. Registration runs on `Dispatchers.IO`
+(like the other discovery steps); `registerFont` is `@Synchronized`.
 
-`installedEntriesOf(...)` bekommt Parameter `fonts: List<DiscoveredDataPlugin> = emptyList()` + Zweig
+`installedEntriesOf(...)` gets the parameter `fonts: List<DiscoveredDataPlugin> = emptyList()` + branch
 `fonts.map { InstalledEntry(it.packageName, it.displayName, PluginKind.FONT) }`.
 
-**Gate A (Repo-Install)** in `PluginCatalog.install(row)` — nach Download-OK, **vor**
+**Gate A (repo install)** in `PluginCatalog.install(row)` — after download OK, **before**
 `verifyAndInstall`:
 
 ```kotlin
@@ -303,27 +303,27 @@ if (row.item.kind == PluginKind.FONT && !isLicenseAllowed(row.item.entry.license
 
 **Repo-Kinds/Filter (data + app):**
 - `RepoModels.kt`: `enum class PluginKind { SOURCE, PRESET, LANGUAGE, READER_PRESET, UI_PACK, FONT }`
-- `RepoIndexParser.kt`: `pluginKindOf`-Zweig `type.equals("font", ignoreCase = true) -> PluginKind.FONT`
-- `PluginCatalogFilter.kt`: `PluginTypeFilter { …, FONTS }` + `matches`-Zweig `FONTS -> this == FONT`
-- `PluginFilterMenu.kt`: Filterzeile für `FONTS`
-- Der P1-Info-Modal-Pfad (`RepoRow` ℹ) greift für Font-Zeilen automatisch (generisch).
+- `RepoIndexParser.kt`: `pluginKindOf`-branch `type.equals("font", ignoreCase = true) -> PluginKind.FONT`
+- `PluginCatalogFilter.kt`: `PluginTypeFilter { …, FONTS }` + `matches`-branch `FONTS -> this == FONT`
+- `PluginFilterMenu.kt`: filter row for `FONTS`
+- The P1 info-modal path (`RepoRow` ℹ) applies automatically for font rows (generic).
 
 **Settings/Picker/Live-Sample:**
 - `SettingsViewModel` + `NovelReaderViewModel` exposen `allNovelFonts = catalog.allNovelFonts.stateIn(...)`
-  und `fontSampleFiles = catalog.fontSampleFiles.stateIn(...)`.
-- `NovelTypographyControls` (`app/ui/reader/`): neue Parameter
-  `availableFonts: List<NovelFont> = NovelFonts.ALL` und `fontFiles: Map<String, File> = emptyMap()`;
-  die Font-Schleife iteriert `availableFonts`. **Live-Sample:** jede Zeile rendert ihr `label` (oder
-  ein kurzes Muster) in der echten Schrift via `remember(file) { FontFamily(Font(file)) }`
-  (`androidx.compose.ui.text.font.Font(File)`, API 26+); fehlt die Datei → Default-Schrift. E-Ink-
-  Invarianten bleiben host-erzwungen (kein Crossfade, kein Motion).
-- Call-Sites (`NovelTypoPanel` o. ä. + Settings-Reader-Sektion) reichen `availableFonts`/`fontFiles`
-  durch.
+  and `fontSampleFiles = catalog.fontSampleFiles.stateIn(...)`.
+- `NovelTypographyControls` (`app/ui/reader/`): new parameters
+  `availableFonts: List<NovelFont> = NovelFonts.ALL` and `fontFiles: Map<String, File> = emptyMap()`;
+  the font loop iterates `availableFonts`. **Live sample:** each row renders its `label` (or
+  a short sample) in the real font via `remember(file) { FontFamily(Font(file)) }`
+  (`androidx.compose.ui.text.font.Font(File)`, API 26+); if the file is missing → default font. E-ink-
+  Invariants stay host-enforced (no crossfade, no motion).
+- Call sites (`NovelTypoPanel` etc. + settings reader section) pass `availableFonts`/`fontFiles`
+  through.
 
-**i18n** (`app/i18n/Strings.kt`, de+en, Compile-Parität): neuer Key für die `license_blocked`-Meldung
-(z. B. `pluginErrorLicenseBlocked`) im `PluginsScreen`-Fehler-`when`; echte Umlaute.
+**i18n** (`app/i18n/Strings.kt`, de+en, compile parity): new key for the `license_blocked` message
+(e.g. `pluginErrorLicenseBlocked`) in the `PluginsScreen` error `when`; real umlauts.
 
-## Datenfluss
+## data flow
 
 ```
 Font-APK (assets/index.json: [FontSpec], assets/fonts/*.ttf; Manifest DATA_CATEGORY=FONT, LICENSE=SPDX)
@@ -331,87 +331,87 @@ Font-APK (assets/index.json: [FontSpec], assets/fonts/*.ttf; Manifest DATA_CATEG
   └ Repo: repo.json {type:"font", license, fingerprint, apkUrl}                                   │
         → PluginRepoClient.fetchIndex → parseRepoIndex (kind=FONT) → BrowserRow                    │
         → PluginCatalog.install(row): Download → [Gate A: isLicenseAllowed(entry.license)?]        │
-              nein → delete + error "license_blocked";  ja → verifyAndInstall (Fingerprint) → OS   │
+              no → delete + error "license_blocked";  yes → verifyAndInstall (Fingerprint) → OS   │
                                                                                                    │
-PluginCatalog.scanLocal() (App-Start / Plugins-Tab onResume) ◄────────── installiert ─────────────┘
+PluginCatalog.scanLocal() (app start / Plugins-Tab onResume) ◄────────── installed ─────────────┘
   → discoverDataPlugins(FONT) = rawFonts
   → [Gate B: rawFonts.filter { isLicenseAllowed(it.license) }] = allowedFonts
-  → je allowed: parseFontSpecs → je Spec: extractFontAsset(filesDir/plugin-fonts/<pkg>/<vc>/) 
+  → ever allowed: parseFontSpecs → ever Spec: extractFontAsset(filesDir/plugin-fonts/<pkg>/<vc>/) 
         → ReflowableDocumentFactory.registerFont(path)
-              ├ Boot noch nicht? → pendingFontPaths (greift beim ersten Novel-Open via nativeInit)
-              └ Boot fertig?      → CrengineNative.nativeAddFont(path) → fontMan->RegisterFont
+              ├ boot not done yet? → pendingFontPaths (applies on the first novel open via nativeInit)
+              └ Boot done?      → CrengineNative.nativeAddFont(path) → fontMan->RegisterFont
   → allNovelFonts = NovelFonts.ALL + Plugin-NovelFonts ;  fontSampleFiles = family→File
-  → Active-Font-Prune: novelFontFamily ∉ allNovelFonts → DEFAULT
+  → active font prune: novelFontFamily ∉ allNovelFonts → DEFAULT
         ↓
 SettingsViewModel / NovelReaderViewModel exposen allNovelFonts + fontSampleFiles
         ↓
-NovelTypographyControls(availableFonts, fontFiles): Picker + Live-Sample im echten Font
-        ↓  (Auswahl → setNovelFontFamily)
-settings.novelFontFamily → reflowConfig → observeReflowConfig → relayout (Bestand) → crengine wählt
-   font.face.default = family → rendert in der gewählten (Plugin-)Schrift
+NovelTypographyControls(availableFonts, fontFiles): picker + live sample in the actual font
+        ↓  (selection → setNovelFontFamily)
+settings.novelFontFamily → reflowConfig → observeReflowConfig → relayout (existing) → crengine picks
+   font.face.default = family → renders in the chosen (plugin) font
 ```
 
-## Fehlerbehandlung
+## error handling
 
-- `parseFontSpecs` null/leer (kaputtes JSON, kein gültiger Eintrag) → Plugin liefert keine Fonts,
-  kein Crash; das Paket bleibt im Tab sichtbar (deinstallierbar).
-- `extractFontAsset` null (I/O) → diese Schrift wird übersprungen, andere Specs laufen weiter.
-- `registerFont` false (Boot offen → pending; oder crengine lehnt ab) → Schrift erscheint im Picker
-  (gemergt), wird beim nächsten Boot/`scanLocal` registriert; crengine fällt sonst auf die Default-
-  Familie zurück (`font.face.default`-Mismatch ist in crengine benigne).
-- Lizenz fehlend/nicht-allowlisted → Gate A blockt Install (Datei gelöscht, Fehlermeldung), Gate B
-  skippt still. Nie installiert, nie registriert.
-- Plugin deinstalliert → `scanLocal` re-scannt, `allNovelFonts` schrumpft, Active-Font-Prune setzt
-  ggf. `DEFAULT`. Stale Versions-Ordner werden bei künftigem `extractFontAsset` (Update) aufgeräumt;
-  ein Voll-Cleanup deinstallierter Pakete ist YAGNI (filesDir ist klein).
+- `parseFontSpecs` null/empty (broken JSON, no valid entry) → plugin provides no fonts,
+  no crash; the package stays visible in the tab (uninstallable).
+- `extractFontAsset` null (I/O) → this font is skipped, other specs continue.
+- `registerFont` false (boot open → pending; or crengine rejects) → font appears in the picker
+  (merged), gets registered on the next boot/`scanLocal`; otherwise crengine falls back to the default
+  family (`font.face.default` mismatch is benign in crengine).
+- License missing/not allowlisted → Gate A blocks install (file deleted, error message), Gate B
+  skips still. Never installed, never registered.
+- Plugin uninstalled → `scanLocal` re-scans, `allNovelFonts` shrinks, active-font prune applies
+  falling back to `DEFAULT`. Stale version folders are cleaned up on a future `extractFontAsset` (update);
+  a full cleanup of uninstalled packages is YAGNI (filesDir is small).
 
-## E-Ink-Invarianten (host-erzwungen)
+## e-ink invariants (host-enforced)
 
-- Picker-Live-Sample: kein Crossfade/Motion; `FontFamily(Font(file))` ist statisch. Konform
+- Picker live sample: no crossfade/motion; `FontFamily(Font(file))` is static. Conformant
   `animation-gating.md` / `eink-design-language.md`.
-- Plugins-Tab + Fehlermeldungen über die bestehenden flachen Onyx-Komponenten; Icons via `AppIcons`.
-- Schrift-Rendering im Reader unverändert (crengine → Bitmap → bestehender Refresh-Pfad).
+- Plugins tab + error messages via the existing flat Onyx components; icons via `AppIcons`.
+- Font rendering in the reader unchanged (crengine → bitmap → existing refresh path).
 
-## Lizenz- & Doku-Pflichten
+## License & doc obligations
 
-- **Kein** neuer Dritt-Code in P2 (nur eigener Code + ein Test-Font, der schon AGPL-kompatibel ist).
-  `data-provenance.md` greift in **P3** (die 5 realen Schriften), nicht hier.
-- `komga-doc-sync`: betroffene Rules/Docs im selben Commit nachziehen — `architecture-seams.md`
-  (Naht-B-Live-Registrierung + neue Daten-Kategorie FONT), `source-extensibility.md` (FONT als
-  data-only-Kategorie), die englischen Community-Docs (README/ARCHITECTURE/PROJECT-STATUS), Memory
-  `data-plugin-distribution` (neue Kategorie) + `plugin-host-kavita` (Discovery-Erweiterung).
+- **No** new third-party code in P2 (only own code + one test font that is already AGPL-compatible).
+  `data-provenance.md` applies in **P3** (the 5 real fonts), not here.
+- `komga-doc-sync`: update affected rules/docs in the same commit — `architecture-seams.md`
+  (seam-B live registration + new FONT data category), `source-extensibility.md` (FONT as
+  a data-only category), the English community docs (README/ARCHITECTURE/PROJECT-STATUS), Memory
+  `data-plugin-distribution` (new category) + `plugin-host-kavita` (discovery extension).
 
 ## Tests
 
 - **Unit, pur (`:data`):**
-  - `FontSpecParserTest`: gesetzt (mehrere Specs), `label`-Fallback auf `family`, leeres Array,
-    kaputtes JSON → null, Einträge ohne `family`/`asset` übersprungen, `license` durchgereicht.
-  - `FontLicensePolicyTest`: jeder Allowlist-Eintrag → true; blank → false; unbekannt → false;
-    Case-Varianten (`"ofl-1.1"`, `"APACHE-2.0"`) → true; mit Leerzeichen (`" MIT "`) → true.
-- **Unit (`:data`/`:app`), Repo-Kind:** `pluginKindOf("font") == FONT`; `FONTS`-Filter matcht nur FONT.
-- **crengine (Instrumented, Emulator `eink_test`):** `nativeAddFont` gegen eine echte TTF auf Platte
-  → true; `nativeFontFaces` enthält danach die neue Familie.
-- **E2E manuell (nur `emulator-5554`):** Font-Test-APK bauen + installieren → `scanLocal` registriert
-  → Picker zeigt die Schrift mit Live-Sample → Novel-Reader rendert darin (Screenshot-Beweis).
-  Negativtest: nicht-allowlisted APK → Gate A blockt Install / Gate B skippt → Schrift erscheint nie
-  im Picker. Versions-Update: höhere `versionCode` → neuer Ordner, alter weg.
-- TDD für die puren Funktionen (Parser, Policy) zuerst (Red→Green→Refactor).
+  - `FontSpecParserTest`: set (multiple specs), `label` fallback to `family`, empty array,
+    broken JSON → null, entries without `family`/`asset` skipped, `license` passed through.
+  - `FontLicensePolicyTest`: every allowlist entry → true; blank → false; unknown → false;
+    Case variants (`"ofl-1.1"`, `"APACHE-2.0"`) → true; with spaces (`" MIT "`) → true.
+- **Unit (`:data`/`:app`), repo kind:** `pluginKindOf("font") == FONT`; `FONTS` filter matches only FONT.
+- **crengine (instrumented, emulator `eink_test`):** `nativeAddFont` against a real TTF on disk
+  → true; `nativeFontFaces` then contains the new family.
+- **E2E manual (only `emulator-5554`):** build + install font test APK → `scanLocal` registers
+  → picker shows the font with live sample → novel reader renders in it (screenshot proof).
+  Negative test: non-allowlisted APK → Gate A blocks install / Gate B skips → font never appears
+  in the picker. Version update: higher `versionCode` → new folder, old one gone.
+- test-driven for the pure functions (parser, policy) first (red→green→refactor).
 
-## Risiken / offene Punkte
+## Risks / open points
 
-- **FreeType-Familienname-Mismatch:** `FontSpec.family` muss exakt dem internen TTF-Namen
-  entsprechen, sonst wählt crengine die Schrift nicht. Verantwortung des Plugin-Autors (P3 prüft
-  via `nativeFontFaces`/`fc-scan`). P2 trusts den Spec-Wert.
-- **`Font(File)`-Kompatibilität:** API 26+ (App-`minSdk` prüfen — wenn <26, Fallback-Sample in
-  Default-Schrift; zur Implementierung gegen `minSdk` fixieren).
-- **`compileOnly`-Vertrag:** Font-APKs sind data-only (`hasCode=false`) → linken **nichts**, kein
-  `plugin-sdk` nötig; das JSON-Schema *ist* der Vertrag (wie UI-Packs).
-- **`versionCode` in `DiscoveredDataPlugin`:** rein additiv (Default 0); andere Kategorien ignorieren
-  es. Keine Migration, kein ABI-Bump.
+- **FreeType family-name mismatch:** `FontSpec.family` must exactly match the internal TTF name
+  must match, otherwise crengine does not pick the font. Plugin author's responsibility (P3 checks
+  via `nativeFontFaces`/`fc-scan`). P2 trusts the spec value.
+- **`Font(File)` compatibility:** API 26+ (check app `minSdk` — if <26, fallback sample in
+  default font; fix against `minSdk` during implementation).
+- **`compileOnly` contract:** font APKs are data-only (`hasCode=false`) → they link **nothing**, no
+  `plugin-sdk` needed; the JSON schema *is* the contract (like UI packs).
+- **`versionCode` in `DiscoveredDataPlugin`:** purely additive (default 0); other categories ignore
+  it. No migration, no ABI bump.
 
-## Abgrenzung zur Folge
+## Demarcation from the follow-up
 
-P3 **füllt** die Kategorie: fünf OFL-1.1-Font-APKs (`FontSpec`-Index + STATIC-TTFs +
-`LICENSE=OFL-1.1`), ein Specimen-PNG-Generator (TTF → Vorschaubild, das via P1 im README erscheint),
-`repo.json`-Einträge (`type:"font"`, `license`, `previewUrl`, `readmeUrl`, `fingerprint`) +
-Provenance/NOTICE je Schrift. P3 baut rein auf P2s Kategorie + Gate auf, ohne P2-Code zu ändern.
+P3 **fills** the category: five OFL-1.1 font APKs (`FontSpec` index + STATIC TTFs +
+`LICENSE=OFL-1.1`),  a specimen PNG generator (TTF → specimen image that appears in the README via P1),
+`repo.json` entries (`type:"font"`, `license`, `previewUrl`, `readmeUrl`, `fingerprint`) +
+provenance/NOTICE per font. P3 builds purely on P2's category + gate, without changing P2 code.

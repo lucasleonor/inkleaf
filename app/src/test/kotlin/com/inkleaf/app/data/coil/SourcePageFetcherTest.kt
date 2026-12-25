@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 class SourcePageFetcherTest {
 
-    /** Minimale Quelle, die nur [openPage] echt implementiert; alles andere ist ungenutzt. */
+    /** Minimal source that only implements [openPage] for real; everything else is unused. */
     private class FakePageSource(override val id: Long) : BrowsableSource {
         override val name = "Fake"
         override val kind = SourceKind.KOMGA
@@ -34,7 +34,7 @@ class SourcePageFetcherTest {
     }
 
     @Test
-    fun `loadPageBytes loest Bytes ueber openPage der registrierten Quelle auf`() = runBlocking {
+    fun `loadPageBytes resolves bytes via openPage of the registered source`() = runBlocking {
         val sources = SourceManager()
         sources.register(FakePageSource(id = 42L))
 
@@ -44,7 +44,7 @@ class SourcePageFetcherTest {
     }
 
     @Test
-    fun `loadPageBytes wirft fuer eine nicht registrierte Quelle`() {
+    fun `loadPageBytes throws for an unregistered source`() {
         val sources = SourceManager()
 
         assertThrows(IllegalStateException::class.java) {

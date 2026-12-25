@@ -14,7 +14,7 @@ already has (the roadmap claimed the guided-view UI was missing after it shipped
 once listed `Viewer`/`RefreshScheduler` as real before they existed).
 
 **Core rule:** when you build or change a seam/component, update the affected docs **in the same
-commit** as the code. Separate **Soll** (intended) from **Ist** (actual). Never document a type as
+commit** as the code. Separate **target** (intended) from **current** (actual). Never document a type as
 real that `grep` can't find. The code is the source of truth.
 
 This is the binding `docs-match-code` discipline made invokable — and it **extends it to the
@@ -22,7 +22,7 @@ English docs**, which no older rule covers.
 
 ## When this fires
 
-You changed any of: a Naht-A/B seam · a region slot or the `UiSlotPack`/`ResolvedSlots` set · a
+You changed any of: a seam-A/B seam · a region slot or the `UiSlotPack`/`ResolvedSlots` set · a
 theme/shell/UI pack or `ShellNavStyle` · a `MediaSource`/`BrowsableSource` capability · a
 `PluginCategory`/ABI version · `DisplayMode`/`DisplayBehavior` · a `ViewerType`/reader · a module
 boundary · or renamed/removed/added any architecture-level type. Also fires on "commit it / ship
@@ -33,12 +33,12 @@ it / we're done" after such work.
 | You changed… | Update, same commit |
 |---|---|
 | a seam, slot, pack, source/plugin capability | `.claude/rules/architecture-seams.md` (the matching section + the `UiSlotPack`/`ResolvedSlots` signatures) |
-| a goal-level capability (new slot built, Kaleido, plugin type) | `.claude/rules/big-picture-and-goals.md` (the `ui-modularity` / goal tables, "Gebaut vs Noch offen" lists) |
+| a goal-level capability (new slot built, Kaleido, plugin type) | `.claude/rules/big-picture-and-goals.md` (the `ui-modularity` / goal tables, "built vs still open" lists) |
 | the module set or top-level invariants | `CLAUDE.md` (project) — module table + the seam summary |
 | source-agnostic wiring, a new metadatum/source | `.claude/rules/source-agnostic-integration.md` / `source-extensibility.md` |
 | device motion/accent behaviour | `.claude/rules/eink-design-language.md` / `animation-gating.md` |
 | **anything a newcomer sees** (feature, module, build step, capability scope) | **`README.md` (feature matrix/module map), `docs/ARCHITECTURE.md`, `docs/PROJECT-STATUS.md`** — the English docs rot silently because no older rule lists them |
-| a design decision/rationale | the matching `docs/superpowers/specs/` (add Soll vs Ist, don't rewrite history) |
+| a design decision/rationale | the matching `docs/superpowers/specs/` (add target vs current, don't rewrite history) |
 
 If a change makes a "later / YAGNI / not yet built" note false, **move it to built** — stale
 "not done" claims mislead the next agent worst of all.

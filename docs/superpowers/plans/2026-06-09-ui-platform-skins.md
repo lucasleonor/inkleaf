@@ -1,70 +1,70 @@
-# Plan: Einheitliche UI + 3-Plattform-Skins (eink/smartphone/tablet) als Token-Packs
+# Plan: Unified UI + 3 platform skins (eink/smartphone/tablet) as token packs
 
-Stand: 2026-06-09 · Branch `feat/ui-platform-skins` · Worktree `.claude/worktrees/ui-platform-skins`
+Status: 2026-06-09 · Branch `feat/ui-platform-skins` · Worktree `.claude/worktrees/ui-platform-skins`
 
-## Ziel
+## Goal
 
-Eine **einheitliche, moderne (2026), professionelle** UI auf Kindle-/KOReader-Niveau und besser —
-kohärent über **drei Geräteklassen**: mono E-Ink · Farb-E-Ink (Kaleido) · LCD-Phone/Tablet. Sie legt
-den Grundstein für die **modulare UI** (`big-picture-and-goals.md` → ui-modularity): Plattform-Looks
-als austauschbare Skins, später als komplettes UI-Plugin.
+A **unified, modern (2026), professional** UI at Kindle/KOReader level and better —
+coherent across **three device classes**: mono E-Ink · colour E-Ink (Kaleido) · LCD phone/tablet. It lays
+the foundation for the **modular UI** (`big-picture-and-goals.md` → ui-modularity): platform looks
+as swappable skins, later as a complete UI plugin.
 
-## Strategische Leitplanken (entschieden mit User 2026-06-09)
+## Strategic guardrails (decided with user 2026-06-09)
 
-1. **Keine 3 getrennten UI-Bäume.** EINE Host-UI; Plattformen = **Token-Packs** dahinter. Sonst wird
-   der Reader-Core 3× dupliziert (Naht B verletzt), E-Ink-Invarianten pro Tree neu erzwungen → Drift.
-   Core (Reader-Engines, `Viewer`-Naht, `RefreshScheduler`, Lese-/Sync-Pfad) bleibt **nie** ein Pack.
-2. **„Skin jetzt, UX später".** Jetzt: 1 Layout + Token-Packs (kohärent). Slot-Naht so vorbereiten,
-   dass **divergente Layout-UX** (Phone = bottom-sheets/gesten-nav/material-reich; E-Ink = button-driven,
-   flach) **später ohne Core-Umbau** als Layout-Pack nachrüstbar ist.
-3. **ABI NICHT jetzt freezen.** Skins in-tree als Packs bauen, so strukturiert dass sie später als
-   komplettes UI-Plugin rausziehbar sind. **Kein** `ui-api`-Modul-Freeze, bevor 3 echte Kunden
-   (= die 3 Plattform-Packs) gegen den Vertrag gebaut haben. Der Vertrag wird *aus* ihnen extrahiert,
-   nicht vorab erfunden.
-4. **„Andere E-Ink-Displays" ist Naht B, nicht die UI-Naht.** Das Theme ist schon `capabilities`-getrieben
-   (nicht Onyx-hart). Bessere Nicht-Onyx-Unterstützung = neue `EinkController`-Impls + nicht-Onyx
-   Capability-Erkennung — **separater** Track, nicht in diesen Refactor mischen.
+1. **No 3 separate UI trees.** ONE host UI; platforms = **token packs** behind it. Otherwise the
+   reader core gets duplicated 3× (Seam B violated), E-Ink invariants re-enforced per tree → drift.
+   Core (reader engines, `Viewer` seam, `RefreshScheduler`, reading/sync path) is **never** a pack.
+2. **"Skin now, UX later".** Now: 1 layout + token packs (coherent). Prepare the slot seam so that
+   **divergent layout UX** (phone = bottom-sheets/gesture-nav/material-rich; E-Ink = button-driven,
+   flat) can be retrofitted later as a layout pack **without a core rewrite**.
+3. **Do NOT freeze the ABI now.** Build skins in-tree as packs, structured so they can later be pulled out
+   as a complete UI plugin. **No** `ui-api` module freeze before 3 real clients
+   (= the 3 platform packs) have been built against the contract. The contract is *extracted* from them,
+   not invented upfront.
+4. **"Other E-Ink displays" is Seam B, not the UI seam.** The theme is already `capabilities`-driven
+   (not Onyx-hardcoded). Better non-Onyx support = new `EinkController` impls + non-Onyx
+   capability detection — **separate** track, do not mix into this refactor.
 
-## Ist-Stand (verifiziert per grep, nicht Doku)
+## Current state (verified via grep, not docs)
 
-- **2-Achsen-Modell** (`allowsMotion`/`allowsAccentColor`, `domain/model/DisplayBehavior.kt`) voll bis
-  `MainActivity` verdrahtet — **aber `allowsAccentColor` hat 0 UI-Consumer**, `Theme.kt` global mono,
-  **kein Akzent-Token**. `LocalDisplayBehavior` nie im UI gelesen, nur `LocalEinkMode` (=`!allowsMotion`).
-- Beide Achsen trennen alle 3 Klassen sauber: mono=`(!motion,!accent)` · kaleido=`(!motion,accent)` ·
-  lcd=`(motion,accent)`. (Die Kombi `(motion,!accent)` ist sinnlos → Fallback mono.)
-- **Reader-Chrome stark** (`ReaderScaffold`+`Viewer`, 5 Slots ~6.5/10). **Rest Monolith** (~3/10):
-  keine `SeriesTile`, TopAppBar pro Screen dupliziert, Tabs als lokaler State, **kein Slot außerhalb Reader**.
+- **2-axis model** (`allowsMotion`/`allowsAccentColor`, `domain/model/DisplayBehavior.kt`) wired all the
+  way to `MainActivity` — **but `allowsAccentColor` has 0 UI consumers**, `Theme.kt` globally mono,
+  **no accent token**. `LocalDisplayBehavior` never read in the UI, only `LocalEinkMode` (=`!allowsMotion`).
+- Both axes cleanly separate all 3 classes: mono=`(!motion,!accent)` · kaleido=`(!motion,accent)` ·
+  lcd=`(motion,accent)`. (The combo `(motion,!accent)` is pointless → fallback mono.)
+- **Reader chrome is strong** (`ReaderScaffold`+`Viewer`, 5 slots ~6.5/10). **Rest monolith** (~3/10):
+  no `SeriesTile`, TopAppBar duplicated per screen, tabs as local state, **no slot outside the reader**.
 
-## Phasen (Risiko billig→teuer)
+## Phases (risk cheap→expensive)
 
-### P0 — Achse lebendig machen & Monolithen zerlegen (Fundament, kein Plugin)
-- **P0.1 Token-Seam:** `DesignTokens` (Akzent, Schatten-Flag, …) + `LocalDesignTokens`, in
-  `KomgaReaderTheme` aus `LocalDisplayBehavior` abgeleitet (`designTokensFor`). Erster Consumer:
-  `EinkBottomBar`-Akzentbalken liest `LocalDesignTokens.current.accent` statt hartem `onSurface`.
-  *Zunächst monochrom* (Plumbing, 0 visuelle Änderung, grüner Build) — Akzent-**Wert** ist danach
-  eine 1-Zeilen-Token-Änderung.
-- **P0.2 Akzent-Identität wählen** (Design-Fork mit User): LCD-Akzent (emulator-verifizierbar),
-  Kaleido-Akzent gedämpft (echte HW-Verify Pflicht), mono bleibt schwarz/weiß.
-- **P0.3 Monolithen → Bausteine:** `SeriesTile`, `StandardTopAppBar`, `SettingsPageScaffold` extrahieren
-  (`shared-structure-before-variants.md`). Macht nicht-Reader-Chrome erst slot-fähig.
+### P0 — Make the axis live & decompose the monoliths (foundation, no plugin)
+- **P0.1 Token seam:** `DesignTokens` (accent, shadow flag, …) + `LocalDesignTokens`, derived in
+  `KomgaReaderTheme` from `LocalDisplayBehavior` (`designTokensFor`). First consumer:
+  `EinkBottomBar` accent bar reads `LocalDesignTokens.current.accent` instead of hardcoded `onSurface`.
+  *Initially monochrome* (plumbing, 0 visual change, green build) — afterwards the accent **value**
+  is a 1-line token change.
+- **P0.2 Pick the accent identity** (design fork with user): LCD accent (emulator-verifiable),
+  Kaleido accent muted (real HW verification mandatory), mono stays black/white.
+- **P0.3 Monoliths → components:** extract `SeriesTile`, `StandardTopAppBar`, `SettingsPageScaffold`
+  (`shared-structure-before-variants.md`). Only this makes non-reader chrome slot-capable.
 
-### P1 — Token-Pack-Naht (deklarativ, Plugin-Typ-(c)-analog, risikoärmst)
-- `DesignTokens` zu vollem Skin-Vertrag ausbauen (Farben inkl. Akzent/Sekundär, Radius, Border-Stärke,
-  Typo-Gewichte, Motion/Schatten-Policy, Icon-Stroke). 3 Built-in-Packs: `MonoEinkPack`/`KaleidoPack`/
-  `LcdPack` (×light/dark). Host wählt Pack aus Geräteklasse. **Smartphone-Pack** bringt Animation+Schatten+Farbe,
-  E-Ink-Packs flach+statisch — alle über *dieselbe* Host-UI.
+### P1 — Token-pack seam (declarative, plugin-type-(c)-analog, lowest risk)
+- Grow `DesignTokens` into a full skin contract (colors incl. accent/secondary, radius, border weight,
+  typo weights, motion/shadow policy, icon stroke). 3 built-in packs: `MonoEinkPack`/`KaleidoPack`/
+  `LcdPack` (×light/dark). Host picks the pack from the device class. **Smartphone pack** brings animation+shadow+color,
+  E-Ink packs flat+static — all over the *same* host UI.
 
-### P2 — Slot/Region-Naht fürs Chrome (schweres Ende)
-- Benannte, adressierbare Slots (header/overlay/tiles/nav/settings/dialog). Host rendert + erzwingt
-  E-Ink-Invarianten (Motion/Akzent weiter host-gegatet, nie pack-gegatet). Fehlender Slot → Default-Pack
-  (wie `StubSource`). Hier klinkt ein Community-UI-Pack ein; hier wird divergente Phone-UX zum Layout-Pack.
+### P2 — Slot/region seam for chrome (the heavy end)
+- Named, addressable slots (header/overlay/tiles/nav/settings/dialog). Host renders + enforces
+  E-Ink invariants (motion/accent stay host-gated, never pack-gated). Missing slot → default pack
+  (like `StubSource`). This is where a community UI pack hooks in; here divergent phone UX becomes a layout pack.
 
-### P3 — `ui-api`-Modul + Pack-Lader extrahieren (Phase-4, mit Plugin-Architektur)
-- Vertrag aus den 3 erprobten Packs extrahieren, einfrieren (ABI als 2 Integer wie Plugin-Plan),
-  separates APK-Pack via `PackageManager` laden. **Erst wenn P1/P2 den Vertrag bewiesen haben.**
+### P3 — Extract `ui-api` module + pack loader (phase 4, with the plugin architecture)
+- Extract the contract from the 3 proven packs, freeze it (ABI as 2 integers like the plugin plan),
+  load a separate APK pack via `PackageManager`. **Only once P1/P2 have proven the contract.**
 
-## Invarianten (gelten durchgehend)
-- E-Ink-Invarianten **host-erzwungen**, nie pack-delegiert (`eink-design-language.md`, `animation-gating.md`).
-- Motion über `allowsMotion`/`LocalEinkMode`, Farbe über `allowsAccentColor` — getrennt, nie gekoppelt.
-- Reader-Engines = Core, nie ersetzbar. Token über Theme, nie hartkodiert. Sichtbarer Text über i18n DE+EN.
-- TDD wo pur (`designTokensFor`, Mapper); E2E/Emulator-Screenshot pro sichtbarem Feature.
+## Invariants (hold throughout)
+- E-Ink invariants **host-enforced**, never pack-delegated (`eink-design-language.md`, `animation-gating.md`).
+- Motion via `allowsMotion`/`LocalEinkMode`, color via `allowsAccentColor` — separate, never coupled.
+- Reader engines = core, never replaceable. Tokens via theme, never hardcoded. Visible text via i18n DE+EN.
+- test-driven where pure (`designTokensFor`, mappers); E2E/emulator screenshot per visible feature.

@@ -14,20 +14,20 @@ import com.inkleaf.domain.color.buildColorMatrix
 import com.inkleaf.domain.model.ColorProfile
 
 /**
- * App-weiter Farbfilter aus dem aktiven [ColorProfile]. `null` = kein Filter.
- * Wird in MainActivity aus dem aktiven Profil bereitgestellt; alle Bild-Wrapper lesen ihn.
+ * App-further Color out the active [ColorProfile]. `null` = no Filter.
+ * Becomes in MainActivity out the active Profile provided; all Picture-Wrapper read him.
  */
 val LocalImageFilter = staticCompositionLocalOf<ColorFilter?> { null }
 
-/** Wandelt ein Profil in einen ColorFilter (nur linearer Teil) — oder `null`, wenn linear neutral. */
+/** Converts a Profile in a ColorFilter (only linear Part)  -  or `null`, if linear neutral. */
 fun ColorProfile.toColorFilterOrNull(): ColorFilter? =
     if (isLinearNeutral) null
     else ColorFilter.colorMatrix(ColorMatrix(buildColorMatrix(saturation, contrast, brightness)))
 
 /**
- * Coil-`AsyncImage` mit zentralem E-Ink-Farbfilter. Drop-in-Ersatz für `AsyncImage`
- * an allen Cover-/Seiten-Stellen. `colorFilterOverride` übersteuert den globalen Filter
- * (für die Live-Vorschau im Profil-Editor).
+ * Coil-`AsyncImage` with central E-Ink-Color. Drop-in-Ersatz for `AsyncImage`
+ * an allen Cover-/Pages-Place. `colorFilterOverride` overrides the global Filter
+ * (for the Live-Preview in Profile-Editor).
  */
 @Composable
 fun FilteredAsyncImage(
@@ -47,7 +47,7 @@ fun FilteredAsyncImage(
     )
 }
 
-/** Compose-`Image` (MuPDF-Bitmap) mit zentralem E-Ink-Farbfilter. */
+/** Compose-`Image` (MuPDF-Bitmap) with central E-Ink-Color. */
 @Composable
 fun FilteredImage(
     bitmap: ImageBitmap,

@@ -10,35 +10,35 @@ import androidx.room.PrimaryKey
 data class SettingEntity(@PrimaryKey val key: String, val value: String)
 
 /**
- * Einzelne Server-Verbindung (id fix = 1 im MVP).
- * Credentials liegen AES/GCM-verschlüsselt (Keystore-Schlüssel) direkt in dieser Tabelle:
- * *Ciphertext* und *IV* als Base64-Strings. Klartext verlässt nie die Keystore-Grenze.
+ * Single server connection (id fixed = 1 in the MVP).
+ * Credentials are stored AES/GCM-encrypted (Keystore key) directly in this table:
+ * *ciphertext* and *IV* as Base64 strings. Plaintext never crosses the Keystore boundary.
  */
 @Entity(tableName = "server")
 data class ServerEntity(
-    // Rowid (Long). Früher fix 1 (Single-Server); jetzt mehrere Verbindungen. Int→Long ist in
-    // SQLite dieselbe INTEGER-Affinität → KEIN Schema-Change, keine Migration nötig.
+    // Rowid (Long). Formerly fixed 1 (single server); now multiple connections. Int→Long is the
+    // same INTEGER affinity in SQLite → NO schema change, no migration needed.
     @PrimaryKey val id: Long = 0,
     val name: String,
     val baseUrl: String,
-    /** Quellenart (`SourceKind`-Name: "KOMGA" | "OPDS" | …); Default KOMGA für Bestandsdaten. */
+    /** Source kind (`SourceKind` name: "KOMGA" | "OPDS" | …); default KOMGA for existing data. */
     @ColumnInfo(defaultValue = "KOMGA") val kind: String = "KOMGA",
     val username: String? = null,
-    /** Base64-kodiertes AES/GCM-Chiffrat des API-Keys, oder null wenn nicht gesetzt. */
+    /** Base64-encoded AES/GCM ciphertext of the API key, or null when not set. */
     val apiKeyCiphertext: String? = null,
-    /** Base64-kodierter IV (Nonce) zum API-Key-Chiffrat. */
+    /** Base64-encoded IV (nonce) for the API key ciphertext. */
     val apiKeyIv: String? = null,
-    /** Base64-kodiertes AES/GCM-Chiffrat des Passworts, oder null wenn nicht gesetzt. */
+    /** Base64-encoded AES/GCM ciphertext of the password, or null when not set. */
     val passwordCiphertext: String? = null,
-    /** Base64-kodierter IV (Nonce) zum Passwort-Chiffrat. */
+    /** Base64-encoded IV (nonce) for the password ciphertext. */
     val passwordIv: String? = null,
-    /** Base64-kodiertes AES/GCM-Chiffrat des extras-JSON-Blobs, oder null wenn leer. */
+    /** Base64-encoded AES/GCM ciphertext of the extras JSON blob, or null when empty. */
     val extrasCiphertext: String? = null,
-    /** Base64-kodierter IV (Nonce) zum extras-Chiffrat. */
+    /** Base64-encoded IV (nonce) for the extras ciphertext. */
     val extrasIv: String? = null,
 )
 
-/** Nutzer-definierte App-Bibliothek. [sources] kodiert (siehe ShelfSourceCodec). */
+/** User-defined app library. [sources] encoded (see ShelfSourceCodec). */
 @Entity(tableName = "shelves")
 data class ShelfEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -48,8 +48,8 @@ data class ShelfEntity(
 )
 
 /**
- * Manuell zugewiesener Inhaltstyp eines Werks (Serie). Quellen-übergreifend per
- * [sourceId] + [seriesRemoteId]. [contentType] ist ein [com.inkleaf.domain.model.ContentType]-Name.
+ * Manually assigned content type of a work (series). Cross-source via
+ * [sourceId] + [seriesRemoteId]. [contentType] is a [com.inkleaf.domain.model.ContentType] name.
  */
 @Entity(tableName = "series_overrides", primaryKeys = ["sourceId", "seriesRemoteId"])
 data class SeriesOverrideEntity(
@@ -73,8 +73,8 @@ data class SeriesAutoTypeEntity(
 )
 
 /**
- * Lokaler Lesefortschritt je Buch (offline-first). [dirty] = noch nicht zum Server gepusht.
- * Wird mit dem Server-Stand gemerged (höhere Seite gewinnt, kein Regress).
+ * Local reading progress per book (offline-first). [dirty] = not yet pushed to the server.
+ * Is merged with the server state (higher page wins, no regress).
  */
 @Entity(tableName = "read_progress")
 data class ReadProgressEntity(
@@ -88,11 +88,11 @@ data class ReadProgressEntity(
 )
 
 /**
- * Lokaler Roman-Lesefortschritt (ViewerType.NOVEL, crengine-Reflow). Quellen-übergreifend
- * per [sourceId] + [bookId]. Der [anchor] (crengine-Xpointer) ist die **exakte**,
- * Schrift- und Viewport-unabhängige Leseposition für das Wiederaufnehmen auf demselben Gerät;
- * [fraction] (0.0..1.0) ist der grobe Anteil für den geräteübergreifenden %-Sync zu Komga.
- * [dirty] = lokal geändert, noch nicht zum Server gepusht.
+ * Local novel reading progress (ViewerType.NOVEL, crengine reflow). Cross-source
+ * via [sourceId] + [bookId]. The [anchor] (crengine xpointer) is the **exact**,
+ * font- and viewport-independent reading position for resuming on the same device;
+ * [fraction] (0.0..1.0) is the coarse share for the cross-device %-sync to Komga.
+ * [dirty] = locally changed, not yet pushed to the server.
  */
 @Entity(tableName = "novel_progress", primaryKeys = ["sourceId", "bookId"])
 data class NovelProgressEntity(
@@ -129,7 +129,7 @@ data class NovelBookmarkEntity(
     @ColumnInfo(defaultValue = "-16777216") val color: Int = 0xFF000000.toInt(),
 )
 
-/** Lokal gespeichertes Buch (Download-Eintrag). */
+/** Locally stored book (download entry). */
 @Entity(tableName = "downloads")
 data class DownloadEntity(
     @PrimaryKey val bookRemoteId: String,
@@ -141,9 +141,9 @@ data class DownloadEntity(
     val totalPages: Int,
     val seriesTitle: String = "",
     val seriesCoverUrl: String? = null,
-    /** Band-Nummer für die Offline-Sortierung; null = unbekannt (vor Migration 21→22). */
+    /** Volume number for offline sorting; null = unknown (before migration 21→22). */
     val number: String? = null,
-    /** Offline-Serien-Metadaten (Migration 21→22); `genres` newline-getrennt (Tags ohne Newlines). */
+    /** Offline series metadata (migration 21→22); `genres` newline-separated (tags without newlines). */
     val seriesSummary: String? = null,
     val seriesStatus: String? = null,
     val seriesGenres: String? = null,
@@ -168,7 +168,7 @@ data class ColorProfileEntity(
     val pluginPackage: String? = null,
 )
 
-/** Vom Nutzer hinzugefügtes Plugin-Repository (URL + optionaler Name). */
+/** Plugin repository added by the user (URL + optional name). */
 @Entity(tableName = "plugin_repos", indices = [Index(value = ["url"], unique = true)])
 data class PluginRepoEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

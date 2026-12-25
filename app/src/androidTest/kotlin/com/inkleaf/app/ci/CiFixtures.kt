@@ -1,19 +1,19 @@
 package com.inkleaf.app.ci
 
 /**
- * Erwartete Fixture-Inhalte zum Asserten in Seam-Tests. Spiegelt
- * `tools/ci-fixtures/manifest.json` (SSOT) — bei Fixture-Änderung beide nachziehen.
- * (Die Tests laufen on-device und können das host-seitige manifest.json nicht lesen,
- * daher hier als Konstanten.)
+ * Expected fixture contents for asserting in seam tests. Mirrors
+ * `tools/ci-fixtures/manifest.json` (SSOT) — when fixtures change, update both.
+ * (The tests run on-device and cannot read the host-side manifest.json,
+ * hence constants here.)
  */
 object CiFixtures {
-    const val MANGA_SERIES = "Sample-Manga"        // komga-a, 2 Bände
-    const val WEBTOON_SERIES = "Sample-Webtoon"    // komga-b, 1 Band
+    const val MANGA_SERIES = "Sample-Manga"        // komga-a, 2 volumes
+    const val WEBTOON_SERIES = "Sample-Webtoon"    // komga-b, 1 volume
     val NOVELS_A = listOf("Alpha-Novel", "Beta-Novel")  // komga-a
     val NOVELS_B = listOf("Gamma-Novel")                // komga-b
 
-    /** Erwartete Serien-Gesamtzahl je Instanz (Manga 1 + Novels-A 2; Webtoon 1 + Novels-B 1). */
+    /** Expected total series count per instance (manga 1 + novels-A 2; webtoon 1 + novels-B 1). */
     const val SERIES_TOTAL_A = 3
     const val SERIES_TOTAL_B = 2
-    const val SERIES_TOTAL_C = 3   // Spiegel von A
+    const val SERIES_TOTAL_C = 3   // mirror of A
 }

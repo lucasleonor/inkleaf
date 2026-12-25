@@ -1,94 +1,94 @@
-# Plugin-Tab (installiert) + Color-Preset-Plugin (Typ c) + Import-UI raus — Design
+# Plugin Tab (installed) + Color-Preset Plugin (kind c) + remove import UI — Design
 
-> Datum: 2026-06-11 · Phase 4, Subsystem 2 (Slice **P1**) · Branch `feat/plugin-tab-color-preset`
-> Status: Design genehmigt, Implementierung folgt (Plan → Bau).
-> Voraussetzung: Subsystem 1 (Plugin-Loader + Kavita) ist auf `master` gemergt.
+> Date: 2026-06-11 · Phase 4, subsystem 2 (slice **P1**) · Branch `feat/plugin-tab-color-preset`
+> Status: Design approved, implementation to follow (plan → build).
+> Prerequisite: subsystem 1 (plugin loader + Kavita) is merged on `master`.
 
-## Zweck & Abgrenzung
+## Purpose & scope
 
-Macht **Farbfilter-Presets zu Plugins** (Plugin-Typ c, „deklarativ, kein Classloader" — big-picture)
-und gibt den Plugins ein **Verwaltungs-Zuhause**: den bereits in `HomeScreen` verdrahteten
-**Plugins-Tab** (`PluginsScreen`, heute „coming soon"-Platzhalter). Die bespoke Farbfilter-
-**Import-UI** (JSON-Datei-Import) entfällt — Presets kommen künftig aus installierten Plugin-APKs.
+Makes **color filter presets into plugins** (plugin kind c, "declarative, no classloader" — big-picture)
+and gives plugins a **management home**: the **plugins tab** already wired in `HomeScreen`
+(`PluginsScreen`, today a "coming soon" placeholder). The bespoke color-filter
+**import UI** (JSON file import) is removed — presets will come from installed plugin APKs.
 
-**Slice P1 (diese Spec) deckt ab:**
-1. Color-Preset als **data-only** Plugin-Typ (Host liest ein JSON-Asset aus dem Fremd-APK **ohne**
-   dessen Code zu laden).
-2. **Plugin-Tab** für **installierte** Plugin-APKs (Quellen **und** Preset-Plugins): je Zeile
-   **⚙ Einstellungen** + **🗑 entfernen** (= APK deinstallieren via OS-Intent, Cascade-Cleanup).
-3. **Entfernen** der bespoke Farbfilter-Import-UI.
-4. Ein **Beispiel-Preset-Plugin** in `plugin/` (anderes E-Ink-Gerät) als erster Konsument.
+**Slice P1 (this spec) covers:**
+1. Color preset as a **data-only** plugin kind (host reads a JSON asset from the foreign APK **without**
+   loading its code).
+2. **Plugin tab** for **installed** plugin APKs (sources **and** preset plugins): per row
+   **⚙ settings** + **🗑 remove** (= uninstall APK via OS intent, cascade cleanup).
+3. **Removing** the bespoke color-filter import UI.
+4. A **sample preset plugin** in `plugin/` (another E-Ink device) as the first consumer.
 
-**Bewusst NICHT in P1 (eigene spätere Spec → „Slice P2"):** der **Repo-Browser** — Sammel-Repo-
-Index + externer Repo-Link + **Suche** + APK **herunterladen/installieren** via `PackageInstaller`
-+ Signatur-Pin beim Install. Das schirm-level **+** ist P2; in P1 nur Platzhalter/Hinweis.
+**Deliberately NOT in P1 (own later spec → "slice P2"):** the **repo browser** — aggregate repo
+index + external repo link + **search** + APK **download/install** via `PackageInstaller`
++ signature pin on install. The screen-level **+** is P2; in P1 only a placeholder/hint.
 
-## Festgelegte Entscheidungen (Brainstorming)
+## Decisions made (brainstorming)
 
-| Frage | Entscheidung |
+| Question | Decision |
 |---|---|
-| Preset-Liefermechanik | **Reine Daten (JSON-Asset, kein Code, kein Classloader, kein TOFU).** ABI-Gate greift trotzdem. |
-| Preset-Lifecycle | Nutzer **importiert manuell** je Plugin (⚙ → importieren), Plugin-Presets sind **read-only/gesperrt** (wie Built-in „Go 7"). Verwaltung lebt im **Plugin-Tab**. |
-| 🗑 Entfernen | **APK deinstallieren** via OS-Intent (`ACTION_DELETE`/`ACTION_UNINSTALL_PACKAGE`, keine Spezial-Permission). Cascade beim nächsten Scan: Quellen-Config → `removeSource`, Preset-Zeilen → nach `pluginPackage` geprunt. |
-| Tab-Ort | Bestehender `PluginsScreen` (Bottom-Nav `TAB_PLUGINS`, `HomeScreen:290`) — Platzhalter ersetzen. |
-| Repo-Browser | **P2**, nicht in P1. |
+| Preset delivery mechanics | **Pure data (JSON asset, no code, no classloader, no TOFU).** The ABI gate still applies. |
+| Preset lifecycle | User **imports manually** per plugin (⚙ → import); plugin presets are **read-only/locked** (like the built-in "Go 7"). Management lives in the **plugin tab**. |
+| 🗑 Remove | **Uninstall APK** via OS intent (`ACTION_DELETE`/`ACTION_UNINSTALL_PACKAGE`, no special permission). Cascade on the next scan: source config → `removeSource`, preset rows → pruned by `pluginPackage`. |
+| Tab location | Existing `PluginsScreen` (bottom nav `TAB_PLUGINS`, `HomeScreen:290`) — replace the placeholder. |
+| Repo browser | **P2**, not in P1. |
 
-## Ist-Stand (verifiziert — keine Phantome)
+## Current state (verified — no phantoms)
 
-- **Plugin-Loader (Subsystem 1, auf master):** `plugin-host` mit `PluginHost(context)`
-  (`discoverPlugins()` für Quellen via `getInstalledPackages(GET_META_DATA)`, ABI-Gate, TOFU,
+- **Plugin loader (subsystem 1, on master):** `plugin-host` with `PluginHost(context)`
+  (`discoverPlugins()` for sources via `getInstalledPackages(GET_META_DATA)`, ABI gate, TOFU,
   `PathClassLoader`), `PluginManifestKeys` (`ENTRY_CLASS`/`ABI_VERSION`), `DiscoveredPlugin`.
-  Host braucht `QUERY_ALL_PACKAGES` (im app-Manifest, gesetzt).
+  Host needs `QUERY_ALL_PACKAGES` (in the app manifest, set).
 - **plugin-api / plugin-sdk:** `ColorPresetSpec(abiVersion, name, saturation, contrast, brightness)`
-  existiert in `plugin-api`; `PluginAbi` (VERSION=1, MIN_SUPPORTED=1). `plugin-sdk` = geshadetes
-  Single-Jar (für Code-Plugins). **Preset-Plugins brauchen kein SDK** (reine Daten).
-- **Color-Filter-Seam (Domain-Regel `komga-eink-color-filter`):** `LocalImageFilter` (ein
-  CompositionLocal), `ColorProfile` (+ `toColorFilterOrNull`, `OFF` id 1), `color_profiles`-Tabelle
-  (`ColorProfileDao`/`RoomColorProfileRepository`), aktiver Zeiger getrennt als Settings-KV
-  `active_color_profile_id`. **Seeding-Gotcha:** Built-ins über `seedColorProfiles(db)` aus ZWEI
-  Pfaden — `MIGRATION_6_7` (Upgrades) **und** `SEED_CALLBACK.onCreate` (Frisch-Install). Neues
-  Schema = neue Migration **und** `@Database(version=…)`-Bump.
-- **In-App-Import (zu entfernen):** `ColorFilterSettingsContent.kt` — `rememberLauncherForActivityResult(
-  OpenDocument())` (Z.100), „Preset importieren"-Button (Z.241–246, `s.colorFilterImportPreset`),
-  Import-Fehler-Dialog (Z.377–379, `s.colorFilterImportError`). `ColorFilterViewModel.kt` —
-  `importPresetJson(json)` (Z.175), `_importError`/`importError`/`dismissImportError` (Z.164–167),
-  `org.json`-Parse → `ColorPresetSpec` → `ColorPresetImporter.toProfileOrNull`.
-- **`ColorPresetImporter`** (`data/plugin`): `toProfileOrNull(spec)` (ABI-Gate + Clamp) — **bleibt**,
-  wird vom Plugin-Pfad genutzt.
-- **`ColorProfile`/`ColorProfileEntity`:** Felder id/name/saturation/contrast/brightness/blackPoint/
-  whitePoint/gamma/sharpenAmount/sharpenRadius/ditherMode/ditherLevels/builtIn. **Kein** Quellen-/
-  Paket-Tag → muss ergänzt werden.
-- **`PluginsScreen.kt`:** content-only Platzhalter (`s.pluginsComingSoon`), TopBar von HomeScreen.
+  exists in `plugin-api`; `PluginAbi` (VERSION=1, MIN_SUPPORTED=1). `plugin-sdk` = shaded
+  single jar (for code plugins). **Preset plugins need no SDK** (pure data).
+- **Color filter seam (domain rule `komga-eink-color-filter`):** `LocalImageFilter` (one
+  CompositionLocal), `ColorProfile` (+ `toColorFilterOrNull`, `OFF` id 1), `color_profiles` table
+  (`ColorProfileDao`/`RoomColorProfileRepository`), active pointer stored separately as settings KV
+  `active_color_profile_id`. **Seeding gotcha:** built-ins come via `seedColorProfiles(db)` from TWO
+  paths — `MIGRATION_6_7` (upgrades) **and** `SEED_CALLBACK.onCreate` (fresh install). A new
+  schema = new migration **and** `@Database(version=…)` bump.
+- **In-app import (to be removed):** `ColorFilterSettingsContent.kt` — `rememberLauncherForActivityResult(
+  OpenDocument())` (line 100), "import preset" button (lines 241–246, `s.colorFilterImportPreset`),
+  import-error dialog (lines 377–379, `s.colorFilterImportError`). `ColorFilterViewModel.kt` —
+  `importPresetJson(json)` (line 175), `_importError`/`importError`/`dismissImportError` (lines 164–167),
+  `org.json` parse → `ColorPresetSpec` → `ColorPresetImporter.toProfileOrNull`.
+- **`ColorPresetImporter`** (`data/plugin`): `toProfileOrNull(spec)` (ABI gate + clamp) — **stays**,
+  used by the plugin path.
+- **`ColorProfile`/`ColorProfileEntity`:** fields id/name/saturation/contrast/brightness/blackPoint/
+  whitePoint/gamma/sharpenAmount/sharpenRadius/ditherMode/ditherLevels/builtIn. **No** source-/
+  package tag → must be added.
+- **`PluginsScreen.kt`:** content-only placeholder (`s.pluginsComingSoon`), TopBar from HomeScreen.
 
-## Architektur
+## Architecture
 
 ```
-Plugins-Tab (HomeScreen TAB_PLUGINS → PluginsScreen)
+Plugins tab (HomeScreen TAB_PLUGINS → PluginsScreen)
   PluginsViewModel
-    ├─ PluginHost.discoverPlugins()             → installierte Quellen-Plugins (Code, Subsystem 1)
-    └─ PluginHost.discoverColorPresetPlugins()  → installierte Preset-Plugins (NEU, data-only)
-  je Zeile: ⚙ konfigurieren · 🗑 APK deinstallieren (ACTION_DELETE)
+    ├─ PluginHost.discoverPlugins()             → installed source plugins (code, subsystem 1)
+    └─ PluginHost.discoverColorPresetPlugins()  → installed preset plugins (NEW, data-only)
+  per row: ⚙ configure · 🗑 uninstall APK (ACTION_DELETE)
 
-Preset-Plugin-APK (plugin/komga-eink-preset-*, data-only)
+Preset plugin APK (plugin/komga-eink-preset-*, data-only)
   AndroidManifest meta-data: COLOR_PRESETS=assets/color_presets.json, ABI_VERSION=1
-  assets/color_presets.json = [ ColorPresetSpec, … ]   (reine Daten, KEIN Code)
+  assets/color_presets.json = [ ColorPresetSpec, … ]   (pure data, NO code)
 
-Host liest:  createPackageContext(pkg, 0).assets.open(name)   ← Flags 0 = nur Ressourcen, kein Code
+Host reads:  createPackageContext(pkg, 0).assets.open(name)   ← flags 0 = resources only, no code
   → JSON parse → List<ColorPresetSpec> → ColorPresetImporter.toProfileOrNull → ColorProfile
-  → color_profiles (builtIn=false, pluginPackage=pkg, gesperrt)
+  → color_profiles (builtIn=false, pluginPackage=pkg, locked)
 ```
 
-### Modul-Schnitt
+### Module cut
 
-| Modul | Änderung |
+| Module | Change |
 |---|---|
-| `plugin-host` | + `PluginManifestKeys.COLOR_PRESETS`; + `DiscoveredPresetPlugin(packageName, abiVersion, presets: List<ColorPresetSpec>)`; + `PluginHost.discoverColorPresetPlugins()` (liest Asset via `createPackageContext(pkg, 0).assets`, ABI-Gate, JSON-Parse mit `org.json`); + `uninstallIntent(packageName)`-Helfer (oder im app). |
-| `domain` | `ColorProfile` + `pluginPackage: String? = null`. `ColorProfileRepository`: `deleteByPluginPackage(pkg)` + (falls nötig) `upsert`-Tagging. |
-| `data` | `ColorProfileEntity` + `pluginPackage`; **Room-Migration** (neue Version + `seedColorProfiles` unberührt lassen, nur Spalte add — `ALTER TABLE color_profiles ADD COLUMN pluginPackage TEXT`, nullable); `RoomColorProfileRepository` Mapping + `deleteByPluginPackage`. |
-| `app` | `PluginsScreen` echt + `PluginsViewModel`; `ColorFilterSettingsContent`/`ColorFilterViewModel` Import-UI raus; Settings „Server hinzufügen": Plugin-Auswahl raus (nur Komga/OPDS bleibt); DI für `PluginHost` ist vorhanden. |
-| `plugin/komga-eink-preset-*` | Beispiel-Preset-Plugin (eigenes Git-Repo, gitignored). |
+| `plugin-host` | + `PluginManifestKeys.COLOR_PRESETS`; + `DiscoveredPresetPlugin(packageName, abiVersion, presets: List<ColorPresetSpec>)`; + `PluginHost.discoverColorPresetPlugins()` (reads asset via `createPackageContext(pkg, 0).assets`, ABI gate, JSON parse with `org.json`); + `uninstallIntent(packageName)` helper (or in app). |
+| `domain` | `ColorProfile` + `pluginPackage: String? = null`. `ColorProfileRepository`: `deleteByPluginPackage(pkg)` + (if needed) `upsert` tagging. |
+| `data` | `ColorProfileEntity` + `pluginPackage`; **Room migration** (new version; leave `seedColorProfiles` untouched, only add the column — `ALTER TABLE color_profiles ADD COLUMN pluginPackage TEXT`, nullable); `RoomColorProfileRepository` mapping + `deleteByPluginPackage`. |
+| `app` | real `PluginsScreen` + `PluginsViewModel`; remove import UI from `ColorFilterSettingsContent`/`ColorFilterViewModel`; Settings "add server": plugin selection removed (only Komga/OPDS remains); DI for `PluginHost` already present. |
+| `plugin/komga-eink-preset-*` | sample preset plugin (own git repo, gitignored). |
 
-## Loader: Preset-Discovery (data-only)
+## Loader: preset discovery (data-only)
 
 ```kotlin
 // plugin-host
@@ -103,10 +103,10 @@ fun discoverColorPresetPlugins(): List<DiscoveredPresetPlugin> {
     return pm.getInstalledPackages(PackageManager.GET_META_DATA).mapNotNull { pkg ->
         val meta = pkg.applicationInfo?.metaData ?: return@mapNotNull null
         val assetName = meta.getString(PluginManifestKeys.COLOR_PRESETS) ?: return@mapNotNull null
-        val abi = readAbiVersion(meta) ?: return@mapNotNull null            // bestehender robuster Int/String-Read
+        val abi = readAbiVersion(meta) ?: return@mapNotNull null            // existing robust int/string read
         if (!AbiGate.isCompatible(abi)) return@mapNotNull null
         val json = runCatching {
-            context.createPackageContext(pkg.packageName, 0)                 // Flags 0 = NUR Ressourcen, kein Code
+            context.createPackageContext(pkg.packageName, 0)                 // flags 0 = resources ONLY, no code
                 .assets.open(assetName).bufferedReader().use { it.readText() }
         }.getOrNull() ?: return@mapNotNull null
         val specs = parsePresetSpecs(json, abi) ?: return@mapNotNull null    // org.json → List<ColorPresetSpec>
@@ -115,103 +115,101 @@ fun discoverColorPresetPlugins(): List<DiscoveredPresetPlugin> {
 }
 ```
 
-- **Kein** `CONTEXT_INCLUDE_CODE`, **kein** `PathClassLoader`, **kein** TOFU: es wird ausschließlich
-  eine Datei gelesen + geparst, niemals Plugin-Code ausgeführt. Damit entfallen die Multidex-/
-  Signatur-/Classloader-Themen der Code-Plugins vollständig.
-- `parsePresetSpecs` ist pures Parsen (org.json), pro Eintrag `ColorPresetSpec`; die ABI-/Wert-
-  Validierung macht weiterhin `ColorPresetImporter.toProfileOrNull` beim Import.
+- **No** `CONTEXT_INCLUDE_CODE`, **no** `PathClassLoader`, **no** TOFU: only a file is read + parsed,
+  never plugin code executed. That fully eliminates the multidex/signature/classloader concerns of code plugins.
+- `parsePresetSpecs` is pure parsing (org.json), per entry `ColorPresetSpec`; the ABI/value
+  validation is still done by `ColorPresetImporter.toProfileOrNull` at import time.
 
-## Plugin-Tab (`PluginsScreen` + `PluginsViewModel`)
+## Plugin tab (`PluginsScreen` + `PluginsViewModel`)
 
 - **State:** `installedSources: List<DiscoveredPlugin>` + `presetPlugins: List<DiscoveredPresetPlugin>`,
-  refresht bei Tab-Sicht (`getInstalledPackages` ist günstig).
-- **Zeile** (E-Ink-Designsprache: flach, 1.5px-Border, Lucide via `AppIcons`, keine Animation):
-  Name + Typ-Label (i18n: „Quelle"/„Farbprofile") + ABI; rechts **⚙** und **🗑**.
-  - **⚙ Quelle:** öffnet den bestehenden Add/Config-Server-Flow (Config-Schema-Form + TOFU-Dialog,
-    aus Subsystem 1) für genau dieses Plugin.
-  - **⚙ Preset-Plugin:** Detail (`EinkModal`/Sub-Screen) listet die Presets des Plugins mit
-    „importieren/aktivieren" → `ColorPresetImporter.toProfileOrNull` → `color_profiles`
-    (`builtIn=false`, `pluginPackage=pkg`). Bereits importierte zeigen „entfernen".
-  - **🗑:** `Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))` (bzw.
-    `ACTION_UNINSTALL_PACKAGE`) → OS-Dialog. Nach Rückkehr Re-Scan; verschwundene Pakete →
-    `removeSource` (Quellen) bzw. `ColorProfileRepository.deleteByPluginPackage(pkg)` (Presets).
-- **+** (Screen-Ebene): Platzhalter/Hinweis „Repos folgen" (P2). Kein Repo-Code in P1.
-- TopBar liefert weiter `HomeScreen` (content-only Screen, wie der Platzhalter).
-- **Cleanup-Trigger:** beim Tab-Öffnen/`onResume` Plugin-Pakete neu scannen; für jede in
-  `color_profiles` getaggte `pluginPackage`, deren APK nicht mehr installiert ist,
-  `deleteByPluginPackage`. Aktiver Zeiger zeigt dann ggf. ins Leere → bestehender Fallback `OFF`.
+  refreshed on tab visibility (`getInstalledPackages` is cheap).
+- **Row** (E-Ink design language: flat, 1.5px border, Lucide via `AppIcons`, no animation):
+  name + type label (i18n: "Source"/"Color profiles") + ABI; right **⚙** and **🗑**.
+  - **⚙ source:** opens the existing add/config-server flow (config schema form + TOFU dialog,
+    from subsystem 1) for exactly this plugin.
+  - **⚙ preset plugin:** detail (`EinkModal`/sub-screen) lists the plugin's presets with
+    "import/activate" → `ColorPresetImporter.toProfileOrNull` → `color_profiles`
+    (`builtIn=false`, `pluginPackage=pkg`). Already-imported ones show "remove".
+  - **🗑:** `Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))` (or
+    `ACTION_UNINSTALL_PACKAGE`) → OS dialog. On return, re-scan; vanished packages →
+    `removeSource` (sources) or `ColorProfileRepository.deleteByPluginPackage(pkg)` (presets).
+- **+** (screen level): placeholder/hint "Repos to follow" (P2). No repo code in P1.
+- TopBar keeps coming from `HomeScreen` (content-only screen, like the placeholder).
+- **Cleanup trigger:** on tab open/`onResume` re-scan plugin packages; for every `pluginPackage` tagged in
+  `color_profiles` whose APK is no longer installed,
+  `deleteByPluginPackage`. The active pointer may then point nowhere → existing fallback `OFF`.
 
-## Persistenz / Migration
+## Persistence / migration
 
 - `ColorProfile.pluginPackage: String? = null`; `ColorProfileEntity.pluginPackage: String? = null`.
-- Room: neue **nullable** Spalte → `ALTER TABLE color_profiles ADD COLUMN pluginPackage TEXT`
-  (nicht-destruktiv, wie `MIGRATION_4_5`/`14_15`; **kein** Recreate). `@Database(version=…)` bumpen,
-  Migration in `DataModule.addMigrations(...)` registrieren. **`seedColorProfiles` bleibt** (Built-ins
-  unverändert, `pluginPackage=null`) — die Seeding-Gotcha gilt nur für **neue Built-ins**, hier keine.
-- Migrations-androidTest (echte Upgrade-DB): Bestandsprofil überlebt, neue Spalte NULL.
+- Room: new **nullable** column → `ALTER TABLE color_profiles ADD COLUMN pluginPackage TEXT`
+  (non-destructive, like `MIGRATION_4_5`/`14_15`; **no** recreate). Bump `@Database(version=…)`,
+  register the migration in `DataModule.addMigrations(...)`. **`seedColorProfiles` stays** (built-ins
+  unchanged, `pluginPackage=null`) — the seeding gotcha only applies to **new built-ins**, none here.
+- Migration androidTest (real upgrade DB): existing profile survives, new column NULL.
 
-## Import-UI entfernen
+## Remove the import UI
 
-- `ColorFilterSettingsContent.kt`: `OpenDocument`-Launcher, „Preset importieren"-Button, Import-
-  Fehler-Dialog **raus** (+ ungenutzte Imports). 
+- `ColorFilterSettingsContent.kt`: `OpenDocument` launcher, "import preset" button, import-
+  error dialog **out** (+ unused imports).
 - `ColorFilterViewModel.kt`: `importPresetJson`, `_importError`/`importError`/`dismissImportError`,
-  `ColorPresetImporter`/`ColorPresetSpec`-Import **raus**.
-- i18n-Keys `colorFilterImportPreset`/`colorFilterImportError`: entfernen, falls nirgends sonst
-  genutzt (sonst belassen). DE+EN-Parität wahren.
-- `ColorPresetImporter` **bleibt** (Plugin-Pfad). `ColorPresetSpec` bleibt (plugin-api).
+  `ColorPresetImporter`/`ColorPresetSpec` import **out**.
+- i18n keys `colorFilterImportPreset`/`colorFilterImportError`: remove if not used anywhere else
+  (otherwise keep). Keep DE+EN parity.
+- `ColorPresetImporter` **stays** (plugin path). `ColorPresetSpec` stays (plugin-api).
 
-## Settings-Bereinigung
+## Settings cleanup
 
-- „Server hinzufügen" (Settings) bietet künftig nur **Komga/OPDS** an; die Plugin-Quellen-Auswahl
-  + TOFU-Dialog + `PluginConfigForm` werden vom **Plugin-Tab** aufgerufen (gleiche Composables,
-  verschoben, nicht dupliziert). Bestehende Server-Liste (inkl. schon konfigurierter Plugin-Server)
-  bleibt unberührt. Falls die Verschiebung zu groß wird, ist ein Zwischenschritt zulässig: Tab ruft
-  den **bestehenden** Settings-Flow auf; die Bereinigung der Settings-Auswahl folgt — im selben PR
-  dokumentiert.
+- "Add server" (Settings) will in future offer only **Komga/OPDS**; the plugin-source selection
+  + TOFU dialog + `PluginConfigForm` are invoked from the **plugin tab** (same composables,
+  moved, not duplicated). The existing server list (incl. already-configured plugin servers)
+  stays untouched. If the move turns out too big, an intermediate step is allowed: the tab calls
+  the **existing** settings flow; the settings-selection cleanup follows — documented in the same PR.
 
-## Beispiel-Preset-Plugin (`plugin/komga-eink-preset-<gerät>/`)
+## Sample preset plugin (`plugin/komga-eink-preset-<device>/`)
 
-- Eigenes Git-Repo (gitignored unter `plugin/`). **Minimal-APK, reine Daten:** `AndroidManifest.xml`
-  mit `<meta-data COLOR_PRESETS=color_presets.json>` + `ABI_VERSION=1`, `assets/color_presets.json`
-  mit 1–2 `ColorPresetSpec` für ein anderes E-Ink (z.B. gedämpftere Sättigung als Go-7). **Kein**
-  Code, **keine** Abhängigkeit (auch nicht `plugin-sdk`) — nur Manifest + Asset. Eigener Gradle-
-  Build (Wrapper kopiert), installierbares Debug-APK.
+- Own git repo (gitignored under `plugin/`). **Minimal APK, pure data:** `AndroidManifest.xml`
+  with `<meta-data COLOR_PRESETS=color_presets.json>` + `ABI_VERSION=1`, `assets/color_presets.json`
+  with 1–2 `ColorPresetSpec` for another E-Ink device (e.g. more muted saturation than Go-7). **No**
+  code, **no** dependency (not even `plugin-sdk`) — only manifest + asset. Own Gradle
+  build (copy the wrapper), installable debug APK.
 
 ## Tests
 
-- **plugin-host (Unit):** `parsePresetSpecs` (gültig / leer / kaputt / ABI zu alt) pur. Discovery-
-  Metadata-Parse (soweit ohne echtes PM testbar; sonst E2E).
-- **data:** `RoomColorProfileRepository` Tagging + `deleteByPluginPackage` (Unit/Robolectric je
-  Projektmuster). Migrations-androidTest (`pluginPackage`-Spalte).
-- **E2E (Emulator):** Beispiel-Preset-APK installieren → Plugin-Tab zeigt es → Presets importieren →
-  Profil erscheint im Farbfilter, aktivierbar, Bild gefiltert; **🗑/uninstall** → getaggte Profile
-  weg (Re-Scan-Prune), aktiver Zeiger fällt auf `OFF`.
+- **plugin-host (unit):** `parsePresetSpecs` (valid / empty / broken / ABI too old) pure. Discovery
+  metadata parse (as far as testable without a real PM; otherwise E2E).
+- **data:** `RoomColorProfileRepository` tagging + `deleteByPluginPackage` (unit/Robolectric per
+  project pattern). Migration androidTest (`pluginPackage` column).
+- **E2E (emulator):** install the sample preset APK → plugin tab shows it → import presets →
+  profile appears in the color filter, activatable, image filtered; **🗑/uninstall** → tagged profiles
+  gone (re-scan prune), active pointer falls back to `OFF`.
 
-## Baureihenfolge
+## Build order
 
-1. `plugin-host`: `COLOR_PRESETS`-Key + `DiscoveredPresetPlugin` + `parsePresetSpecs` (TDD) +
-   `discoverColorPresetPlugins` (Asset-Read Flags 0).
-2. `domain`/`data`: `ColorProfile.pluginPackage` + Entity + Migration + `deleteByPluginPackage` (TDD/
-   Migrations-Test).
-3. `app`: `PluginsViewModel` + `PluginsScreen` (Liste, ⚙, 🗑/uninstall + Re-Scan-Prune).
-4. `app`: Import-UI in `ColorFilterSettingsContent`/`ColorFilterViewModel` entfernen; Settings-
-   „Server hinzufügen" auf Komga/OPDS reduzieren, Plugin-Flow im Tab.
-5. Beispiel-Preset-Plugin in `plugin/` bauen.
-6. E2E auf dem Emulator gegen das installierte Beispiel-Plugin.
+1. `plugin-host`: `COLOR_PRESETS` key + `DiscoveredPresetPlugin` + `parsePresetSpecs` (test-driven) +
+   `discoverColorPresetPlugins` (asset read with flags 0).
+2. `domain`/`data`: `ColorProfile.pluginPackage` + entity + migration + `deleteByPluginPackage` (test-driven/
+   migration test).
+3. `app`: `PluginsViewModel` + `PluginsScreen` (list, ⚙, 🗑/uninstall + re-scan prune).
+4. `app`: remove the import UI in `ColorFilterSettingsContent`/`ColorFilterViewModel`; reduce Settings
+   "add server" to Komga/OPDS, plugin flow in the tab.
+5. Build the sample preset plugin in `plugin/`.
+6. E2E on the emulator against the installed sample plugin.
 
-## Risiken
+## Risks
 
-- **Asset-Read aus Fremd-APK:** `createPackageContext(pkg, 0)` muss ohne `CONTEXT_INCLUDE_CODE`
-  Ressourcen liefern — verifizieren (sollte; Code wird bewusst nicht geladen). Paket-Sicht via
-  bereits gesetztem `QUERY_ALL_PACKAGES`.
-- **Uninstall-Intent-Rückkehr:** kein verlässliches Ergebnis-Callback → Cleanup über Re-Scan beim
-  Tab-`onResume`, nicht über das Intent-Resultat.
-- **Settings/Tab-Doppelung:** Plugin-Flow nur an einer Stelle (Tab); Settings-Auswahl entsprechend
-  reduzieren, sonst zwei Wege.
+- **Asset read from a foreign APK:** `createPackageContext(pkg, 0)` must serve resources without
+  `CONTEXT_INCLUDE_CODE` — verify (it should; code is deliberately not loaded). Package visibility via
+  the already-set `QUERY_ALL_PACKAGES`.
+- **Uninstall-intent return:** no reliable result callback → cleanup via re-scan on tab
+  `onResume`, not via the intent result.
+- **Settings/tab duplication:** plugin flow in only one place (the tab); reduce the settings selection
+  accordingly, otherwise two paths.
 
-## Bezug
+## References
 
-Setzt Subsystem 1 (`plugin-host`, master) voraus. Domain-Regel `komga-eink-color-filter` (Seam +
-Seeding-Gotcha) strikt einhalten. Erweitert big-picture Plugin-Typ (c) auf „APK-data-only + Tab".
+Assumes subsystem 1 (`plugin-host`, master). Strictly follow the domain rule `komga-eink-color-filter` (seam +
+seeding gotcha). Extends the big-picture plugin kind (c) to "APK data-only + tab".
 Memory: [[plugin-host-kavita]], [[local-test-kavita]], [[room-migration-destructive-pitfall]].
-Slice P2 (Repo-Browser + APK-Install) = eigene Spec.
+Slice P2 (repo browser + APK install) = own spec.

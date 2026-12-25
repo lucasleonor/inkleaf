@@ -10,11 +10,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist die UI-Test-Infrastruktur end-to-end: in-memory-DB (Hilt) + vor-Start-Seeding eines
- * CI-Servers + echtes MainActivity-Compose-UI + Live-Bibliothek aus der CI-Komga.
+ * Proves the UI test infrastructure end-to-end: in-memory DB (Hilt) + pre-start seeding of a
+ * CI server + real MainActivity Compose UI + live library from the CI Komga.
  *
- * `createEmptyComposeRule` startet KEINE Activity automatisch — wir seeden zuerst die DB und
- * starten MainActivity erst danach manuell, sonst läse die App die (leere) DB vor dem Seed.
+ * `createEmptyComposeRule` does NOT start any Activity automatically — we seed the DB first and
+ * only then launch MainActivity manually, otherwise the app would read the (empty) DB before the seed.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -22,19 +22,19 @@ class HiltUiSmokeTest : UiTestBase() {
 
     @Before fun seedAndLaunch() {
         inject()
-        seedServers(CiKomga.A)   // in-memory-DB → isoliert
+        seedServers(CiKomga.A)   // in-memory DB → isolated
         launch()
     }
 
-    /** A1 (UI-Smoke): nach dem Start erscheint die Live-Bibliothek mit der Manga-Serie. */
-    @Test fun bibliothek_zeigt_seeded_server_inhalt() {
+    /** A1 (UI smoke): after launch, the live library with the manga series appears. */
+    @Test fun library_shows_seeded_server_content() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
             .fetchSemanticsNodes().isNotEmpty().let { found ->
-                assert(found) { "Manga-Serie '${CiFixtures.MANGA_SERIES}' muss in der Bibliothek erscheinen" }
+                assert(found) { "Manga series '${CiFixtures.MANGA_SERIES}' must appear in the library" }
             }
     }
 }

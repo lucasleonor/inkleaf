@@ -2,7 +2,7 @@ package com.inkleaf.plugin.host
 
 import com.inkleaf.plugin.PluginAbi
 
-/** Reines 2-Int-ABI-Gate (Plugin-Plan-Entscheidung 2). */
+/** Pure 2-int ABI gate (plugin plan decision 2). */
 object AbiGate {
     fun isCompatible(abiVersion: Int): Boolean =
         abiVersion in PluginAbi.MIN_SUPPORTED..PluginAbi.VERSION

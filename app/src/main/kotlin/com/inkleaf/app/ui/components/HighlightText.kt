@@ -14,8 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import com.inkleaf.app.ui.settings.matchRanges
 
 /**
- * Text, der die Treffer von [query] markiert: fett + `outlineVariant`-Hintergrund —
- * monochrom, E-Ink-konform (keine Akzentfarbe). Ohne Treffer = normaler Text.
+ * Text, the the Hit from [query] marked: bold + `outlineVariant`-Background  - 
+ * monochrom, E-Ink-conforming (no Accent). Without Hit = normal Text.
  */
 @Composable
 fun HighlightText(

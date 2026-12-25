@@ -1,91 +1,91 @@
-# Design: Suche zurücksetzen + Werk-Typ-Filter beim Stöbern
+# Design: Reset search + series-type filter while browsing
 
-Datum: 2026-06-07
-Status: Entwurf zur Review
+Date: 2026-06-07
+Status: Draft for review
 
-## Ziel
+## Goal
 
-Drei kleine UI/UX-Erweiterungen rund um die persistente Suchzeile in der TopBar:
+Three small UI/UX extensions around the persistent search bar in the top bar:
 
-1. **Clear-Button (✕) im Suchfeld** — setzt Sucheingabe **und** Ergebnisse zurück.
-2. **Werk-Typ-Filter beim Stöbern** — ein Filter-Icon rechts außerhalb der Suchleiste
-   (aber in der TopBar), nur im Browse-/Bibliothek-Tab. Filtert die Werke nach Typ
-   (Manga, Comic, Webtoon, Roman) ohne aktive Texteingabe. Aktive Filter erscheinen als
-   entfernbare Chips **im** Suchfeld. Die Filter-Auswahl ist ein nicht-modales
-   Kontextmenü-Overlay direkt am Icon (Mehrfachauswahl).
-3. **Aussagekräftiger Platzhalter**, wenn ein Filter aktiv ist, der Server verbunden ist,
-   aber kein Werk zum Filter passt — erklärt ausführlich, wie man Werk-Typen festlegt.
-   Ohne Server bleibt der bestehende „Server verbinden"-Platzhalter.
+1. **Clear button (✕) in the search field** — resets the search input **and** the results.
+2. **Series-type filter while browsing** — a filter icon to the right outside the search bar
+   (but in the top bar), only in the Browse/Library tab. Filters the series by type
+   (Manga, Comic, Webtoon, Novel) without active text input. Active filters appear as
+   removable chips **in** the search field. The filter selection is a non-modal
+   context-menu overlay directly at the icon (multi-select).
+3. **Meaningful placeholder** when a filter is active, the server is connected,
+   but no series matches the filter — explains in detail how to set series types.
+   Without a server, the existing "Connect server" placeholder remains.
 
-## Kontext (Ist-Zustand)
+## Context (current state)
 
-- Suchzeile: `EinkSearchBar` (`app/ui/components/EinkSearchBar.kt`) — eigener `BasicTextField`,
-  Platzhalter links, Lupe rechts. Enter/Lupe lösen `onSubmit` aus.
-- Such-State lebt in `HomeScreen` (`query`, `submitted`); `submitted` geht an `LibraryScreen`.
-  Tab-Wechsel setzt `query`/`submitted` zurück.
-- Browse: `LibraryScreen` → `BrowseTab` rendert ein 3-Spalten-Grid aus `source.browse()`.
-  Die Liste ist **flach** über alle Regale; jede `Series` trägt nur `contentTypeOverride`
-  (der Shelf-Default `defaultContentType` greift hier nicht). **Daher: „unbekannter Typ"
-  beim Stöbern = `contentTypeOverride == null`.**
+- Search bar: `EinkSearchBar` (`app/ui/components/EinkSearchBar.kt`) — own `BasicTextField`,
+  placeholder left, magnifier right. Enter/magnifier trigger `onSubmit`.
+- Search state lives in `HomeScreen` (`query`, `submitted`); `submitted` goes to `LibraryScreen`.
+  Tab switch resets `query`/`submitted`.
+- Browse: `LibraryScreen` → `BrowseTab` renders a 3-column grid from `source.browse()`.
+  The list is **flat** across all shelves; each `Series` only carries `contentTypeOverride`
+  (the shelf default `defaultContentType` does not apply here). **Therefore: "unknown type"
+  while browsing = `contentTypeOverride == null`.**
 - `ContentType { MANGA, COMIC, NOVEL, WEBTOON }`; `Strings.localizedContentType(type)`
-  liefert lokalisierte Labels inkl. `typeUnknown`.
-- Nicht-modale Popups: `AnchoredMenuPopup` + `AnchorPositionProvider` existieren **privat**
-  in `SeriesDetailScreen.kt` (Burger-Typ-Menü). Flach, Hairline-Border, kein Material-Dropdown.
+  returns localized labels incl. `typeUnknown`.
+- Non-modal popups: `AnchoredMenuPopup` + `AnchorPositionProvider` exist **privately**
+  in `SeriesDetailScreen.kt` (burger-type menu). Flat, hairline border, no Material dropdown.
 
-## Designentscheidungen (vom Nutzer bestätigt)
+## Design decisions (confirmed by the user)
 
-- **Mehrfachauswahl** der Werk-Typen (mehrere gleichzeitig aktiv).
-- **Immer Erklär-Platzhalter**, sobald ein Filter aktiv ist und das gefilterte Ergebnis leer
-  ist (egal ob alle Werke unbekannt sind oder getypte existieren, die nicht passen).
+- **Multi-select** of the series types (several active at once).
+- **Always explanatory placeholder** as soon as a filter is active and the filtered result
+  is empty (regardless of whether all series are unknown or typed ones exist that don't match).
 
-## Komponenten & Änderungen
+## Components & changes
 
-### A. `EinkSearchBar` — Clear-Button + Filter-Chips
+### A. `EinkSearchBar` — clear button + filter chips
 
-Neue Parameter:
-- `chips: @Composable (RowScope.() -> Unit) = {}` — führender Slot **vor** dem Textfeld
-  für die Filter-Chips. Leer = nichts.
-- `onClear: (() -> Unit)? = null` — wenn gesetzt **und** `query` nicht leer: ein ✕-Icon-Button
-  **links der Lupe**. Klick ruft `onClear`.
+New parameters:
+- `chips: @Composable (RowScope.() -> Unit) = {}` — leading slot **before** the text field
+  for the filter chips. Empty = nothing.
+- `onClear: (() -> Unit)? = null` — if set **and** `query` is not empty: a ✕ icon button
+  **left of the magnifier**. Click calls `onClear`.
 
-Layout in der `decorationBox`-Row (von links):
-`[chips…] [Box weight 1f: placeholder + inner] [✕ falls query≠leer] [Lupe]`
+Layout in the `decorationBox` row (from left):
+`[chips…] [Box weight 1f: placeholder + inner] [✕ if query≠empty] [magnifier]`
 
-Die Chips liegen in einer horizontal scrollbaren Row (bei 1–2 Typen unkritisch; verhindert
-Layout-Bruch bei mehreren). Jeder Chip: kompakt, Hairline-Border (E-Ink), kurzer Typ-Label
-+ kleines ✕ zum Einzel-Entfernen.
+The chips sit in a horizontally scrollable row (unproblematic with 1–2 types; prevents
+layout breakage with several). Each chip: compact, hairline border (E-Ink), short type label
++ small ✕ for individual removal.
 
-### B. Geteiltes `AnchoredMenuPopup` (DRY-Refactor)
+### B. Shared `AnchoredMenuPopup` (DRY refactor)
 
-`AnchoredMenuPopup` + `AnchorPositionProvider` aus `SeriesDetailScreen.kt` nach
-`app/ui/components/AnchoredMenuPopup.kt` extrahieren (unverändertes Verhalten, jetzt `internal`).
-`SeriesDetailScreen` importiert die geteilte Version (privates Duplikat entfernt). Das neue
-Filter-Menü nutzt dieselbe Basis → keine Popup-Duplikation.
+Extract `AnchoredMenuPopup` + `AnchorPositionProvider` from `SeriesDetailScreen.kt` to
+`app/ui/components/AnchoredMenuPopup.kt` (unchanged behavior, now `internal`).
+`SeriesDetailScreen` imports the shared version (private duplicate removed). The new
+filter menu uses the same base → no popup duplication.
 
-### C. Werk-Typ-Filter-Menü
+### C. Series-type filter menu
 
-Neues Composable (`app/ui/components/TypeFilterMenu.kt`): nutzt `AnchoredMenuPopup`,
-zeigt die 4 `ContentType`-Optionen als **Multi-Select-Toggle** (Häkchen bei aktiven).
-**Kein** „Auto"-Eintrag (das ist ein Filter, keine Zuweisung). Tippen toggelt einen Typ,
-das Menü bleibt offen (Mehrfachauswahl); Hardware-Back / Außenklick schließt.
+New composable (`app/ui/components/TypeFilterMenu.kt`): uses `AnchoredMenuPopup`,
+shows the 4 `ContentType` options as a **multi-select toggle** (checkmark on active ones).
+**No** "Auto" entry (that is an assignment, not a filter). Tapping toggles a type,
+the menu stays open (multi-select); hardware back / outside click closes it.
 
-### D. `HomeScreen` — State & Verdrahtung
+### D. `HomeScreen` — state & wiring
 
-- Neuer State: `typeFilter: Set<ContentType>` (rememberSaveable via ordinals-Saver).
-- Tab-Wechsel setzt `typeFilter` mit zurück (wie `query`/`submitted`).
-- **Filter-Icon** (`Icons.Outlined.FilterList`) im `CenterEnd`-Cluster, **nur** `TAB_LIBRARY`,
-  links neben dem bestehenden Sync-Icon. Position via `onGloballyPositioned` für den Popup-Anker.
-- Klick öffnet `TypeFilterMenu`. Auswahl mutiert `typeFilter`.
-- `EinkSearchBar` bekommt `onClear = { query=""; submitted="" }` und `chips = {}` mit je einem
-  Chip pro aktivem Typ (Label via `localizedContentType`), ✕ entfernt den Typ aus `typeFilter`.
-  Chips nur im Browse-Tab anzeigen.
-- `typeFilter` an `LibraryScreen` durchreichen.
+- New state: `typeFilter: Set<ContentType>` (rememberSaveable via ordinals saver).
+- Tab switch also resets `typeFilter` (like `query`/`submitted`).
+- **Filter icon** (`Icons.Outlined.FilterList`) in the `CenterEnd` cluster, **only** `TAB_LIBRARY`,
+  left of the existing sync icon. Position via `onGloballyPositioned` for the popup anchor.
+- Click opens `TypeFilterMenu`. Selection mutates `typeFilter`.
+- `EinkSearchBar` gets `onClear = { query=""; submitted="" }` and `chips = {}` with one
+  chip per active type (label via `localizedContentType`), ✕ removes the type from `typeFilter`.
+  Show chips only in the Browse tab.
+- Pass `typeFilter` through to `LibraryScreen`.
 
-### E. `LibraryScreen` / `BrowseTab` — Filter-Logik & Platzhalter
+### E. `LibraryScreen` / `BrowseTab` — filter logic & placeholder
 
-Neuer Param `typeFilter: Set<ContentType>`.
+New param `typeFilter: Set<ContentType>`.
 
-**Reine Filterfunktion** (testbar, ausgelagert):
+**Pure filter function** (testable, extracted):
 ```
 fun filterSeries(series: List<Series>, query: String, types: Set<ContentType>): List<Series> =
     series.filter { s ->
@@ -94,45 +94,45 @@ fun filterSeries(series: List<Series>, query: String, types: Set<ContentType>): 
     }
 ```
 
-Empty-State-Logik im `Content`-Zweig, wenn `shown` leer:
-- `typeFilter` **nicht** leer → ausführlicher Erklär-Platzhalter (`filterTypePlaceholder`).
-- sonst `query` nicht leer → bestehendes `searchNoResults`.
+Empty-state logic in the `Content` branch when `shown` is empty:
+- `typeFilter` **not** empty → detailed explanatory placeholder (`filterTypePlaceholder`).
+- otherwise `query` not empty → existing `searchNoResults`.
 
-`NoServer` bleibt unverändert (`libraryEmpty` = „Server verbinden"), auch bei aktivem Filter.
+`NoServer` stays unchanged (`libraryEmpty` = "Connect server"), even with an active filter.
 
 ### F. i18n (`Strings.kt`, DE + EN)
 
-Neue Keys:
-- `clearSearch` — ContentDescription des ✕-Buttons („Suche zurücksetzen" / „Clear search").
-- `filterByType` — ContentDescription/Label des Filter-Icons & Menü-Titel
-  („Nach Werk-Typ filtern" / „Filter by type").
-- `filterTypePlaceholder` — der ausführliche Erklärtext (mehrzeilig, ohne Doku-Bedarf), sinngemäß:
+New keys:
+- `clearSearch` — content description of the ✕ button ("Clear search" / "Clear search").
+- `filterByType` — content description/label of the filter icon & menu title
+  ("Filter by type" / "Filter by type").
+- `filterTypePlaceholder` — the detailed explanatory text (multi-line, no doc needed), in essence:
 
-  > Keine Werke mit dem gewählten Typ gefunden.
+  > No works found for the selected type.
   >
-  > Die App muss wissen, welcher Lesemodus zu welchem Werk gehört (Manga, Comic, Webtoon, Roman).
-  > Lege den Typ entweder gesammelt im Tab **Bibliotheken** fest (Bibliothek bearbeiten →
-  > Werk-Typ wählen — gilt für alle Werke darin) oder einzeln in den Serien-Details über das
-  > **Drei-Punkte-Menü** oben rechts → „Typ zuweisen".
+  > The app needs to know which reading mode each work uses (Manga, Comic, Webtoon, Novel).
+  > Set the type either in bulk in the **Libraries** tab (edit library →
+  > choose work type — applies to all works in it) or per series in the series details via the
+  > **three-dot menu** top right → "Assign type".
 
-  EN analog.
+  EN analogous.
 
 ## Tests
 
-- **Unit (pure):** `filterSeries` — leerer Filter (alle), Einzeltyp, Mehrfachtyp,
-  alle-unbekannt→leer, getypt-aber-kein-Match→leer, Titel+Typ kombiniert.
-- **E2E:** Emulator `eink_test` gegen lokale Test-Komga: Filter setzen → Grid filtert;
-  Filter auf Typ ohne Treffer → Erklär-Platzhalter; ✕ im Suchfeld → Reset; Filter-Chip-✕ → Typ weg.
-  Screenshot als Beweis.
+- **Unit (pure):** `filterSeries` — empty filter (all), single type, multi type,
+  all-unknown→empty, typed-but-no-match→empty, title+type combined.
+- **E2E:** Emulator `eink_test` against local test Komga: set filter → grid filters;
+  filter to a type with no hits → explanatory placeholder; ✕ in the search field → reset; filter-chip ✕ → type removed.
+  Screenshot as proof.
 
-## Nicht im Scope (YAGNI)
+## Not in scope (YAGNI)
 
-- Filter nach Status/Genre/Sprache.
-- Filter im Einstellungs- oder Bibliotheken-Tab.
-- Persistenz des Filters über App-Neustart hinaus (nur über `rememberSaveable`/Tab-Leben).
+- Filter by status/genre/language.
+- Filter in the settings or libraries tab.
+- Persistence of the filter beyond app restart (only via `rememberSaveable`/tab lifetime).
 
-## Invarianten-Check
+## Invariants check
 
-- Quellen-agnostisch: Filter nutzt nur das Domain-Feld `contentTypeOverride`, kein Komga-Wissen.
-- E-Ink: flaches Popup, Hairline-Chips, keine Animationen, `AnchoredMenuPopup` statt Material-Dropdown.
-- Kein neuer Cross-Modul-Import; alles in `app` + reine Filterfunktion.
+- Source-agnostic: the filter only uses the domain field `contentTypeOverride`, no Komga knowledge.
+- E-Ink: flat popup, hairline chips, no animations, `AnchoredMenuPopup` instead of Material dropdown.
+- No new cross-module import; everything in `app` + the pure filter function.

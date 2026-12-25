@@ -3,9 +3,9 @@ package com.inkleaf.domain.usecase
 import com.inkleaf.domain.model.ReadProgress
 
 /**
- * Offline-first-Konfliktregel beim Sync: der jüngste Stand (höchstes updatedAt)
- * gewinnt. Bei Gleichstand gewinnt der lokale Stand. Fehlt der Remote-Stand,
- * bleibt der lokale erhalten.
+ * Offline-first conflict rule on sync: the newest state (highest updatedAt)
+ * wins. On a tie the local state wins. If the remote state is missing,
+ * the local one is kept.
  */
 class ResolveProgressConflict {
 

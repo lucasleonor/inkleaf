@@ -1,46 +1,46 @@
-# Integrationstest — Plan CI: GitLab-Pipeline (shell-executor, KVM-Emulator)
+# Integration test — plan CI: GitLab pipeline (shell executor, KVM emulator)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development oder executing-plans. Checkbox-Steps.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or executing-plans. Checkbox steps.
 
-**Goal:** `.gitlab-ci.yml`, die die lokale Suite in echter GitLab-CI fährt: Build → JVM-Unit → Integration (Komga-Fixtures hoch + headless KVM-Emulator + alle `ci.*`-Tests + Teardown). Läuft auf einem **shell-executor-Runner** auf der bare-metal-Box (Docker, `/dev/kvm`, Android-SDK, NAS lokal vorhanden).
+**Goal:** a `.gitlab-ci.yml` that runs the local suite in real GitLab CI: build → JVM unit → integration (Komga fixtures up + headless KVM emulator + all `ci.*` tests + teardown). Runs on a **shell-executor runner** on the bare-metal box (Docker, `/dev/kvm`, Android SDK, NAS locally present).
 
-**Architecture:** Der Integration-Job läuft als shell-executor (Tag `android-kvm`) direkt auf dem Host — voller Docker-Daemon-Zugriff (Komga-Fixtures via `up.sh` mit echten Host-Pfaden, kein dind/Socket-Problem), `/dev/kvm` für den Emulator, Repo als echter Host-Checkout. Die Job-Skripte sind exakt die lokal grünen Befehle, gekapselt in zwei Emulator-Helfer.
+**Architecture:** the integration job runs as a shell executor (tag `android-kvm`) directly on the host — full Docker daemon access (Komga fixtures via `up.sh` with real host paths, no dind/socket issue), `/dev/kvm` for the emulator, repo as a real host checkout. The job scripts are exactly the locally green commands, wrapped in two emulator helpers.
 
-**Tech Stack:** GitLab CI (shell-executor), Android cmdline-tools/emulator (KVM, headless `-no-window -gpu swiftshader_indirect`), Gradle, die `tools/ci-fixtures`-Orchestrierung.
+**Tech Stack:** GitLab CI (shell executor), Android cmdline-tools/emulator (KVM, headless `-no-window -gpu swiftshader_indirect`), Gradle, the `tools/ci-fixtures` orchestration.
 
-**Verifikations-Grenze (wichtig):** Der echte CI-Lauf braucht `git push` + den Runner — **nicht** von hier ausführbar. Lokal verifizierbar: yaml-Syntax, `shellcheck` der Helfer, und dass die gekapselten Befehle (up.sh, Emulator-Boot, connectedAndroidTest) lokal grün sind (bereits bewiesen). Der End-to-End-CI-Beweis ist der erste Pipeline-Lauf nach dem Push.
+**Verification boundary (important):** the real CI run needs `git push` + the runner — **not** executable from here. Locally verifiable: YAML syntax, `shellcheck` of the helpers, and that the wrapped commands (up.sh, emulator boot, connectedAndroidTest) are locally green (already proven). The end-to-end CI proof is the first pipeline run after the push.
 
 ---
 
-## Runner-Voraussetzungen (vom Nutzer einmalig, root/Host)
+## Runner prerequisites (one-time, by the user, root/host)
 
-Diese Schritte macht der Nutzer auf der Box (nicht der Agent — root/Registrierung):
+These steps are done by the user on the box (not the agent — root/registration):
 
-1. **Shell-Executor-Runner registrieren**, Tag `android-kvm`:
+1. **Register the shell executor runner**, tag `android-kvm`:
    ```bash
    sudo gitlab-runner register --non-interactive --executor shell \
      --url <GITLAB_URL> --registration-token <TOKEN> \
      --description "android-kvm-shell" --tag-list "android-kvm"
    ```
-2. **Runner-User braucht Zugriff auf:** Docker (`usermod -aG docker gitlab-runner`), KVM (`usermod -aG kvm gitlab-runner`), und ein Android-SDK inkl. emulator + die AVD `eink_test` (Boox-Geometrie). Entweder das SDK des Dev-Users teilen (`ANDROID_HOME` setzen) oder fürs Runner-Home installieren. NAS unter `/mnt/nas` gemountet (für Tier-2, optional).
-3. `/dev/kvm` nutzbar für den Runner-User (Gruppe `kvm`, gid prüfen).
+2. **Runner user needs access to:** Docker (`usermod -aG docker gitlab-runner`), KVM (`usermod -aG kvm gitlab-runner`), and an Android SDK incl. emulator + the AVD `eink_test` (Boox geometry). Either share the dev user's SDK (set `ANDROID_HOME`) or install into the runner home. NAS mounted under `/mnt/nas` (for tier-2, optional).
+3. `/dev/kvm` usable by the runner user (group `kvm`, check gid).
 
-(Der docker-executor-`devices=["/dev/kvm"]`-Fix aus der Spec entfällt für diesen Weg — er galt nur, wenn der Emulator IM docker-Job liefe. Shell-executor nutzt `/dev/kvm` direkt.)
+(The docker-executor `devices=["/dev/kvm"]` fix from the spec does not apply to this path — it only applied if the emulator ran inside the docker job. Shell executor uses `/dev/kvm` directly.)
 
 ---
 
-## Task 1: Emulator-Helfer (headless boot/teardown)
+## Task 1: emulator helpers (headless boot/teardown)
 
 **Files:**
 - Create: `tools/ci/emulator-up.sh`
 - Create: `tools/ci/emulator-down.sh`
 
-- [ ] **Step 1: emulator-up.sh schreiben**
+- [ ] **Step 1: Write emulator-up.sh**
 
 ```bash
 #!/bin/bash
-# Bootet die AVD headless mit KVM und wartet auf vollständigen Boot. Idempotent: läuft schon
-# ein Emulator, wird er wiederverwendet. ANDROID_HOME/CI_AVD_NAME überschreibbar.
+# Boots the AVD headless with KVM and waits for full boot. Idempotent: if an emulator is
+# already running, it is reused. ANDROID_HOME/CI_AVD_NAME overridable.
 set -euo pipefail
 
 readonly AVD="${CI_AVD_NAME:-eink_test}"
@@ -52,9 +52,9 @@ err() { echo "[emulator-up] $*" >&2; }
 "${ADB}" start-server
 
 if "${ADB}" devices | grep -q '^emulator-'; then
-  err "Emulator läuft bereits — wiederverwenden"
+  err "Emulator already running — reusing"
 else
-  err "starte headless Emulator '${AVD}'"
+  err "starting headless emulator '${AVD}'"
   nohup "${EMU}" -avd "${AVD}" -no-window -no-audio -no-boot-anim \
     -gpu swiftshader_indirect -no-snapshot -read-only \
     >/tmp/ci-emulator.log 2>&1 &
@@ -68,22 +68,22 @@ for _i in $(seq 1 150); do
   if [[ "${booted}" == "1" ]]; then break; fi
   sleep 2
 done
-if [[ "${booted}" != "1" ]]; then err "Boot-Timeout"; exit 1; fi
-"${ADB}" shell input keyevent 82 >/dev/null 2>&1 || true   # Lockscreen weg
-err "Emulator bereit"
+if [[ "${booted}" != "1" ]]; then err "Boot timeout"; exit 1; fi
+"${ADB}" shell input keyevent 82 >/dev/null 2>&1 || true   # dismiss lockscreen
+err "Emulator ready"
 ```
 
-> **Ist-Stand:** die committete `emulator-up.sh` spricht den Emulator **gezielt per Serial** an
-> (`adb -s <emulator-…>`) statt `adb wait-for-device` — sonst bricht es lokal mit „more than one
-> device", wenn neben dem Emulator noch die physische Boox angeschlossen ist. In CI (ein Emulator)
-> wäre beides ok; serial-gezielt ist robuster.
+> **As-is:** the committed `emulator-up.sh` addresses the emulator **specifically by serial**
+> (`adb -s <emulator-…>`) instead of `adb wait-for-device` — otherwise it breaks locally with "more than one
+> device" when the physical Boox is connected next to the emulator. In CI (one emulator)
+> both would be fine; serial-targeted is more robust.
 
-- [ ] **Step 2: emulator-down.sh schreiben**
+- [ ] **Step 2: Write emulator-down.sh**
 
 ```bash
 #!/bin/bash
-# Fährt den in CI gestarteten Emulator herunter (lässt einen extern/lokal laufenden in Ruhe,
-# wenn keine PID-Datei existiert).
+# Shuts down the emulator started in CI (leaves an externally/locally running one alone
+# when no PID file exists).
 set -euo pipefail
 readonly SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${HOME}/Android/Sdk}}"
 readonly ADB="${SDK}/platform-tools/adb"
@@ -93,27 +93,27 @@ if [[ -f /tmp/ci-emulator.pid ]]; then
   "${ADB}" -s "$("${ADB}" devices | awk '/^emulator-/{print $1; exit}')" emu kill 2>/dev/null || true
   kill "$(cat /tmp/ci-emulator.pid)" 2>/dev/null || true
   rm -f /tmp/ci-emulator.pid
-  err "Emulator gestoppt"
+  err "Emulator stopped"
 else
-  err "keine CI-PID — nichts zu stoppen"
+  err "no CI PID — nothing to stop"
 fi
 ```
 
-- [ ] **Step 3: Ausführbar + ShellCheck**
+- [ ] **Step 3: Executable + shellcheck**
 
 Run: `cd tools/ci && chmod +x emulator-up.sh emulator-down.sh && shellcheck emulator-up.sh emulator-down.sh && echo CLEAN`
 Expected: `CLEAN`.
 
-- [ ] **Step 4: Lokaler Smoke (optional, da Emulator hier schon läuft)**
+- [ ] **Step 4: Local smoke (optional, since the emulator is already running here)**
 
-Run: `tools/ci/emulator-up.sh` → muss „Emulator läuft bereits — wiederverwenden" + „Emulator bereit" melden (der lokale emulator-5554 wird erkannt, kein zweiter gestartet, kein down).
-Expected: exit 0, kein neuer Emulator. (emulator-down.sh hier NICHT laufen lassen — würde den lokalen killen; es gibt eh keine PID-Datei, also wäre es ohnehin no-op.)
+Run: `tools/ci/emulator-up.sh` → must report "Emulator already running — reusing" + "Emulator ready" (the local emulator-5554 is detected, no second one started, no down).
+Expected: exit 0, no new emulator. (Do NOT run emulator-down.sh here — it would kill the local one; there is no PID file anyway, so it would be a no-op.)
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add tools/ci/emulator-up.sh tools/ci/emulator-down.sh
-git commit -m "feat(ci): headless KVM-Emulator-Boot/Teardown-Helfer"
+git commit -m "feat(ci): headless KVM emulator boot/teardown helpers"
 ```
 
 ---
@@ -123,12 +123,12 @@ git commit -m "feat(ci): headless KVM-Emulator-Boot/Teardown-Helfer"
 **Files:**
 - Create: `.gitlab-ci.yml`
 
-- [ ] **Step 1: Pipeline schreiben**
+- [ ] **Step 1: Write the pipeline**
 
 ```yaml
-# GitLab-CI für die Komga-Reader-Integrationstest-Suite.
-# build/unit laufen auf jedem Runner; integration braucht einen shell-executor-Runner mit
-# Docker + /dev/kvm + Android-SDK (Tag android-kvm) — siehe Plan CI / Runner-Voraussetzungen.
+# GitLab CI for the Komga Reader integration test suite.
+# build/unit run on any runner; integration needs a shell-executor runner with
+# Docker + /dev/kvm + Android SDK (tag android-kvm) — see plan CI / runner prerequisites.
 stages:
   - build
   - unit
@@ -162,10 +162,10 @@ integration:
   stage: integration
   tags: [android-kvm]
   before_script:
-    - tools/ci-fixtures/up.sh          # Komga-Fixtures (Cache-Hit schnell)
-    - tools/ci/emulator-up.sh          # headless KVM-Emulator booten
+    - tools/ci-fixtures/up.sh          # Komga fixtures (cache hit fast)
+    - tools/ci/emulator-up.sh          # boot headless KVM emulator
   script:
-    # In CI ist genau EIN Emulator und keine physische Boox → kein ANDROID_SERIAL nötig.
+    # In CI there is exactly ONE emulator and no physical Boox → no ANDROID_SERIAL needed.
     - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.komgareader.app.ci
   after_script:
     - tools/ci/emulator-down.sh
@@ -177,7 +177,7 @@ integration:
     expire_in: 1 week
 ```
 
-- [ ] **Step 2: YAML-Syntax validieren**
+- [ ] **Step 2: Validate YAML syntax**
 
 Run: `python3 -c "import yaml,sys; yaml.safe_load(open('.gitlab-ci.yml')); print('YAML OK')"`
 Expected: `YAML OK`.
@@ -186,59 +186,59 @@ Expected: `YAML OK`.
 
 ```bash
 git add .gitlab-ci.yml
-git commit -m "feat(ci): GitLab-Pipeline — build/unit/integration (shell-executor, KVM-Emulator, Komga-Fixtures)"
+git commit -m "feat(ci): GitLab pipeline — build/unit/integration (shell executor, KVM emulator, Komga fixtures)"
 ```
 
 ---
 
-## Task 3: README-Hinweis + Spec-Update
+## Task 3: README note + spec update
 
 **Files:**
-- Modify: `tools/ci-fixtures/README.md` (CI-Abschnitt)
-- Modify: `docs/superpowers/specs/2026-06-10-integration-test-suite-design.md` (§8 auf Ist-Stand)
+- Modify: `tools/ci-fixtures/README.md` (CI section)
+- Modify: `docs/superpowers/specs/2026-06-10-integration-test-suite-design.md` (§8 to as-is state)
 
-- [ ] **Step 1: README CI-Abschnitt**
+- [ ] **Step 1: README CI section**
 
-Ans Ende von `tools/ci-fixtures/README.md` ergänzen:
+Append to the end of `tools/ci-fixtures/README.md`:
 ```markdown
 ## CI
 
-Die GitLab-Pipeline (`.gitlab-ci.yml` im Repo-Root) fährt diese Fixtures im `integration`-Stage
-automatisch hoch (`up.sh`) und nach den Tests wieder runter (`down.sh`). Sie braucht einen
-shell-executor-Runner mit Tag `android-kvm` (Docker + /dev/kvm + Android-SDK + AVD `eink_test`).
+The GitLab pipeline (`.gitlab-ci.yml` in the repo root) starts these fixtures automatically in the
+`integration` stage (`up.sh`) and tears them down after the tests (`down.sh`). It needs a
+shell-executor runner with tag `android-kvm` (Docker + /dev/kvm + Android SDK + AVD `eink_test`).
 Siehe `docs/superpowers/plans/2026-06-10-integration-ci-pipeline.md`.
 ```
 
-- [ ] **Step 2: Spec §8 auf Ist-Stand**
+- [ ] **Step 2: Spec §8 to as-is state**
 
-In §8 vermerken: shell-executor statt docker-executor+dind (relative Volume-Mounts + Emulator-im-Container
-vermieden); der `devices=["/dev/kvm"]`-Fix gilt nur für den docker-Weg und entfällt hier.
+Note in §8: shell executor instead of docker executor+dind (relative volume mounts + emulator-in-container
+avoided); the `devices=["/dev/kvm"]` fix only applies to the docker path and does not apply here.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add tools/ci-fixtures/README.md docs/superpowers/specs/2026-06-10-integration-test-suite-design.md
-git commit -m "docs(ci): README + Spec §8 auf shell-executor-Pipeline aktualisiert"
+git commit -m "docs(ci): README + spec §8 updated to the shell-executor pipeline"
 ```
 
 ---
 
-## Task 4: Push + erster CI-Lauf (Nutzer)
+## Task 4: Push + first CI run (user)
 
-- [ ] **Step 1:** Runner-Voraussetzungen erfüllen (siehe oben).
-- [ ] **Step 2:** Branch pushen, Pipeline beobachten. `build`+`unit` müssen auf jedem Runner grün sein; `integration` braucht den `android-kvm`-Runner.
-- [ ] **Step 3:** Bei rotem `integration`: Job-Log + die Emulator-/Fixture-Logs prüfen. Häufig: AVD für Runner-User nicht vorhanden, `/dev/kvm`-Permission, SDK-Pfad (`ANDROID_HOME` im Runner-Env setzen).
+- [ ] **Step 1:** Fulfill the runner prerequisites (see above).
+- [ ] **Step 2:** Push the branch, watch the pipeline. `build`+`unit` must be green on every runner; `integration` needs the `android-kvm` runner.
+- [ ] **Step 3:** On a red `integration`: check the job log + the emulator/fixture logs. Common: AVD missing for the runner user, `/dev/kvm` permission, SDK path (set `ANDROID_HOME` in the runner env).
 
 ---
 
-## Self-Review (Plan-Autor)
+## Self-review (plan author)
 
-- **Fork umgesetzt:** shell-executor (least friction; relative Volume-Mounts + Emulator funktionieren wie lokal). docker-executor+dind bewusst verworfen.
-- **Gekapselte Befehle sind lokal grün:** `up.sh`/`down.sh` (Plan 1), `connectedDebugAndroidTest …package=ci` (Plan 2-4). CI fügt nur Emulator-Boot/Teardown hinzu.
-- **Verifikations-Grenze offen kommuniziert:** echter CI-Lauf = Push + Runner, nicht vom Agent ausführbar. Lokal: yaml-lint + shellcheck + die Tatsache, dass alle Job-Schritte einzeln bewiesen sind.
-- **Idempotenter Emulator-Helfer:** erkennt einen laufenden Emulator (lokaler emulator-5554 wird nicht doppelt gestartet/gekillt).
+- **Fork implemented:** shell executor (least friction; relative volume mounts + emulator work like local). docker executor+dind deliberately rejected.
+- **Wrapped commands are locally green:** `up.sh`/`down.sh` (plan 1), `connectedDebugAndroidTest …package=ci` (plans 2-4). CI only adds emulator boot/teardown.
+- **Verification boundary communicated openly:** real CI run = push + runner, not executable by the agent. Locally: yaml-lint + shellcheck + the fact that all job steps are individually proven.
+- **Idempotent emulator helper:** detects a running emulator (the local emulator-5554 is not started/killed twice).
 
-## Danach offen
+## Still open afterwards
 
-- Block D17 (Sammlungen-Push/Pull), Block H (Plugins `[pending]`), C10-UI — alle dokumentiert in Spec §9b.
-- Optional: separate Caches (Gradle) im Runner, Parallelisierung build/unit auf einem leichten docker-Runner.
+- Block D17 (collections push/Pull), Block H (Plugins `[pending]`), C10-UI — all documented in spec §9b.
+- Optional: separate caches (Gradle) in the runner, parallelization of build/unit on a lightweight docker runner.

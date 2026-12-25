@@ -12,10 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * E2E des data-only Reader-Preset-Plugins: PluginHost entdeckt das installierte Preset-APK und parst
- * dessen ReaderPreset-Liste aus dem Asset. Server-los — nur PackageManager + Asset-Lesen.
- * Voraussetzung: das E-Ink-Reader-Preset-APK ist installiert. Ist es NICHT installiert (z.B. CI ohne
- * APK-Provisioning), wird der Test übersprungen statt rot — Präkondition, kein Fehler.
+ * E2E of the data-only reader preset plugin: PluginHost discovers the installed preset APK and parses
+ * its ReaderPreset list from the asset. Server-less — only PackageManager + asset reading.
+ * Prerequisite: the E-Ink reader preset APK is installed. If it is NOT installed (e.g. CI without
+ * APK provisioning), the test is skipped instead of failing — precondition, not an error.
  */
 @RunWith(AndroidJUnit4::class)
 class PluginReaderPresetTest {
@@ -27,15 +27,15 @@ class PluginReaderPresetTest {
     private fun installed(p: String): Boolean =
         runCatching { ctx.packageManager.getPackageInfo(p, 0); true }.getOrDefault(false)
 
-    @Test fun reader_preset_plugin_entdeckt_und_geparst() {
-        assumeTrue("Reader-Preset-APK '$pkg' nicht installiert — übersprungen", installed(pkg))
+    @Test fun reader_preset_plugin_discovered_and_parsed() {
+        assumeTrue("Reader preset APK '$pkg' not installed — skipped", installed(pkg))
 
         val data = host.discoverDataPlugins(PluginCategory.READER_PRESET)
-        assertTrue("Kein READER_PRESET-Plugin entdeckt", data.isNotEmpty())
+        assertTrue("No READER_PRESET plugin discovered", data.isNotEmpty())
 
         val presets = parseReaderPresetSpecs(data.first().assetJson, data.first().abiVersion)
-        assertTrue("Preset-Liste darf nicht null sein", presets != null)
-        assertTrue("Preset-Liste muss mind. einen Eintrag enthalten, war: ${presets?.size}", presets!!.isNotEmpty())
-        assertTrue("Erstes Preset muss einen nicht-leeren Namen haben", presets.first().name.isNotBlank())
+        assertTrue("Preset list must not be null", presets != null)
+        assertTrue("Preset list must contain at least one entry, was: ${presets?.size}", presets!!.isNotEmpty())
+        assertTrue("First preset must have a non-empty name", presets.first().name.isNotBlank())
     }
 }

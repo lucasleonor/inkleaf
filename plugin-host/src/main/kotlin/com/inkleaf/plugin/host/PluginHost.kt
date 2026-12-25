@@ -208,7 +208,7 @@ class PluginHost(private val context: Context) {
      * form, so both paths are checked. `null` = key missing or unreadable.
      */
     private fun readAbiVersion(meta: Bundle): Int? {
-        // Dual-Read (neuer Key, dann Legacy-Key) — siehe manifestString.
+        // Dual-read (new key, then legacy key) — see manifestString.
         for (key in listOf(PluginManifestKeys.ABI_VERSION, PluginManifestKeys.legacyKey(PluginManifestKeys.ABI_VERSION))) {
             val asInt = meta.getInt(key, Int.MIN_VALUE)
             if (asInt != Int.MIN_VALUE) return asInt
@@ -217,9 +217,9 @@ class PluginHost(private val context: Context) {
     }
 
     /**
-     * Dual-Read eines Manifest-Metadata-Keys als String: neuer `com.inkleaf.plugin.*`-Key zuerst,
-     * Legacy-`com.komgareader.plugin.*`-Key als Fallback — bereits publizierte Plugin-APKs (altes
-     * ABI) bleiben so auffindbar. `null`, wenn beide Keys fehlen.
+     * Dual-read of a manifest metadata key as a string: new `com.inkleaf.plugin.*` key first,
+     * legacy `com.komgareader.plugin.*` key as fallback — already published plugin APKs (old
+     * ABI) stay discoverable that way. `null` when both keys are missing.
      */
     private fun Bundle.manifestString(key: String): String? =
         dualReadManifestValue(key) { getString(it) }

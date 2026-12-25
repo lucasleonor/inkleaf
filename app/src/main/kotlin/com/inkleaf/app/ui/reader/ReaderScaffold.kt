@@ -31,26 +31,26 @@ import com.inkleaf.ui.slots.ReaderTapZones
 import com.inkleaf.ui.slots.dispatch
 import kotlinx.coroutines.delay
 
-/** Anzeigedauer des Start-Hinweises oben mittig, bevor er wieder verschwindet. */
+/** Display the Start-Hint top centered, before it again disappears. */
 private const val START_HINT_MILLIS = 1500L
 
 /**
- * Geteiltes Reader-Gerüst: kapselt die über alle Reader identische Chrome-Mechanik —
- * den schwarzen Vollbild-Hintergrund, die Drittel-Tap-Zonen (links → [onPrev],
- * rechts → [onNext], Mitte → `chrome.toggleChrome()`), die Chrome-Menüleiste (hinter der
- * `overlay`-Slot-Region, default [DefaultReaderOverlay]), die Tap-Zonen-Hints, einen optionalen
- * Status-Fuß ([footer]) und den Start-Hinweis.
+ * Shared Reader-Scaffold: encapsulates the over all Reader identical Chrome-Mechanism  - 
+ * the black Fullscreen-Background, the Third-Tap-Zones (links → [onPrev],
+ * right → [onNext], Center → `chrome.toggleChrome()`), the Chrome-Menu (behind the
+ * `overlay`-Slot-Region, default [DefaultReaderOverlay]), the Tap-Zones-Hints, a optional
+ * Status-Footer ([footer]) and the Start-Hint.
  *
- * Das gehört nach `shared-structure-before-variants` an genau **eine** Stelle: alle
- * Reader bauen darauf statt als Parallel-Linie. Die Tap-Zonen sind **deklarativ** ([tapZones]):
- * die Drittel-Geometrie gehört dem Host, der Reader liefert pro Zone nur die Aktion (Webtoon:
- * E-Ink-gegatete Frame-Sprünge). Reader mit echten Custom-Gesten (Comic: Panel-Hit-Test/Zoom mit
- * Viewport-Geometrie) übergeben `tapZones = null` und behandeln Taps in der content-Lambda selbst.
+ * It belongs in exactly one place per `shared-structure-before-variants`: all
+ * readers build on it instead of a parallel line. The Tap-Zones are **declarative** ([tapZones]):
+ * the Third-Geometry belongs the Host, the Reader provides per Zone only the Action (Webtoon:
+ * E-Ink-gated Frame-Jumps). Reader with real Custom-Gesten (Comic: Panel-Hit-Test/Zoom with
+ * Viewport-Geometry) pass `tapZones = null` and treat Taps in the content-Lambda itself.
  *
- * Dünner **Host-Wrapper** der `readerChrome`-Slot-Region (C1): bildet aus dem [chrome]-[Viewer]
- * (Naht B) die abgeleiteten `chromeVisible`/`onToggleChrome`, baut die [ReaderScaffoldState]-Surface
- * und ruft den aufgelösten Slot (Default = [DefaultReaderScaffold]). Die Signatur bleibt unverändert,
- * damit die fünf Reader-Call-Sites unangetastet bleiben.
+ * Thinner **Host-Wrapper** the `readerChrome`-Slot-Region (C1): forms out the [chrome]-[Viewer]
+ * (Seam B) the derived `chromeVisible`/`onToggleChrome`, builds the [ReaderScaffoldState]-Surface
+ * and calls the resolved Slot (Default = [DefaultReaderScaffold]). The Signature remains unchanged,
+ * so the five Reader-Call-Sites untouched stay.
  */
 @Composable
 fun ReaderScaffold(
@@ -92,27 +92,27 @@ fun ReaderScaffold(
         gestureExclusion = gestureExclusion,
         content = content,
     )
-    // `modifier` ist Host-Layout — als Box-Wrapper um den Slot, nicht in der Surface; der Renderer
-    // macht das `fillMaxSize().background(...)` selbst.
+    // `modifier` is host layout  -  as a Box wrapper for the slot, not in the Surface; the Renderer
+    // does the `fillMaxSize().background(...)` itself.
     Box(modifier) { LocalResolvedSlots.current.readerChrome(state) }
 }
 
 /**
- * Der mitgelieferte Default-Renderer der `readerChrome`-Region (der verbatim aus dem alten
- * [ReaderScaffold]-Body extrahierte Onyx-Look): schwarzer Vollbild-Hintergrund, Drittel-Tap-Zonen,
- * Tap-Zonen-Hints, die Chrome-Menüleiste über die `overlay`-Region, der optionale Status-Fuß, die
- * dauerhaften Info-Leisten und der Start-Hinweis — alles aus [state].
+ * The bundled Default-Renderer the `readerChrome`-Region (the verbatim out the alten
+ * [ReaderScaffold]-Body extracted Onyx-Look): black Fullscreen-Background, Third-Tap-Zones,
+ * Tap-Zones-Hints, the Chrome-Menu over the `overlay`-Region, the optional Status-Footer, the
+ * lasting Info-Leisten and the Start-Hint  -  everything out [state].
  *
- * **Keine Animation auf E-Ink:** Overlay, Footer und Tap-Zonen-Hints erscheinen sofort;
- * nur der Start-Hinweis blendet auf dem Smartphone per Fade, auf E-Ink sofort
- * (`animation-gating`). Refresh-Verhalten ist nicht Teil der Surface → ein Pack kann
- * ihn nicht umgehen; der E-Ink-Scrim bleibt host-erzwungen.
+ * **No Animation on E-Ink:** Overlay, Footer and Tap-Zones-Hints appear immediately;
+ * only the Start-Hint hides on the Smartphone per Fade, on E-Ink immediately
+ * (`animation-gating`). Refresh behavior is not part of the Surface → a Pack can
+ * him not circumvent; the E-Ink-Scrim remains host-forced.
  */
 @Composable
 fun DefaultReaderScaffold(state: ReaderScaffoldState) {
     val strings = LocalStrings.current
 
-    // Start-Hinweis oben mittig beim Öffnen jedes Readers, verschwindet nach ~1,5 s.
+    // Start-Hint top centered at Open each Readers, disappears after ~1,5 s.
     var startHintVisible by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(START_HINT_MILLIS)
@@ -122,26 +122,26 @@ fun DefaultReaderScaffold(state: ReaderScaffoldState) {
     Box(Modifier.fillMaxSize().background(state.background)) {
         state.content()
 
-        // System-Gesten-Ausschluss (opt-in pro Reader, host-erzwungen): zwei volle Rand-Streifen
-        // links/rechts melden sich beim OS als Gesten-Ausschluss-Region an, damit ein Rand-Wisch
-        // an den Reader geht statt das System-Zurück (predictive-back) auszulösen. Das OS deckelt
-        // den Ausschluss auf 200dp/Kante; reine Markierung (kein pointerInput) → überlagert die
-        // Tap-Zonen konfliktfrei. Der System-Home-Wisch (von unten) lässt sich
-        // NICHT deaktivieren (OS-Garantie) — nur die Zurück-Kanten werden abgehalten.
+        // System-Gesten-Exclusion (opt-in per Reader, host-forced): two full Rand-Stripe
+        // links/right report itself at OS as Gesten-Exclusion-Region an, so a Rand-Swipe
+        // to the Reader goes instead the System-Back (predictive-back) to. The OS covers
+        // the Exclusion on 200dp/Edge; pure Markup (no pointerInput) → overlaid the
+        // Tap-Zones conflict-free. The System-Home-Swipe (from bottom) lets itself
+        // NOT deactivate (OS-Guarantee)  -  only the Back-Kanten are prevented.
         if (state.gestureExclusion) {
             Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(40.dp).systemGestureExclusion())
             Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(40.dp).systemGestureExclusion())
         }
 
-        // Tap-Zonen: die Geometrie (Drittel) gehört dem Host; der Reader liefert pro Zone nur die
-        // Aktion (deklarativ). `null` = der Reader behandelt Taps selbst (Comic: Panel-Hit-Test in
-        // der content-Lambda) → kein Tap-Layer.
+        // Tap-Zones: the Geometry (Third) belongs the Host; the Reader provides per Zone only the
+        // Action (declarative). `null` = the Reader treats Taps itself (Comic: Panel-Hit-Test in
+        // the content-Lambda) → no Tap-Layer.
         val zones = state.tapZones
         if (zones is ReaderTapZones.HorizontalThirds) {
-            // pointerInput auf `Unit` keyen (nie neu starten); die jeweils aktuelle Zonen-Instanz
-            // über rememberUpdatedState lesen. Sonst würde jede neue HorizontalThirds-Instanz
-            // (data class mit Lambda-Feldern → nie `==`, pro Recompose neu) den Gesten-Detektor bei
-            // jedem Seitenwechsel neu starten und könnte einen laufenden Tap verschlucken.
+            // pointerInput on `Unit` keys (never new start); the each current Zones-Instance
+            // over rememberUpdatedState read. Otherwise would each new HorizontalThirds-Instance
+            // (data class with Lambda-Fields → never `==`, per Recompose new) the Gesten-Detector at
+            // each Page new start and could a running Tap swallow.
             val currentZones = rememberUpdatedState(zones)
             Box(
                 Modifier
@@ -154,20 +154,20 @@ fun DefaultReaderScaffold(state: ReaderScaffoldState) {
             )
         }
 
-        // Dauerhafte Info-Leisten (Roman-Page-Header/-Footer): immer sichtbar, liegen unter
-        // dem toggle­baren Chrome — die Menüleiste überdeckt bei Bedarf den Page-Header oben.
+        // Durable Info-Leisten (Roman-Page-Header/-Footer): always visible, lie under
+        // the toggle­bare Chrome  -  the Menu covered at Need the Page-Header top.
         state.persistentBars?.invoke(this)
 
-        // Tap-Zonen-Hints (Hintergrund + Pfeil + Letzte/Nächste Seite) nur bei sichtbarem
-        // Chrome und nur für Reader mit den Standard-Drittel-Zonen (echte Seiten-Navigation).
+        // Tap-Zones-Hints (Background + Arrow + Last/Next Page) only at visible
+        // Chrome and only for Reader with the Standard-Third-Zones (real Pages-Navigation).
         if (state.chromeVisible && state.showTapZoneHints) {
             ReaderTapZoneHints()
         }
 
-        // Reader-Chrome-Menüleiste hinter der overlay-Slot-Region (austauschbar). Host-gegatet:
-        // sichtbar gdw. chromeVisible — die Sichtbarkeit gehört dem Host, nicht der Slot-Surface.
-        // overlay ist eine BoxScope-Extension; der BoxScope-Receiver (dieses Box) wird über
-        // `with(this)` explizit gemacht (der implizite Receiver greift bei Funktionswerten nicht).
+        // Reader-Chrome-Menu behind the overlay-Slot-Region (interchangeable). Host-gated:
+        // visible built. chromeVisible  -  the Visibility belongs the Host, not the Slot-Surface.
+        // overlay is a BoxScope extension; the BoxScope receiver (this Box) is passed
+        // explicitly via `with(this)` (the implicit receiver is not accessible in a function).
         if (state.chromeVisible) {
             val overlay = LocalResolvedSlots.current.overlay
             with(this) {
@@ -183,10 +183,10 @@ fun DefaultReaderScaffold(state: ReaderScaffoldState) {
             }
         }
 
-        // Der Status-Fuß ist ein Overlay wie die Top-Leiste: nur sichtbar, wenn das
-        // Chrome sichtbar ist (überdeckt dann ggf. Inhalt) — nicht dauerhaft.
-        // Lokale val: [ReaderScaffoldState] liegt im Modul :ui-api, ein cross-module-Property
-        // ist nicht smart-castbar.
+        // The status footer is an overlay like the top bar: only visible when the
+        // chrome is visible (covering content where applicable)  -  not permanent.
+        // Local val: [ReaderScaffoldState] lies in Module :ui-api, a cross-module-Property
+        // is not smart-castable.
         val footer = state.footer
         if (footer != null && state.chromeVisible) {
             footer.invoke(this)
@@ -199,7 +199,7 @@ fun DefaultReaderScaffold(state: ReaderScaffoldState) {
             ReaderBottomSheetLayer(sheet = sheet, chromeVisible = state.chromeVisible)
         }
 
-        // Liegt zuoberst, weicht aber dem Chrome (sonst überlappten Top-Leiste und Hinweis).
+        // Lies topmost, softens but the Chrome (otherwise overlapped Top-Bar and Hint).
         ReaderStartHint(text = strings.readerTapHint, visible = startHintVisible && !state.chromeVisible)
     }
 }

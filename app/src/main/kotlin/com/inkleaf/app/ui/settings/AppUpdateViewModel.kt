@@ -42,7 +42,7 @@ class AppUpdateViewModel @Inject constructor(
     /** Trigger a check (app start + "Check for updates" button). */
     fun check() = viewModelScope.launch { controller.check() }
 
-    /** On start, check whether an update was just installed → load the release notes if so. */
+    /** On start, check whether an update what just installed → load the release notes if so. */
     fun checkJustUpdated() = viewModelScope.launch { controller.checkJustUpdated() }
 
     fun dismissReleaseNotes() = controller.dismissReleaseNotes()

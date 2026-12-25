@@ -12,16 +12,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §9 Block E — Server-Round-Trip des Lese-Fortschritts über einen lokalen Wipe / Reconnect.
- * „Gerät 1" liest (push) → Server hält den Fortschritt → eine FRISCHE lokale DB („Gerät 2" /
- * neu verbundener selber Account) pullt ihn zurück. Beweist offline-first + server-seitige Persistenz.
+ * Spec §9 Block E — server round-trip of reading progress across a local wipe / reconnect.
+ * "Device 1" reads (push) → server holds the progress → a FRESH local DB ("device 2" /
+ * newly connected same account) pulls it back. Proves offline-first + server-side persistence.
  */
 @RunWith(AndroidJUnit4::class)
 class BlockEProgressRoundTripTest {
 
-    /** Setzt eine bekannte, vom Default verschiedene Seite — damit „kam wirklich vom Server" eindeutig ist. */
-    @Test fun fortschritt_ueberlebt_lokalen_wipe_via_server_pull() = runTest {
-        // GERÄT 1: liest ein Manga-Buch bis zu einer mittleren Seite.
+    /** Sets a known page different from the default — so "really came from the server" is unambiguous. */
+    @Test fun progress_survives_local_wipe_via_server_pull() = runTest {
+        // DEVICE 1: reads a manga book up to a middle page.
         val device1 = CiSourceStack()
         val targetPage: Int
         val bookRemoteId: String
@@ -32,25 +32,25 @@ class BlockEProgressRoundTripTest {
             val book = src1.books(series.remoteId).first()
             bookRemoteId = book.remoteId
             val pages = src1.pages(bookRemoteId)
-            targetPage = (pages.size / 2).coerceAtLeast(2)   // mittig, ≠ 1 (Default), ≠ 0
+            targetPage = (pages.size / 2).coerceAtLeast(2)   // middle, ≠ 1 (default), ≠ 0
             (src1 as SyncingSource).pushProgress(
                 bookRemoteId,
                 ReadProgress(bookId = 0L, page = targetPage, totalPages = pages.size, updatedAt = 1_700_000_000_000L),
             )
         } finally {
-            device1.close()   // lokaler Stand „weg"
+            device1.close()   // local state "gone"
         }
 
-        // GERÄT 2: frische lokale DB, selber Server/User. Ohne je lokal gelesen zu haben, muss der
-        // Server den Fortschritt zurückliefern.
+        // DEVICE 2: fresh local DB, same server/user. Without ever having read locally, the
+        // server must deliver the progress back.
         val device2 = CiSourceStack()
         try {
             device2.register(CiKomga.A)
             val src2 = device2.activeSource.all().first() as SyncingSource
             val pulled = src2.pullProgress(bookRemoteId)
-            assertNotNull("Server muss den auf Gerät 1 gesetzten Fortschritt liefern", pulled)
-            assertEquals("Gerät 2 muss exakt die auf Gerät 1 gelesene Seite vom Server bekommen", targetPage, pulled!!.page)
-            assertTrue("Fortschritt darf nicht der Default (Seite 1) sein", pulled.page >= 2)
+            assertNotNull("Server must deliver the progress set on device 1", pulled)
+            assertEquals("Device 2 must get exactly the page read on device 1 from the server", targetPage, pulled!!.page)
+            assertTrue("Progress must not be the default (page 1)", pulled.page >= 2)
         } finally {
             device2.close()
         }

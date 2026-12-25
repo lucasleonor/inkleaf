@@ -5,7 +5,7 @@ import com.inkleaf.data.db.NovelProgressEntity
 import com.inkleaf.domain.repository.NovelProgress
 import com.inkleaf.domain.repository.NovelProgressRepository
 
-/** Room-Implementierung von [NovelProgressRepository]. */
+/** Room implementation of [NovelProgressRepository]. */
 class RoomNovelProgressRepository(private val dao: NovelProgressDao) : NovelProgressRepository {
 
     override suspend fun save(sourceId: Long, bookId: String, anchor: String, fraction: Float) {

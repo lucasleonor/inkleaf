@@ -65,9 +65,9 @@ enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE, UI_PACK, PANE
 In `ColorPresetSpec.kt`, change `const val VERSION = 2` to `const val VERSION = 3` and update the KDoc above `object PluginAbi`:
 
 ```kotlin
-/** ABI-Gate als zwei Integer (kein semver-String) — Plugin-Plan-Entscheidung 2.
- *  VERSION 3 = additive Erweiterung (data-only Kategorie PANEL_MODEL, [PluginCategory]).
- *  MIN_SUPPORTED bleibt 1: color-preset-v1-APKs laden unverändert weiter. */
+/** ABI gate as two integers (no semver string) — plugin plan decision 2.
+ *  VERSION 3 = additive extension (data-only category PANEL_MODEL, [PluginCategory]).
+ * MIN_SUPPORTED stays 1: color-preset-v1 APKs keep loading unchanged. */
 object PluginAbi {
     const val VERSION = 3
     const val MIN_SUPPORTED = 1
@@ -120,9 +120,9 @@ Append to `DiscoveredDataPlugin.kt`:
 
 ```kotlin
 /**
- * Metadaten eines installierten, ABI-kompatiblen data-only Plugins OHNE dass das Asset gelesen wird.
- * Für Kategorien mit großen Binär-Assets (z.B. PANEL_MODEL/ONNX, mehrere MB): Listen/UI brauchen nur
- * Identität + ABI + Asset-Name, nicht die Bytes. Bytes erst über [PluginHost.binaryDataPluginBytes].
+ * Metadata of an installed, ABI-compatible data-only plugin WITHOUT reading the asset.
+* For categories with large binary assets (e.g. PANEL_MODEL/ONNX, several MB): lists/UI only need
+* identity + ABI + asset name, not the bytes. Bytes only via [PluginHost.binaryDataPluginBytes].
  */
 data class DataPluginInfo(
     val packageName: String,
@@ -139,8 +139,8 @@ Insert into `PluginHost` (after `discoverDataPlugins`). The first is a near-clon
 
 ```kotlin
     /**
-     * Wie [discoverDataPlugins], aber OHNE das Asset zu lesen — nur Identität/ABI/Asset-Name. Für
-     * Kategorien mit großen Binär-Assets (PANEL_MODEL): das Listing soll nie mehrere MB pro Scan laden.
+     * Like [discoverDataPlugins], but WITHOUT reading the asset — only identity/ABI/asset name. For
+* categories with large binary assets (PANEL_MODEL): the listing must never load several MB per scan.
      */
     fun discoverDataPluginInfos(category: PluginCategory): List<DataPluginInfo> {
         val pm = context.packageManager
@@ -164,9 +164,9 @@ Insert into `PluginHost` (after `discoverDataPlugins`). The first is a near-clon
     }
 
     /**
-     * Liest die rohen Asset-Bytes des ersten installierten, ABI-kompatiblen data-only Plugins der
-     * [category] (via `createPackageContext(pkg, 0)`, Flags 0 = nur Ressourcen, KEIN Code). null,
-     * wenn keines installiert ist oder das Asset nicht lesbar ist. Für binäre Assets (ONNX-Modell).
+     * Reads the raw asset bytes of the first installed, ABI-compatible data-only plugin of the
+     * [category] (via `createPackageContext(pkg, 0)`, flags 0 = resources only, NO code). null,
+* if none is installed or the asset is not readable. For binary assets (ONNX model).
      */
     fun binaryDataPluginBytes(category: PluginCategory): ByteArray? {
         val info = discoverDataPluginInfos(category).firstOrNull() ?: return null
@@ -279,7 +279,7 @@ Expected: FAIL — `useMlDetection`/`setUseMlDetection` unresolved.
 
 In `SettingsRepository.kt`, add near `guidedPanelOverlay`:
 ```kotlin
-    /** Comic-Guided: Panel-Erkennung per ML-Modell-Plugin (PANEL_MODEL); aus = Geometrie-Fallback. Default true. */
+    /** Comic guided: panel detection via ML model plugin (PANEL_MODEL); off = geometry fallback. Default true. */
     val useMlDetection: Flow<Boolean>
 ```
 and with the other setters:
@@ -366,9 +366,9 @@ Add these properties to the `Strings` interface and provide German + English val
 
 | key | DE | EN |
 |---|---|---|
-| `pluginTabPanelModelLabel` | `"Panel-Modell"` | `"Panel model"` |
-| `pluginFilterPanelModels` | `"Panel-Modelle"` | `"Panel models"` |
-| `readerUseMlDetection` | `"Panel-Erkennung per ML-Modell (aus = Geometrie-Fallback)"` | `"ML model panel detection (off = geometric fallback)"` |
+| `pluginTabPanelModelLabel` | `"Panel-model"` | `"Panel model"` |
+| `pluginFilterPanelModels` | `"Panel-models"` | `"Panel models"` |
+| `readerUseMlDetection` | `"panel detection per ML-model (aus = geometry fallback)"` | `"ML model panel detection (off = geometric fallback)"` |
 
 (If the Comic settings section needs its own header and none exists, also add `settingsScopeComic` = `"Comic (Guided)"` / `"Comic (guided)"`. Check `SettingsContent.kt` first — reuse an existing scope header if present.)
 
@@ -667,11 +667,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Liefert die [PanelGuide], mit der der Comic-Reader Panels erkennt — ML (PANEL_MODEL-Plugin) oder
- * Geometrie-Fallback. Single source of truth für die Detektor-Wahl; der Reader kennt den Unterschied
- * nicht. Auswahl: Setting [SettingsRepository.useMlDetection] AN + ein installiertes PANEL_MODEL-Plugin
- * + erfolgreiche ONNX-Init → ML; sonst (aus, kein Plugin, Init-Fehler) → geometrischer Guide. Das
- * Ergebnis wird gecacht (Modell-Laden ist teuer).
+ * Delivers the [PanelGuide] the comic reader uses to detect panels — ML (PANEL_MODEL plugin) or
+* geometry fallback. Single source of truth for the detector choice; the reader does not know the difference.
+* Selection: setting [SettingsRepository.useMlDetection] ON + an installed PANEL_MODEL plugin
+* + successful ONNX init → ML; otherwise (off, no plugin, init failure) → geometric guide. The
+ * Result is cached (model loading is expensive).
  */
 @Singleton
 class PanelGuideProvider @Inject constructor(
@@ -775,11 +775,11 @@ Install a PANEL_MODEL data-only APK (debug-signed, from the distribution repo / 
 
 ### Task 15: Documentation sync
 
-**REQUIRED SUB-SKILL:** Use the `komga-doc-sync` skill — this change adds a plugin category, swaps a seam (Naht B detector), removes a module, and adds a setting.
+**REQUIRED SUB-SKILL:** Use the `komga-doc-sync` skill — this change adds a plugin category, swaps a seam (seam B detector), removes a module, and adds a setting.
 
 - [ ] **Step 1: Update the seam/architecture docs**
 
-In the same commit as the code (`docs-match-code` rule): `CLAUDE.md` (module table — remove `guided-view`, note comic-cutter dependency), `.claude/rules/architecture-seams.md` (Naht B: detector is now the external `comic-cutter` lib; PANEL_MODEL category; ABI VERSION=3), `.claude/rules/roadmap-and-invariants.md` (guided-view detector → external lib + ML), `.claude/skills/komga-guided-comic-reader/SKILL.md` (pixel source + detector resolution now via `PanelGuideProvider`/comic-cutter).
+In the same commit as the code (`docs-match-code` rule): `CLAUDE.md` (module table — remove `guided-view`, note comic-cutter dependency), `.claude/rules/architecture-seams.md` (seam B: detector is now the external `comic-cutter` lib; PANEL_MODEL category; ABI VERSION=3), `.claude/rules/roadmap-and-invariants.md` (guided-view detector → external lib + ML), `.claude/skills/komga-guided-comic-reader/SKILL.md` (pixel source + detector resolution now via `PanelGuideProvider`/comic-cutter).
 
 - [ ] **Step 2: Update memory pointer** — `memory/guided-comic-reader.md` (and MEMORY.md hook) noting the comic-cutter swap + PANEL_MODEL plugin category.
 

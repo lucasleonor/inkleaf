@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 class KomgaUrlTest {
 
     @Test
-    fun `normalisiert URL ohne Pfad`() {
+    fun `normalizes URL without path`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("https://komga.intern.gg-tech.work"),
@@ -14,7 +14,7 @@ class KomgaUrlTest {
     }
 
     @Test
-    fun `normalisiert URL mit abschliessendem Slash`() {
+    fun `normalizes URL with trailing slash`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("https://komga.intern.gg-tech.work/"),
@@ -22,7 +22,7 @@ class KomgaUrlTest {
     }
 
     @Test
-    fun `behaelt vollstaendigen API-Pfad mit Slash unveraendert`() {
+    fun `keeps complete API path with slash unchanged`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("https://komga.intern.gg-tech.work/api/v1/"),
@@ -30,7 +30,7 @@ class KomgaUrlTest {
     }
 
     @Test
-    fun `fuegt Slash an API-Pfad ohne abschliessenden Slash an`() {
+    fun `appends slash to API path without trailing slash`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("https://komga.intern.gg-tech.work/api/v1"),
@@ -38,7 +38,7 @@ class KomgaUrlTest {
     }
 
     @Test
-    fun `ergaenzt fehlendes Schema https`() {
+    fun `adds missing https scheme`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("komga.intern.gg-tech.work"),
@@ -46,7 +46,7 @@ class KomgaUrlTest {
     }
 
     @Test
-    fun `trimmt Leerzeichen am Anfang und Ende`() {
+    fun `trims whitespace at the start and end`() {
         assertEquals(
             "https://komga.intern.gg-tech.work/api/v1/",
             KomgaUrl.normalize("  https://komga.intern.gg-tech.work  "),

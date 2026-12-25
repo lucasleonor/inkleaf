@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 
-/** Editor-Werte (live, noch nicht persistiert). */
+/** Editor-Values (live, still not persisted). */
 data class EditState(
     val baseProfileId: Long,
     val name: String,
@@ -52,19 +52,19 @@ class ColorFilterViewModel @Inject constructor(
     private val _preview = MutableStateFlow<SourceCover?>(null)
     val preview: StateFlow<SourceCover?> = _preview
 
-    // True, sobald ein Verlauf existiert (steuert die Sichtbarkeit des „Vorheriges"-Buttons).
+    // True, as a History exists (controls the Visibility the "Previous"-Buttons).
     private val _canGoBack = MutableStateFlow(false)
     val canGoBack: StateFlow<Boolean> = _canGoBack
 
-    // Kandidaten-Cover für die Vorschau; Verlauf der zuvor gezeigten Bilder. Beides nur
-    // im Speicher — beim Schließen der Settings (ViewModel weg) bewusst verworfen.
+    // Candidates-Cover for the Preview; History the before shown Bilder. Both only
+    // in Speicher  -  at Close the Settings (ViewModel way) aware discarded.
     private var candidates: List<SourceCover> = emptyList()
     private val history = ArrayDeque<SourceCover>()
 
     init { loadPreviewCover() }
 
-    // Kosmetisch: ein beliebiges Cover als Filter-Vorschau. Über alle Quellen (Naht A) gehen und
-    // die erste erreichbare mit Treffern nehmen — nicht an „die erste Quelle" gebunden.
+    // Cosmetic: a arbitrary Cover as Filter-Preview. Over all Sources (Seam A) go and
+    // the first reachable with Hits take  -  not an "the first Source" bound.
     private fun loadPreviewCover() = viewModelScope.launch {
         for (source in activeSource.all()) {
             val items = runCatching { source.browse(0, SourceFilter()).items }.getOrNull().orEmpty()
@@ -76,7 +76,7 @@ class ColorFilterViewModel @Inject constructor(
         }
     }
 
-    /** Nächstes, zufällig anderes Vorschau-Cover; das aktuelle wandert in den Verlauf. */
+    /** Next, random other Preview-Cover; the current migrates in the History. */
     fun nextPreview() {
         val current = _preview.value
         val next = candidates.filter { it != current }.randomOrNull() ?: return
@@ -85,7 +85,7 @@ class ColorFilterViewModel @Inject constructor(
         _preview.value = next
     }
 
-    /** Vorheriges Vorschau-Cover aus dem Verlauf (no-op, wenn keiner vorhanden). */
+    /** Previous Preview-Cover out the History (no-op, if none present). */
     fun previousPreview() {
         val prev = history.removeLastOrNull() ?: return
         _canGoBack.value = history.isNotEmpty()
@@ -94,7 +94,7 @@ class ColorFilterViewModel @Inject constructor(
 
     fun setActive(id: Long) = viewModelScope.launch { colorProfiles.setActive(id) }
 
-    /** Editor mit den Werten von [profile] öffnen. */
+    /** Editor with the Values from [profile] open. */
     fun beginEdit(profile: ColorProfile) {
         _edit.value = EditState(
             baseProfileId = profile.id, name = profile.name,
@@ -106,9 +106,9 @@ class ColorFilterViewModel @Inject constructor(
     }
 
     /**
-     * Neuen, editierbaren Profil-Entwurf öffnen (noch nicht gespeichert, `baseProfileId = 0`).
-     * Werte vom aktiven Profil vorbefüllt, damit man von der aktuellen Anmutung (z. B. Go-7)
-     * aus weitertunt. `builtIn = false` → Regler sind aktiv.
+     * New, editable Profile-Draft open (still not saved, `baseProfileId = 0`).
+     * Values from active Profile pre-filled, so man from the current Appearance (e.g. Go-7)
+     * out continues. `builtIn = false` → Slider are active.
      */
     fun beginNewProfile() {
         val base = active.value
@@ -134,15 +134,15 @@ class ColorFilterViewModel @Inject constructor(
     fun setDitherMode(mode: DitherMode) = mutate { it.copy(ditherMode = mode) }
     fun updateDitherLevels(delta: Int) = mutate { it.copy(ditherLevels = (it.ditherLevels + delta).coerceIn(2, 64)) }
 
-    /** Aktuelle Editor-Werte als neues Custom-Profil speichern und aktiv setzen. */
+    /** Current Editor-Values as new Custom-Profile save and active set. */
     fun saveAsNew(name: String) = viewModelScope.launch {
         val e = _edit.value ?: return@launch
-        val id = colorProfiles.upsert(e.toProfile(id = 0L, name = name.ifBlank { "Profil" }))
+        val id = colorProfiles.upsert(e.toProfile(id = 0L, name = name.ifBlank { "Profile" }))
         colorProfiles.setActive(id)
         _edit.value = null
     }
 
-    /** Bestehendes Custom-Profil aktualisieren. */
+    /** Existing Custom-Profile update. */
     fun updateExisting() = viewModelScope.launch {
         val e = _edit.value ?: return@launch
         if (e.builtIn) return@launch

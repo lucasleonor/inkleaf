@@ -20,7 +20,7 @@ class CollectionSyncPlanTest {
 
     private fun member(srcId: Long, remoteId: String) = CollectionMember(srcId, remoteId, remoteId)
 
-    @Test fun `Server hat Sammlung lokal fehlt - createLocal (Erstverbindung)`() {
+    @Test fun `server has collection locally missing - createLocal (first connection)`() {
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1", "s2"), updatedAt = 100)
         val plan = planCollectionSync(emptyList(), emptyMap(), mapOf(7L to listOf(remote)), kind = CollectionKind.SERIES)
         assertEquals(1, plan.createLocal.size)
@@ -31,7 +31,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.vanished.isEmpty())
     }
 
-    @Test fun `beide vorhanden Server neuer - pullOverwrite`() {
+    @Test fun `both present, server newer - pullOverwrite`() {
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 50)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1", "s2"), updatedAt = 100)
@@ -43,7 +43,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.pushLocal.isEmpty())
     }
 
-    @Test fun `beide vorhanden lokal neuer - pushLocal`() {
+    @Test fun `both present, local newer - pushLocal`() {
         val local = col(1, "Marvel", listOf(member(7, "s1"), member(7, "s9")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = true, updatedAt = 200)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
@@ -52,7 +52,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.pullOverwrite.isEmpty())
     }
 
-    @Test fun `gleicher Zeitstempel - pushLocal (Tie-Break lokal)`() {
+    @Test fun `same timestamp - pushLocal (tie-break local)`() {
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 100)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
@@ -60,7 +60,7 @@ class CollectionSyncPlanTest {
         assertEquals(listOf(1L), plan.pushLocal)
     }
 
-    @Test fun `nur lokal nie synced - pushLocal (anlegen)`() {
+    @Test fun `only local never synced - pushLocal (create)`() {
         val local = col(1, "Privat", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, remoteId = null, dirty = true, updatedAt = 200)))
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to emptyList()), kind = CollectionKind.SERIES)
@@ -68,25 +68,25 @@ class CollectionSyncPlanTest {
         assertTrue(plan.vanished.isEmpty())
     }
 
-    @Test fun `war synced am Server weg - vanished`() {
-        val local = col(1, "Weg", listOf(member(7, "s1")))
+    @Test fun `was synced on the server but gone - vanished`() {
+        val local = col(1, "Gone", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 50)))
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to emptyList()), kind = CollectionKind.SERIES)
         assertEquals(1, plan.vanished.size)
         assertEquals(1L, plan.vanished.first().collectionId)
-        assertEquals("Weg", plan.vanished.first().name)
+        assertEquals("Gone", plan.vanished.first().name)
     }
 
-    @Test fun `Match per Name wenn remoteId noch unbekannt`() {
+    @Test fun `match by name when remoteId is not yet known`() {
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, remoteId = null, dirty = true, updatedAt = 200)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to listOf(remote)), kind = CollectionKind.SERIES)
         assertEquals(listOf(1L), plan.pushLocal)
-        assertTrue(plan.createLocal.isEmpty(), "kein Duplikat anlegen")
+        assertTrue(plan.createLocal.isEmpty(), "do not create a duplicate")
     }
 
-    @Test fun `Multi-Source - eine Quelle pullt andere pusht`() {
+    @Test fun `multi-source - one source pulls, the other pushes`() {
         val local = col(1, "Misch", listOf(member(7, "a1"), member(8, "b1")))
         val links = mapOf(
             1L to listOf(

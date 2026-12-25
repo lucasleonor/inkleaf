@@ -47,13 +47,13 @@ private val BookmarkPalette = listOf(
 )
 
 /**
- * Colour picker for a bookmark marker — a fixed swatch [BookmarkPalette] plus a `#RRGGBB` custom
+ * Colour picker for a bookmark marker  -  a fixed swatch [BookmarkPalette] plus a `#RRGGBB` custom
  * field with a live preview swatch. Built on [EinkModal] (black border, exactly one modal at a
  * time). The selected swatch carries a thick `outline` border + an [AppIcons.Check] tinted for
  * contrast against the swatch. Confirm applies the chosen ARGB Int via [onPick]; an invalid hex
  * disables confirm so a half-typed value can never be committed.
  *
- * The chosen colour is *content* colour (drawn over the page), independent of the UI accent — so
+ * The chosen colour is *content* colour (drawn over the page), independent of the UI accent  -  so
  * it is intentionally not gated behind `allowsAccentColor`. No animation: selection is an instant
  * state swap.
  */
@@ -132,7 +132,7 @@ private fun Swatch(
 ) {
     Box(
         modifier
-            // Square cell that fills its weighted column slot — uniform, gap-aligned swatches that
+            // Square cell that fills its weighted column slot  -  uniform, gap-aligned swatches that
             // open in a stable size (no reflow on E-Ink).
             .aspectRatio(1f)
             .border(
@@ -156,7 +156,7 @@ private fun Swatch(
     }
 }
 
-/** Format an ARGB Int as an opaque `#RRGGBB` string (alpha dropped — bookmark colours are opaque). */
+/** Format an ARGB Int as an opaque `#RRGGBB` string (alpha dropped  -  bookmark colours are opaque). */
 private fun toHex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
 
 /** Keep only `#` + hex digits, upper-cased, capped at `#RRGGBB` length, leading `#` enforced. */

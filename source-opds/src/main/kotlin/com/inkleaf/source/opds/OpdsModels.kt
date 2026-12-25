@@ -1,14 +1,14 @@
 package com.inkleaf.source.opds
 
 /**
- * Ein einzelner Atom-Eintrag aus einem OPDS-Feed.
- * [coverHref] ist null wenn kein Cover-Link vorhanden.
- * [acquisitionHref] ist null wenn kein Acquisition-Link vorhanden.
+ * A single Atom entry from an OPDS feed.
+ * [coverHref] is null when no cover link is present.
+ * [acquisitionHref] is null when no acquisition link is present.
  *
- * OPDS-PSE (Page Streaming Extension): [pseTemplateHref] ist die Href-Vorlage des
- * Streaming-Links mit `{pageNumber}`-Platzhalter (0-basiert per Spec), [pseCount] die
- * Seitenzahl. Beide null, wenn der Eintrag kein PSE-Streaming anbietet (EPUB/PDF, oder
- * ein Server ohne PSE) — dann liest der Reader das Buch whole-file über den Acquisition-Link.
+ * OPDS-PSE (Page Streaming Extension): [pseTemplateHref] is the href template of the
+ * streaming link with a `{pageNumber}` placeholder (0-based per spec), [pseCount] the
+ * page count. Both null when the entry offers no PSE streaming (EPUB/PDF, or
+ * a server without PSE) — then the reader reads the book whole-file via the acquisition link.
  */
 data class OpdsEntry(
     val id: String,
@@ -19,16 +19,16 @@ data class OpdsEntry(
     val pseCount: Int? = null,
     val pseTemplateHref: String? = null,
     /**
-     * Href des Navigations-Subsection-Links (hierarchischer Katalog): zeigt von einem
-     * Serien-Eintrag auf dessen Acquisition-Feed (Buch-Ebene). `null` bei Buch-/Flat-Einträgen.
+     * Href of the navigation subsection link (hierarchical catalog): points from a
+     * series entry to its acquisition feed (book level). `null` for book/flat entries.
      */
     val navigationHref: String? = null,
 )
 
 /**
- * Ein geparster OPDS-Feed: die [entries] plus der feed-weite Paginierungs-Cursor [nextHref]
- * (Href des `<link rel="next">` direkt unter `<feed>`; `null` = letzte Seite). OPDS paginiert
- * cursor-basiert — die nächste Seite ist nur über diesen Link adressierbar, nicht über `?page=N`.
+ * A parsed OPDS feed: the [entries] plus the feed-wide pagination cursor [nextHref]
+ * (href of the `<link rel="next">` directly under `<feed>`; `null` = last page). OPDS paginates
+ * cursor-based — the next page is only addressable via this link, not via `?page=N`.
  */
 data class OpdsFeed(
     val entries: List<OpdsEntry>,

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <style>
@@ -8,7 +8,7 @@
     --hair:#777;          /* outlineVariant */
     --strong:#000;        /* outline */
     --muted:#555;         /* onSurfaceVariant */
-    --accent:#445A86;     /* Kaleido AccentMuted — echtes Zielgerät Go Color 7 */
+    --accent:#445A86;     /* Kaleido AccentMuted — real target device Go Color 7 */
     --r:8px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -31,12 +31,12 @@
   .side{width:178px;border-right:1.5px solid var(--hair);padding:6px 0}
   .side .item{display:flex;align-items:center;gap:10px;padding:13px 12px;font-size:14px}
   .side .bar{width:3px;height:22px;border-radius:2px;background:transparent}
-  .side .item.active .bar{background:var(--accent)}     /* aktiv = Akzent (Kaleido) */
+  .side .item.active .bar{background:var(--accent)}     /* active = accent (Kaleido) */
   .side .item.active{font-weight:800}
   .side svg{width:22px;height:22px}
   .content{flex:1;padding:18px;display:flex;flex-direction:column;gap:18px;overflow:auto}
 
-  /* primitives — echter Stand */
+  /* primitives — actual state */
   .scope{font-size:18px;font-weight:800;padding-bottom:6px;border-bottom:1.5px solid var(--hair)}
   .sec{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.4px;margin-bottom:2px}
   .cap{font-size:12px;font-weight:700;color:var(--muted);margin:6px 0 2px}
@@ -74,100 +74,100 @@
 </head>
 <body>
 
-<div class="tag">VISUAL COMPANION v2 · Settings nach Merge feat/source-agnostic-integration</div>
-<p class="legend"><b>Stand korrigiert:</b> der Content ist nach dem Merge bereits stark strukturiert (SettingsGroup-Karten, Reader-Scope-Hierarchie, Segment-Selektoren, Picker-Modale, Server-Liste). Akzent ist <u>nicht</u> monochrom — er folgt der Geräteklasse:</p>
+<div class="tag">VISUAL COMPANION v2 · Settings after merge feat/source-agnostic-integration</div>
+<p class="legend"><b>Status corrected:</b> after the merge the content is already strongly structured (SettingsGroup cards, reader scope hierarchy, segment selectors, picker modals, server list). The accent is <u>not</u> monochrome — it follows the device class:</p>
 <div class="accents">
-  <div class="sw"><span class="chip" style="background:#000"></span> mono E-Ink — <b>Schwarz</b> (kein Akzent)</div>
-  <div class="sw"><span class="chip" style="background:#445A86"></span> Kaleido / Go Color 7 — <b>#445A86</b> gedämpft</div>
+  <div class="sw"><span class="chip" style="background:#000"></span> mono E-Ink — <b>black</b> (no accent)</div>
+  <div class="sw"><span class="chip" style="background:#445A86"></span> Kaleido / Go Color 7 — <b>#445A86</b> muted</div>
   <div class="sw"><span class="chip" style="background:#3A5BC7"></span> LCD / Tablet — <b>#3A5BC7</b> vivid Indigo</div>
 </div>
-<p class="legend">Board unten in <b>Kaleido-Akzent</b> gerendert (reales Zielgerät). Aktive Zustände (Sidebar-Balken, gewähltes Segment, Toggle, Primär-Button) tragen den Akzent — auf mono würden dieselben Stellen Schwarz, auf Tablet Vivid.</p>
+<p class="legend">Board below rendered in the <b>Kaleido accent</b> (real target device). Active states (sidebar bar, selected segment, toggle, primary button) carry the accent — on mono the same spots would be black, on tablet vivid.</p>
 
-<!-- BOARD: ECHTER STAND, KALEIDO -->
-<h1 class="board">Ist-Stand (Sektion „Reader") — bereits strukturiert</h1>
+<!-- BOARD: ACTUAL STATE, KALEIDO -->
+<h1 class="board">Current state (section "Reader") — already structured</h1>
 <div class="device">
-  <div class="topbar"><div class="search">Einstellungen durchsuchen&nbsp;&nbsp;🔍</div></div>
+  <div class="topbar"><div class="search">Search settings&nbsp;&nbsp;🔍</div></div>
   <div class="md">
     <div class="side">
-      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Verbindung</div>
-      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" fill="#000"/></svg>Darstellung</div>
-      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Farbfilter</div>
+      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>Connection</div>
+      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" fill="#000"/></svg>Appearance</div>
+      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>Color filter</div>
       <div class="item active"><span class="bar"></span><svg viewBox="0 0 24 24"><path d="M3 5h7a2 2 0 012 2v12a2 2 0 00-2-2H3z"/><path d="M21 5h-7a2 2 0 00-2 2v12a2 2 0 012-2h7z"/></svg>Reader</div>
       <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><path d="M12 3v10m0 0l-4-4m4 4l4-4"/><path d="M5 17a2 2 0 002 2h10a2 2 0 002-2"/></svg>Downloads</div>
-      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M6 13c2 0 5-2 5-8"/></svg>Sprache</div>
-      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/></svg>Über</div>
+      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M6 13c2 0 5-2 5-8"/></svg>Language</div>
+      <div class="item"><span class="bar"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/></svg>About</div>
     </div>
     <div class="content">
       <div>
-        <div class="scope">Allgemein</div>
+        <div class="scope">General</div>
         <div class="indent">
-          <div class="row"><div class="lbl">Anzeige-Modus</div><span class="val">E-Ink</span><span class="chev">›</span></div>
-          <div class="row"><div class="lbl">Refresh dem Gerät überlassen<div class="sub">Onyx steuert den E-Ink-Refresh selbst</div></div><div class="toggle"><i></i></div></div>
+          <div class="row"><div class="lbl">Display mode</div><span class="val">E-Ink</span><span class="chev">›</span></div>
+          <div class="row"><div class="lbl">Leave refresh to the device<div class="sub">Onyx controls the E-Ink refresh itself</div></div><div class="toggle"><i></i></div></div>
         </div>
       </div>
       <div>
-        <div class="scope">Roman-Reader</div>
+        <div class="scope">Novel reader</div>
         <div class="indent">
-          <div class="cap">SCHRIFT</div>
-          <div class="row"><div class="lbl">Schriftgröße</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">100 %</div><div class="stepbtn">+</div></div></div>
-          <div class="row"><div class="lbl">Zeilenabstand</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">100 %</div><div class="stepbtn">+</div></div></div>
-          <div class="row"><div class="lbl">Schriftstärke</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">+0</div><div class="stepbtn">+</div></div></div>
-          <div class="row"><div class="lbl">Ränder</div><div class="seg"><div>Schmal</div><div>Normal</div><div class="on">Breit</div></div></div>
-          <div class="row"><div class="lbl">Ausrichtung</div><div class="seg"><div>Links</div><div class="on">Blocksatz</div></div></div>
-          <div class="row"><div class="lbl">Silbentrennung</div><div class="seg"><div class="on">Aus</div><div>DE</div><div>EN</div></div></div>
-          <div class="row"><div class="lbl">Schriftart</div><span class="val">DejaVu Sans</span><span class="chev">›</span></div>
+          <div class="cap">FONT</div>
+          <div class="row"><div class="lbl">Font size</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">100 %</div><div class="stepbtn">+</div></div></div>
+          <div class="row"><div class="lbl">Line spacing</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">100 %</div><div class="stepbtn">+</div></div></div>
+          <div class="row"><div class="lbl">Font weight</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">+0</div><div class="stepbtn">+</div></div></div>
+          <div class="row"><div class="lbl">Margins</div><div class="seg"><div>Narrow</div><div>Normal</div><div class="on">Wide</div></div></div>
+          <div class="row"><div class="lbl">Alignment</div><div class="seg"><div>Left</div><div class="on">Justify</div></div></div>
+          <div class="row"><div class="lbl">Hyphenation</div><div class="seg"><div class="on">Off</div><div>DE</div><div>EN</div></div></div>
+          <div class="row"><div class="lbl">Typeface</div><span class="val">DejaVu Sans</span><span class="chev">›</span></div>
         </div>
       </div>
       <div>
         <div class="scope">Webtoon</div>
-        <div class="indent"><div class="row"><div class="lbl">Seiten-Überlappung</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">10 %</div><div class="stepbtn">+</div></div></div></div>
+        <div class="indent"><div class="row"><div class="lbl">Page overlap</div><div class="stepper"><div class="stepbtn">−</div><div class="stepval">10 %</div><div class="stepbtn">+</div></div></div></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- VERBLEIBENDE DELTAS -->
-<h1 class="board">Verbleibende Feinschliff-Punkte (echte Deltas)</h1>
+<!-- REMAINING DELTAS -->
+<h1 class="board">Remaining polish points (real deltas)</h1>
 <div class="delta">
 
   <div class="card">
-    <h3>① Connection-Modal · Quelltyp</h3>
-    <div class="cap">JETZT — zwei rohe Buttons</div>
+    <h3>① Connection modal · Source type</h3>
+    <div class="cap">NOW — two raw buttons</div>
     <div style="display:flex;gap:8px;margin:6px 0"><span class="btn">Komga</span><span class="btn out">OPDS</span></div>
-    <div class="cap" style="margin-top:12px">VORSCHLAG — SegmentedChoiceRow (App-Standard)</div>
-    <div class="row"><div class="lbl">Quelltyp</div><div class="seg"><div class="on">Komga</div><div>OPDS</div></div></div>
-    <div class="mark">↯ Überall sonst sind Auswahlen Segment-Selektoren — hier inkonsistent.</div>
+    <div class="cap" style="margin-top:12px">PROPOSAL — SegmentedChoiceRow (app standard)</div>
+    <div class="row"><div class="lbl">Source type</div><div class="seg"><div class="on">Komga</div><div>OPDS</div></div></div>
+    <div class="mark">↯ Everywhere else selections are segment selectors — here inconsistent.</div>
   </div>
 
   <div class="card">
-    <h3>② ChoiceRow · Auswahl-Häkchen</h3>
-    <div class="cap">JETZT — Häkchen immer Schwarz (onSurface)</div>
-    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Hell</div><svg class="check" viewBox="0 0 24 24" stroke="#000" stroke-width="2.5"><path d="M5 12l5 5L20 6"/></svg></div>
-    <div class="cap" style="margin-top:12px">VORSCHLAG — Häkchen in Akzent (wie Sidebar-Balken & Segmente)</div>
-    <div class="row"><div class="lbl">Hell</div><svg class="check" viewBox="0 0 24 24" stroke="#445A86" stroke-width="2.5"><path d="M5 12l5 5L20 6"/></svg></div>
-    <div class="mark">↯ Sidebar-Balken + Segment nutzen accent, das Häkchen nicht → Auswahl-Signal uneinheitlich. Auf mono bleibt es schwarz (Token regelt's).</div>
+    <h3>② ChoiceRow · selection checkmark</h3>
+    <div class="cap">NOW — checkmark always black (onSurface)</div>
+    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Light</div><svg class="check" viewBox="0 0 24 24" stroke="#000" stroke-width="2.5"><path d="M5 12l5 5L20 6"/></svg></div>
+    <div class="cap" style="margin-top:12px">PROPOSAL — checkmark in accent (like sidebar bar & segments)</div>
+    <div class="row"><div class="lbl">Light</div><svg class="check" viewBox="0 0 24 24" stroke="#445A86" stroke-width="2.5"><path d="M5 12l5 5L20 6"/></svg></div>
+    <div class="mark">↯ Sidebar bar + segment use accent, the checkmark does not → selection signal inconsistent. On mono it stays black (the token handles it).</div>
   </div>
 
   <div class="card">
-    <h3>③ „Über" · spärlich</h3>
-    <div class="cap">JETZT</div>
+    <h3>③ "About" · sparse</h3>
+    <div class="cap">NOW</div>
     <div class="sec">KOMGA READER</div>
-    <div class="row"><div class="lbl">Optimiert für Onyx Boox Go Color 7 Gen2</div></div>
+    <div class="row"><div class="lbl">Optimized for Onyx Boox Go Color 7 Gen2</div></div>
     <div class="row"><div class="lbl">Version: 0.1.0</div></div>
-    <div class="cap" style="margin-top:12px">VORSCHLAG — Info-Zeilen + Lizenz/Quelle</div>
+    <div class="cap" style="margin-top:12px">PROPOSAL — info rows + license/source</div>
     <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Version</div><span class="val">0.1.0</span></div>
-    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Gerät</div><span class="val">Go Color 7 Gen2</span></div>
-    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Lizenz</div><span class="val">AGPL-3.0</span></div>
-    <div class="row"><div class="lbl">Quellcode</div><span class="val">github.com/… ›</span></div>
+    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">Device</div><span class="val">Go Color 7 Gen2</span></div>
+    <div class="row" style="border-bottom:1px solid #eee"><div class="lbl">License</div><span class="val">AGPL-3.0</span></div>
+    <div class="row"><div class="lbl">Source code</div><span class="val">github.com/… ›</span></div>
   </div>
 
   <div class="card">
-    <h3>✓ Bereits gut (nicht anfassen)</h3>
-    <div class="good">✓ SettingsGroup-Karten + Helper überall</div>
-    <div class="good">✓ Reader-Scope-Hierarchie (Allgemein/Roman/Webtoon/Comic)</div>
-    <div class="good">✓ Segment-Selektoren, Picker-Modale, Stepper</div>
-    <div class="good">✓ Server-Liste mit Add/Edit-Modal, quellen-agnostisch</div>
-    <div class="good">✓ Akzent korrekt je Geräteklasse (Sidebar-Balken, Segmente)</div>
+    <h3>✓ Already good (don't touch)</h3>
+    <div class="good">✓ SettingsGroup cards + helpers everywhere</div>
+    <div class="good">✓ Reader scope hierarchy (General/Novel/Webtoon/Comic)</div>
+    <div class="good">✓ Segment selectors, picker modals, steppers</div>
+    <div class="good">✓ Server list with add/edit modal, source-agnostic</div>
+    <div class="good">✓ Accent correct per device class (sidebar bar, segments)</div>
   </div>
 
 </div>

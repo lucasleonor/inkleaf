@@ -37,7 +37,7 @@ import java.io.File
 enum class NovelSheetTab { TYPOGRAPHY, BOOKMARKS }
 
 /**
- * Content of the novel settings bottom sheet: two tabs [Typography | Bookmarks]. Stateless — values
+ * Content of the novel settings bottom sheet: two tabs [Typography | Bookmarks]. Stateless  -  values
  * in, callbacks out; the caller (screen) owns the `expanded` state + the close action. The TYPOGRAPHY
  * tab reuses the already-shared [NovelTypographyControls] inside a scrolling column; the BOOKMARKS
  * tab hosts the full-height [NovelBookmarkPanel] (it owns its own pinned header + scroll, so it is NOT
@@ -111,7 +111,7 @@ fun NovelSettingsSheet(
                         fontFiles = fontFiles,
                     )
                 }
-                // Bookmarks: the panel owns its pinned header + its own scroll — fill the sheet.
+                // Bookmarks: the panel owns its pinned header + its own scroll  -  fill the sheet.
                 NovelSheetTab.BOOKMARKS -> NovelBookmarkPanel(
                     bookmarks = bookmarks,
                     defaultMarkerStyle = defaultMarkerStyle,
@@ -132,7 +132,7 @@ fun NovelSettingsSheet(
 
 /**
  * Flat, monochrome 2-segment tab row in the Onyx look: one outer border, the active tab fills with
- * the mono accent ([LocalDesignTokens]); the others are transparent. No animation — instant switch.
+ * the mono accent ([LocalDesignTokens]); the others are transparent. No animation  -  instant switch.
  */
 @Composable
 private fun SheetTabRow(
@@ -141,7 +141,7 @@ private fun SheetTabRow(
     onSelect: (NovelSheetTab) -> Unit,
 ) {
     val tokens = LocalDesignTokens.current
-    // Inset from the screen edges so the tab strip does NOT touch the sides ("shorter, not thinner" —
+    // Inset from the screen edges so the tab strip does NOT touch the sides ("shorter, not thinner"  - 
     // request 2026-06-16): the horizontal padding sits OUTSIDE the border, so the bordered strip floats
     // with side gaps; the row keeps its original height (full label + 10dp vertical padding).
     // Slightly rounded corners (request 2026-06-16). Clip BEFORE the border so the active tab's

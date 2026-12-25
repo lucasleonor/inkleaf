@@ -11,19 +11,19 @@ import com.inkleaf.ui.shell.ShellDescriptor
 import com.inkleaf.ui.shell.ShellNavStyle
 
 /**
- * App-seitige Konverter, die einen reinen [UiPackSpec] (domain, Primitive) in die ui-api/Compose-Typen
- * übersetzen. Bewusst **nur hier** (in `:app`) — `domain`/`data` bleiben Compose-/ui-api-frei (Spec §4).
- * Jeder Konverter gibt `null` zurück, wenn die Sektion fehlt oder unbrauchbar ist → der Host fällt sauber
- * auf seinen Default zurück (analog StubSource/Slot-Fallback).
+ * App-page Converter, the a pure [UiPackSpec] (domain, Primitive) in the ui-api/Compose-Types
+ * translate. Aware **only here** (in `:app`)  -  `domain`/`data` stay Compose-/ui-api-free (Spec §4).
+ * Every Converter there `null` back, if the Section missing or unusable are → the Host falls clean
+ * on his Default back (analog StubSource/Slot-Fallback).
  */
 
-/** Token-Override eines UI-Packs: nur die Felder, die ein deklarativer Pack setzen darf (Spec §5.3). */
+/** Token-Override a UI-Packs: only the fields, the a declarative Pack set may (Spec §5.3). */
 data class TokenOverride(val accent: Color?, val cornerRadius: Dp?)
 
 /**
- * Baut aus [UiPackSpec.iconRemap] ein [IconPack]. Bedeutung pro Eintrag: „rendere die Semantik des
- * Schlüssel-IconKeys mit dem Glyphen des Wert-IconKeys". Ungültige IconKey-Namen (Schlüssel ODER Wert)
- * werden verworfen — kein Crash. `null`, wenn keine gültigen Einträge übrig bleiben (→ DefaultIconPack).
+ * Builds out [UiPackSpec.iconRemap] a [IconPack]. Meaning per Entry: "render the Semantics the
+ * Key-IconKeys with the Hyphen the Value-IconKeys". Invalid IconKey-Namen (Key OR Value)
+ * are discarded  -  no Crash. `null`, if no valid Entries remaining stay (→ DefaultIconPack).
  */
 fun UiPackSpec.toIconPack(): IconPack? {
     val remap: Map<IconKey, IconKey> = iconRemap.mapNotNull { (from, to) ->
@@ -36,8 +36,8 @@ fun UiPackSpec.toIconPack(): IconPack? {
 }
 
 /**
- * Übersetzt [UiPackSpec.navStyle] in einen [ShellDescriptor], der den Form-Faktor-Default überschreibt.
- * `null`, wenn kein/ein ungültiger navStyle gesetzt ist (→ Form-Faktor-Default bleibt).
+ * Translated [UiPackSpec.navStyle] in a [ShellDescriptor], the the Form-Factor-Default overwrites.
+ * `null`, if no/a invalid navStyle set is (→ Form-Factor-Default remains).
  */
 fun UiPackSpec.shellOverride(): ShellDescriptor? {
     val style = navStyle?.let { name -> ShellNavStyle.entries.firstOrNull { it.name == name } } ?: return null
@@ -45,10 +45,10 @@ fun UiPackSpec.shellOverride(): ShellDescriptor? {
 }
 
 /**
- * Übersetzt die theme-Sektion in einen [TokenOverride]. Akzent als `#RRGGBB`/`RRGGBB` tolerant geparst
- * (ungültig → null), Eckradius auf 0..32 dp geclampt. `null`, wenn keine theme-Felder gesetzt sind.
- * Das **E-Ink-Gate** (Akzent nur bei `allowsAccentColor`) liegt NICHT hier, sondern host-erzwungen in
- * [com.inkleaf.app.ui.theme.KomgaReaderTheme] — dieser Konverter ist rein.
+ * Translated the theme-Section in a [TokenOverride]. Accent as `#RRGGBB`/`RRGGBB` tolerant parsed
+ * (invalid → null), Corner on 0..32 dp clamped. `null`, if no theme-fields set are.
+ * The **E-Ink-Gate** (Accent only at `allowsAccentColor`) lies NOT here, but host-forced in
+ * [com.inkleaf.app.ui.theme.KomgaReaderTheme]  -  this Converter is pure.
  */
 fun UiPackSpec.tokenOverride(): TokenOverride? {
     val accent = accentHex?.let(::parseHexColor)
@@ -57,7 +57,7 @@ fun UiPackSpec.tokenOverride(): TokenOverride? {
     return TokenOverride(accent, corner)
 }
 
-/** Parst `#RRGGBB` oder `RRGGBB` in eine [Color]; `null` bei ungültigem Format. Rein, ohne Android. */
+/** Parses `#RRGGBB` or `RRGGBB` in a [Color]; `null` at invalid Format. Rein, without Android. */
 fun parseHexColor(hex: String): Color? {
     val cleaned = hex.removePrefix("#")
     if (cleaned.length != 6) return null

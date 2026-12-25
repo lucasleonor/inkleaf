@@ -937,16 +937,16 @@ In the `Strings` interface (`app/src/main/kotlin/com/komgareader/app/i18n/String
 
 In `StringsDe`:
 ```kotlin
-    override val statsTitle = "Statistik"
-    override val statsTotalTime = "Gesamtlesezeit"
-    override val statsPerReader = "Nach Lesemodus"
-    override val statsStarted = "Begonnene Werke"
-    override val statsFinished = "Abgeschlossene Werke"
-    override val statsReaderPaged = "Seiten"
+    override val statsTitle = "Statistics"
+    override val statsTotalTime = "Total reading time"
+    override val statsPerReader = "By reader mode"
+    override val statsStarted = "Started works"
+    override val statsFinished = "Finished works"
+    override val statsReaderPaged = "Paged"
     override val statsReaderWebtoon = "Webtoon"
-    override val statsReaderComic = "Comic (geführt)"
-    override val statsReaderNovel = "Roman"
-    override val statsEmpty = "Noch keine Lesezeit erfasst."
+    override val statsReaderComic = "Comic (guided)"
+    override val statsReaderNovel = "Novel"
+    override val statsEmpty = "No reading time recorded yet."
     override fun statsDuration(hours: Int, minutes: Int) =
         if (hours > 0) "$hours Std $minutes Min" else "$minutes Min"
 ```
@@ -1073,7 +1073,7 @@ SettingsSection(
 Check `app/src/main/kotlin/com/komgareader/app/ui/icons/` for an existing chart/stats glyph in
 `IconKey` / `DefaultIconPack`. If one exists, reuse it as `AppIcons.Stats`. If not, add an
 `IconKey.Stats` + a Lucide glyph mapping in `DefaultIconPack` and an `AppIcons.Stats` accessor,
-following the existing icon-registry pattern (`eink-design-language.md` → Icon-System). Do **not**
+following the existing icon-registry pattern (`eink-design-language.md` → icon system). Do **not**
 use a Material icon.
 
 - [ ] **Step 6: Build + run unit tests**

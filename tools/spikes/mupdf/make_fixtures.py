@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt CBZ/PDF/EPUB-Test-Fixtures in <zielordner> (für Instrumented-Tests)."""
+"""Generates CBZ/PDF/EPUB test fixtures in <target-dir> (for instrumented tests)."""
 import io, sys, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -15,7 +15,7 @@ def _page(label: str, n: int) -> Image.Image:
     for i in range(6):
         y = 220 + i * 150
         d.rectangle([60, y, PAGE_W - 60, y + 90], fill=(20, 20, 20))
-    d.text((60, 90), f"{label} Seite {n}", fill="white", font=ImageFont.load_default())
+    d.text((60, 90), f"{label} page {n}", fill="white", font=ImageFont.load_default())
     return img
 
 
@@ -32,9 +32,9 @@ def make_pdf(p: Path):
 def make_epub(p: Path):
     container = '<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
     opf = '<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="b"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="b">urn:uuid:fx</dc:identifier><dc:title>FX</dc:title><dc:language>de</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>'
-    nav = '<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>n</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">K1</a></li></ol></nav></body></html>'
-    para = ("Die Sonne ging über dem zerfallenen Turm auf. " * 14)
-    c1 = f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>K1</title></head><body><h1>Kapitel 1</h1><p>{para}</p><p>{para}</p></body></html>'
+    nav = '<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>n</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">C1</a></li></ol></nav></body></html>'
+    para = ("The sun rose over the ruined tower. " * 14)
+    c1 = f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>C1</title></head><body><h1>Chapter 1</h1><p>{para}</p><p>{para}</p></body></html>'
     with zipfile.ZipFile(p, "w") as z:
         zi = zipfile.ZipInfo("mimetype"); zi.compress_type = zipfile.ZIP_STORED
         z.writestr(zi, "application/epub+zip")

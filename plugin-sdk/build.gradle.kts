@@ -5,23 +5,23 @@ plugins {
     `java-library`
 }
 
-// Geshadetes Single-Jar-SDK für externe Plugin-Autoren.
-// Bündelt die Klassen von :domain, :source-api und :plugin-api in einem einzigen Jar –
-// ohne Paket-Relocation, ohne Drittanbieter-Libs (kotlin-stdlib, kotlinx-coroutines).
-// Ein Plugin-APK linkt nur noch: compileOnly("com.inkleaf:plugin-sdk:0.1.0")
+// Shaded single-jar SDK for external plugin authors.
+// Bundles the classes of :domain, :source-api and :plugin-api in a single jar –
+// without package relocation, without third-party libs (kotlin-stdlib, kotlinx-coroutines).
+// A plugin APK only links: compileOnly("com.inkleaf:plugin-sdk:0.1.0")
 group = "com.inkleaf"
 version = "0.1.0"
 
 dependencies {
-    // Bringt :source-api und :domain transitiv mit
+    // Brings in :source-api and :domain transitively
     implementation(project(":plugin-api"))
 }
 
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
     archiveClassifier.set("")
 
-    // Nur unsere eigenen Projektklassen einschließen – keine Stdlib, keine externen Libs.
-    // Shadow-dependencies-Block schränkt ein, welche aufgelösten Artefakte gemergt werden.
+    // Include only our own project classes – no stdlib, no external libs.
+    // The shadow dependencies block limits which resolved artifacts get merged.
     dependencies {
         include(project(":domain"))
         include(project(":source-api"))
@@ -29,7 +29,7 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
     }
 }
 
-// Standard-jar-Task deaktivieren, damit nur das Shadow-Jar veröffentlicht wird
+// Disable the standard jar task so that only the shadow jar is published
 tasks.named<Jar>("jar") {
     enabled = false
 }
@@ -38,7 +38,7 @@ publishing {
     publications {
         create<MavenPublication>("shadow") {
             artifactId = "plugin-sdk"
-            // Shadow-Komponente publiziert das gefettete Jar mit bereinigtem POM
+            // The shadow component publishes the fat jar with a cleaned-up POM
             from(components["shadow"])
         }
     }

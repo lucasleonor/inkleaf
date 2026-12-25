@@ -39,7 +39,7 @@ class BrowsePagingTest {
         Series(id = 0L, sourceId = 1L, remoteId = remoteId, title = remoteId, coverUrl = null)
 
     @Test
-    fun `sammelt Serien über alle Seiten`() = runTest {
+    fun `collects series across all pages`() = runTest {
         val source = PagedFakeSource(
             listOf(
                 listOf(series("a"), series("b")),
@@ -54,16 +54,16 @@ class BrowsePagingTest {
     }
 
     @Test
-    fun `einzelne Seite ohne Folgeseite liefert genau diese`() = runTest {
+    fun `single page without next page returns exactly that`() = runTest {
         val source = PagedFakeSource(listOf(listOf(series("a"), series("b"))))
 
         assertEquals(listOf("a", "b"), browseAllSeries(source).map { it.remoteId })
     }
 
     @Test
-    fun `maxPages begrenzt eine endlose Quelle`() = runTest {
-        // hasNextPage ist immer true (page < lastIndex einer faktisch unendlichen Liste simuliert
-        // über eine Quelle, die jede Seite als nicht-letzte meldet).
+    fun `maxPages caps an endless source`() = runTest {
+        // hasNextPage is always true (page < lastIndex of a practically infinite list simulated
+        // via a source that reports every page as not-last).
         val endless = object : BrowsableSource by PagedFakeSource(emptyList()) {
             override suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series> =
                 PagedResult(items = listOf(series("p$page")), hasNextPage = true)

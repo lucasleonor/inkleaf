@@ -1,83 +1,83 @@
-# Modulare UI: Shell-Pack — die Form-Faktor-Naht
+# Modular UI: shell pack — the form-factor seam
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Phase:** ui-modularity (P2/P3-Strang)
+**As of:** 2026-06-12 · **Status:** Design (not yet built) · **Phase:** ui-modularity (P2/P3 strand)
 
-## 1. Ziel
+## 1. Goal
 
-Die ganze UI **um die Reader-Engines herum** auswechselbar machen — bis zu einer komplett
-anders aufgebauten Oberfläche, die **dasselbe kann, aber fundamental anders angeordnet** ist
-(Nav woanders, Buttons an anderen Orten, anderer Layout-Baum). Motivierender Fall: ein
-**Phone-Formfaktor**, der sich vom heutigen E-Ink/Tablet-Layout im **Skelett selbst**
-unterscheidet — nicht nur im Stil.
+Make the whole UI **around the reader engines** replaceable — up to a completely
+differently-structured surface that **can do the same but is fundamentally arranged differently**
+(nav somewhere else, buttons in other places, different layout tree). Motivating case: a
+**phone form factor** that differs from today's E-Ink/tablet layout in the **skeleton itself** —
+not just in style.
 
-Core hält die Funktionalität, die UI stellt nur dar. Eine neue Oberfläche = **neue Impl hinter
-der Naht, kein Kern-Umbau** (gleiches Naht-Prinzip wie Quellen/Geräte/Theme).
+Core holds the functionality, the UI only presents it. A new surface = **new impl behind the
+seam, no core rework** (same seam principle as sources/devices/theme).
 
-## 2. Das 3-Schichten-Modell
+## 2. The 3-layer model
 
-Die modulare UI staffelt sich in drei Schichten, jede eine Naht mit Default + Built-in-Varianten:
+The modular UI is tiered in three layers, each a seam with a default + built-in variants:
 
-| Schicht | Tauscht | Auswahl-Trigger | Status |
+| Layer | Swaps | Selection trigger | Status |
 |---|---|---|---|
-| **Theme-Pack** (`UiPack`) | Look: Farbe/Token/Typo/Shapes | Geräteklasse (`DisplayBehavior`) | **gebaut** (Mono/Kaleido/Lcd) |
-| **Shell-Pack** (`AppShellState`/`DefaultShell`) | **ganzes Layout-Skelett**: Nav-Ort, Anordnung, Baum | **Form-Faktor** (Fensterbreite) | **dieser Spec** |
-| **Region-Slots** (`UiSlotPack`) | einzelne Chrome-Regionen, die ein Shell-Pack platziert | vom Shell-Pack gewählt | header+homeHeader gebaut, Rest Soll |
+| **Theme pack** (`UiPack`) | Look: colour/token/typo/shapes | Device class (`DisplayBehavior`) | **built** (Mono/Kaleido/Lcd) |
+| **Shell pack** (`AppShellState`/`DefaultShell`) | **whole layout skeleton**: nav location, arrangement, tree | **Form factor** (window width) | **this spec** |
+| **Region slots** (`UiSlotPack`) | individual chrome regions, placed by a shell pack | chosen by the shell pack | header+homeHeader built, rest should |
 
-Der Shell-Pack ist die **neue oberste Naht**: das `homeHeader`-Muster eine Ebene höher
+The shell pack is the **new topmost seam**: the `homeHeader` pattern one level up
 (`DefaultHomeHeader(state)` → `DefaultShell(appShellState)`).
 
-**Form-Faktor (Shell) ⟂ Geräteklasse (Theme)** sind orthogonale Achsen (konsistent mit
-„Geräteklassen sind nicht binär"):
-- Boox = breit (expanded) + E-Ink → **Tablet-Shell + Mono-Theme**
-- Phone = schmal (compact) + LCD → **Phone-Shell + Lcd-Theme**
-- kleines E-Ink = compact + eink → **Phone-Shell + Mono-Theme** (fällt automatisch richtig)
+**Form factor (shell) ⟂ device class (theme)** are orthogonal axes (consistent with
+"device classes are not binary"):
+- Boox = wide (expanded) + E-Ink → **tablet shell + mono theme**
+- Phone = narrow (compact) + LCD → **phone shell + Lcd theme**
+- small E-Ink = compact + eink → **phone shell + mono theme** (if out correctly by itself)
 
-## 3. Vertragsform: Ansatz 1 jetzt, Ansatz 3 als Endform
+## 3. Contract form: approach 1 now, approach 3 as the end form
 
-Zwei Formen, gestaffelt wie bei Quellen-Plugins und Theme:
+Two forms, tiered like source plugins and theme:
 
-1. **In-Tree-Compose-Shell-Pack (dieser Spec):** `@Composable (AppShellState) -> Unit`, ordnet mit
-   voller Compose-Freiheit an. Built-ins (Default-/Phone-Shell) sind Compose — wie `DefaultHomeHeader`.
-3. **Deklarativer Shell-Pack (Endform, externe APK-Packs, Phase 4 — NICHT dieser Spec):** externer Pack
-   liefert **kein** arbiträres Compose mit Host-Rechten, sondern einen **Daten-Deskriptor** (Nav-Stil-Enum,
-   welche Region an welchem Anker). Der Host shippt **eine** `DeclarativeShell` (selbst ein Ansatz-1-Built-in,
-   parametrisiert per Deskriptor) und rendert **dieselben** `AppShellState`-Stücke an die genannten Plätze.
+1. **In-tree Compose shell pack (this spec):** `@Composable (AppShellState) -> Unit`, arranges with
+   full Compose freedom. Built-ins (Default-/Phone-Shell) are Compose — like `DefaultHomeHeader`.
+3. **Declarative shell pack (end form, external APK packs, phase 4 — NOT this spec):** an external pack
+   delivers **no** arbitrary Compose with host rights, but a **data descriptor** (nav-style enum,
+   which region at which anchor). The host ships **one** `DeclarativeShell` (itself an approach-1 built-in,
+   parametrized by descriptor) and renders the **same** `AppShellState` pieces at the named places.
 
-**Der 1→3-Pfad ist Evolution, kein Rewrite:** beide Formen konsumieren **dieselbe** `AppShellState`.
-Form 3 ist nur Form 1, bei der die Anordnung von Daten statt Code getrieben ist.
+**The 1→3 path is evolution, not a rewrite:** both forms consume the **same** `AppShellState`.
+Form 3 is only form 1 where the arrangement is driven by data instead of code.
 
-**Die Bedingung, die 1→3 trägt (im Design ab Tag 1 erzwingen):** `AppShellState` ist ein **Satz
-benannter, einzeln renderbarer Stücke** mit **endlichem Anordnungs-Vokabular** — **nie** ein opaker
-„hier ist ein Content-Lambda, mach was"-Blob. Opak = ein Deskriptor kann es nie nachbauen.
+**The condition that carries 1→3 (enforce in the design from day 1):** `AppShellState` is a **set of
+named, individually renderable pieces** with a **finite arrangement vocabulary** — **never** an opaque
+"here is a content lambda, do something" blob. Opaque = a descriptor could never rebuild it.
 
-## 4. Der Schnitt: Core-Nav ⟂ Shell-Anordnung
+## 4. The cut: core nav ⟂ shell arrangement
 
-Es gibt **zwei Sorten Navigation**; der Schnitt läuft dazwischen:
+There are **two kinds of navigation**; the cut runs between them:
 
-| | Was | Besitzer |
+| | What | Owner |
 |---|---|---|
-| **Route-Nav** | Stack voller Screens: `home` → `series/{}` → `reader/…` → `settings`. Back-Stack, Deep-Link, Route-Args, `onOpenSeries`/`onOpenBook`/`onHome` | **Core** (`MainActivity` NavHost) — **unberührt** |
-| **Destination-Nav** | Tab-Wechsel *innerhalb* `home`: Library ↔ Collections ↔ Groups ↔ Plugins ↔ Settings | Shell-Pack rendert das **Steuer-Element**; Core besitzt **Menge + Inhalt + Auswahl-State** |
+| **Route nav** | Stack of full screens: `home` → `series/{}` → `reader/…` → `settings`. Back stack, deep link, route args, `onOpenSeries`/`onOpenBook`/`onHome` | **Core** (`MainActivity` NavHost) — **untouched** |
+| **Destination nav** | Tab switch *within* `home`: library ↔ collections ↔ groups ↔ plugins ↔ settings | Shell pack renders the **control**; core owns **set + content + selection state** |
 
-**Der Shell-Pack-Bereich = exakt das heutige `HomeScreen`.** Nichts darüber, nichts darunter:
+**The shell-pack area = exactly today's `HomeScreen`.** Nothing above it, nothing below:
 
 ```
-NavHost (Core, unberührt)
-├─ "home"      → AppShell(appShellState)   ◄── HIER tauscht der Shell-Pack
-│                 DefaultShell = Bottom-Bar | PhoneShell = Drawer/Rail
-├─ "series/{}" → SeriesDetailScreen        (eigene Route, header-Slot)
-├─ "reader/…"  → ReaderRoute               (Core, UNBERÜHRT — Geschwister-Route)
+NavHost (core, untouched)
+├─ "home"      → AppShell(appShellState)   ◄── the shell pack swaps HERE
+│                 DefaultShell = bottom bar | PhoneShell = drawer/rail
+├─ "series/{}" → SeriesDetailScreen        (own route, header slot)
+├─ "reader/…"  → ReaderRoute               (core, UNTOUCHED — sibling route)
 └─ "settings"  → SettingsRoute
 ```
 
-**Reader bleibt unberührt, weil er eine Geschwister-Route ist**, die **über** die Home-Shell
-gepusht wird — er liegt nicht *in* der Shell. Buch öffnen = NavHost pusht `reader/…`, Shell-Pack
-ist nicht beteiligt. „Reader unberührt" kostet daher nichts.
+**The reader stays untouched because it is a sibling route** pushed **on top of** the home shell —
+it does not lie *in* the shell. Opening a book = NavHost pushes `reader/…`, the shell pack
+is not involved. "Reader untouched" therefore costs nothing.
 
-## 5. Die Capability-Surface `AppShellState`
+## 5. The capability surface `AppShellState`
 
 ```kotlin
-// Core baut das. Shell-Pack liest + ordnet an.
+// Core builds it. Shell pack reads + arranges it.
 data class AppShellState(
     val destinations: List<ShellDestination>,
     val selectedId: ShellDestinationId,
@@ -85,96 +85,96 @@ data class AppShellState(
 )
 
 data class ShellDestination(
-    val id: ShellDestinationId,            // stabile Enum-ID (LIBRARY/COLLECTIONS/GROUPS/PLUGINS/SETTINGS)
-    val icon: ImageVector,                 // für das Nav-Control
-    val label: String,                     // lokalisiert
-    val header: HomeHeaderState,           // per-Tab-Header — SCHON GEBAUT, wiederverwendet
-    val content: @Composable () -> Unit,   // host-gebauter Tab-Screen (volle Logik im Core)
+    val id: ShellDestinationId,            // stable enum ID (LIBRARY/COLLECTIONS/GROUPS/PLUGINS/SETTINGS)
+    val icon: ImageVector,                 // for the nav control
+    val label: String,                     // localized
+    val header: HomeHeaderState,           // per-tab header — ALREADY BUILT, reused
+    val content: @Composable () -> Unit,   // host-built tab screen (full logic in core)
 )
 ```
 
-### Der entscheidende Schnitt — Daten vs. host-gebautes Composable
+### The decisive cut — data vs. host-built composable
 
-| Stück | Form | Warum |
+| Piece | Form | Why |
 |---|---|---|
-| **Nav** (`destinations` + `selectedId` + `onSelect`) | **Daten** | Das **Widget selbst** (Bottom-Bar vs. Drawer vs. Rail) *ist* die Variabilität. Pack **baut** das Nav-Control aus den Daten → genau hier entsteht der Form-Faktor-Unterschied. Reine Präsentation über (Icon, Label, Auswahl), **null Logik** → kein Leck. |
-| **content** | host-gebautes `@Composable` | Trägt volle Screen-Logik. Pack **platziert** nur, baut nie nach (sonst Duplikat). |
-| **header** | `HomeHeaderState` (Surface) | Schon Capability-Surface (status/search/filter/menu/actions host-gebaut). Pack arrangiert via bestehenden `homeHeader`-Slot. |
+| **nav** (`destinations` + `selectedId` + `onSelect`) | **Data** | The **widget itself** (bottom bar vs. drawer vs. rail) *is* the variability. Pack **builds** the nav control from the data → exactly here the form-factor difference arises. Pure presentation over (icon, label, selection), **zero logic** → no leak. |
+| **content** | host-built `@Composable` | Carries the full screen logic. Pack only **places** it, never rebuilds it (else duplicate). |
+| **header** | `HomeHeaderState` (surface) | Already a capability surface (status/search/filter/menu/actions host-built). Pack arranges via the existing `homeHeader` slot. |
 
-**Prinzip (Verfeinerung von „UI neu, Kernlogik gleich"):** *Reine-Präsentation-über-Daten*-Stücke
-(Nav) gehen als **Daten** rein — die Widget-Wahl *ist* die Variabilität, also darf das Pack sie neu
-bauen. *Logik-gebundene* Stücke (content, header-Menüs) gehen als **host-gebaute** Composables; das
-Pack platziert nur.
+**Principle (refinement of "new UI, same core logic"):** *pure-presentation-over-data* pieces
+(nav) go in as **data** — the widget choice *is* the variability, so the pack may build it
+new. *logic-bound* pieces (content, header menus) go in as **host-built** composables; the
+pack only places them.
 
-### Endliches Anker-Vokabular (Soll-Grammatik, NICHT in diesem Spec gebaut)
+### Finite anchor vocabulary (should-be grammar, NOT built in this spec)
 
-Nur dokumentiert, damit In-Tree-Packs es nicht sprengen (1→3-Bedingung):
-- `ShellNavStyle = BOTTOM_BAR | SIDE_RAIL | DRAWER` — was ein künftiger Deskriptor wählt.
-- Header sitzt fix über dem Content; Content füllt den Rest. **Variabel ist nur Nav-Stil + sein Ort.**
-- → Die Deskriptor-Grammatik einer getabten Shell ist winzig (im Kern `navStyle`). YAGNI: heute baut der
-  In-Tree-Pack frei in Compose, das Enum existiert nur als dokumentierte Zielform.
+Only documented so in-tree packs do not break it (1→3 condition):
+- `ShellNavStyle = BOTTOM_BAR | SIDE_RAIL | DRAWER` — what a future descriptor chooses.
+- header sits fixed above the content; content fills the rest. **Only nav style + its location are variable.**
+- → The descriptor grammar of a tabbed shell is tiny (essentially `navStyle`). YAGNI: today the
+  in-tree pack builds freely in Compose; the enum exists only as the documented target form.
 
-### Mechanik wandert mit
+### Mechanics move along
 
-`LocalContentBottomInset` (gemessene Nav-Höhe → Scroller halten letzte Items frei) besitzt künftig
-**der Shell-Pack** — ein Bottom-Bar-Pack stellt ihn, ein Drawer-Pack braucht ihn evtl. nicht.
-Core-Content liest ihn unverändert.
+`LocalContentBottomInset` (measured nav height → scrollers keep last items free) will belong to
+**the shell pack** — a bottom-bar pack provides it, a drawer pack may not need it.
+Core content reads it unchanged.
 
-## 6. Auswahl: Form-Faktor-Trigger
+## 6. Selection: form-factor trigger
 
-Spiegelbild der Theme-Auswahl: pure Funktion + Registry.
+Mirror image of the theme selection: pure function + registry.
 
 ```kotlin
-fun shellPackFor(windowSizeClass: WindowWidthSizeClass): ShellPack   // compact → Phone, sonst Default
-object ShellPackRegistry { /* analog UiPackRegistry */ }
+fun shellPackFor(windowSizeClass: WindowWidthSizeClass): ShellPack   // compact → Phone, else Default
+object ShellPackRegistry { /* analogous to UiPackRegistry */ }
 ```
 
-Im Host (`MainActivity`/`KomgaReaderTheme`) ausgewertet, als `LocalAppShell` bereitgestellt.
-Fehlt ein Pack → Default (nie `null`, analog `StubSource`/`DefaultSlots`).
+Evaluated in the host (`MainActivity`/`KomgaReaderTheme`), provided as `LocalAppShell`.
+Missing pack → default (never `null`, analogous to `StubSource`/`DefaultSlots`).
 
-- **Auto nach Fensterbreite (dieser Spec):** compact (<600dp) → Phone-Shell; medium/expanded → Default.
-- **User-Override (Soll, NICHT dieser Spec):** Shell manuell erzwingen, wie der `DisplayMode`-Override
-  beim Theme — additiv, später.
+- **Auto by window width (this spec):** compact (<600dp) → phone shell; medium/expanded → default.
+- **User override (should, NOT this spec):** force a shell manually, like the `DisplayMode` override
+  for the theme — additive, later.
 
-## 7. Bau-Reihenfolge (Phasen)
+## 7. Build order (phases)
 
-- **Phase A — Surface extrahieren (verhaltens-erhaltend):** `AppShellState`/`ShellDestination`/
-  `ShellDestinationId` definieren. Die **Logik** aus `HomeScreen` (Tab-State, query/typeFilter/
-  downloadedOnly, Dialog-Flags, openCollectionId, ViewModels) in einen Core-„ShellHost" ziehen, der
-  `AppShellState` baut. Das **Rendering** (Scaffold + `EinkBottomBar` + `when(selected)`) wird
-  `DefaultShell` — **pixelgleich** zum heutigen Layout. Bestehende Tests als Netz. Reiner Resolver-Test
-  analog `SlotFallbackTest` (fehlendes Pack → Default).
-- **Phase B — Auswahl-Naht:** `shellPackFor(windowSizeClass)` + `ShellPackRegistry` + `LocalAppShell`-
-  Wiring im Host. Für alle heutigen Breiten weiter `DefaultShell` → **keine** Verhaltensänderung.
-- **Phase C — Phone-Shell als Swap-Beweis:** zweites Built-in (`PhoneShell`, Drawer/Rail-Nav, andere
-  Anordnung) aus **derselben** `AppShellState`. Beweist Form-Faktor-Tausch **end-to-end** auf dem
-  Emulator (compact-Breite) — analog wie Mono/Kaleido/Lcd den Theme-Tausch und `AlternativeHomeHeader`
-  den Header-Tausch beweisen.
+- **Phase A — extract the surface (behavior-preserving):** define `AppShellState`/`ShellDestination`/
+  `ShellDestinationId`. Move the **logic** from `HomeScreen` (tab state, query/typeFilter/
+  downloadedOnly, dialog flags, openCollectionId, ViewModels) into a core "ShellHost" that
+  builds `AppShellState`. The **rendering** (scaffold + `EinkBottomBar` + `when(selected)`)
+  becomes `DefaultShell` — **pixel-identical** to today's layout. Existing tests as the safety net. Pure resolver test
+  analogous to `SlotFallbackTest` (missing pack → default).
+- **Phase B — selection seam:** `shellPackFor(windowSizeClass)` + `ShellPackRegistry` + `LocalAppShell`
+  wiring in the host. For all current widths still `DefaultShell` → **no** behavior change.
+- **Phase C — phone shell as the swap proof:** second built-in (`PhoneShell`, drawer/rail nav, different
+  arrangement) from the **same** `AppShellState`. Proves the form-factor swap **end-to-end** on the
+  emulator (compact width) — analogous to how Mono/Kaleido/Lcd prove the theme swap and
+  `AlternativeHomeHeader` proves the header swap.
 
-**Soll/später (nicht dieser Spec):** übrige Region-Slots (overlay/tiles/settings/dialog), `ui-api`-Modul,
-`DeclarativeShell` + externer APK-Pack-Lader (Phase 4), User-Override des Form-Faktors.
+**Should/later (not this spec):** the remaining region slots (overlay/tiles/settings/dialog), `ui-api` module,
+`DeclarativeShell` + external APK pack loader (phase 4), user override of the form factor.
 
-## 8. Invarianten (host-erzwungen, NIE im Pack)
+## 8. Invariants (host-enforced, NEVER in the pack)
 
-- **E-Ink: Bewegung/Akzent** bleiben am Host (`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`).
-  Ein Shell-Pack liefert Inhalt/Struktur/Anordnung, **nie** die Bewegungs-/Farb-Policy
+- **E-Ink: motion/accent** stay with the host (`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`).
+  A shell pack delivers content/structure/arrangement, **never** the motion/colour policy
   (`eink-design-language.md`, `animation-gating.md`).
-- **Quellen-Agnostik:** der ShellHost baut Content aus den bestehenden Screens/VMs — keine
-  quellen-spezifischen Typen (`source-agnostic-integration.md`).
-- **docs-match-code:** dieser Spec, `big-picture-and-goals.md` (ui-modularity), `architecture-seams.md`
-  und der `komga-plugins`-Skill werden beim Bauen im selben Commit auf den Ist-Stand gezogen.
+- **Source-agnosticism:** the ShellHost builds content from the existing screens/VMs — no
+  source-specific types (`source-agnostic-integration.md`).
+- **docs-match-code:** this spec, `big-picture-and-goals.md` (ui-modularity), `architecture-seams.md`
+  and the `komga-plugins` skill are brought up to the actual state in the same commit while building.
 
 ## 9. Tests
 
-- **Pure:** Resolver `shellPackFor` (compact→Phone, expanded→Default) + Fallback (fehlendes Pack→Default)
-  als Unit-Test, Compose-frei.
-- **E2E:** Emulator `eink_test` (Boox-Maße, expanded) zeigt `DefaultShell` unverändert; ein
-  compact-Profil zeigt `PhoneShell` mit Drawer/Rail — beide navigieren dieselben Destinations, öffnen
-  denselben Reader.
+- **Pure:** resolver `shellPackFor` (compact→Phone, expanded→Default) + fallback (missing pack→Default)
+  as a unit test, Compose-free.
+- **E2E:** emulator `eink_test` (Boox dimensions, expanded) shows `DefaultShell` unchanged; a
+  compact profile shows `PhoneShell` with drawer/rail — both navigate the same destinations, open
+  the same reader.
 
-## Bezug
+## References
 
-`big-picture-and-goals.md` (ui-modularity — 3-Schichten + Shell-Pack), `architecture-seams.md`
-(UI-Slot-Naht), `shared-structure-before-variants.md` (Gemeinsames vor der N-ten Variante),
-`komga-plugins`-Skill (Plugin-/Capability-Rezept). Vorbild: `modular-home-header`
-(`HomeHeaderState`/`DefaultHomeHeader` — dieselbe Form eine Ebene tiefer).
+`big-picture-and-goals.md` (ui-modularity — 3 layers + shell pack), `architecture-seams.md`
+(UI slot seam), `shared-structure-before-variants.md` (shared before the n-th variant),
+`komga-plugins` skill (plugin/capability recipe). Model: `modular-home-header`
+(`HomeHeaderState`/`DefaultHomeHeader` — the same shape one level down).

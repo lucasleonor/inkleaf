@@ -6,13 +6,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Parst ein JSON-Array benannter Reader-Preset-Einträge (data-only Plugin-Kategorie READER_PRESET)
- * in [ReaderPreset]. Rein — kein Android/I/O; das JSON kommt vom Host als String. `null` wenn der
- * Top-Level kein Array ist. Einträge ohne `name` werden übersprungen. Im `settings`-Objekt werden
- * unbekannte oder typ-falsche Keys übersprungen (gültige bleiben) → robuste Teil-Snapshots.
+ * Parses a JSON array of named reader preset entries (data-only plugin category READER_PRESET)
+ * into [ReaderPreset]. Pure — no Android/I/O; the JSON comes from the host as a string. `null` when the
+ * top level is not an array. Entries without `name` are skipped. In the `settings` object,
+ * unknown or wrongly-typed keys are skipped (valid ones remain) → robust partial snapshots.
  *
- * Fehlt einem Eintrag `abiVersion`, erbt er die im Manifest deklarierte [manifestAbi]. ABI-/Wert-
- * Validierung beim Anwenden ist Sache der UI/des Hosts (Setter clampen selbst).
+ * If an entry lacks `abiVersion`, it inherits the [manifestAbi] declared in the manifest. ABI/value
+ * validation on apply is the UI's/host's business (setters clamp themselves).
  */
 fun parseReaderPresetSpecs(json: String, manifestAbi: Int): List<ReaderPreset>? {
     val array = runCatching { JSONArray(json) }.getOrNull() ?: return null

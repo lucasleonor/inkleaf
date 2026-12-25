@@ -11,7 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Event-driven, capped-delta reading-time measurement — the single place this logic lives.
+ * Event-driven, capped-delta reading-time measurement  -  the single place this logic lives.
  * **No ticking timer** (E-Ink battery): time is only sampled at events that already happen
  * (enter / page-settle / leave). A page delta above the per-kind cap is clipped (idle guard).
  * Flushing uses the application scope, so a session survives reader/VM teardown (offline-first).

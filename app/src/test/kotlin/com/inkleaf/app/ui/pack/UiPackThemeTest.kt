@@ -14,12 +14,12 @@ import org.junit.jupiter.api.Test
 class UiPackThemeTest {
     private fun spec(theme: ThemeSpec?) = UiPackSpec("p", "Aurora", 2, theme = theme)
 
-    @Test fun `kein theme - null`() {
+    @Test fun `no theme - null`() {
         assertNull(spec(null).toUiPackOrNull())
         assertNull(spec(ThemeSpec(cornerRadiusDp = 16)).toUiPackOrNull())
     }
 
-    @Test fun `voller pack baut ColorScheme + Shapes + Tokens`() {
+    @Test fun `full pack builds ColorScheme + Shapes + Tokens`() {
         val pack = spec(
             ThemeSpec(
                 dark = ColorRolesSpec(background = "#15171C", surface = "#1C1F26", navDock = "#1C1F26", accent = "#3D5AFE", onAccent = "#FFFFFF"),
@@ -40,12 +40,12 @@ class UiPackThemeTest {
         assertTrue(t.usesShadows)
     }
 
-    @Test fun `nur-dark spec mirror't in light`() {
+    @Test fun `dark-only spec mirrors into light`() {
         val pack = spec(ThemeSpec(dark = ColorRolesSpec(background = "#15171C", accent = "#3D5AFE"))).toUiPackOrNull()!!
         assertEquals(Color(0xFF15171C), pack.colorScheme(dark = false).background)
     }
 
-    @Test fun `cornerRadius 0 ergibt 0dp medium (geclampter Pfad)`() {
+    @Test fun `cornerRadius 0 yields 0dp medium (clamped path)`() {
         val pack = spec(ThemeSpec(dark = ColorRolesSpec(accent = "#3D5AFE"), cornerRadiusDp = 0)).toUiPackOrNull()!!
         assertEquals(RoundedCornerShape(0.dp), pack.shapes.medium)
         assertEquals(0.dp, pack.designTokens(dark = true).cornerRadius)

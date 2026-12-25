@@ -6,9 +6,9 @@ import com.inkleaf.domain.source.PageRef
 import com.inkleaf.domain.source.buildPageRefs
 
 /**
- * Pures Ergebnis der Webtoon-Strip-Planung: der kapitelübergreifende [strip] (Index ↔ Kapitel/Seite),
- * die flache, nahtlose Seiten-Liste [pages] über alle Kapitel und der globale Startindex
- * [initialGlobalIndex]. Reine Daten — die Quelle mappt [pages] auf ihre Bild-Refs.
+ * Pure Result the Webtoon-Strip-Planning: the cross-chapter [strip] (Index ↔ Chapter/Page),
+ * the flat, seamless Pages-List [pages] over all Chapter and the global Start
+ * [initialGlobalIndex]. Pure Data  -  the Source map [pages] on their Picture-Refs.
  */
 data class WebtoonStripPlan(
     val strip: WebtoonStrip,
@@ -17,13 +17,13 @@ data class WebtoonStripPlan(
 )
 
 /**
- * Baut den nahtlosen, kapitelübergreifenden Webtoon-Strip rein und deterministisch: aus den
- * Kapiteln (remoteId + Seitenzahl), dem geöffneten Buch und dessen lokaler Startseite entsteht
- * der [WebtoonStrip], die flache Seiten-Liste (über [buildPageRefs] je Kapitel) und der globale
- * Startindex. Kein Netzabruf, kein I/O — die aufrufende Quelle holt die Kapitel/den Fortschritt
- * und mappt die [PageRef]s auf ihre Bild-Modelle.
+ * Builds the seamless, cross-chapter Webtoon-Strip rein and deterministic: out the
+ * Chapters (remoteId + Page), the opened Book and whose local Home arises
+ * the [WebtoonStrip], the flat Pages-List (over [buildPageRefs] je Chapter) and the global
+ * Start. No Network, no I/O  -  the calling Source holt the Chapter/the Progress
+ * and map the [PageRef]s on their Picture-Models.
  *
- * Ein unbekanntes [openedBookRemoteId] fällt auf das erste Kapitel zurück (Index 0).
+ * A unknown [openedBookRemoteId] falls on the first Chapter back (Index 0).
  */
 fun buildWebtoonStrip(
     chapters: List<WebtoonChapter>,

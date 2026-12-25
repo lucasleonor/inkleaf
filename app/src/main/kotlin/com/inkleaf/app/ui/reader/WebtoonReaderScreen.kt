@@ -34,22 +34,22 @@ import com.inkleaf.ui.slots.ReaderTapZones
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-/** Anteil eines Bildschirms, der beim Frame-Sprung als Überlappung erhalten bleibt (≈30%). */
+/** Share a Screen, the at Frame-Sprung as Overlap receive remains (≈30%). */
 private const val FRAME_OVERLAP = 0.30f
 
 /**
- * Webtoon-Reader: alle Kapitel nahtlos untereinander (FillWidth, volle Breite),
- * immer im Vollbild. Ein Tipp in die Mitte blendet ein durchscheinendes Overlay
- * mit Zurück-Button ein/aus — ohne die Scrollposition zu verändern.
+ * Webtoon-Reader: all Chapter seamless among (FillWidth, full Wide),
+ * always in Fullscreen. A Tip in the Center hides a translucent Overlay
+ * with Back-Button a/out  -  without the Scroll to change.
  *
- * - [DisplayMode.SMARTPHONE]: frei scrollbar mit Smooth-Scroll; Frame-Tasten animiert.
- * - [DisplayMode.EINK]: kein Free-Scroll. „Blättern“ = Frame-Sprung um ~1 Bildschirm
- *   über die Tap-Zonen **links/rechts** sowie Hardware-/Lautstärke-Tasten ([frameSteps]),
- *   ohne Animation und mit einem GC-Full-Refresh pro Frame.
+ * - [DisplayMode.SMARTPHONE]: free scrollbar with Smooth-Scroll; Frame-Tasten animated.
+ * - [DisplayMode.EINK]: no Free-Scroll. "Scroll" = Frame-Sprung to ~1 Screen
+ *   over the Tap-Zones **links/right** as Hardware-/Volume-Tasten ([frameSteps]),
+ *   without Animation and with a GC-Full-Refresh per Frame.
  *
- * Overlay/Footer laufen über [ReaderScaffold]; die Tap-Zonen sind deklarativ über `tapZones`
- * mit bespoke Aktionen belegt (E-Ink-gegatete Frame-Sprünge statt Seiten-Navigation) — die
- * Host-Drittel-Geometrie bleibt, nur die Zonen-Aktionen sind hier andere.
+ * Overlay/Footer run over [ReaderScaffold]; the Tap-Zones are declarative over `tapZones`
+ * with bespoke Actions assigned (E-Ink-gated Frame-Jumps instead Pages-Navigation)  -  the
+ * Host-Third-Geometry remains, only the Zones-Actions are here other.
  */
 @Composable
 fun WebtoonReaderScreen(
@@ -75,13 +75,13 @@ fun WebtoonReaderScreen(
 
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, listState.firstVisibleItemIndex)
 
-    // Platzhalter-Höhe für noch nicht geladene Seiten: ≈ ein Bildschirm. Damit
-    // reserviert jedes Item Platz, bevor das Bild da ist — die LazyColumn
-    // komponiert nur die sichtbaren + nächsten Items und löst nicht Hunderte
-    // gleichzeitiger Bild-Requests aus (sonst Lade-Sturm bei langen Strips).
+    // Placeholder-Height for still not loaded Pages: ≈ a Screen. So
+    // reserves each item's space before the image is there  -  the LazyColumn
+    // composed only the visible + next Items and triggers not Hundreds
+    // simultaneous Picture-Requests out (otherwise Lade-Storm at long Strips).
     val placeholderHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    // Frame-Sprung: ~1 Bildschirmhöhe (mit Überlappung). E-Ink ohne Animation; Smartphone animiert.
+    // Frame-Sprung: ~1 Screen (with Overlap). E-Ink without Animation; Smartphone animated.
     suspend fun jumpFrame(direction: Int) {
         val viewport = listState.layoutInfo.viewportSize.height
         if (viewport <= 0) return
@@ -89,7 +89,7 @@ fun WebtoonReaderScreen(
         if (eink) listState.scrollBy(delta) else listState.animateScrollBy(delta)
     }
 
-    // Hardware-/Lautstärke-Tasten → Frame-Sprung
+    // Hardware-/Volume-Tasten → Frame-Sprung
     LaunchedEffect(frameSteps, eink) {
         frameSteps.collect { jumpFrame(it) }
     }
@@ -106,12 +106,12 @@ fun WebtoonReaderScreen(
         onBack = onBack,
         onHome = onHome,
         onSettings = onSettings,
-        // Tap-Navigation läuft hier über jumpFrame (siehe tapZones), nicht über Seiten.
+        // Tap-Navigation runs here over jumpFrame (see tapZones), not over Pages.
         onPrev = {},
         onNext = {},
-        actions = { ReaderModeAction(onToggleMode, "Zu Paged-Modus wechseln") },
-        // Deklarative Tap-Zonen (Geometrie host-eigen). E-Ink: links/rechts = Frame zurück/vor,
-        // Mitte = Overlay. Smartphone: jede Zone togglet das Overlay, Drags gehen an die LazyColumn.
+        actions = { ReaderModeAction(onToggleMode, "To Paged-Mode switch") },
+        // Declarative Tap-Zones (Geometry host-own). E-Ink: links/right = Frame back/before,
+        // Center = Overlay. Smartphone: each Zone toggles the Overlay, Drags go to the LazyColumn.
         tapZones = if (eink) {
             ReaderTapZones.HorizontalThirds(
                 left = { scope.launch { jumpFrame(-1) } },
@@ -144,16 +144,16 @@ fun WebtoonReaderScreen(
                         .crossfade(false)
                         .build()
                 }
-                // Solange das Bild lädt: volle Platzhalterhöhe reservieren (damit die
-                // LazyColumn nur sichtbare + nächste Items komponiert, kein Lade-Sturm).
-                // Nach dem Laden die exakte Bild-Ratio per aspectRatio erzwingen — sonst
-                // bliebe das Item bildschirmhoch und kurze Seiten (Banner/Spacer) erschienen
-                // zentriert mit schwarzen Balken darüber/darunter. (FillWidth allein lässt
-                // AsyncImage bei unbegrenzter Höhe NICHT auf die Bildhöhe wrappen.)
+                // As the Picture loads: full Placeholder reserve (so the
+                // LazyColumn only visible + next Items composed, no Lade-Storm).
+                // After the Load the exact Picture-Ratio per aspectRatio force  -  otherwise
+                // would the Item screen-tall and short Pages (Banner/Spacer) appeared
+                // centered with black Bar ABOUT/below. (FillWidth alone lets
+                // AsyncImage at unbounded Height NOT on the Picture wrap.)
                 var aspect by remember(pageImage) { mutableStateOf(0f) }
                 FilteredReaderAsyncImage(
                     model = request,
-                    contentDescription = "Seite ${index + 1}",
+                    contentDescription = "Page ${index + 1}",
                     contentScale = ContentScale.FillWidth,
                     onState = { state ->
                         val size = (state as? AsyncImagePainter.State.Success)?.painter?.intrinsicSize

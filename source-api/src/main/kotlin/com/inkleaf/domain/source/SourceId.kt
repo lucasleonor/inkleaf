@@ -4,9 +4,9 @@ import com.inkleaf.domain.model.SourceKind
 import java.security.MessageDigest
 
 /**
- * Erzeugt global eindeutige, deterministische 64-bit-Quellen-IDs ohne zentrale
- * Registry — analog zu Mihons Source-ID. So koexistieren mehrere Server/Quellen
- * stabil. ID 0 ist für die lokale Quelle reserviert.
+ * Generates globally unique, deterministic 64-bit source IDs without a central
+ * registry — analogous to Mihon's source ID. This way multiple servers/sources
+ * coexist stably. ID 0 is reserved for the local source.
  */
 object SourceId {
 
@@ -27,6 +27,6 @@ object SourceId {
         for (i in 0 until 8) {
             id = (id shl 8) or (digest[i].toLong() and 0xff)
         }
-        return id and Long.MAX_VALUE // Sign-Bit löschen → immer >= 0
+        return id and Long.MAX_VALUE // clear sign bit → always >= 0
     }
 }

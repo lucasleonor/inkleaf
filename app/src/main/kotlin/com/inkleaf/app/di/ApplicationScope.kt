@@ -3,9 +3,9 @@ package com.inkleaf.app.di
 import javax.inject.Qualifier
 
 /**
- * Qualifier für den app-weit lebenden [kotlinx.coroutines.CoroutineScope]
- * (siehe [AppModule.applicationScope]). Unterscheidet ihn von anderen
- * injizierbaren Scopes und macht die Injektionsstelle selbsterklärend.
+ * Qualifier for the app-wide living [kotlinx.coroutines.CoroutineScope]
+ * (see [AppModule.applicationScope]). Distinguishes him from other
+ * injectable Scopes and does the Injection self-explanatory.
  */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)

@@ -3,18 +3,18 @@ package com.inkleaf.plugin.host
 import com.inkleaf.plugin.ConfigSchema
 import com.inkleaf.plugin.PluginMetadata
 
-/** Ein installiertes, ABI-kompatibles Quellen-Plugin (für die Settings-Auswahlliste). */
+/** An installed, ABI-compatible source plugin (for the settings selection list). */
 data class DiscoveredPlugin(
     val packageName: String,
-    /** SHA-256-Hex der Signing-Cert-Bytes — wird bei der Erst-Bestätigung (TOFU) angezeigt
-     *  und anschließend als Pin gespeichert. */
+    /** SHA-256 hex of the signing cert bytes — shown at first confirmation (TOFU)
+     *  and then stored as a pin. */
     val signatureSha256: String,
     val abiVersion: Int,
     val metadata: PluginMetadata,
     val configSchema: ConfigSchema,
-    /** Vollqualifizierter Klassenname der [com.inkleaf.plugin.SourcePlugin]-Implementierung,
-     *  wie im Manifest unter [PluginManifestKeys.ENTRY_CLASS] deklariert.
-     *  Wird von [com.inkleaf.plugin.host.PluginHost.sourceFor] benötigt, um das Plugin
-     *  zu laden — gehört zur Identität einer entdeckten Plugin-Quelle. */
+    /** Fully qualified class name of the [com.inkleaf.plugin.SourcePlugin] implementation,
+     *  as declared in the manifest under [PluginManifestKeys.ENTRY_CLASS].
+     *  Needed by [com.inkleaf.plugin.host.PluginHost.sourceFor] to load the plugin —
+     *  part of the identity of a discovered plugin source. */
     val entryClass: String,
 )

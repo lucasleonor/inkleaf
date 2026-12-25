@@ -13,13 +13,13 @@ import com.inkleaf.domain.source.SourceManager
 import okio.Buffer
 
 /**
- * Reine, testbare Kern-Logik: lädt die Bytes einer Seite über die Quellen-Naht.
- * Löst die Quelle aus dem [SourceManager] anhand der [SourceImage.sourceId] auf und
- * ruft [BrowsableSource.openPage] — kein UI-Code muss URLs oder Auth-Header kennen.
+ * Pure, testable Core-Logic: loads the Bytes a Page over the Sources-Seam.
+ * Triggers the Source out the [SourceManager] based the [SourceImage.sourceId] on and
+ * calls [BrowsableSource.openPage]  -  no UI-Code must URLs or Auth-Header know.
  */
 suspend fun loadPageBytes(model: SourceImage, sources: SourceManager): ByteArray {
     val source = sources.get(model.sourceId) as? BrowsableSource
-        ?: error("Quelle ${model.sourceId} nicht registriert")
+        ?: error("Source ${model.sourceId} not registered")
     return source.openPage(
         PageRef(
             index = model.pageNumber - 1,
@@ -31,10 +31,10 @@ suspend fun loadPageBytes(model: SourceImage, sources: SourceManager): ByteArray
 }
 
 /**
- * Coil-2-[Fetcher], der ein [SourceImage] über die Quellen-Naht (Naht A) in Bytes
- * auflöst, statt eine quellenspezifische URL + Auth-Header an Coil zu reichen.
- * Die Byte-Auflösung steckt in der reinen [loadPageBytes]; [fetch] umhüllt sie nur
- * mit der Coil-Verpackung.
+ * Coil-2-[Fetcher], the a [SourceImage] over the Sources-Seam (Seam A) in Bytes
+ * resolves, instead a source-specific URL + auth header to Coil to reach.
+ * The Byte-Resolution stuck in the pure [loadPageBytes]; [fetch] envelops they only
+ * with the Coil-Packaging.
  */
 class SourcePageFetcher(
     private val model: SourceImage,
@@ -54,7 +54,7 @@ class SourcePageFetcher(
         )
     }
 
-    /** Coil-Komponente: erzeugt für jedes [SourceImage] einen [SourcePageFetcher]. */
+    /** Coil-Component: generates for each [SourceImage] a [SourcePageFetcher]. */
     class Factory(private val sources: SourceManager) : Fetcher.Factory<SourceImage> {
         override fun create(data: SourceImage, options: Options, imageLoader: ImageLoader): Fetcher =
             SourcePageFetcher(data, options, sources)

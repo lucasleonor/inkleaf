@@ -51,6 +51,6 @@ data class ReadListUpdateDto(
     val bookIds: List<String>? = null,
 )
 
-/** Ausschnitt aus GET /users/me — nur die Rollen für die Schreib-Capability. */
+/** Excerpt from GET /users/me — only the roles for the write capability. */
 @Serializable
 data class KomgaUserDto(val roles: List<String> = emptyList())

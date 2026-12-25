@@ -1,153 +1,149 @@
-# Quellen-Agnostik durchsetzen — auch in der Verdrahtung (Naht A, Integrationsseite)
+# Enforce source-agnosticism — also in the wiring (seam A, integration side)
 
-`architecture-seams.md` definiert das `MediaSource`-Interface (Naht A). Diese Regel
-deckt die **andere Hälfte** ab, an der das Projekt real gescheitert ist: nicht das
-*Design* der Naht, sondern ihre **Einhaltung in `app` (ViewModels, DI, Bild-Laden)**.
-Ein sauberes Interface nützt nichts, wenn die App daran vorbei direkt mit einer
-konkreten Quelle redet. Genau das ist passiert (Reader + 6 ViewModels an Komga
-gekoppelt), obwohl `architecture-seams.md` schon existierte.
+`architecture-seams.md` defines the `MediaSource` interface (seam A). This rule
+covers the **other half** where the project actually failed: not the *design* of the
+seam, but its **adherence in `app` (ViewModels, DI, image loading)**.
+A clean interface is useless if the app talks directly to a concrete source
+around it. That is exactly what happened (reader + 6 ViewModels coupled to Komga),
+even though `architecture-seams.md` already existed.
 
-## Die Regel (drei Pflichten)
+## The rule (three duties)
 
-1. **ViewModels/UI hängen nur an quellen-agnostischen Abstraktionen.** Eine Quelle
-   wird zur Laufzeit über `SourceManager` (per `sourceId`) bezogen und ist als
-   `MediaSource`/`BrowsableSource`/`SyncingSource` getypt — **nie** an einer
-   konkreten Quelle *oder einem quellen-spezifischen Provider/Factory*.
-2. **Seiten und Bilder fließen durch die Naht.** Seiten-Bytes kommen über
-   `BrowsableSource.openPage(ref): ByteArray` (für Coil ein eigener `Fetcher`, der
-   `openPage` aufruft) — **nicht** als quellen-spezifische URL + quellen-spezifische
-   Auth-Header, die die UI direkt an Coil reicht.
-3. **Konkrete Quellen-Typen leben nur in der Verdrahtungsschicht.** `KomgaSource`,
-   `KomgaSourceFactory`, `AuthHeaders` & Co. dürfen **ausschließlich** in `app/data`
-   (DI/Wiring) bzw. im Quellen-Modul vorkommen — der Ort, der Quellen in den
-   `SourceManager` registriert. Nie in einem ViewModel, einer UI-Datei oder `domain`.
+1. **ViewModels/UI depend only on source-agnostic abstractions.** A source is obtained at runtime via `SourceManager` (by `sourceId`) and is typed as
+   `MediaSource`/`BrowsableSource`/`SyncingSource` — **never** on a concrete source *or a source-specific provider/factory*.
+2. **Pages and images flow through the seam.** Page bytes come via
+   `BrowsableSource.openPage(ref): ByteArray` (for Coil a dedicated `Fetcher` that
+   calls `openPage`) — **not** as a source-specific URL + source-specific
+   auth header that the UI hands directly to Coil.
+3. **Concrete source types live only in the wiring layer.** `KomgaSource`,
+   `KomgaSourceFactory`, `AuthHeaders` & co. may appear **exclusively** in `app/data`
+   (DI/wiring) resp. in the source module — the place that registers sources in the
+   `SourceManager`. Never in a ViewModel, a UI file, or `domain`.
 
-> **Lackmustest für jedes neue Feature:** Funktioniert es, wenn die aktive Quelle
-> OPDS, `StubSource` oder ein künftiges Plugin ist — ohne eine Zeile zu ändern?
-> Wenn nein, ist die Naht verletzt.
+> **Litmus test for every new feature:** does it work when the active source is
+> OPDS, `StubSource`, or a future plugin — without changing a single line?
+> If not, the seam is violated.
 
-**Gleicher Diff, keine Mehrarbeit.** `SourceManager` statt `KomgaSourceProvider` zu
-injizieren ist **derselbe Konstruktor-Parameter, eine Zeile** — kein Gold-Plating,
-keine zusätzliche Abstraktionsschicht „auf Vorrat". Es gibt deshalb **kein „später
-agnostisch machen"**, das billiger wäre als es gleich richtig zu tun. Genau dieses
-„später" ist der Weg, auf dem die 6 bestehenden Verletzungen entstanden sind.
+**Same diff, no extra work.** Injecting `SourceManager` instead of `KomgaSourceProvider` is **the same constructor
+parameter, one line** — no gold-plating, no additional abstraction layer "for later". There is therefore **no "make it
+agnostic later"** that would be cheaper than doing it right the first time. Exactly this
+"later" is the path on which the 6 existing violations arose.
 
-## Pattern (richtig)
+## Pattern (correct)
 
-Das VM hängt an einer **quellen-agnostischen Grenze**, die `BrowsableSource` liefert —
-der konkrete Quellen-Typ bleibt in *einer* Wiring-Klasse in `app/data`. Zwei
-zulässige Formen, je nach Ausbaustand:
+The VM depends on a **source-agnostic boundary** that `BrowsableSource` provides —
+the concrete source type stays in *one* wiring class in `app/data`. Two
+permissible forms, depending on expansion state:
 
-**Ist-Stand (Stand 2026-06-08): `SourceManager` ist in `app` verdrahtet.** Die Registry
-wird über `SourceRegistration` aus der aktiven `ServerConfig` befüllt; `ActiveSource`
-(in `app/data`) ist der verdrahtete agnostische Resolver, den die ViewModels injizieren.
-Reader, alle Browse-/Detail-VMs und das Cover-/Seiten-Laden (Coil `SourcePageFetcher`/
-`SourceCoverFetcher` über `openPage`/`coverBytes`) laufen über die Naht; `AuthHeaders`
-existiert nicht mehr. `KomgaSourceProvider` lebt nur noch in der Wiring-Schicht
+**Current state (as of 2026-06-08): `SourceManager` is wired in `app`.** The registry
+is populated via `SourceRegistration` from the active `ServerConfig`; `ActiveSource`
+(in `app/data`) is the wired agnostic resolver that the ViewModels inject.
+Reader, all browse/detail VMs, and cover/page loading (Coil `SourcePageFetcher`/
+`SourceCoverFetcher` via `openPage`/`coverBytes`) run through the seam; `AuthHeaders`
+no longer exists. `KomgaSourceProvider` lives only in the wiring layer
 (`ActiveSource`/`SourceRegistration`).
 
-**Multi-Source pro Werk (Stand 2026-06-09, #7 P2/P3):** Consumer lösen nicht mehr „die erste/
-aktive" Quelle auf, sondern **die des konkreten Werks** über `ActiveSource.get(item.sourceId)`;
-`LibraryViewModel` aggregiert über `all()`. Die `sourceId` wird **durch die Navigation gefädelt**
-(`series/{seriesId}/{sourceId}`, `reader/{bookId}/{sourceId}/…`) — Callbacks tragen `series.sourceId`/
-`book.sourceId`. **Lackmustest verschärft:** funktioniert das Feature, wenn **zwei** Quellen
-gleichzeitig aktiv sind und das Werk zur **zweiten** gehört? „Die erste/aktive Quelle" als
-Werk-Resolver = Bug — darum ist die frühere `ActiveSource.current()`-Abkürzung **entfernt**
-(2026-07-03, R2). Consumer nehmen `get(item.sourceId)` (pro Werk) oder aggregieren über `all()`.
-Settings verwaltet eine Server-Liste (Hinzufügen/Einzel-Entfernen). **Ist (2026-06-09): OPDS als
-zweite Live-Quelle live gemischt verifiziert** — Komga-REST + OPDS gleichzeitig registriert,
-`ActiveSource.all()` liefert beide, OPDS-Werk über `downloadFile` geladen (whole-file-Pfad; seit
-2026-06-17 streamt OPDS für PSE-fähige Einträge zusätzlich seitenweise über `openPage` — s.
-`architecture-seams.md`). Basic-Auth für OPDS wird über `OpdsSourceFactory`
-und `SourceRegistration` aus `ServerConfig.username`/`.password` durchgereicht.
+**Multi-source per work (as of 2026-06-09, #7 P2/P3):** consumers no longer resolve "the first/
+active" source, but **the one of the concrete work** via `ActiveSource.get(item.sourceId)`;
+`LibraryViewModel` aggregates via `all()`. The `sourceId` is **threaded through navigation**
+(`series/{seriesId}/{sourceId}`, `reader/{bookId}/{sourceId}/…`) — callbacks carry `series.sourceId`/
+`book.sourceId`. **Litmus test sharpened:** does the feature work when **two** sources are
+active at once and the work belongs to the **second**? "The first/active source" as a
+work resolver = bug — that is why the earlier `ActiveSource.current()` shortcut was **removed**
+(2026-07-03, R2). Consumers take `get(item.sourceId)` (per work) or aggregate via `all()`.
+Settings manages a server list (add/remove individual). **Current (2026-06-09): OPDS as
+second live source verified live-mixed** — Komga REST + OPDS registered at the same time,
+`ActiveSource.all()` returns both, OPDS work loaded via `downloadFile` (whole-file path; since
+2026-06-17 OPDS additionally streams PSE-capable entries page by page via `openPage` — see
+`architecture-seams.md`). Basic auth for OPDS is passed through via `OpdsSourceFactory`
+and `SourceRegistration` from `ServerConfig.username`/`.password`.
 Test: `app/src/androidTest/.../MixedSourcesLiveTest.kt`.
 
 ```kotlin
-// Ist (verdrahtet): ActiveSource resolvt Quellen agnostisch als BrowsableSource — pro Werk über
-// get(sourceId), nie „die erste/aktive" (keine current()-Abkürzung; s. o.).
+// Current (wired): ActiveSource resolves sources agnostically as BrowsableSource — per work via
+// get(sourceId), never "the first/active" (no current() shortcut; see above).
 @Singleton
 class ActiveSource @Inject constructor(
-    private val sources: SourceManager,            // verdrahtete Registry
+    private val sources: SourceManager,            // wired registry
     private val servers: ServerRepository,
-    private val registration: SourceRegistration,  // registriert die Config-Quellen; Komga-Typ NUR hier
+    private val registration: SourceRegistration,  // registers the config sources; Komga type ONLY here
 ) {
     suspend fun get(sourceId: Long): BrowsableSource? {
         registration.sync(servers.configs.first())
         return sources.get(sourceId) as? BrowsableSource
     }
-    suspend fun all(): List<BrowsableSource> = /* alle konfigurierten Quellen registrieren + auflösen */
+    suspend fun all(): List<BrowsableSource> = /* register all configured sources + resolve */
 }
 
 class XViewModel @Inject constructor(private val active: ActiveSource, ...) {
-    val s = active.get(item.sourceId) ?: return   // BrowsableSource des KONKRETEN Werks, kein Komga-Typ im VM
+    val s = active.get(item.sourceId) ?: return   // BrowsableSource of the CONCRETE work, no Komga type in the VM
     val books = runCatching { s.books(seriesId) }.getOrNull().orEmpty()
-    // Seiten-/Cover-Bild: Coil-Fetcher ruft s.openPage(ref) / s.coverBytes(...) — keine URL/Auth im VM.
+    // page/cover image: Coil fetcher calls s.openPage(ref) / s.coverBytes(...) — no URL/auth in the VM.
 }
 ```
 
-**Die unverhandelbare Grenze:** kein quellen-spezifischer Typ (`KomgaSource`,
-`KomgaSourceProvider`, …) im **ViewModel-Konstruktor**. Ob die agnostische Grenze
-`SourceManager` oder ein `ActiveSource`-Resolver ist, ist Ausbaustand — beide sind
-gleich großer Aufwand wie der falsche Weg. „SourceManager ist noch nicht verdrahtet"
-rechtfertigt deshalb **nie** den Rückgriff auf `KomgaSourceProvider` im VM — dann
-eben der Resolver. Neue Quelle = nur die Wiring-Klasse ändert sich, nie das VM.
+**The non-negotiable boundary:** no source-specific type (`KomgaSource`,
+`KomgaSourceProvider`, …) in the **ViewModel constructor**. Whether the agnostic boundary
+is `SourceManager` or an `ActiveSource` resolver is a matter of expansion state — both are
+the same effort as the wrong way. "SourceManager is not wired yet"
+therefore **never** justifies falling back to `KomgaSourceProvider` in the VM — then just
+use the resolver. A new source = only the wiring class changes, never the VM.
 
-## Anti-Pattern (was real passiert ist — sofort ablehnen)
+## Anti-pattern (what actually happened — reject immediately)
 
 ```kotlin
-// ❌ ReaderViewModel (Ist-Stand): an Komga festgenagelt
+// ❌ ReaderViewModel (actual state): nailed to Komga
 class ReaderViewModel @Inject constructor(
-    private val sourceProvider: KomgaSourceProvider,   // liefert NUR KomgaSource
+    private val sourceProvider: KomgaSourceProvider,   // yields ONLY KomgaSource
     ...
 ) {
-    private suspend fun loadWebtoonStrip(source: KomgaSource, ...) { /* Komga-only-Methoden */ }
-    // Seiten: ReaderContent.Streamed(pages, authHeaders = AuthHeaders.forCovers(config))
-    //         → Coil lädt Komga-URLs mit Komga-Auth direkt. openPage() nie benutzt.
+    private suspend fun loadWebtoonStrip(source: KomgaSource, ...) { /* Komga-only methods */ }
+    // pages: ReaderContent.Streamed(pages, authHeaders = AuthHeaders.forCovers(config))
+    //         → Coil loads Komga URLs with Komga auth directly. openPage() never used.
 }
 ```
 
-**Die verführerische Rationalisierung (aus echtem Baseline-Test):**
-> „Ich injiziere `KomgaSourceProvider`, aber type das Ergebnis als `BrowsableSource` —
-> das ist die etablierte Art im Code und bleibt quellen-agnostisch."
+**The seductive rationalization (from a real baseline test):**
+> "I inject `KomgaSourceProvider`, but type the result as `BrowsableSource` —
+> that is the established way in the code and stays source-agnostic."
 
-**Warum das falsch ist:** Ein Provider/Factory, der konstruktionsbedingt *nur eine*
-Quellenart erzeugt, **ist** die Quellen-Bindung — egal wie die Zielvariable getypt
-ist. Beim Umschalten auf OPDS/Plugin gibt es keinen `KomgaSourceProvider`, der die
-liefert. „Als Interface getypt" heilt eine konkrete Abhängigkeit im Konstruktor nicht.
+**Why that is wrong:** a provider/factory that by construction produces *only one*
+source kind **is** the source binding — no matter how the target variable is
+typed. When switching to OPDS/plugin, there is no `KomgaSourceProvider` that
+yields it. "Typed as interface" does not heal a concrete dependency in the constructor.
 
-## Rationalisierungs-Tabelle
+## Rationalization table
 
-| Ausrede | Realität |
+| Excuse | Reality |
 |---|---|
-| „Variable ist als `BrowsableSource` getypt → agnostisch." | Der **Konstruktor-Parameter** `KomgaSourceProvider` ist die Bindung. Typ der lokalen Variable irrelevant. |
-| „Alle anderen VMs machen es so." | Alle anderen VMs sind **der Bug**, den diese Regel verhindert. Bestehende Duplikation ist kein Freibrief. |
-| „Es gibt eh nur einen Server (Komga)." | Multi-Server/Plugins sind erklärtes Projektziel. Die Annahme „nur Komga" backt genau das ein, was Naht A verhindern soll. |
-| „Seiten direkt per URL+Coil ist performanter / einfacher." | Performance hinter `openPage` lösen (Caching/Stream). Die Abkürzung koppelt jede Quelle an Komgas HTTP-/Auth-Schema. |
-| „`KomgaSourceProvider` liegt in `app/data`, nicht in `domain` → Regel erfüllt." | `architecture-seams.md` verbietet den *Import* in `app`. Diese Regel verbietet zusätzlich die **Abhängigkeit** eines VM von einer quellen-spezifischen Abstraktion, egal wo sie liegt. |
-| „Team-Lead/Reviewer sagt: mach es wie die anderen VMs, der Konsistenz wegen." | Die anderen VMs sind der Bug in Remediation. „Konsistent mit dem bekannten Fehler" vertieft die Schuld. Der korrekte Weg ist gleich groß — also umsetzen und die Abweichung *im PR begründen*, nicht still mitmachen. |
-| „Heute shippen, agnostisch machen wir später, wenn Kavita kommt." | „Später" ist exakt, wie die 6 Verletzungen entstanden sind. `SourceManager` ist kein größerer Diff. Es gibt kein billigeres „später". |
-| „Kleinster Diff / nicht vergolden — also `KomgaSourceProvider`." | `SourceManager`/`ActiveSource` zu injizieren ist **derselbe** Diff, kein Gold-Plating. Korrekte Naht ≠ Vergolden. Die Ausrede verwechselt beides. |
-| „`SourceManager` ist im `app`-Modul noch nicht verdrahtet → also nehme ich `KomgaSourceProvider`." | **Überholt:** `SourceManager`/`ActiveSource` sind seit 2026-06-08 verdrahtet. `ActiveSource` injizieren, der `BrowsableSource?` liefert. Der konkrete Typ gehört in *eine* Wiring-Klasse, nie ins VM. |
+| "Variable is typed as `BrowsableSource` → agnostic." | The **constructor parameter** `KomgaSourceProvider` is the binding. The type of the local variable is irrelevant. |
+| "All the other VMs do it that way." | All the other VMs are **the bug** this rule prevents. Existing duplication is no free pass. |
+| "There is only one server anyway (Komga)." | Multi-server/plugins are a declared project goal. The assumption "only Komga" bakes in exactly what seam A is meant to prevent. |
+| "Pages directly via URL+Coil is more performant / simpler." | Solve performance behind `openPage` (caching/streaming). The shortcut couples every source to Komga's HTTP/auth scheme. |
+| "`KomgaSourceProvider` lives in `app/data`, not in `domain` → rule satisfied." | `architecture-seams.md` forbids the *import* into `app`. This rule additionally forbids a VM's **dependency** on a source-specific abstraction, no matter where it lives. |
+| "Team lead/reviewer says: do it like the other VMs, for consistency." | The other VMs are the bug under remediation. "Consistent with the known mistake" deepens the debt. The correct way is the same size — so implement it and *justify the deviation in the PR*, don't silently go along. |
+| "Ship today, make it agnostic later when Kavita comes." | "Later" is exactly how the 6 violations arose. `SourceManager` is not a bigger diff. There is no cheaper "later". |
+| "Smallest diff / don't gold-plate — so `KomgaSourceProvider`." | Injecting `SourceManager`/`ActiveSource` is **the same** diff, no gold-plating. Correct seam ≠ gold-plating. The excuse confuses the two. |
+| "`SourceManager` is not wired in the `app` module yet → so I take `KomgaSourceProvider`." | **Outdated:** `SourceManager`/`ActiveSource` have been wired since 2026-06-08. Inject `ActiveSource`, which yields `BrowsableSource?`. The concrete type belongs in *one* wiring class, never in the VM. |
 
-## Red Flags — STOP
+## Red flags — STOP
 
-- Ein ViewModel-Konstruktor nennt `KomgaSource`, `*SourceProvider`, `*SourceFactory`,
-  `AuthHeaders` oder einen anderen quellen-spezifischen Typ.
-- Eine UI-/Reader-Datei baut Bild-URLs oder Auth-Header selbst und gibt sie an Coil.
-- `openPage` existiert, wird aber vom echten Lesepfad nicht aufgerufen.
-- „Funktioniert das mit OPDS/Stub/Plugin?" kann nicht mit „ja, ohne Änderung"
-  beantwortet werden.
-- Der Gedanke „heute shippen, später agnostisch", „mach's wie die anderen VMs" oder
-  „kleinster Diff" taucht auf, um `KomgaSourceProvider` zu rechtfertigen.
+- A ViewModel constructor names `KomgaSource`, `*SourceProvider`, `*SourceFactory`,
+  `AuthHeaders`, or another source-specific type.
+- A UI/reader file builds image URLs or auth headers itself and passes them to Coil.
+- `openPage` exists but is not called by the real reading path.
+- "Does this work with OPDS/Stub/plugin?" cannot be answered with "yes, without changes".
+- The thought "ship today, go agnostic later", "do it like the other VMs", or
+  "smallest diff" comes up to justify `KomgaSourceProvider`.
 
-Jeder dieser Punkte = die Naht ist verletzt. Über `SourceManager` + `openPage`
-umbauen, bevor weitergebaut wird. Eine Anweisung („mach's wie die anderen") hebt
-diese Regel **nicht** auf — Abweichung umsetzen und im PR/Commit begründen, nicht
-still dem bekannten Fehler folgen. Den Buchstaben der Regel zu verletzen ist, ihren
-Geist zu verletzen.
+Each of these points = the seam is violated. Rework via `SourceManager` + `openPage`
+before building further. An instruction ("do it like the others") does **not**
+lift this rule — implement the deviation and justify it in the PR/commit, don't
+silently follow the known mistake. Violating the letter of the rule is violating
+its spirit.
 
-## Bezug
+## See also
 
-Setzt `architecture-seams.md` (Naht-Design) voraus und schließt dessen
-Integrations-Lücke. Erweiterungs-Kochrezept: `source-extensibility.md`
-(neues Feld/Server). Gehört zu [[project-komga-eink-reader]].
+Presupposes `architecture-seams.md` (seam design) and closes its
+integration gap. Extension recipe: `source-extensibility.md`
+(new field/server). Belongs to [[project-komga-eink-reader]].

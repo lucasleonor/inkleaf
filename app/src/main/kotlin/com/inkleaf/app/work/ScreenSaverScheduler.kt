@@ -13,7 +13,7 @@ import javax.inject.Singleton
 
 /**
  * Enqueues the [ScreenSaverCoverWorker] when a book opens. Uniquely named with REPLACE so opening a
- * new book supersedes any still-running cover job — only the latest book's cover matters for the
+ * new book supersedes any still-running cover job  -  only the latest book's cover matters for the
  * standby. Runs entirely off the reader-open path.
  */
 @Singleton

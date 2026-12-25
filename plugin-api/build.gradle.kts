@@ -4,9 +4,9 @@ plugins {
 }
 
 // Plugin-Vertrag (SourcePlugin, ConfigSchema, PluginMetadata, PluginAbi, ColorPresetSpec).
-// Re-exportiert Naht-Typen über api(project(":source-api")) → api(project(":domain")).
-// NICHT eingefroren/versioniert: die App entwickelt sich noch.
-// Externe Plugin-Autoren linken das geshadete :plugin-sdk (kein direktes Publish mehr):
+// Re-exports the seam types via api(project(":source-api")) → api(project(":domain")).
+// NOT frozen/versioned: the app is still evolving.
+// External plugin authors link the shaded :plugin-sdk (no direct publishing anymore):
 //   compileOnly("com.inkleaf:plugin-sdk:0.1.0")
 dependencies {
     api(project(":source-api"))

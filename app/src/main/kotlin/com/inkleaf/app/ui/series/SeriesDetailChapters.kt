@@ -68,7 +68,7 @@ internal fun ChaptersSectionHeader(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f),
         )
-        // Toggle Liste ⇄ Kachel: zeigt das Ziel-Layout-Icon. Sofortiger Wechsel (E-Ink).
+        // Toggle List ⇄ Tile: shows the Target-Layout-Icon. Immediate Switch (E-Ink).
         IconButton(onClick = onToggleViewMode) {
             Icon(
                 if (gridMode) AppIcons.ListView else AppIcons.GridView,
@@ -80,7 +80,7 @@ internal fun ChaptersSectionHeader(
     }
 }
 
-/** Lesefortschritt in Prozent: 100 wenn abgeschlossen, sonst Leseposition/Seitenzahl, 0 wenn ungelesen. */
+/** Reading in Percent: 100 if completed, otherwise Reading/Page, 0 if unread. */
 private fun readPercent(book: Book): Int {
     if (book.readCompleted) return 100
     val page = book.lastReadPage
@@ -114,7 +114,7 @@ internal fun ChapterRow(
                 detectTapGestures(
                     onTap = { onOpen() },
                     onLongPress = { local ->
-                        // Druckpunkt in Fensterkoordinaten → Kontextmenü öffnet genau dort.
+                        // Touch in Window → Context opens exact there.
                         pressAnchor = IntOffset((rowPos.x + local.x).toInt(), (rowPos.y + local.y).toInt())
                         menuOpen = true
                     },
@@ -127,7 +127,7 @@ internal fun ChapterRow(
             Text(
                 book.title,
                 style = MaterialTheme.typography.bodyMedium,
-                // Auswahl im Listen-Modus weiter über fettes Label (kein grauer Hintergrund mehr).
+                // Selection in Listen-Mode further over bold Label (no gray Background more).
                 fontWeight = if (isSelected) FontWeight.Bold else null,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -143,8 +143,8 @@ internal fun ChapterRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Status-/Aktions-Icons: Lesezeichen (Leseposition) · Häkchen (gelesen) · Cloud/Entfernen.
-        // E-Ink: Gelesen wird als Häkchen-Logo gezeigt, nicht über Textfarbe.
+        // Status-/Action-Icons: Bookmark (Reading) · Checkmark (read) · Cloud/Remove.
+        // E-Ink: Read becomes as Checkmark-Logo shown, not over Text.
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onShowInfo, modifier = Modifier.size(36.dp)) {
                 Icon(
@@ -208,9 +208,9 @@ internal fun ChapterRow(
 }
 
 /**
- * Kapitel als Kachel: eigenes Cover mit Status-/Aktions-Overlays in den Ecken.
- * oben-rechts = Lesezeichen + „gelesen"-Häkchen, unten-rechts = Download/Löschen.
- * Tap öffnet das Kapitel, Long-Press öffnet das Gelesen/Ungelesen-Menü (wie ChapterRow).
+ * Chapter as Tile: own Cover with Status-/Action-Overlays in the Corners.
+ * top-right = Bookmark + "read"-Checkmark, bottom-right = Download/Delete.
+ * Tap opens the Chapter, Long-Press opens the Read/Unread-Menu (how ChapterRow).
  */
 @Composable
 internal fun ChapterTile(
@@ -251,8 +251,8 @@ internal fun ChapterTile(
                 )
             }
             .padding(4.dp)
-            // Auswahl ohne graue Füllung: dicker schwarzer Rahmen um die ganze Kachel
-            // (Cover + Titel darunter), innerhalb der Kachel-Marge.
+            // Selection without gray Fill: dicker black Frame to the whole Tile
+            // (Cover + Title below), within the Tile-Marge.
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -286,7 +286,7 @@ internal fun ChapterTile(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            // oben-rechts: Info — öffnet immer die Kapitel-Beschreibung (auch wenn keine da ist).
+            // top-right: Info  -  always opens the chapter description (also if none exist).
             Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                 CoverBadge(onClick = onShowInfo) {
                     Icon(
@@ -297,7 +297,7 @@ internal fun ChapterTile(
                     )
                 }
             }
-            // oben-links: Lesezeichen + Häkchen (nur was zutrifft), vertikal gestapelt.
+            // top-links: Bookmark + Checkmark (only what applies), vertical stacked.
             Column(
                 Modifier.align(Alignment.TopStart).padding(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -319,7 +319,7 @@ internal fun ChapterTile(
                     )
                 }
             }
-            // unten-rechts: Download / Löschen / Lade-Spinner.
+            // bottom-right: Download / Delete / Lade-Spinner.
             Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 when {
                     isDownloading -> CoverBadge {
@@ -347,7 +347,7 @@ internal fun ChapterTile(
                     }
                 }
             }
-            // unten-links: Lesefortschritt in Prozent.
+            // bottom-links: Reading in Percent.
             Box(Modifier.align(Alignment.BottomStart).padding(4.dp)) {
                 CoverBadge {
                     Text(
@@ -383,8 +383,8 @@ internal fun ChapterTile(
 }
 
 /**
- * Opaker Eck-Chip auf dem Cover: solide Fläche + Hairline-Rahmen, damit Icons auf
- * jedem (Kaleido-)Cover kontraststark bleiben. Optional klickbar (Download/Löschen).
+ * Opaque Eck-Chip on the Cover: solid Area + Hairline-Frame, so Icons on
+ * each (Kaleido-)Cover high-contrast stay. Optional clickable (Download/Delete).
  */
 @Composable
 private fun CoverBadge(
@@ -396,12 +396,12 @@ private fun CoverBadge(
         .background(MaterialTheme.colorScheme.surface, shape)
         .border(EinkTokens.hairline, MaterialTheme.colorScheme.outlineVariant, shape)
     if (onClick != null) chip = chip.clickable(onClick = onClick)
-    // Chip umschließt das Icon eng (wie der Lesezeichen-Chip) — auch klickbar, kein fixes 36dp.
+    // Chip encloses the Icon eng (how the Bookmark-Chip)  -  also clickable, no fixes 36dp.
     Box(chip.padding(4.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 /**
- * Schlankes E-Ink-Kontextmenü (Long-Press): öffnet genau am Druckpunkt [anchor].
+ * Slim E-Ink-Context (Long-Press): opens exact am Touch [anchor].
  */
 @Composable
 private fun EinkActionMenu(

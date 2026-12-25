@@ -1,13 +1,13 @@
 package com.inkleaf.app.i18n
 
 /**
- * [Strings] aus einer Runtime-Override-Map (Sprach-Plugin, Kategorie LANGUAGE). Jede Property/Funktion
- * liest zuerst die [overrides] (Key = Interface-Member-Name), fällt sonst auf [fallback] (Built-in,
- * i.d.R. [StringsEn]) zurück — ein partielles Plugin bleibt nutzbar. Funktionen interpolieren die
- * Platzhalter (`{count}`/`{message}`/`{name}`/`{id}`) im Override-Template.
+ * [Strings] backed by a runtime override map (language plugin, LANGUAGE category). Each property/function
+ * reads [overrides] first (key = interface member name), otherwise falls back to [fallback] (built-in,
+ * usually [StringsEn]) — a partial plugin stays usable. Functions interpolate the
+ * placeholders (`{count}`/`{message}`/`{name}`/`{id}`) in the override template.
  *
- * GENERIERT aus Strings.kt: jede Member-Override hier ist Pflicht (Interface erzwingt Vollständigkeit
- * → kein stilles Driften). Neue Strings im Interface erfordern hier eine neue Zeile (Compile-Fehler sonst).
+ * GENERATED from Strings.kt: every member override here is mandatory (the interface enforces completeness
+ * → no silent drift). New strings in the interface require a new line here (compile error otherwise).
  */
 class MapBackedStrings(
     private val overrides: Map<String, String>,

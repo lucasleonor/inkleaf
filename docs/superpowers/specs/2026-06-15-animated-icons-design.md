@@ -7,13 +7,13 @@ Scope: one implementation plan.
 > **As-shipped reconciliation (2026-06-15).** While this was being built, a parallel
 > branch (`feat/update-flow-feedback`) independently landed update download progress on
 > `main`: `AppUpdateViewModel.progress: StateFlow<Float?>`, `GithubReleaseClient.download(…,
-> onProgress: (Float) -> Unit)`, a result/permission-gate, and a `"Lädt… NN %"` label in the
+> onProgress: (Float) -> Unit)`, a result/permission-gate, and a `"Loading… NN %"` label in the
 > install button. To avoid duplication, **only the non-overlapping part of this spec shipped**:
 > the central `AnimatedAppIcon` + `IconAnimation` + pure `iconAnimationPlan`, wired to animate
 > the existing About update icons (refresh spins while `Checking`, download bobs while
 > `installing`). **Dropped as redundant:** the Int `downloadPercent`, an Int `onProgress` on the
 > client, a VM `downloadProgress: StateFlow<Int?>`, and the "percent left of the icon" placement
-> (the existing Float progress + `"Lädt… NN %"` label is kept). Sections 1 + the icon-usage parts
+> (the existing Float progress + `"Loading… NN %"` label is kept). Sections 1 + the icon-usage parts
 > of 2/3 describe what shipped; the progress-plumbing parts of section 3 did not.
 
 ## Goal
@@ -22,9 +22,9 @@ Give the About-screen update flow animated feedback, and do it through **one
 central, reusable, device-class-gated** building block so future icon
 animations elsewhere reuse it (DRY, agnostic):
 
-- **Update / Refresh icon** ("Nach Updates suchen" button): the clockwise arrows
+- **Update / Refresh icon** ("Check for updates" button): the clockwise arrows
   rotate while a check runs (`AppUpdateState.Checking`).
-- **Download icon** ("Update installieren" button): the cloud-download icon bobs
+- **Download icon** ("Install update" button): the cloud-download icon bobs
   gently down/up while the APK downloads, and the button shows the real
   **download percentage to the left of the icon**.
 
@@ -98,7 +98,7 @@ AnimatedAppIcon(
 )
 ```
 
-The existing "Wird geprüft…" status line stays.
+The existing "Checking…" status line stays.
 
 ## 3. Download icon usage + percentage
 
@@ -169,7 +169,7 @@ and future icon animation.
   total ≤ 0 → null, clamp).
 - **VM unit:** `AppUpdateViewModel.downloadProgress` emits a rising sequence then
   resets to null after install completes (fake installer invoking onProgress).
-- **E2E (emulator):** tap "Nach Updates suchen" → the refresh icon plays its
+- **E2E (emulator):** tap "Check for updates" → the refresh icon plays its
   (NoOp emulator = E-Ink default on the test AVD) one-shot turn; if an update is
   available, the install button shows a percent left of the bobbing download
   icon. (Continuous-motion path verified on an LCD/smartphone-mode build or by

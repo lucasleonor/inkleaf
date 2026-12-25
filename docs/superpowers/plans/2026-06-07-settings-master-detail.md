@@ -1,32 +1,32 @@
-# Settings Master-Detail + Such-Highlight Implementation Plan
+# Settings Master-Detail + Search-Highlight Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Einstellungen von Kachel-Landing + Drill-in-Seiten auf adaptives Master-Detail (Tablet/E-Ink) bzw. Accordion (Phone) umstellen, mit Such-Highlight bis zur einzelnen Einstellung.
+**Goal:** Switch settings from tile landing + drill-in pages to adaptive master-detail (tablet/E-Ink) resp. accordion (phone), with search highlight down to the individual setting.
 
-**Architecture:** Eine Section-Registry (Daten + `@Composable content(query)`) ersetzt 6 NavHost-Seiten. Ein `SettingsScreen`-Host wählt per `BoxWithConstraints` zwischen Master-Detail und Accordion. Reine, getestete Such-Funktionen (`matchRanges`/`sectionMatches`) treiben Filter + Auto-Sprung; ein `HighlightText`-Composable markiert Treffer monochrom (fett + `outlineVariant`-Hintergrund).
+**Architecture:** A section registry (data + `@Composable content(query)`) replaces 6 NavHost pages. A `SettingsScreen` host picks between master-detail and accordion via `BoxWithConstraints`. Pure, tested search functions (`matchRanges`/`sectionMatches`) drive filter + auto-jump; a `HighlightText` composable marks hits monochrome (bold + `outlineVariant` background).
 
-**Tech Stack:** Kotlin, Jetpack Compose (Material3), Hilt (`hiltViewModel`), JUnit (pure Unit-Tests). Modul `app`. Keine Domain-/Source-/Daten-Änderung.
+**Tech Stack:** Kotlin, Jetpack Compose (Material3), Hilt (`hiltViewModel`), JUnit (pure unit tests). `app` module. No domain/source/data change.
 
 ---
 
 ## File Structure
 
 - Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSearch.kt` — pure: `matchRanges`, `sectionMatches`.
-- Create `app/src/test/kotlin/com/komgareader/app/ui/settings/SettingsSearchTest.kt` — Unit-Tests.
+- Create `app/src/test/kotlin/com/komgareader/app/ui/settings/SettingsSearchTest.kt` — unit tests.
 - Create `app/src/main/kotlin/com/komgareader/app/ui/components/HighlightText.kt` — `HighlightText`.
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/components/EinkComponents.kt` — `ChoiceRow` bekommt optionalen `query`.
-- Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` — die 6 Content-Composables + `SettingsSectionId`.
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/components/EinkComponents.kt` — `ChoiceRow` gets optional `query`.
+- Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` — the 6 content composables + `SettingsSectionId`.
 - Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSections.kt` — `SettingsSection`, `buildSettingsSections`.
-- Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsScreen.kt` — Host (`BoxWithConstraints`, Sizing, Sidebar, Master-Detail, Accordion).
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — `SettingsScreen` statt Landing, live-query auf Settings-Tab, adaptive Such-Breite, `onOpenSettingsPage` raus.
-- Modify `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` — 6 Settings-Routen + `settingsRoute` + `onOpenSettingsPage` raus.
+- Create `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsScreen.kt` — host (`BoxWithConstraints`, sizing, sidebar, master-detail, accordion).
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — `SettingsScreen` instead of landing, live query on the settings tab, adaptive search width, `onOpenSettingsPage` removed.
+- Modify `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` — remove 6 settings routes + `settingsRoute` + `onOpenSettingsPage`.
 - Delete `SettingsLandingScreen.kt`, `ConnectionSettingsScreen.kt`, `AppearanceSettingsScreen.kt`, `ReaderSettingsScreen.kt`, `DownloadsSettingsScreen.kt`, `LanguageSettingsScreen.kt`, `AboutScreen.kt`.
-- Modify `.claude/skills/komga-eink-ui/SKILL.md` — Abschnitt „Settings-Architektur".
+- Modify `.claude/skills/komga-eink-ui/SKILL.md` — "Settings architecture" section.
 
 ---
 
-## Task 1: Pure Such-Funktionen (matchRanges, sectionMatches)
+## Task 1: Pure search functions (matchRanges, sectionMatches)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSearch.kt`
@@ -57,7 +57,7 @@ class SettingsSearchTest {
     }
 
     @Test fun `matchRanges is case insensitive`() {
-        assertEquals(listOf(0..3), matchRanges("Dunkel", "dunk"))
+        assertEquals(listOf(0..3), matchRanges("Dark", "dark"))
     }
 
     @Test fun `matchRanges blank query returns empty`() {
@@ -70,11 +70,11 @@ class SettingsSearchTest {
     }
 
     @Test fun `sectionMatches true when a term contains query`() {
-        assertTrue(sectionMatches(listOf("Darstellung", "Theme Hell Dunkel"), "dunkel"))
+        assertTrue(sectionMatches(listOf("Appearance", "Theme Light Dark"), "dark"))
     }
 
     @Test fun `sectionMatches false when no term contains query`() {
-        assertFalse(sectionMatches(listOf("Sprache", "Deutsch English"), "theme"))
+        assertFalse(sectionMatches(listOf("Language", "Deutsch English"), "theme"))
     }
 
     @Test fun `sectionMatches blank query is false`() {
@@ -94,8 +94,8 @@ Expected: FAIL — `matchRanges`/`sectionMatches` unresolved reference.
 package com.komgareader.app.ui.settings
 
 /**
- * Alle Vorkommen von [query] in [text], case-insensitive, als inklusive IntRanges.
- * Leere/blanke [query] oder kein Treffer → leere Liste. Pure Funktion (testbar).
+ * All occurrences of [query] in [text], case-insensitive, as inclusive IntRanges.
+ * Empty/blank [query] or no hit → empty list. Pure function (testable).
  */
 fun matchRanges(text: String, query: String): List<IntRange> {
     val needle = query.trim()
@@ -111,7 +111,7 @@ fun matchRanges(text: String, query: String): List<IntRange> {
     return ranges
 }
 
-/** Sektion matcht, wenn irgendein Term die (getrimmte) [query] enthält. Blank → false. */
+/** A section matches when any term contains the (trimmed) [query]. Blank → false. */
 fun sectionMatches(searchTerms: List<String>, query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return false
@@ -128,12 +128,12 @@ Expected: PASS (9 tests).
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSearch.kt app/src/test/kotlin/com/komgareader/app/ui/settings/SettingsSearchTest.kt
-git commit -m "feat(settings): pure matchRanges + sectionMatches mit Tests"
+git commit -m "feat(settings): pure matchRanges + sectionMatches with tests"
 ```
 
 ---
 
-## Task 2: HighlightText-Composable + ChoiceRow-query
+## Task 2: HighlightText composable + ChoiceRow query
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/HighlightText.kt`
@@ -158,8 +158,8 @@ import androidx.compose.ui.graphics.Color
 import com.komgareader.app.ui.settings.matchRanges
 
 /**
- * Text, der die Treffer von [query] markiert: fett + `outlineVariant`-Hintergrund —
- * monochrom, E-Ink-konform (keine Akzentfarbe). Ohne Treffer = normaler Text.
+ * Text that marks the hits of [query]: bold + `outlineVariant` background —
+ * monochrome, E-Ink-conform (no accent color). No hits = normal text.
  */
 @Composable
 fun HighlightText(
@@ -187,7 +187,7 @@ fun HighlightText(
 
 - [ ] **Step 2: Add optional `query` to ChoiceRow**
 
-In `EinkComponents.kt`, `ChoiceRow` so ändern, dass das Label highlightet wird. Ersetze die bestehende `ChoiceRow`-Funktion (aktuell Zeilen ~112-136) durch:
+In `EinkComponents.kt`, change `ChoiceRow` so the label gets highlighted. Replace the existing `ChoiceRow` function (currently lines ~112-136) with:
 
 ```kotlin
 @Composable
@@ -223,28 +223,28 @@ fun ChoiceRow(
 }
 ```
 
-(`HighlightText` ist im selben Paket `ui.components` → kein Import nötig.)
+(`HighlightText` is in the same `ui.components` package → no import needed.)
 
 - [ ] **Step 3: Build to verify it compiles**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Bestehende `ChoiceRow(label, selected) { … }`-Aufrufer bleiben gültig (neuer Param hat Default).
+Expected: BUILD SUCCESSFUL. Existing `ChoiceRow(label, selected) { … }` callers stay valid (new param has a default).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/HighlightText.kt app/src/main/kotlin/com/komgareader/app/ui/components/EinkComponents.kt
-git commit -m "feat(settings): HighlightText + ChoiceRow query-Highlight"
+git commit -m "feat(settings): HighlightText + ChoiceRow query highlight"
 ```
 
 ---
 
-## Task 3: Content-Composables (Extraktion aus den 6 Screens)
+## Task 3: Content composables (extraction from the 6 screens)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt`
 
-Enthält `SettingsSectionId` und die 6 Content-Composables (Bodies der alten Screens ohne `SubPageScaffold`, Helper-/Section-Texte über `HighlightText`). Die alten Screen-Dateien werden erst in Task 7 gelöscht.
+Contains `SettingsSectionId` and the 6 content composables (bodies of the old screens without `SubPageScaffold`, helper/section texts via `HighlightText`). The old screen files are only deleted in Task 7.
 
 - [ ] **Step 1: Create SettingsContent.kt**
 
@@ -301,10 +301,10 @@ import com.komgareader.app.ui.theme.EinkTokens
 import com.komgareader.app.ui.theme.ThemeMode
 import com.komgareader.domain.model.DisplayMode
 
-/** Die einzelnen Settings-Sektionen. Reihenfolge = Sidebar-/Accordion-Reihenfolge. */
+/** The individual settings sections. Order = sidebar/accordion order. */
 enum class SettingsSectionId { CONNECTION, APPEARANCE, READER, DOWNLOADS, LANGUAGE, ABOUT }
 
-/** Schrittweite und Grenzen der Webtoon-Überlappung (in Prozent). */
+/** Step size and bounds of the webtoon overlap (in percent). */
 private const val OVERLAP_STEP = 5
 private const val OVERLAP_MIN = 0
 private const val OVERLAP_MAX = 50
@@ -553,18 +553,18 @@ fun AboutContent(query: String) {
 - [ ] **Step 2: Build to verify it compiles**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (alte Screens existieren noch, kompilieren weiter).
+Expected: BUILD SUCCESSFUL (old screens still exist, keep compiling).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt
-git commit -m "feat(settings): Content-Composables aus Screens extrahiert"
+git commit -m "feat(settings): content composables extracted from screens"
 ```
 
 ---
 
-## Task 4: Section-Registry (SettingsSection, buildSettingsSections)
+## Task 4: Section registry (SettingsSection, buildSettingsSections)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSections.kt`
@@ -586,7 +586,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.komgareader.app.BuildConfig
 import com.komgareader.app.i18n.Strings
 
-/** Eine Settings-Sektion: Metadaten + such-Terme + ihr Inhalt. */
+/** A settings section: metadata + search terms + its content. */
 data class SettingsSection(
     val id: SettingsSectionId,
     val icon: ImageVector,
@@ -596,8 +596,8 @@ data class SettingsSection(
 )
 
 /**
- * Baut die Sektionsliste (Reihenfolge = UI-Reihenfolge). [searchTerms] sind lokalisierte
- * Strings (Titel + Zeilen-Labels + Helper) — Grundlage für Filter + „warum gefunden".
+ * Builds the section list (order = UI order). [searchTerms] are localized
+ * strings (title + row labels + helpers) — basis for the filter + "why found".
  */
 @Composable
 fun buildSettingsSections(s: Strings, viewModel: SettingsViewModel): List<SettingsSection> = listOf(
@@ -652,10 +652,10 @@ fun buildSettingsSections(s: Strings, viewModel: SettingsViewModel): List<Settin
 )
 ```
 
-- [ ] **Step 2: Verify Strings-Keys existieren**
+- [ ] **Step 2: Verify Strings keys exist**
 
 Run: `grep -E 'val (settingsServer|serverDisplayName|resetFolder|settingsTheme) ' app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
-Expected: alle vier Keys gefunden. Falls ein Key im Listing nicht existiert, in `Strings.kt` nachsehen und den realen Namen verwenden (keine neuen Keys anlegen). Bekannte vorhandene Keys laut Ist-Code: `settingsConnection, settingsServer, serverUrl, serverUrlHelper, serverApiKeyOptional, serverUsername, serverPassword, connect, disconnect, settingsAppearance, settingsTheme, themeLight, themeDark, themeSystem, settingsReader, settingsWebtoon, webtoonOverlap, webtoonOverlapHelper, settingsDisplayMode, displayModeHelper, displayEink, displaySmartphone, settingsDownloads, downloadFolder, chooseFolder, resetFolder, defaultFolder, settingsLanguage, settingsAbout, appName, aboutDevice, versionLabel, serverDisplayName`.
+Expected: all four keys found. If a key in the listing does not exist, check `Strings.kt` and use the real name (do not create new keys). Known existing keys per the current code: `settingsConnection, settingsServer, serverUrl, serverUrlHelper, serverApiKeyOptional, serverUsername, serverPassword, connect, disconnect, settingsAppearance, settingsTheme, themeLight, themeDark, themeSystem, settingsReader, settingsWebtoon, webtoonOverlap, webtoonOverlapHelper, settingsDisplayMode, displayModeHelper, displayEink, displaySmartphone, settingsDownloads, downloadFolder, chooseFolder, resetFolder, defaultFolder, settingsLanguage, settingsAbout, appName, aboutDevice, versionLabel, serverDisplayName`.
 
 - [ ] **Step 3: Build to verify it compiles**
 
@@ -666,12 +666,12 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsSections.kt
-git commit -m "feat(settings): Section-Registry mit such-Termen"
+git commit -m "feat(settings): section registry with search terms"
 ```
 
 ---
 
-## Task 5: SettingsScreen-Host (Sizing, Sidebar, Master-Detail, Accordion)
+## Task 5: SettingsScreen host (sizing, sidebar, master-detail, accordion)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsScreen.kt`
@@ -728,7 +728,7 @@ import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.app.ui.components.HighlightText
 import com.komgareader.app.ui.theme.EinkTokens
 
-/** Größenklasse abhängig von der verfügbaren Breite — keine Magic-dp verstreut. */
+/** Size class depending on the available width — no magic dp scattered around. */
 private data class SettingsSizing(
     val sidebarWidth: Dp,
     val iconSize: Dp,
@@ -740,9 +740,9 @@ private val SizingMedium = SettingsSizing(220.dp, 28.dp, 16.sp, EinkTokens.scree
 private val SizingExpanded = SettingsSizing(280.dp, 32.dp, 20.sp, 24.dp)
 
 /**
- * Adaptiver Settings-Host. < 600 dp → Accordion (Phone), sonst Master-Detail
- * (Tablet/E-Ink), ab 900 dp größer. [query] (live) filtert auf Treffer-Sektionen,
- * springt automatisch zur ersten und markiert Treffer (siehe HighlightText).
+ * Adaptive settings host. < 600 dp → accordion (phone), otherwise master-detail
+ * (tablet/E-Ink), larger from 900 dp. [query] (live) filters to hit sections,
+ * auto-jumps to the first and marks hits (see HighlightText).
  */
 @Composable
 fun SettingsScreen(
@@ -773,7 +773,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsMasterDetail(visible: List<SettingsSection>, query: String, sizing: SettingsSizing) {
     var selectedId by rememberSaveable { mutableStateOf(visible.first().id) }
-    // Auto-Sprung: wenn die Auswahl ausgefiltert ist, auf die erste sichtbare wechseln.
+    // Auto-jump: if the selection is filtered out, switch to the first visible one.
     LaunchedEffect(visible) {
         if (visible.none { it.id == selectedId }) selectedId = visible.first().id
     }
@@ -823,7 +823,7 @@ private fun SettingsSidebar(
                     .padding(horizontal = 12.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Aktiv: schwarzer Akzent-Balken links (E-Ink-Bottom-Bar-Sprache, vertikal).
+                // Active: black accent bar on the left (E-Ink bottom-bar language, vertical).
                 Box(
                     Modifier
                         .width(3.dp)
@@ -854,7 +854,7 @@ private fun SettingsSidebar(
 
 @Composable
 private fun SettingsAccordion(visible: List<SettingsSection>, query: String, sizing: SettingsSizing) {
-    // Bei aktiver Suche alle Treffer-Sektionen aufgeklappt; sonst nur die manuell geöffnete (null = alle zu).
+    // With an active search, all hit sections are expanded; otherwise only the manually opened one (null = all closed).
     var openId by rememberSaveable { mutableStateOf<SettingsSectionId?>(visible.first().id) }
     val searching = query.isNotBlank()
 
@@ -920,65 +920,65 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsScreen.kt
-git commit -m "feat(settings): adaptiver Master-Detail/Accordion-Host"
+git commit -m "feat(settings): adaptive master-detail/accordion host"
 ```
 
 ---
 
-## Task 6: HomeScreen-Integration (live-query, adaptive Suchbreite)
+## Task 6: HomeScreen integration (live query, adaptive search width)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt`
 
-- [ ] **Step 1: Settings-Tab auf SettingsScreen + live-query umstellen**
+- [ ] **Step 1: Switch the settings tab to SettingsScreen + live query**
 
 In `HomeScreen.kt`:
 
-a) Import ersetzen: `import com.komgareader.app.ui.settings.SettingsLandingScreen` → `import com.komgareader.app.ui.settings.SettingsScreen`. Den jetzt unbenutzten `import com.komgareader.app.ui.settings.SettingsPage` entfernen.
+a) Replace import: `import com.komgareader.app.ui.settings.SettingsLandingScreen` → `import com.komgareader.app.ui.settings.SettingsScreen`. Remove the now-unused `import com.komgareader.app.ui.settings.SettingsPage`.
 
-b) Parameter `onOpenSettingsPage: (SettingsPage) -> Unit` aus der `HomeScreen`-Signatur entfernen.
+b) Remove the parameter `onOpenSettingsPage: (SettingsPage) -> Unit` from the `HomeScreen` signature.
 
-c) Im `when (selected)`-Block (aktuell Zeile ~135) die `else`-Zeile ersetzen:
+c) In the `when (selected)` block (currently line ~135), replace the `else` line:
 
 ```kotlin
                 else -> SettingsScreen(query = if (onSettingsTab) query else submitted)
 ```
 
-(Auf dem Settings-Tab live `query` → Highlight beim Tippen; `submitted` bleibt für Medien.)
+(On the settings tab, live `query` → highlight while typing; `submitted` stays for media.)
 
-- [ ] **Step 2: Adaptive Suchbreite**
+- [ ] **Step 2: Adaptive search width**
 
-Die feste `Modifier.width(360.dp)` der `EinkSearchBar` (Zeile ~97) durch eine gedeckelte Breite ersetzen, damit sie auf schmalen Screens nicht überläuft:
+Replace the fixed `Modifier.width(360.dp)` of the `EinkSearchBar` (line ~97) with a capped width, so it does not overflow on narrow screens:
 
 ```kotlin
                             modifier = Modifier.fillMaxWidth(0.6f).widthIn(max = 360.dp),
 ```
 
-Import ergänzen: `import androidx.compose.foundation.layout.widthIn`.
+Add import: `import androidx.compose.foundation.layout.widthIn`.
 
 - [ ] **Step 3: Build to verify it compiles**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: FAIL — `MainActivity` ruft `HomeScreen(onOpenSettingsPage = …)` noch auf. Das wird in Task 7 behoben. (Wenn allein gebaut: erwartbarer Fehler nur in MainActivity.)
+Expected: FAIL — `MainActivity` still calls `HomeScreen(onOpenSettingsPage = …)`. Fixed in Task 7. (If built alone: expected error only in MainActivity.)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt
-git commit -m "feat(settings): HomeScreen nutzt SettingsScreen + live-Suche"
+git commit -m "feat(settings): HomeScreen uses SettingsScreen + live search"
 ```
 
 ---
 
-## Task 7: MainActivity aufräumen + alte Screens löschen
+## Task 7: Clean up MainActivity + delete old screens
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 - Delete: `SettingsLandingScreen.kt`, `ConnectionSettingsScreen.kt`, `AppearanceSettingsScreen.kt`, `ReaderSettingsScreen.kt`, `DownloadsSettingsScreen.kt`, `LanguageSettingsScreen.kt`, `AboutScreen.kt`
 
-- [ ] **Step 1: HomeScreen-Aufruf entschlacken**
+- [ ] **Step 1: Slim down the HomeScreen call**
 
-In `MainActivity.kt`, `composable("home")` (Zeile ~96-102) den `onOpenSettingsPage`-Parameter entfernen:
+In `MainActivity.kt`, `composable("home")` (lines ~96-102), remove the `onOpenSettingsPage` parameter:
 
 ```kotlin
                         composable("home") {
@@ -989,13 +989,13 @@ In `MainActivity.kt`, `composable("home")` (Zeile ~96-102) den `onOpenSettingsPa
                         }
 ```
 
-- [ ] **Step 2: 6 Settings-Routen + settingsRoute entfernen**
+- [ ] **Step 2: Remove the 6 settings routes + settingsRoute**
 
-Lösche die sechs `composable("settings/...")`-Blöcke (Zeilen ~103-120) und die `settingsRoute(page)`-Funktion (Zeilen ~189-197) am Dateiende komplett.
+Delete the six `composable("settings/...")` blocks (lines ~103-120) and the `settingsRoute(page)` function (lines ~189-197) at the end of the file completely.
 
-- [ ] **Step 3: Tote Imports entfernen**
+- [ ] **Step 3: Remove dead imports**
 
-Diese Imports aus `MainActivity.kt` entfernen:
+Remove these imports from `MainActivity.kt`:
 
 ```
 com.komgareader.app.ui.settings.AboutScreen
@@ -1007,9 +1007,9 @@ com.komgareader.app.ui.settings.ReaderSettingsScreen
 com.komgareader.app.ui.settings.SettingsPage
 ```
 
-(`com.komgareader.app.ui.settings.SettingsViewModel` BLEIBT — wird in `onCreate` genutzt.)
+(`com.komgareader.app.ui.settings.SettingsViewModel` STAYS — used in `onCreate`.)
 
-- [ ] **Step 4: Alte Screen-Dateien löschen**
+- [ ] **Step 4: Delete the old screen files**
 
 ```bash
 git rm app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsLandingScreen.kt \
@@ -1021,92 +1021,92 @@ git rm app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsLandingScreen
        app/src/main/kotlin/com/komgareader/app/ui/settings/AboutScreen.kt
 ```
 
-- [ ] **Step 5: Full build + Unit-Tests**
+- [ ] **Step 5: Full build + unit tests**
 
 Run: `./gradlew :app:assembleDebug :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, alle Tests grün. Falls ein „unused import" o. ä. den Build über `allWarningsAsErrors` bricht, den genannten Import entfernen.
+Expected: BUILD SUCCESSFUL, all tests green. If an "unused import" etc. breaks the build via `allWarningsAsErrors`, remove the mentioned import.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add -A
-git commit -m "refactor(settings): NavHost-Settings-Routen + alte Screens entfernt"
+git commit -m "refactor(settings): NavHost settings routes + old screens removed"
 ```
 
 ---
 
-## Task 8: eink-ui-Skill nachziehen + E2E-Verifikation
+## Task 8: Update the eink-ui skill + E2E verification
 
 **Files:**
 - Modify: `.claude/skills/komga-eink-ui/SKILL.md`
 
-- [ ] **Step 1: Skill-Abschnitt „Settings-Architektur" aktualisieren**
+- [ ] **Step 1: Update the skill section "Settings architecture"**
 
-In `.claude/skills/komga-eink-ui/SKILL.md` den Abschnitt „## Settings-Architektur" ersetzen durch eine Beschreibung des neuen Musters:
+In `.claude/skills/komga-eink-ui/SKILL.md`, replace the section "## settings architecture" with a description of the new pattern:
 
 ```markdown
-## Settings-Architektur
+## Settings architecture
 
-**Adaptives Master-Detail.** Eine Section-Registry (`SettingsSection`: id, Icon, Titel,
-`searchTerms`, `content(query)`) treibt drei Layouts über `BoxWithConstraints`:
+**Adaptive master-detail.** A section registry (`SettingsSection`: id, icon, title,
+`searchTerms`, `content(query)`) drives three layouts via `BoxWithConstraints`:
 
-- **< 600 dp (Phone):** Accordion — eine Scroll-Liste, Sektionskopf tappbar, Inhalt klappt
-  inline auf.
-- **600–900 dp (Tablet):** Sidebar links (Icon 28 dp + `titleMedium`, aktiver schwarzer
-  Akzent-Balken links) + Detail rechts.
-- **≥ 900 dp (großes E-Ink):** wie Tablet, größer (Icon 32 dp, größeres Label, mehr Padding).
+- **< 600 dp (phone):** Accordion — one scroll list, section header tappable, content expands
+  inline.
+- **600–900 dp (tablet):** Sidebar left (icon 28 dp + `titleMedium`, active black
+  accent bar on the left) + detail right.
+- **≥ 900 dp (large E-Ink):** like tablet, larger (icon 32 dp, larger label, more padding).
 
-Keine eigenen NavHost-Seiten pro Sektion mehr. Sektionen:
-Verbindung · Darstellung · Reader · Downloads · Sprache · Über.
+No more own NavHost pages per section. Sections:
+Connection · Appearance · Reader · Downloads · Language · About.
 
-**Such-Highlight.** Die TopBar-Suche reicht live `query` an `SettingsScreen`. Reine
-Funktionen `matchRanges`/`sectionMatches` filtern auf Treffer-Sektionen, springen zur
-ersten und `HighlightText` markiert den gematchten Text (fett + `outlineVariant`-Hintergrund,
-monochrom) bis in `ChoiceRow`-Labels — der Nutzer sieht, *warum* etwas gefunden wurde.
+**Search highlight.** The top-bar search passes live `query` to `SettingsScreen`. Pure
+functions `matchRanges`/`sectionMatches` filter to hit sections, jump to the
+first, and `HighlightText` marks the matched text (bold + `outlineVariant` background,
+monochrome) down into `ChoiceRow` labels — the user sees *why* something was found.
 ```
 
-- [ ] **Step 2: Setup-Skript (Skill-Sync) ausführen**
+- [ ] **Step 2: Run the setup script (skill sync)**
 
-Run: `cd ~/Work/claude_settings 2>/dev/null && ./setup.sh; cd - >/dev/null` — falls der eink-ui-Skill ein Symlink aus dem claude_settings-Repo ist. Andernfalls (projekt-lokaler Skill) entfällt dieser Schritt. Prüfe vorher: `ls -l .claude/skills/komga-eink-ui/SKILL.md` (Symlink? → setup nötig).
+Run: `cd ~/Work/claude_settings 2>/dev/null && ./setup.sh; cd - >/dev/null` — if the eink-ui skill is a symlink from the claude_settings repo. Otherwise (project-local skill) this step is omitted. Check first: `ls -l .claude/skills/komga-eink-ui/SKILL.md` (symlink? → setup needed).
 
-- [ ] **Step 3: Commit Skill-Update**
+- [ ] **Step 3: Commit the skill update**
 
 ```bash
 git add .claude/skills/komga-eink-ui/SKILL.md
-git commit -m "docs(eink-ui): Settings-Architektur auf Master-Detail aktualisiert"
+git commit -m "docs(eink-ui): settings architecture updated to master-detail"
 ```
 
-- [ ] **Step 4: E2E auf Emulator `eink_test` (Master-Detail)**
+- [ ] **Step 4: E2E on the `eink_test` emulator (master-detail)**
 
-App auf dem `eink_test`-AVD (1264×1680) installieren/starten, zum Settings-Tab. Erwartung:
-Sidebar links + Detail rechts, Sektionswechsel ohne Seitenwechsel. Screenshot ablegen unter
+Install/start the app on the `eink_test` AVD (1264×1680), go to the Settings tab. Expectation:
+sidebar left + detail right, section switch without page change. Store the screenshot under
 `docs/superpowers/plans/artifacts/settings-masterdetail.png`.
 
-Run (Beispiel): `./gradlew :app:installDebug && adb shell am start -n com.komgareader.app/.MainActivity && sleep 3 && adb exec-out screencap -p > docs/superpowers/plans/artifacts/settings-masterdetail.png`
+Run (example): `./gradlew :app:installDebug && adb shell at the start -n com.komgareader.app/.MainActivity && sleep 3 && adb exec-out screencap -p > docs/superpowers/plans/artifacts/settings-masterdetail.png`
 
-- [ ] **Step 5: E2E Accordion (schmal) + Such-Highlight**
+- [ ] **Step 5: E2E accordion (narrow) + search highlight**
 
-Schmales Fenster/AVD (oder `adb shell wm size 480x800` temporär): Settings zeigt Accordion,
-Kopf auf-/zuklappen. Dann in der Suche „dunkel" tippen → nur Treffer-Sektion(en), Auto-Sprung,
-sichtbarer Marker auf dem „Dunkel"-Label. Screenshot
-`docs/superpowers/plans/artifacts/settings-search-highlight.png`. Danach `adb shell wm size reset`.
+Narrow window/AVD (or `adb shell wm size 480x800` temporarily): Settings shows the accordion,
+header expand/collapse. Then type "dark" in the search → only hit section(s), auto-jump,
+visible marker on the "Dark" label. Screenshot
+`docs/superpowers/plans/artifacts/settings-search-highlight.png`. Afterwards `adb shell wm size reset`.
 
-- [ ] **Step 6: Abschluss-Commit der Artefakte**
+- [ ] **Step 6: Final commit of the artifacts**
 
 ```bash
 git add docs/superpowers/plans/artifacts/
-git commit -m "test(settings): E2E-Screenshots Master-Detail + Such-Highlight"
+git commit -m "test(settings): E2E screenshots master-detail + search highlight"
 ```
 
 ---
 
-## Self-Review-Notiz (Autor)
+## Self-Review note (author)
 
-- **Spec-Coverage:** Master-Detail (T5), Accordion (T5), Sidebar größere Icons/Text (T5 Sizing),
-  responsive Breakpoints (T5), Filter+Auto-Sprung (T5/T1), Highlight bis ChoiceRow (T2/T3),
-  live-Suche + adaptive Suchbreite (T6), Registry statt Routen (T4/T7), Skill-Nachzug (T8),
-  Tests pure (T1) + E2E (T8). Keine offene Spec-Anforderung.
-- **Typkonsistenz:** `SettingsSectionId` (T3) durchgängig; `sectionMatches(List<String>, String)` (T1)
-  passt zu `sectionMatches(it.searchTerms, query)` (T5); `HighlightText(text,query,style,modifier,color)`
-  (T2) konsistent verwendet (T3/T5); `content: @Composable (query)->Unit` (T4) konsistent aufgerufen.
-- **Hinweis Task 5:** nullable `openId`-Toggle ist die verbindliche Variante (Listing-No-Op ersetzen).
+- **Spec coverage:** master-detail (T5), accordion (T5), sidebar larger icons/text (T5 sizing),
+  responsive breakpoints (T5), filter+auto-jump (T5/T1), highlight down to ChoiceRow (T2/T3),
+  live search + adaptive search width (T6), registry instead of routes (T4/T7), skill update (T8),
+  tests pure (T1) + E2E (T8). No open spec requirement.
+- **Type consistency:** `SettingsSectionId` (T3) consistent throughout; `sectionMatches(List<String>, String)` (T1)
+  matches `sectionMatches(it.searchTerms, query)` (T5); `HighlightText(text,query,style,modifier,color)`
+  (T2) used consistently (T3/T5); `content: @Composable (query)->Unit` (T4) called consistently.
+- **Note Task 5:** the nullable `openId` toggle is the binding variant (replace the listing no-op).

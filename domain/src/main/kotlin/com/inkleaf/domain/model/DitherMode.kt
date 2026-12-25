@@ -1,4 +1,4 @@
 package com.inkleaf.domain.model
 
-/** Dithering-Verfahren für die Reader-Pixel-Pipeline. NONE = aus (neutral). */
+/** Dithering method for the reader pixel pipeline. NONE = off (neutral). */
 enum class DitherMode { NONE, FLOYD_STEINBERG, ORDERED }

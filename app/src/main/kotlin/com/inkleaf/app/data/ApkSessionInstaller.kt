@@ -15,7 +15,7 @@ enum class ApkSessionResult { STARTED, FAILED }
 
 /**
  * The shared PackageInstaller mechanics: writes an APK into a session and commits it, the OS shows
- * the install dialog (via [PluginInstallReceiver]). ONE place for the session lifecycle — shared by
+ * the install dialog (via [PluginInstallReceiver]). ONE place for the session life  -  shared by
  * plugin install (with a preceding fingerprint check) and app self-update
  * (`shared-structure-before-variants`). Never orphans a session on failure; does NOT delete the APK
  * (file ownership stays with the caller).

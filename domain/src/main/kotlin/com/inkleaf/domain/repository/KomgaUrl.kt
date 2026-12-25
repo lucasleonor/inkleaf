@@ -1,12 +1,12 @@
 package com.inkleaf.domain.repository
 
 /**
- * Normalisiert Komga-Server-URLs, die Nutzer eingeben.
- * Stellt sicher, dass immer ein vollständiger API-Basispfad (`/api/v1/`) vorhanden ist.
+ * Normalizes Komga server URLs entered by the user.
+ * Ensures that a complete API base path (`/api/v1/`) is always present.
  */
 object KomgaUrl {
 
-    /** Normalisiert eine vom Nutzer eingegebene Server-URL auf `<base>/api/v1/`. */
+    /** Normalizes a user-entered server URL to `<base>/api/v1/`. */
     fun normalize(input: String): String {
         var url = input.trim()
         if (!url.contains("://")) url = "https://$url"

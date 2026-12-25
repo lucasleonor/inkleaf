@@ -3,24 +3,24 @@ package com.inkleaf.ui.shell
 import androidx.compose.runtime.Composable
 import com.inkleaf.domain.model.ShellLayoutMode
 
-/** Vertrag: ein Pack ordnet die [AppShellState]-Stücke zu einem ganzen Home-Skelett an. Built-ins sind
- *  Compose (Ansatz 1); externe deklarative Packs (Ansatz 3) interpretiert später eine `DeclarativeShell`
- *  über dieselbe Surface. */
+/** Contract: a pack arranges the [AppShellState] pieces into a whole home skeleton. Built-ins are
+ *  Compose (approach 1); external declarative packs (approach 3) are later interpreted by a `DeclarativeShell`
+ *  over the same surface. */
 interface ShellPack {
     @Composable fun Render(state: AppShellState)
 }
 
-/** Form-Faktor-Achse (Bildschirmbreite), orthogonal zur Geräteklasse (Theme). */
+/** Form-factor axis (screen width), orthogonal to the device class (theme). */
 enum class ShellFormFactor { COMPACT, EXPANDED }
 
-/** Pure Auflösung: <600dp = compact (Phone), sonst expanded (Tablet/E-Ink). Unit-testbar, Compose-frei. */
+/** Pure resolution: <600dp = compact (phone), otherwise expanded (tablet/E-Ink). Unit-testable, Compose-free. */
 fun formFactorFor(widthDp: Int): ShellFormFactor =
     if (widthDp < 600) ShellFormFactor.COMPACT else ShellFormFactor.EXPANDED
 
 /**
- * Pure Auflösung des effektiven Form-Faktors unter Berücksichtigung des User-Overrides
- * ([ShellLayoutMode]): AUTO leitet aus der Breite ab, COMPACT/EXPANDED erzwingen. Compose-frei,
- * unit-testbar — hält die Host-Auswahl dünn.
+ * Pure resolution of the effective form factor taking the user override into account
+ * ([ShellLayoutMode]): AUTO derives from the width, COMPACT/EXPANDED enforce. Compose-free,
+ * unit-testable — keeps the host selection thin.
  */
 fun resolveFormFactor(mode: ShellLayoutMode, widthDp: Int): ShellFormFactor = when (mode) {
     ShellLayoutMode.AUTO -> formFactorFor(widthDp)

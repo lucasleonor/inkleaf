@@ -37,14 +37,14 @@ class DownloadInstrumentedTest {
 
     @After fun teardown() = db.close()
 
-    @Test fun download_und_offline_render() = runTest {
+    @Test fun download_and_offline_render() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val source = KomgaSourceProvider().from(LocalTestServer.config("T"))!!
         val bookRemoteId = "0QKVPRDV42BFA"
         val bytes = source.downloadFile(bookRemoteId)
-        assertTrue("bytes empfangen: ${bytes.size}", bytes.size > 1000)
+        assertTrue("bytes received: ${bytes.size}", bytes.size > 1000)
 
-        // Über DownloadManager speichern (testet store-Pfad)
+        // Store via DownloadManager (tests the store path)
         downloadManager.store(
             bookRemoteId = bookRemoteId,
             sourceId = 1L,
@@ -54,16 +54,16 @@ class DownloadInstrumentedTest {
             totalPages = 200,
         ) { out -> out.write(bytes) }
 
-        // DB-Eintrag muss vorhanden sein
+        // DB entry must exist
         val downloaded = db.downloadDao().get(bookRemoteId)
-        assertTrue("DB-Eintrag vorhanden", downloaded != null)
+        assertTrue("DB entry present", downloaded != null)
         val localPath = downloaded!!.localPath
 
-        // Bytes über readBytes() lesen (unterstützt Datei-Pfad + content-URI)
+        // Read bytes via readBytes() (supports file path + content URI)
         val localBytes = downloadManager.readBytes(localPath)
-        assertTrue("lokale Bytes nicht leer: ${localBytes.size}", localBytes.size > 1000)
+        assertTrue("local bytes not empty: ${localBytes.size}", localBytes.size > 1000)
 
-        // Offline rendern aus dem gespeicherten Pfad
+        // Render offline from the stored path
         val doc = MupdfDocumentFactory().open(localBytes, ".cbz")
         assertTrue("pageCount >= 4: ${doc.pageCount()}", doc.pageCount() >= 4)
         val page = doc.renderPage(0, 2f, 0)
@@ -73,15 +73,15 @@ class DownloadInstrumentedTest {
             val b = pixel and 0xff
             (r + g + b) / 3 < 80
         }
-        assertTrue("nicht leer: $dark", dark > 100)
+        assertTrue("not empty: $dark", dark > 100)
         doc.close()
 
-        // Aufräumen via DownloadManager.delete()
+        // Clean up via DownloadManager.delete()
         downloadManager.delete(bookRemoteId)
-        assertTrue("DB-Eintrag gelöscht", db.downloadDao().get(bookRemoteId) == null)
-        // Lokale Datei muss ebenfalls verschwunden sein
+        assertTrue("DB entry deleted", db.downloadDao().get(bookRemoteId) == null)
+        // The local file must also be gone
         if (!localPath.startsWith("content://")) {
-            assertTrue("Datei gelöscht", !File(localPath).exists())
+            assertTrue("File deleted", !File(localPath).exists())
         }
     }
 }

@@ -1,6 +1,6 @@
 package com.inkleaf.app.i18n
 
-/** Alle sichtbaren UI-Texte als typsichere Keys. Jede Sprache implementiert dies. */
+/** All visible UI texts as type-safe keys. Every language implements this. */
 interface Strings {
     val appName: String
     val libraryTitle: String
@@ -55,7 +55,7 @@ interface Strings {
     val chapters: String
     val chapterViewSwitchToGrid: String
     val chapterViewSwitchToList: String
-    // Ansichts-Umschalter (Liste / Kacheln / große Kacheln) für Bibliotheken + Sammlungen
+    // View switcher (list / tiles / large tiles) for libraries + collections
     val viewList: String
     val viewTile: String
     val viewLargeTile: String
@@ -101,7 +101,7 @@ interface Strings {
     val createdLabel: String
     val modifiedLabel: String
     val pagesShort: String
-    // Serien-Status (lokalisiert)
+    // Series status (localized)
     val statusOngoing: String
     val statusEnded: String
     val statusAbandoned: String
@@ -130,14 +130,14 @@ interface Strings {
     val noServerHint: String
     val deleteGroup: String
     val noGroupsHint: String
-    // Bibliothek-Modal
+    // Library modal
     val createLibrary: String
     val editLibrary: String
     val selectLibraries: String
     val fallbackType: String
     // Navigation
     val navPlugins: String
-    // Settings-Landing (Kachel-Titel)
+    // Settings landing (tile titles)
     val settingsConnection: String
     val settingsAppearance: String
     val settingsReader: String
@@ -164,12 +164,12 @@ interface Strings {
     val aboutWhatsNewHeading: String
     fun aboutWhatsNew(version: String): String
     val updateInstalledNotice: String
-    // Bibliothek: Laden/Download (Snackbar + Fehler-Retry)
+    // Library: load/download (snackbar + error retry)
     val retry: String
     val downloadComplete: String
     fun downloadingChapters(count: Int): String
     fun downloadFailed(message: String): String
-    // Nutzerfreundliche Fehlerklassen (zentrales Fehler-Mapping)
+    // User-friendly error classes (central error mapping)
     val errorNoConnection: String
     val errorUnauthorized: String
     val errorForbidden: String
@@ -177,15 +177,15 @@ interface Strings {
     val errorServer: String
     val errorFileError: String
     val errorUnknown: String
-    // Suche
+    // Search
     val searchMediaHint: String
     val searchSettingsHint: String
     val searchAction: String
     val searchNoResults: String
     val clearSearch: String
-    val clearInput: String      // X-Button: gesamten Feldinhalt löschen
-    val showPassword: String    // Auge: Passwort anzeigen
-    val hidePassword: String    // Auge: Passwort verbergen
+    val clearInput: String      // X button: clears the entire field content
+    val showPassword: String    // eye icon: show password
+    val hidePassword: String    // eye icon: hide password
     val filterByType: String
     val filterTypePlaceholder: String
     val filterDownloaded: String
@@ -207,54 +207,54 @@ interface Strings {
     val collectionSyncForbidden: String
     val deleteCollection: String
     val deleteCollectionServerToo: String
-    fun searchInCollection(name: String): String   // Suchfeld-Platzhalter im Sammlungs-Detail
-    fun sourceLabel(id: Long): String              // „Quelle {id}" im Sync-Status
-    val addWorks: String                           // Aktions-Label „Werke hinzufügen" (Icon-Beschreibung)
-    val addWorksHint: String                       // Such-Platzhalter im kompakten Hinzufügen-Modal
-    val collectionPending: String                  // Sync-Link noch nicht abgeglichen (dirty)
-    val collectionSynced: String                   // Sync-Link abgeglichen
-    val collectionVanishedTitle: String            // Sammlung am Server verschwunden
+    fun searchInCollection(name: String): String   // search field placeholder in the collection detail
+    fun sourceLabel(id: Long): String              // "Source {id}" in the sync status
+    val addWorks: String                           // action label "Add works" (icon description)
+    val addWorksHint: String                       // search placeholder in the compact add modal
+    val collectionPending: String                  // sync link not yet synced (dirty)
+    val collectionSynced: String                   // sync link synced
+    val collectionVanishedTitle: String            // collection vanished on the server
     val collectionVanishedBody: String
     val collectionVanishedDeleteHere: String
     val collectionVanishedKeepHere: String
-    // Plugin-TOFU-Bestätigung (Trust-on-First-Use)
-    val pluginTrustTitle: String      // Dialog-Titel
-    val pluginTrustBody: String       // Erklärungstext (enthält keine Namen — die Felder darunter zeigen sie)
-    val pluginTrustConfirm: String    // Bestätigen-Label
-    val pluginTabSourceLabel: String      // Typ-Label „Quelle"
-    val pluginTabPresetLabel: String      // Typ-Label „Farbprofile"
-    val pluginTabEmpty: String            // Liste leer
-    val pluginSectionInstalled: String    // Abschnitts-Überschrift „Installiert"
-    val pluginSectionAvailable: String    // Abschnitts-Überschrift „Verfügbar"
-    val pluginReload: String              // ⟳ contentDescription (Repo-Fetch + Re-Scan)
-    val pluginManageRepos: String         // + contentDescription (Repos verwalten)
-    val pluginAbiLabel: String            // ABI-Label vor der Versionsnummer
+    // Plugin TOFU confirmation (Trust-on-First-Use)
+    val pluginTrustTitle: String      // dialog title
+    val pluginTrustBody: String       // explanation text (contains no names — the fields below show them)
+    val pluginTrustConfirm: String    // confirm label
+    val pluginTabSourceLabel: String      // type label "Source"
+    val pluginTabPresetLabel: String      // type label "Color profiles"
+    val pluginTabEmpty: String            // list empty
+    val pluginSectionInstalled: String    // section heading "Installed"
+    val pluginSectionAvailable: String    // section heading "Available"
+    val pluginReload: String              // ⟳ contentDescription (repo fetch + re-scan)
+    val pluginManageRepos: String         // + contentDescription (manage repos)
+    val pluginAbiLabel: String            // ABI label before the version number
     val pluginConfigure: String           // ⚙ contentDescription
     val pluginUninstall: String           // 🗑 contentDescription
-    val pluginPresetsTitle: String        // Titel des Preset-Detail-Modals
-    val pluginPresetImport: String        // „Importieren"
-    val pluginPresetRemove: String        // „Entfernen"
-    val pluginPresetImported: String      // Status „Importiert"
-    // Plugin-Info-Modal (ℹ): Header, optionale Lizenz, README-Render mit Fallback
-    val pluginInfo: String                // ℹ contentDescription / Modal-Titel-Kontext
-    val pluginInfoLicense: String         // Label vor dem Lizenz-Wert
-    val pluginInfoNoDescription: String   // Fallback ohne README/Beschreibung
-    // Plugin-Tab Suche + Typ-Filter-Chip
-    val pluginSearchHint: String          // Placeholder in der Suchleiste auf dem Plugins-Tab
-    val pluginTabLanguageLabel: String     // Typ-Label „Sprache"
-    val pluginTabReaderPresetLabel: String // Typ-Label „Reader-Preset"
-    val pluginTabUiPackLabel: String       // Typ-Label „UI-Pack"
-    val pluginTabPanelModelLabel: String   // Typ-Label „Panel-Modell"
-    val pluginTabFontLabel: String         // Typ-Label „Schriftart"
-    val pluginFilterAll: String           // Chip-Label „Alle"
-    val pluginFilterSources: String       // Chip-Label „Quellen"
-    val pluginFilterPresets: String       // Chip-Label „Presets"
-    val pluginFilterLanguages: String     // Chip-Label „Sprachen"
-    val pluginFilterReaderPresets: String // Chip-Label „Reader-Presets"
-    val pluginFilterUiPacks: String       // Chip-Label „UI-Packs"
-    val pluginFilterPanelModels: String   // Chip-Label „Panel-Modelle"
-    val pluginFilterFonts: String         // Chip-Label „Schriften"
-    // Plugin-Repo-Browser (P2)
+    val pluginPresetsTitle: String        // title of the preset detail modal
+    val pluginPresetImport: String        // "Import"
+    val pluginPresetRemove: String        // "Remove"
+    val pluginPresetImported: String      // status "Imported"
+    // Plugin info modal (ℹ): header, optional license, README render with fallback
+    val pluginInfo: String                // ℹ contentDescription / modal title context
+    val pluginInfoLicense: String         // label before the license value
+    val pluginInfoNoDescription: String   // fallback without README/description
+    // Plugin tab search + type filter chip
+    val pluginSearchHint: String          // placeholder in the search bar on the plugins tab
+    val pluginTabLanguageLabel: String     // type label "Language"
+    val pluginTabReaderPresetLabel: String // type label "Reader preset"
+    val pluginTabUiPackLabel: String       // type label "UI pack"
+    val pluginTabPanelModelLabel: String   // type label "Panel model"
+    val pluginTabFontLabel: String         // type label "Font"
+    val pluginFilterAll: String           // chip label "All"
+    val pluginFilterSources: String       // chip label "Sources"
+    val pluginFilterPresets: String       // chip label "Presets"
+    val pluginFilterLanguages: String     // chip label "Languages"
+    val pluginFilterReaderPresets: String // chip label "Reader presets"
+    val pluginFilterUiPacks: String       // chip label "UI packs"
+    val pluginFilterPanelModels: String   // chip label "Panel models"
+    val pluginFilterFonts: String         // chip label "Fonts"
+    // Plugin repo browser (P2)
     val repoBrowserTitle: String
     val repoBrowserOpen: String
     val repoBrowserSearch: String
@@ -275,9 +275,9 @@ interface Strings {
     val repoBrowserErrorInstall: String
     val repoBrowserErrorLicenseBlocked: String
     // Comic-Reader
-    /** Angezeigt, wenn Panel-Modus AUS ist (Tippen schaltet ihn AN). */
+    /** Shown when panel mode is OFF (tap switches it ON). */
     val readerPanelModeOn: String
-    /** Angezeigt, wenn Panel-Modus AN ist (Tippen schaltet ihn AUS). */
+    /** Shown when panel mode is ON (tap switches it OFF). */
     val readerPanelModeOff: String
     // Reader-Chrome (Start-Hinweis + Tap-Zonen-Hints)
     val readerTapHint: String
@@ -285,13 +285,13 @@ interface Strings {
     val readerNextPage: String
     val readerHome: String
     val readerSettings: String
-    /** Kindle-„Zurück zu Seite …"-Affordanz im Paged-Reader-Footer (#26). */
+    /** Kindle-style "Back to page …" affordance in the paged-reader footer (#26). */
     fun readerBackToPage(page: Int): String
     // Guided-View (Debug)
     val settingsGuidedDebug: String
     val readerPanelOverlay: String
     val readerUseMlDetection: String
-    // Farbfilter
+    // Color filter
     val settingsColorFilter: String
     val colorFilterSummary: String
     val colorFilterProfiles: String
@@ -327,7 +327,7 @@ interface Strings {
     val colorFilterDitherOrderedDesc: String
     val colorFilterDitherLevelsAbout: String
     val close: String
-    // Reader-Einstellungen
+    // Reader settings
     val settingsWebtoon: String
     val webtoonOverlapHelper: String
     val webtoonOverlap: String
@@ -359,7 +359,7 @@ interface Strings {
     val einkColorSystemDesc: String
     val einkColorColorDesc: String
     val einkColorMonoDesc: String
-    // Reader-Settings: Scope-Köpfe (scope-gruppierte Hierarchie)
+    // Reader settings: scope headings (scope-grouped hierarchy)
     val settingsScopeGeneral: String
     val settingsScopeNovel: String
     val settingsScopeWebtoon: String
@@ -370,7 +370,7 @@ interface Strings {
     val pagedSpreadOn: String
     val pagedSpreadOffset: String
     val novelTextHeading: String
-    // Roman-Typografie-Panel
+    // Novel typography panel
     val novelTypography: String
     val novelFontSize: String
     val novelLineHeight: String
@@ -394,14 +394,14 @@ interface Strings {
     val novelHyphenationEn: String
     val novelHyphenationLanguage: String
     val hyphenationLanguageTitle: String
-    // Roman-Status-Fuß
+    // Novel status footer
     val novelProgressPercent: String
     val novelPageOfCount: String
-    // Roman-Inhaltsverzeichnis
+    // Novel table of contents
     val novelSettings: String
     val novelToc: String
     val novelTocEmpty: String
-    // Roman-Lesezeichen
+    // Novel bookmarks
     val novelBookmarks: String
     val novelBookmarkMode: String
     val novelBookmarkRename: String
@@ -411,7 +411,7 @@ interface Strings {
     val novelBookmarkMarkerUnderline: String
     val novelBookmarkMarkerMargin: String
     val novelBookmarkMarkerFlag: String
-    // Roman-Lesezeichen: Farbe + Mehrfachauswahl
+    // Novel bookmarks: color + multi-select
     val novelBookmarkColor: String
     val novelBookmarkColorTitle: String
     val novelBookmarkColorCustom: String
@@ -419,19 +419,19 @@ interface Strings {
     val novelBookmarkSelectAll: String
     val novelBookmarkApplyMode: String
     fun novelBookmarkSelectedCount(n: Int): String
-    // Roman-Volltextsuche + Gehe-zu-%
+    // Novel full-text search + go-to-%
     val novelSearch: String
     val novelSearchPlaceholder: String
     val novelSearchEmpty: String
     val novelSearchNoResults: String
     val novelGoToPercent: String
-    /** Platzhalter im „Springe zu"-Feld: akzeptiert eine Seitenzahl oder einen Prozentwert. */
+    /** Placeholder in the "Go to" field: accepts a page number or a percentage. */
     val novelGoToPlaceholder: String
-    /** Beschriftung des Springen-Buttons (Barrierefreiheit). */
+    /** Label of the go-to button (accessibility). */
     val novelGoToAction: String
-    // Feature A — Quellen-Plugin im Add-Server-Selektor
+    // Feature A — source plugin in the add-server selector
     val serverKindPlugin: String
-    // Lokaler-Ordner-Quelle (SAF) im Add-Server-Selektor
+    // Local folder source (SAF) in the add-server selector
     val serverKindLocal: String
     val localFolderPick: String
     val addServerSelectPlugin: String
@@ -454,7 +454,7 @@ interface Strings {
     val statsReaderComic: String
     val statsReaderNovel: String
     val statsEmpty: String
-    /** Human-readable duration, e.g. "3 Std 12 Min" / "3 h 12 min". */
+    /** Human-readable duration, e.g. "3 h 12 min" / "45 min". */
     fun statsDuration(hours: Int, minutes: Int): String
     /** Label for the misdetection-capture folder setting. */
     val misdetectionDirLabel: String
@@ -1367,8 +1367,8 @@ object StringsEn : Strings {
 enum class Language(val code: String) { AUTO("auto"), DE("de"), EN("en") }
 
 /**
- * Übersetzt den quellen-gelieferten Status-Rohwert (Komga: ONGOING/ENDED/…) in
- * lokalisierten Text. Unbekannte Werte werden unverändert durchgereicht (Title-Case).
+ * Translates the raw status value supplied by the source (Komga: ONGOING/ENDED/…) into
+ * localized text. Unknown values are passed through unchanged (title-cased).
  */
 fun Strings.localizedSeriesStatus(raw: String): String = when (raw.uppercase()) {
     "ONGOING" -> statusOngoing
@@ -1378,7 +1378,7 @@ fun Strings.localizedSeriesStatus(raw: String): String = when (raw.uppercase()) 
     else -> raw.lowercase().replaceFirstChar { it.uppercase() }
 }
 
-/** Lokalisierter Anzeigename eines Inhaltstyps; `null` = unbekannt. */
+/** Localized display name of a content type; `null` = unknown. */
 fun Strings.localizedContentType(type: com.inkleaf.domain.model.ContentType?): String = when (type) {
     com.inkleaf.domain.model.ContentType.MANGA -> tagManga
     com.inkleaf.domain.model.ContentType.COMIC -> tagComic

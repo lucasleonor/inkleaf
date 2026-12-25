@@ -1,9 +1,9 @@
 package com.inkleaf.data.plugin.repo
 
 /**
- * Das offizielle Plugin-Repo (Sammel-Repo `Gabriel-Graf/KomgaReaderPlugins`, `repo.json` auf `main`
- * via GitHub-Raw). Bewusst eine Konstante (kein DB-Seed): der URL-Tausch ist ein Ein-Zeilen-Edit,
- * ohne Migrations-/Seed-Falle. Im Browser über das Settings-Flag `official_repo_enabled` abschaltbar.
+ * The official plugin repo (collection repo `Gabriel-Graf/KomgaReaderPlugins`, `repo.json` on `main`
+ * via GitHub-Raw). Deliberately a constant (no DB seed): the URL swap is a one-line edit,
+ * without migration/seed pitfall. Can be disabled in the browser via the settings flag `official_repo_enabled`.
  */
 object PluginRepoDefaults {
     const val OFFICIAL_NAME = "Komga Reader Official"

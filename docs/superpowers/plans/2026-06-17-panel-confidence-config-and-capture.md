@@ -1,41 +1,41 @@
-# Panel-Confidence-Config + Misdetection-Capture Implementation Plan
+# Panel-Confidence Config + Misdetection Capture Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Eine einstellbare Mindest-Confidence für die YOLO-Panel-Erkennung (Zahnrad am data-only Plugin), Debug-Overlay mit Panel-Nummer + Score, und ein 1-Tap-Capture falsch erkannter Seiten in einen SAF-Ordner fürs PC-Labeling.
+**Goal:** An adjustable minimum confidence for YOLO panel detection (gear on the data-only plugin), a debug overlay with panel number + score, and a 1-tap capture of misdetected pages into a SAF folder for PC labeling.
 
-**Architecture:** Score wird in der ComicCutter-Lib durch `PanelRect`/`NormRect` durchgereicht (Release 0.4.0). Der Host bekommt eine generische Config-Mechanik für data-only Plugins (Schema via `config.json`-Asset + Manifest-Key `DATA_CONFIG`, Werte als Room-KV `plugincfg:<pkg>:<key>`, Zahnrad an `DataPluginRow`, Slider im wiederverwendeten `PluginConfigForm`). `PanelSourceProvider` liest die Confidence statt der hartkodierten 0.25. Capture nutzt SAF-Tree-URI + `DocumentFile`.
+**Architecture:** Score is passed through in the ComicCutter lib via `PanelRect`/`NormRect` (release 0.4.0). The host gets a generic config mechanism for data-only plugins (schema via `config.json` asset + manifest key `DATA_CONFIG`, values as Room KV `plugincfg:<pkg>:<key>`, gear on `DataPluginRow`, slider in the reused `PluginConfigForm`). `PanelSourceProvider` reads the confidence instead of the hardcoded 0.25. Capture uses SAF tree URI + `DocumentFile`.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room, ComicCutter (JitPack KMP-Lib), onnxruntime-android, JUnit 5 + kotlin.test + MockK.
+**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room, ComicCutter (JitPack KMP lib), onnxruntime-android, JUnit 5 + kotlin.test + MockK.
 
 ## Global Constraints
 
-- ComicCutter-Änderungen sind **additiv** (`score: Float = 1.0f` Default) — bestehende Aufrufer dürfen nicht brechen.
-- ComicCutter-Release **0.4.0**; komga-reader bumpt beide Artefakte (`comic-cutter-jvm`, `comic-cutter-onnx-jvm`) auf `0.4.0`.
-- Confidence-Slider: **Bereich 0.1–1.0, Default 0.25, step 0.05**. NMS/IoU bleiben hartkodiert (`0.7f, 0.0f, null`).
-- Persistenz: Room-KV über bestehende `SettingsDao`, Key-Schema `plugincfg:<packageName>:<fieldKey>`. **Kein neuer Table.**
-- SAF: **Tree**-URI über `ActivityResultContracts.OpenDocumentTree()` + `takePersistableUriPermission(uri, READ|WRITE)`. **Kein** roher Dateipfad. Schreiben via `DocumentFile`/`ContentResolver`.
-- Sidecar-JSON = mllabeltool-Prediction-Format, **pixel-space**: `{ "items": [ { "box": [x,y,w,h], "label": "panel", "score": <float> } ] }`.
-- ABI: `PluginAbi.VERSION` additiv von 3 → **4** erhöhen; `MIN_SUPPORTED` bleibt 1.
-- Pure Units in `src/test/kotlin` (JUnit 5 + `kotlin.test`), Stil wie `ColorPresetImporterTest`. Functional Core / Imperative Shell: Parser + JSON-Bau rein + getestet, SAF-I/O in dünner App-Shell.
-- Reader-Package `com.komgareader.model.panel.yolo` ist der PANEL_MODEL-Plugin-Package-Name (Konstante in `PanelSourceProvider`).
-- Commits pro Repo (ComicCutter / komga-reader / KomgaReaderPlugins haben getrennte Git-Roots). Commit-Footer: `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`.
+- ComicCutter changes are **additive** (`score: Float = 1.0f` default) — existing callers must not break.
+- ComicCutter release **0.4.0**; komga-reader bumps both artifacts (`comic-cutter-jvm`, `comic-cutter-onnx-jvm`) to `0.4.0`.
+- Confidence slider: **range 0.1–1.0, default 0.25, step 0.05**. NMS/IoU stay hardcoded (`0.7f, 0.0f, null`).
+- Persistence: Room KV via existing `SettingsDao`, key schema `plugincfg:<packageName>:<fieldKey>`. **No new table.**
+- SAF: **tree** URI via `ActivityResultContracts.OpenDocumentTree()` + `takePersistableUriPermission(uri, READ|WRITE)`. **No** raw file path. Writing via `DocumentFile`/`ContentResolver`.
+- Sidecar JSON = mllabeltool prediction format, **pixel-space**: `{ \"items\": [ { \"box\": [x,y,w,h], \"label\": \"panel\", \"score\": <float> } ] }`.
+- ABI: raise `PluginAbi.VERSION` additively from 3 → **4**; `MIN_SUPPORTED` stays 1.
+- Pure units in `src/test/kotlin` (JUnit 5 + `kotlin.test`), style like `ColorPresetImporterTest`. Functional Core / Imperative Shell: parser + JSON building pure + tested, SAF I/O in a thin app shell.
+- Reader package `com.komgareader.model.panel.yolo` is the PANEL_MODEL plugin package name (constant in `PanelSourceProvider`).
+- Commits per repo (ComicCutter / komga-reader / KomgaReaderPlugins have separate git roots). Commit footer: `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`.
 
 ---
 
-## Phase 1 — ComicCutter (Repo: `~/Documents/Projekte/ComicCutter`, Release 0.4.0)
+## Phase 1 — ComicCutter (repo: `~/Documents/Projekte/ComicCutter`, release 0.4.0)
 
-### Task 1: Score an `PanelRect` + `MlFilter` reicht ihn durch
+### Task 1: Score on `PanelRect` + `MlFilter` passes it through
 
 **Files:**
 - Modify: `src/commonMain/kotlin/com/panela/comiccutter/Panel.kt`
-- Modify: `src/commonMain/kotlin/com/panela/comiccutter/MlFilter.kt` (Methode `apply`, letzte `.map`-Zeile)
+- Modify: `src/commonMain/kotlin/com/panela/comiccutter/MlFilter.kt` (method `apply`, last `.map` line)
 - Test: `src/commonTest/kotlin/com/panela/comiccutter/MlFilterTest.kt`
 
 **Interfaces:**
-- Produces: `PanelRect(x, y, width, height, score: Float = 1.0f)`; `MlFilter.apply(...)` liefert `PanelRect`e mit dem Score der überlebenden `RawDetection`.
+- Produces: `PanelRect(x, y, width, height, score: Float = 1.0f)`; `MlFilter.apply(...)` returns `PanelRect`s with the score of the surviving `RawDetection`.
 
-- [ ] **Step 1: Failing test** — in `MlFilterTest.kt` ergänzen:
+- [ ] **Step 1: Failing test** — add in `MlFilterTest.kt`:
 
 ```kotlin
 @Test
@@ -51,7 +51,7 @@ fun apply_carries_detection_score_into_panel() {
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :jvmTest --tests "com.panela.comiccutter.MlFilterTest"`
-Expected: FAIL — `PanelRect` hat (noch) kein `score` / Compile-Fehler `no value passed for parameter score`.
+Expected: FAIL — `PanelRect` has (not yet) a `score` / compile error `no value passed for parameter score`.
 
 - [ ] **Step 3: Implement** — `Panel.kt`:
 
@@ -63,7 +63,7 @@ data class PanelRect(val x: Int, val y: Int, val width: Int, val height: Int, va
 }
 ```
 
-`MlFilter.kt` — letzte Zeile von `apply` ändern:
+`MlFilter.kt` — change the last line of `apply`:
 
 ```kotlin
         return nms(kept).map { PanelRect(it.x, it.y, it.width, it.height, it.score) }
@@ -72,7 +72,7 @@ data class PanelRect(val x: Int, val y: Int, val width: Int, val height: Int, va
 - [ ] **Step 4: Run, verify pass**
 
 Run: `./gradlew :jvmTest --tests "com.panela.comiccutter.MlFilterTest"`
-Expected: PASS (alle bestehenden MlFilter-Tests bleiben grün).
+Expected: PASS (all existing MlFilter tests stay green).
 
 - [ ] **Step 5: Commit**
 
@@ -81,14 +81,14 @@ git add src/commonMain/kotlin/com/panela/comiccutter/Panel.kt src/commonMain/kot
 git commit -m "feat(panel): carry model confidence into PanelRect.score" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 2: Score an `NormRect` + `PanelGeometry.normalize` reicht ihn durch
+### Task 2: Score on `NormRect` + `PanelGeometry.normalize` passes it through
 
 **Files:**
 - Modify: `src/commonMain/kotlin/com/panela/comiccutter/PanelGeometry.kt` (`NormRect` + `normalize`)
 - Test: `src/commonTest/kotlin/com/panela/comiccutter/PanelGeometryTest.kt`
 
 **Interfaces:**
-- Produces: `NormRect(left, top, width, height, score: Float = 1.0f)`; `PanelGeometry.normalize(panel, w, h)` setzt `score = panel.score`.
+- Produces: `NormRect(left, top, width, height, score: Float = 1.0f)`; `PanelGeometry.normalize(panel, w, h)` sets `score = panel.score`.
 
 - [ ] **Step 1: Failing test** — in `PanelGeometryTest.kt`:
 
@@ -104,7 +104,7 @@ fun normalize_carries_score() {
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :jvmTest --tests "com.panela.comiccutter.PanelGeometryTest"`
-Expected: FAIL — `NormRect.score` existiert nicht.
+Expected: FAIL — `NormRect.score` does not exist.
 
 - [ ] **Step 3: Implement** — `PanelGeometry.kt`:
 
@@ -117,7 +117,7 @@ data class NormRect(val left: Float, val top: Float, val width: Float, val heigh
 }
 ```
 
-`normalize` ergänzen:
+Extend `normalize`:
 
 ```kotlin
     fun normalize(panel: PanelRect, pageW: Int, pageH: Int): NormRect =
@@ -133,7 +133,7 @@ data class NormRect(val left: Float, val top: Float, val width: Float, val heigh
 - [ ] **Step 4: Run, verify pass**
 
 Run: `./gradlew :jvmTest --tests "com.panela.comiccutter.PanelGeometryTest"`
-Expected: PASS (`FULL_PAGE`-Konstante etc. nutzen den Default 1.0f, kein Bruch).
+Expected: PASS (`FULL_PAGE` constant etc. use the default 1.0f, no break).
 
 - [ ] **Step 5: Commit**
 
@@ -142,21 +142,21 @@ git add src/commonMain/kotlin/com/panela/comiccutter/PanelGeometry.kt src/common
 git commit -m "feat(panel): carry score into NormRect via normalize" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 3: Release 0.4.0 (Tag → JitPack)
+### Task 3: Release 0.4.0 (tag → JitPack)
 
 **Files:**
-- Modify: `build.gradle.kts` (root) — `version` Property auf `0.4.0` (suche `version = "0.3.1"` o.ä.; falls Version nur per Tag kommt, diesen Step überspringen und nur taggen).
+- Modify: `build.gradle.kts` (root) — set `version` property to `0.4.0` (look for `version = \"0.3.1\"` or similar; if version comes only via tag, skip this step and only tag).
 
-- [ ] **Step 1: Volltest grün**
+- [ ] **Step 1: Full test green**
 
 Run: `./gradlew jvmTest`
-Expected: PASS (alle Tests).
+Expected: PASS (all tests).
 
-- [ ] **Step 2: Version bumpen (falls im Build deklariert)**
+- [ ] **Step 2: Bump version (if declared in the build)**
 
-Suche: `grep -rn '0\.3\.1' build.gradle.kts` — wenn gefunden, auf `0.4.0` setzen.
+Search: `grep -rn '0\.3\.1' build.gradle.kts` — if found, set to `0.4.0`.
 
-- [ ] **Step 3: Commit + Tag + Push**
+- [ ] **Step 3: Commit + tag + push**
 
 ```bash
 git add -A && git commit -m "chore(release): 0.4.0 — PanelRect/NormRect score" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -164,24 +164,24 @@ git tag 0.4.0
 git push origin HEAD --tags
 ```
 
-- [ ] **Step 4: JitPack-Build antriggern**
+- [ ] **Step 4: Trigger the JitPack build**
 
 Run: `curl -s "https://jitpack.io/com/github/Gabriel-Graf/ComicCutter/comic-cutter-jvm/0.4.0/comic-cutter-jvm-0.4.0.pom" -o /dev/null -w "%{http_code}\n"`
-Expected: am Anfang evtl. `404`/`200` während JitPack baut; wiederholen bis `200` (Erstbuild dauert 1–3 min). Erst dann Phase 2 Task 4.
+Expected: at first possibly `404`/`200` while JitPack builds; repeat until `200` (first build takes 1–3 min). Only then Phase 2 Task 4.
 
 ---
 
-## Phase 2 — komga-reader (Branch `feat/panel-confidence-config`)
+## Phase 2 — komga-reader (branch `feat/panel-confidence-config`)
 
-### Task 4: ComicCutter-Dependency auf 0.4.0 bumpen
+### Task 4: Bump ComicCutter dependency to 0.4.0
 
 **Files:**
 - Modify: `app/build.gradle.kts:105-106`
 
 **Interfaces:**
-- Consumes: ComicCutter 0.4.0 von JitPack (Task 3).
+- Consumes: ComicCutter 0.4.0 from JitPack (Task 3).
 
-- [ ] **Step 1: Version ändern**
+- [ ] **Step 1: Change version**
 
 ```kotlin
 implementation("com.github.Gabriel-Graf.ComicCutter:comic-cutter-jvm:0.4.0")
@@ -190,10 +190,10 @@ implementation("com.github.Gabriel-Graf.ComicCutter:comic-cutter-onnx-jvm:0.4.0"
 }
 ```
 
-- [ ] **Step 2: Resolve verifizieren**
+- [ ] **Step 2: Verify resolve**
 
 Run: `./gradlew :app:dependencies --configuration releaseRuntimeClasspath 2>/dev/null | grep ComicCutter`
-Expected: zeigt `...comic-cutter-jvm:0.4.0` und `...comic-cutter-onnx-jvm:0.4.0`.
+Expected: shows `...comic-cutter-jvm:0.4.0` and `...comic-cutter-onnx-jvm:0.4.0`.
 
 - [ ] **Step 3: Commit**
 
@@ -202,12 +202,12 @@ git add app/build.gradle.kts
 git commit -m "chore(deps): bump ComicCutter to 0.4.0 (panel score)" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 5: plugin-api — `FieldType.NUMBER` + `ConfigField` min/max/step + ABI-Bump
+### Task 5: plugin-api — `FieldType.NUMBER` + `ConfigField` min/max/step + ABI bump
 
 **Files:**
 - Modify: `plugin-api/src/main/kotlin/com/komgareader/plugin/ConfigSchema.kt`
 - Modify: `plugin-api/src/main/kotlin/com/komgareader/plugin/ColorPresetSpec.kt` (`PluginAbi.VERSION`)
-- Test: `plugin-api/src/test/kotlin/com/komgareader/plugin/ConfigFieldTest.kt` (neu; falls `plugin-api` kein `src/test` hat, im `:data`-Testset ablegen: `data/src/test/kotlin/com/komgareader/plugin/ConfigFieldTest.kt`)
+- Test: `plugin-api/src/test/kotlin/com/komgareader/plugin/ConfigFieldTest.kt` (new; if `plugin-api` has no `src/test`, put it in the `:data` test set: `data/src/test/kotlin/com/komgareader/plugin/ConfigFieldTest.kt`)
 
 **Interfaces:**
 - Produces: `enum FieldType { TEXT, SECRET, URL, BOOL, NUMBER }`; `ConfigField(key, label, type, required=true, default="", min: Double? = null, max: Double? = null, step: Double? = null)`.
@@ -223,7 +223,7 @@ import kotlin.test.assertEquals
 class ConfigFieldTest {
     @Test
     fun number_field_carries_range() {
-        val f = ConfigField("min_confidence", "Mindest-Confidence", FieldType.NUMBER, required = false, default = "0.25", min = 0.1, max = 1.0, step = 0.05)
+        val f = ConfigField("min_confidence", "Minimum confidence", FieldType.NUMBER, required = false, default = "0.25", min = 0.1, max = 1.0, step = 0.05)
         assertEquals(FieldType.NUMBER, f.type)
         assertEquals(0.1, f.min)
         assertEquals(1.0, f.max)
@@ -234,21 +234,21 @@ class ConfigFieldTest {
 
 - [ ] **Step 2: Run, verify fail**
 
-Run: `./gradlew :plugin-api:test --tests "com.komgareader.plugin.ConfigFieldTest"` (oder `:data:test`)
-Expected: FAIL — `FieldType.NUMBER` und `min/max/step` existieren nicht.
+Run: `./gradlew :plugin-api:test --tests "com.komgareader.plugin.ConfigFieldTest"` (or `:data:test`)
+Expected: FAIL — `FieldType.NUMBER` and `min/max/step` do not exist.
 
 - [ ] **Step 3: Implement** — `ConfigSchema.kt`:
 
 ```kotlin
 data class ConfigField(
-    /** Speicher-Schlüssel in ServerConfig.extras bzw. plugincfg-KV. */
+    /** Storage key in ServerConfig.extras or the plugincfg KV. */
     val key: String,
-    /** Vom Plugin geliefert (bereits lokalisiertes) Label. */
+    /** Label provided by the plugin (already localized). */
     val label: String,
     val type: FieldType,
     val required: Boolean = true,
     val default: String = "",
-    /** Nur NUMBER: Slider-Grenzen/Schrittweite. null für andere Typen. */
+    /** Only NUMBER: slider bounds/step. null for other types. */
     val min: Double? = null,
     val max: Double? = null,
     val step: Double? = null,
@@ -257,11 +257,11 @@ data class ConfigField(
 enum class FieldType { TEXT, SECRET, URL, BOOL, NUMBER }
 ```
 
-`ColorPresetSpec.kt` — ABI bumpen:
+`ColorPresetSpec.kt` — bump ABI:
 
 ```kotlin
 object PluginAbi {
-    const val VERSION = 4        // war 3 — additiv: NUMBER-FieldType + data-only Plugin-Config (DATA_CONFIG)
+    const val VERSION = 4        // was 3 — additive: NUMBER field type + data-only plugin config (DATA_CONFIG)
     const val MIN_SUPPORTED = 1
 }
 ```
@@ -278,25 +278,25 @@ git add plugin-api/src/main/kotlin/com/komgareader/plugin/ConfigSchema.kt plugin
 git commit -m "feat(plugin-api): NUMBER field type + ConfigField range, ABI 4" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 6: plugin-host — `DATA_CONFIG`-Key + config-Asset-Lesen
+### Task 6: plugin-host — `DATA_CONFIG` key + reading the config asset
 
 **Files:**
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt`
-- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt` (`DataPluginInfo` um `configAssetName: String?`)
-- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` (Manifest-Scan liest `DATA_CONFIG`; neue Methode `dataPluginConfigJson`)
+- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt` (`DataPluginInfo` + `configAssetName: String?`)
+- Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` (manifest scan reads `DATA_CONFIG`; new method `dataPluginConfigJson`)
 
 **Interfaces:**
-- Consumes: `DataPluginInfo` (bestehend).
-- Produces: `PluginManifestKeys.DATA_CONFIG`; `DataPluginInfo(..., configAssetName: String?)`; `PluginHost.dataPluginConfigJson(packageName: String): String?` (liest das `DATA_CONFIG`-Asset resource-only, null wenn keins deklariert/lesbar).
+- Consumes: `DataPluginInfo` (existing).
+- Produces: `PluginManifestKeys.DATA_CONFIG`; `DataPluginInfo(..., configAssetName: String?)`; `PluginHost.dataPluginConfigJson(packageName: String): String?` (reads the `DATA_CONFIG` asset resource-only, null if none declared/readable).
 
-- [ ] **Step 1: Implement Manifest-Key** — `PluginManifestKeys.kt` ergänzen:
+- [ ] **Step 1: Implement manifest key** — extend `PluginManifestKeys.kt`:
 
 ```kotlin
-    /** Asset-Dateiname (relativ zu `assets/`) eines optionalen Config-Schemas (ConfigSchema-JSON) für data-only Plugins. */
+    /** Asset file name (relative to `assets/`) of an optional config schema (ConfigSchema JSON) for data-only plugins. */
     const val DATA_CONFIG = "com.komgareader.plugin.DATA_CONFIG"
 ```
 
-- [ ] **Step 2: `DataPluginInfo` erweitern** — `DiscoveredDataPlugin.kt`:
+- [ ] **Step 2: Extend `DataPluginInfo`** — `DiscoveredDataPlugin.kt`:
 
 ```kotlin
 data class DataPluginInfo(
@@ -305,20 +305,20 @@ data class DataPluginInfo(
     val abiVersion: Int,
     val assetName: String,
     val displayName: String,
-    /** Asset-Name des optionalen Config-Schemas (DATA_CONFIG), null wenn das Plugin keins deklariert. */
+    /** Asset name of the optional config schema (DATA_CONFIG), null if the plugin declares none. */
     val configAssetName: String? = null,
 )
 ```
 
-- [ ] **Step 3: Scan + Reader in `PluginHost.kt`**
+- [ ] **Step 3: Scan + reader in `PluginHost.kt`**
 
-Im `scanDataPluginManifests` (bzw. `resolveDataPluginManifest`) das `DATA_CONFIG`-Meta mitlesen und in `DataPluginInfo.configAssetName` füllen (in `discoverDataPluginInfos`-Mapping ergänzen). Neue Methode hinzufügen:
+In `scanDataPluginManifests` (or `resolveDataPluginManifest`) also read the `DATA_CONFIG` meta and fill `DataPluginInfo.configAssetName` (add in the `discoverDataPluginInfos` mapping). Add a new method:
 
 ```kotlin
 /**
- * Liest das optionale Config-Schema-Asset (DATA_CONFIG) des installierten data-only Plugins
- * [packageName] als JSON-String — resource-only via `createPackageContext(pkg, 0)`, KEIN Code.
- * null, wenn das Plugin kein DATA_CONFIG deklariert oder das Asset nicht lesbar ist.
+ * Reads the optional config schema asset (DATA_CONFIG) of the installed data-only plugin
+ * [packageName] as a JSON string — resource-only via `createPackageContext(pkg, 0)`, NO code.
+ * null if the plugin declares no DATA_CONFIG or the asset is not readable.
  */
 fun dataPluginConfigJson(packageName: String): String? {
     val info = discoverDataPluginInfos(PluginCategory.PANEL_MODEL)
@@ -330,9 +330,9 @@ fun dataPluginConfigJson(packageName: String): String? {
 }
 ```
 
-> Hinweis: `discoverDataPluginInfos(category)` filtert auf eine Kategorie. Für eine generische Variante über alle Kategorien iterieren — hier reicht PANEL_MODEL (einziges Plugin mit Config). Falls später mehr: Signatur `dataPluginConfigJson(pkg, category)` erweitern.
+> Note: `discoverDataPluginInfos(category)` filters by one category. For a generic variant across all categories, iterate — here PANEL_MODEL suffices (only plugin with config). If more come later: extend the signature `dataPluginConfigJson(pkg, category)`.
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify build**
 
 Run: `./gradlew :plugin-host:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -344,7 +344,7 @@ git add plugin-host/src/main/kotlin/com/komgareader/plugin/host/
 git commit -m "feat(plugin-host): DATA_CONFIG asset key + dataPluginConfigJson reader" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 7: :data — `parseConfigSchema` (reiner Parser)
+### Task 7: :data — `parseConfigSchema` (pure parser)
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/ConfigSchemaParser.kt`
@@ -352,7 +352,7 @@ git commit -m "feat(plugin-host): DATA_CONFIG asset key + dataPluginConfigJson r
 
 **Interfaces:**
 - Consumes: `ConfigSchema`, `ConfigField`, `FieldType` (plugin-api).
-- Produces: `fun parseConfigSchema(json: String): ConfigSchema?` (null bei leer/kaputt; unbekannte `type` werden übersprungen; NUMBER liest `min/max/step` optional).
+- Produces: `fun parseConfigSchema(json: String): ConfigSchema?` (null on empty/broken; unknown `type` skipped; NUMBER reads `min/max/step` optionally).
 
 - [ ] **Step 1: Failing test**
 
@@ -368,7 +368,7 @@ import kotlin.test.assertTrue
 class ConfigSchemaParserTest {
     @Test
     fun parses_number_field_with_range() {
-        val json = """{"fields":[{"key":"min_confidence","label":"Mindest-Confidence","type":"NUMBER","min":0.1,"max":1.0,"step":0.05,"default":"0.25"}]}"""
+        val json = """{"fields":[{"key":"min_confidence","label":"Minimum confidence","type":"NUMBER","min":0.1,"max":1.0,"step":0.05,"default":"0.25"}]}"""
         val schema = parseConfigSchema(json)!!
         assertEquals(1, schema.fields.size)
         val f = schema.fields[0]
@@ -402,7 +402,7 @@ class ConfigSchemaParserTest {
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :data:test --tests "com.komgareader.data.plugin.ConfigSchemaParserTest"`
-Expected: FAIL — `parseConfigSchema` nicht definiert.
+Expected: FAIL — `parseConfigSchema` not defined.
 
 - [ ] **Step 3: Implement** — `ConfigSchemaParser.kt`:
 
@@ -415,9 +415,9 @@ import com.komgareader.plugin.FieldType
 import org.json.JSONObject
 
 /**
- * Reiner Parser eines data-only Plugin-Config-Schemas (org.json, analog [parsePresetSpecs]).
- * Unbekannte/fehlerhafte Feld-Typen werden übersprungen; `min/max/step` nur für NUMBER gelesen.
- * Liefert null bei nicht-parsebarem JSON.
+ * Pure parser of a data-only plugin config schema (org.json, analogous to [parsePresetSpecs]).
+ * Unknown/broken field types are skipped; `min/max/step` are only read for NUMBER.
+ * Returns null on non-parseable JSON.
  */
 fun parseConfigSchema(json: String): ConfigSchema? {
     val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
@@ -465,9 +465,9 @@ git commit -m "feat(data): parseConfigSchema for data-only plugin config" -m "Co
 - Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomSettingsRepositoryPluginConfigTest.kt`
 
 **Interfaces:**
-- Produces: `SettingsRepository.pluginConfig(pkg: String, key: String): Flow<String?>` und `suspend fun setPluginConfig(pkg: String, key: String, value: String)`. Room-Key = `plugincfg:<pkg>:<key>`.
+- Produces: `SettingsRepository.pluginConfig(pkg: String, key: String): Flow<String?>` and `suspend fun setPluginConfig(pkg: String, key: String, value: String)`. Room key = `plugincfg:<pkg>:<key>`.
 
-- [ ] **Step 1: Failing test** (nutzt das im Repo bestehende in-memory Room-Test-Setup für `SettingsDao`; falls eine Fake-Dao-Variante existiert, diese spiegeln):
+- [ ] **Step 1: Failing test** (uses the repo's existing in-memory Room test setup for `SettingsDao`; if a fake-DAO variant exists, mirror it):
 
 ```kotlin
 package com.komgareader.data.repository
@@ -503,22 +503,22 @@ class RoomSettingsRepositoryPluginConfigTest {
 }
 ```
 
-> Falls `RoomSettingsRepository` weitere Konstruktor-Parameter hat, im Test mit den vorhandenen Fakes/Defaults füllen (siehe bestehende Repo-Tests als Vorlage). `kotlinx.coroutines.flow.first` importieren.
+> If `RoomSettingsRepository` has further constructor parameters, fill them in the test with the existing fakes/defaults (see existing repo tests as template). Import `kotlinx.coroutines.flow.first`.
 
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :data:test --tests "com.komgareader.data.repository.RoomSettingsRepositoryPluginConfigTest"`
-Expected: FAIL — `pluginConfig`/`setPluginConfig` fehlen.
+Expected: FAIL — `pluginConfig`/`setPluginConfig` missing.
 
-- [ ] **Step 3: Implement** — `SettingsRepository.kt` (Interface) ergänzen:
+- [ ] **Step 3: Implement** — `SettingsRepository.kt` (interface) add:
 
 ```kotlin
-    /** Wert eines Plugin-Config-Felds (data-only Plugin-Config), null = nicht gesetzt. */
+    /** Value of a plugin config field (data-only plugin config), null = not set. */
     fun pluginConfig(pkg: String, key: String): Flow<String?>
     suspend fun setPluginConfig(pkg: String, key: String, value: String)
 ```
 
-`RoomSettingsRepository.kt` — Implementierung (Key-Helper + Methoden):
+`RoomSettingsRepository.kt` — implementation (key helper + methods):
 
 ```kotlin
 override fun pluginConfig(pkg: String, key: String): Flow<String?> = dao.observe(pluginCfgKey(pkg, key))
@@ -526,7 +526,7 @@ override suspend fun setPluginConfig(pkg: String, key: String, value: String) =
     dao.put(SettingEntity(pluginCfgKey(pkg, key), value))
 ```
 
-Und in der `private companion object` (oder als top-level private fun):
+And in the `private companion object` (or as top-level private fun):
 
 ```kotlin
 private fun pluginCfgKey(pkg: String, key: String) = "plugincfg:$pkg:$key"
@@ -544,16 +544,16 @@ git add domain/src/main/kotlin/com/komgareader/domain/repository/SettingsReposit
 git commit -m "feat(settings): per-plugin config KV (plugincfg namespace)" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 9: PluginConfigForm — NUMBER → Slider
+### Task 9: PluginConfigForm — NUMBER → slider
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt`
 
 **Interfaces:**
 - Consumes: `FieldType.NUMBER`, `ConfigField.min/max/step`.
-- Produces: NUMBER-Felder rendern als beschrifteter Slider; Wert wird als String (z.B. `"0.40"`) in `state.values` gehalten. `rememberPluginFormState`-Default für NUMBER = `default` oder `min` (oder `"0"`).
+- Produces: NUMBER fields render as a labeled slider; value held as string (e.g. `\"0.40\"`) in `state.values`. `rememberPluginFormState` default for NUMBER = `default` or `min` (or `\"0\"`).
 
-- [ ] **Step 1: Default-Vorbelegung für NUMBER** — in `rememberPluginFormState` die `initial`-Logik erweitern:
+- [ ] **Step 1: Default prefill for NUMBER** — in `rememberPluginFormState` extend the `initial` logic:
 
 ```kotlin
             val initial = field.default.ifEmpty {
@@ -565,7 +565,7 @@ git commit -m "feat(settings): per-plugin config KV (plugincfg namespace)" -m "C
             }
 ```
 
-- [ ] **Step 2: NUMBER-Branch in `PluginConfigField`** ergänzen (vor dem `FieldType.BOOL`-Branch):
+- [ ] **Step 2: NUMBER branch in `PluginConfigField`** add (before the `FieldType.BOOL` branch):
 
 ```kotlin
         FieldType.NUMBER -> {
@@ -592,9 +592,9 @@ git commit -m "feat(settings): per-plugin config KV (plugincfg namespace)" -m "C
         }
 ```
 
-> E-Ink-Hinweis: Falls das Projekt eine eigene `EinkSlider`-Komponente hat (grep `fun EinkSlider` / Slider-Nutzung in `SettingsContent.kt` für `webtoonOverlapPercent`), diese statt `material3.Slider` verwenden, um den flachen E-Ink-Stil zu treffen. Signatur (value, onValueChange, valueRange, steps) bleibt gleich.
+> E-Ink note: if the project has its own `EinkSlider` component (grep `fun EinkSlider` / slider usage in `SettingsContent.kt` for `webtoonOverlapPercent`), use that instead of `material3.Slider` to hit the flat E-Ink style. Signature (value, onValueChange, valueRange, steps) stays the same.
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -606,26 +606,26 @@ git add app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt
 git commit -m "feat(ui): render NUMBER config field as slider" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 10: PluginsScreen — Zahnrad an PANEL_MODEL + Config-Dialog
+### Task 10: PluginsScreen — gear on PANEL_MODEL + config dialog
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (`DataPluginRow` um optionales `onConfigure`; PANEL_MODEL-Branch)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt` (Schema laden + Werte + speichern)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (`DataPluginRow` with optional `onConfigure`; PANEL_MODEL branch)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt` (load schema + values + save)
 
 **Interfaces:**
 - Consumes: `PluginHost.dataPluginConfigJson`, `parseConfigSchema`, `SettingsRepository.pluginConfig/setPluginConfig`, `rememberPluginFormState`, `PluginConfigForm`.
-- Produces: ViewModel-API `fun configSchemaFor(pkg: String): ConfigSchema?`, `fun savedConfig(pkg: String): Map<String,String>` (oder Flow), `suspend fun saveConfig(pkg: String, values: Map<String,String>)`; UI öffnet `EinkModal` mit Form.
+- Produces: ViewModel API `fun configSchemaFor(pkg: String): ConfigSchema?`, `fun savedConfig(pkg: String): Map<String,String>` (or Flow), `suspend fun saveConfig(pkg: String, values: Map<String,String>)`; UI opens `EinkModal` with form.
 
-- [ ] **Step 1: ViewModel — Schema + Persistenz**
+- [ ] **Step 1: ViewModel — schema + persistence**
 
-In `PluginsViewModel` ergänzen (Hilt-injizierte `pluginHost` + `settings` vorhanden/ergänzen):
+In `PluginsViewModel` add (Hilt-injected `pluginHost` + `settings` present/add):
 
 ```kotlin
-/** Geparstes Config-Schema des data-only Plugins, oder null wenn keins deklariert. */
+/** Parsed config schema of the data-only plugin, or null if none declared. */
 fun configSchemaFor(pkg: String): ConfigSchema? =
     pluginHost.dataPluginConfigJson(pkg)?.let { parseConfigSchema(it) }
 
-/** Aktuell gespeicherte Werte (oder Default aus dem Schema) je Feld. */
+/** Currently saved values (or default from the schema) per field. */
 suspend fun savedConfig(pkg: String, schema: ConfigSchema): Map<String, String> =
     schema.fields.associate { f -> f.key to (settings.pluginConfig(pkg, f.key).first() ?: f.default) }
 
@@ -634,9 +634,9 @@ suspend fun saveConfig(pkg: String, values: Map<String, String>) {
 }
 ```
 
-- [ ] **Step 2: `DataPluginRow` — optionales Zahnrad**
+- [ ] **Step 2: `DataPluginRow` — optional gear**
 
-Signatur erweitern und Gear nur bei vorhandenem Callback rendern:
+Extend the signature and render the gear only when the callback is present:
 
 ```kotlin
 private fun DataPluginRow(
@@ -650,7 +650,7 @@ private fun DataPluginRow(
     configureLabel: String? = null,
     onConfigure: (() -> Unit)? = null,
 ) {
-    // ... unveränderter Row-Aufbau bis vor dem Delete-IconButton ...
+    // ... unchanged row structure up to before the delete IconButton ...
         IconButton(onClick = onInfo) {
             Icon(AppIcons.Info, contentDescription = s.pluginInfo, modifier = Modifier.size(22.dp))
         }
@@ -665,13 +665,13 @@ private fun DataPluginRow(
 }
 ```
 
-- [ ] **Step 3: PANEL_MODEL-Branch — Zahnrad verdrahten + Dialog-State**
+- [ ] **Step 3: PANEL_MODEL branch — wire gear + dialog state**
 
-Im Composable einen Dialog-State halten und im PANEL_MODEL-Branch das Schema prüfen:
+Hold a dialog state in the composable and check the schema in the PANEL_MODEL branch:
 
 ```kotlin
 var configTarget by remember { mutableStateOf<Pair<String, ConfigSchema>?>(null) }
-// ... innerhalb PluginKind.PANEL_MODEL -> panelModelFor(...) { model ->
+// ... inside PluginKind.PANEL_MODEL -> panelModelFor(...) { model ->
 val schema = remember(model.packageName) { viewModel.configSchemaFor(model.packageName) }
 DataPluginRow(
     title = model.displayName,
@@ -688,9 +688,9 @@ DataPluginRow(
 )
 ```
 
-- [ ] **Step 4: Config-Dialog (EinkModal + PluginConfigForm)**
+- [ ] **Step 4: Config dialog (EinkModal + PluginConfigForm)**
 
-Am Ende des Composable (nach der Liste):
+At the end of the composable (after the list):
 
 ```kotlin
 configTarget?.let { (pkg, schema) ->
@@ -710,9 +710,9 @@ configTarget?.let { (pkg, schema) ->
 }
 ```
 
-> `EinkModal`-Signatur am bestehenden Aufruf in `PluginsScreen`/`SettingsContent` spiegeln (Parameter-Namen `title`/`confirmEnabled`/`onConfirm`/`onDismiss` ggf. anpassen). `s.pluginConfigure` existiert bereits (von `PluginRow`).
+> Mirror the `EinkModal` signature on the existing call in `PluginsScreen`/`SettingsContent` (parameter names `title`/`confirmEnabled`/`onConfirm`/`onDismiss` may need adjusting). `s.pluginConfigure` already exists (from `PluginRow`).
 
-- [ ] **Step 5: Build verifizieren**
+- [ ] **Step 5: Verify build**
 
 Run: `./gradlew :app:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -724,7 +724,7 @@ git add app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt app/
 git commit -m "feat(plugins): gear + config dialog for data-only plugins with schema" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 11: PanelSourceProvider — Confidence lesen + Invalidierung
+### Task 11: PanelSourceProvider — read confidence + invalidation
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/PanelSourceProvider.kt`
@@ -732,9 +732,9 @@ git commit -m "feat(plugins): gear + config dialog for data-only plugins with sc
 
 **Interfaces:**
 - Consumes: `SettingsRepository.pluginConfig`, `MlFilter`.
-- Produces: gelesener `min_confidence` (Default 0.25) fließt in `MlFilter.minScore`; Cache invalidiert, wenn der gelesene Wert vom zuletzt gebauten abweicht.
+- Produces: read `min_confidence` (default 0.25) flows into `MlFilter.minScore`; cache invalidated when the read value differs from the last built one.
 
-- [ ] **Step 1: Failing test** (mit MockK `PluginHost` + Fake/Mock `SettingsRepository`; testet die reine Confidence-Auflösung über eine extrahierte Funktion):
+- [ ] **Step 1: Failing test** (with MockK `PluginHost` + fake/mock `SettingsRepository`; tests the pure confidence resolution via an extracted function):
 
 ```kotlin
 package com.komgareader.app.ui.reader
@@ -755,7 +755,7 @@ class PanelSourceProviderConfidenceTest {
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :app:testReleaseUnitTest --tests "com.komgareader.app.ui.reader.PanelSourceProviderConfidenceTest"`
-Expected: FAIL — `resolveMinConfidence` fehlt.
+Expected: FAIL — `resolveMinConfidence` missing.
 
 - [ ] **Step 3: Implement** — `PanelSourceProvider.kt`:
 
@@ -763,12 +763,12 @@ Expected: FAIL — `resolveMinConfidence` fehlt.
 private const val PANEL_YOLO_PKG = "com.komgareader.model.panel.yolo"
 internal const val DEFAULT_MIN_CONFIDENCE = 0.25f
 
-/** Parst den gespeicherten Confidence-String; Default [DEFAULT_MIN_CONFIDENCE] bei null/ungültig. */
+/** Parses the stored confidence string; default [DEFAULT_MIN_CONFIDENCE] on null/invalid. */
 internal fun resolveMinConfidence(stored: String?): Float =
     stored?.toFloatOrNull()?.takeIf { it in 0f..1f } ?: DEFAULT_MIN_CONFIDENCE
 ```
 
-`build()` + Cache-Invalidierung anpassen:
+Adjust `build()` + cache invalidation:
 
 ```kotlin
     @Volatile private var cached: PanelSource? = null
@@ -792,7 +792,7 @@ internal fun resolveMinConfidence(stored: String?): Float =
     }
 ```
 
-> Wichtig: Der Reader cached Panels pro Seite (`panelCache` in `ComicReaderViewModel.loadPanels`). Damit eine geänderte Confidence wirkt, muss beim Reader-(Wieder-)Eintritt der Panel-Cache geleert werden ODER der Provider die geänderte Source liefern und der VM den Cache verwerfen. Minimal-Lösung: in `ComicReaderViewModel` beim Start (`init`/erstem `loadPanels`) ist die Source ohnehin frisch; für Laufzeit-Änderung Doku-Hinweis „App-Reader neu öffnen". (Kein zusätzlicher Cache-Invalidierungs-Pfad im Scope.)
+> Important: the reader caches panels per page (`panelCache` in `ComicReaderViewModel.loadPanels`). For a changed confidence to take effect, the panel cache must be cleared on reader (re-)entry OR the provider must deliver the changed source and the VM discard the cache. Minimal solution: in `ComicReaderViewModel` at start (`init`/first `loadPanels`) the source is fresh anyway; for runtime change add a doc note "reopen the app reader". (No additional cache-invalidation path in scope.)
 
 - [ ] **Step 4: Run, verify pass**
 
@@ -806,15 +806,15 @@ git add app/src/main/kotlin/com/komgareader/app/ui/reader/PanelSourceProvider.kt
 git commit -m "feat(reader): read min_confidence from plugin config (default 0.25)" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 12: Debug-Overlay — Panel-Nummer + Score
+### Task 12: Debug overlay — panel number + score
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt` (Overlay-Block ~Z.173-186)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt` (overlay block ~lines 173-186)
 
 **Interfaces:**
-- Consumes: `state.currentPanels: List<NormRect>` mit jetzt vorhandenem `score` (ComicCutter 0.4.0, Task 2/4).
+- Consumes: `state.currentPanels: List<NormRect>` with now-present `score` (ComicCutter 0.4.0, Task 2/4).
 
-- [ ] **Step 1: Overlay-Block erweitern** — Text je Panel oben-links zeichnen. Innerhalb des `Canvas`-Blocks (Compose `drawText` braucht ein `TextMeasurer`):
+- [ ] **Step 1: Extend the overlay block** — draw text per panel at top-left. Inside the `Canvas` block (Compose `drawText` needs a `TextMeasurer`):
 
 ```kotlin
 if (showOverlay && !state.zoomed && state.currentPanels.isNotEmpty()) {
@@ -838,9 +838,9 @@ if (showOverlay && !state.zoomed && state.currentPanels.isNotEmpty()) {
 }
 ```
 
-Imports ergänzen: `androidx.compose.ui.text.rememberTextMeasurer`, `androidx.compose.ui.graphics.drawscope.drawText` (bzw. `androidx.compose.ui.text.drawText`).
+Add imports: `androidx.compose.ui.text.rememberTextMeasurer`, `androidx.compose.ui.graphics.drawscope.drawText` (or `androidx.compose.ui.text.drawText`).
 
-- [ ] **Step 2: Build verifizieren**
+- [ ] **Step 2: Verify build**
 
 Run: `./gradlew :app:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -852,7 +852,7 @@ git add app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt
 git commit -m "feat(reader): show panel index + confidence in debug overlay" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 13: Misdetection-Sidecar — reiner JSON-Bau
+### Task 13: Misdetection sidecar — pure JSON building
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/reader/MisdetectionSidecar.kt`
@@ -860,7 +860,7 @@ git commit -m "feat(reader): show panel index + confidence in debug overlay" -m 
 
 **Interfaces:**
 - Consumes: `NormRect` (ComicCutter).
-- Produces: `fun misdetectionSidecarJson(panels: List<NormRect>, imageW: Int, imageH: Int): String` (pixel-space, mllabeltool-Prediction-Format).
+- Produces: `fun misdetectionSidecarJson(panels: List<NormRect>, imageW: Int, imageH: Int): String` (pixel-space, mllabeltool prediction format).
 
 - [ ] **Step 1: Failing test**
 
@@ -891,7 +891,7 @@ class MisdetectionSidecarTest {
 - [ ] **Step 2: Run, verify fail**
 
 Run: `./gradlew :app:testReleaseUnitTest --tests "com.komgareader.app.ui.reader.MisdetectionSidecarTest"`
-Expected: FAIL — `misdetectionSidecarJson` fehlt.
+Expected: FAIL — `misdetectionSidecarJson` missing.
 
 - [ ] **Step 3: Implement**
 
@@ -904,7 +904,7 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /**
- * Baut das mllabeltool-Prediction-Sidecar (pixel-space) zu den aktuell erkannten (falschen) Panels.
+ * Builds the mllabeltool prediction sidecar (pixel-space) for the currently detected (wrong) panels.
  * Format: { "items": [ { "box": [x,y,w,h], "label": "panel", "score": <float> } ] }.
  */
 fun misdetectionSidecarJson(panels: List<NormRect>, imageW: Int, imageH: Int): String {
@@ -934,21 +934,21 @@ git add app/src/main/kotlin/com/komgareader/app/ui/reader/MisdetectionSidecar.kt
 git commit -m "feat(reader): pure misdetection sidecar JSON builder" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 14: Settings — SAF-Tree-Ordner für Misdetections
+### Task 14: Settings — SAF tree folder for misdections
 
 **Files:**
-- Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt` (`misdetectionDir` Flow + Setter)
-- Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt` (Key + Impl)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` (Picker-Zeile)
-- Modify: zugehöriges Settings-ViewModel (Setter aufrufen)
+- Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt` (`misdetectionDir` Flow + setter)
+- Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt` (key + impl)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` (picker row)
+- Modify: the accompanying settings ViewModel (call setter)
 
 **Interfaces:**
-- Produces: `SettingsRepository.misdetectionDir: Flow<String?>`, `suspend fun setMisdetectionDir(uri: String?)`. Room-Key `misdetection_dir`.
+- Produces: `SettingsRepository.misdetectionDir: Flow<String?>`, `suspend fun setMisdetectionDir(uri: String?)`. Room key `misdetection_dir`.
 
-- [ ] **Step 1: Repository erweitern** — Interface:
+- [ ] **Step 1: Extend repository** — interface:
 
 ```kotlin
-    /** SAF-Tree-URI des Misdetection-Capture-Ordners, null = nicht gesetzt (Button verborgen). */
+    /** SAF tree URI of the misdetection capture folder, null = not set (button hidden). */
     val misdetectionDir: Flow<String?>
     suspend fun setMisdetectionDir(uri: String?)
 ```
@@ -963,7 +963,7 @@ override suspend fun setMisdetectionDir(uri: String?) {
 }
 ```
 
-- [ ] **Step 2: Settings-UI Picker-Zeile** — in `SettingsContent.kt` analog zum Screensaver-Picker (Z.585), aber **OpenDocumentTree**:
+- [ ] **Step 2: Settings UI picker row** — in `SettingsContent.kt` analogous to the screensaver picker (line 585), but **OpenDocumentTree**:
 
 ```kotlin
 val ctx = LocalContext.current
@@ -979,16 +979,16 @@ val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenD
         viewModel.setMisdetectionDir(uri.toString())
     }
 }
-// Zeile: Label + aktueller Ordnername + "Wählen"/"Entfernen"-Buttons:
-//   treePicker.launch(null)           // wählen
-//   viewModel.setMisdetectionDir(null) // entfernen
+// Row: label + current folder name + "Choose"/"Remove" buttons:
+//   treePicker.launch(null)           // choose
+//   viewModel.setMisdetectionDir(null) // remove
 ```
 
-Strings (`StringsDe`/`StringsEn`) ergänzen: `misdetectionDirLabel`, `misdetectionDirPick`, `misdetectionDirClear` (E-Ink-knapp). `MapBackedStrings` ist hier nicht betroffen (nur falls Sprach-Plugin-Parität getestet wird — dann nach String-Erweiterung neu generieren).
+Add strings (`StringsDe`/`StringsEn`): `misdetectionDirLabel`, `misdetectionDirPick`, `misdetectionDirClear` (E-Ink terse). `MapBackedStrings` is not affected here (only if language-plugin parity is tested — then regenerate after the string extension).
 
-- [ ] **Step 3: ViewModel** — `misdetectionDir`-Flow durchreichen + `setMisdetectionDir(uri)` delegieren an `settings`.
+- [ ] **Step 3: ViewModel** — pass through the `misdetectionDir` flow + delegate `setMisdetectionDir(uri)` to `settings`.
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify build**
 
 Run: `./gradlew :app:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -1000,26 +1000,26 @@ git add domain/ data/ app/src/main/kotlin/com/komgareader/app/ui/settings/Settin
 git commit -m "feat(settings): SAF tree picker for misdetection capture dir" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 15: Reader-Overlay — Capture-Button + Datei-Schreiben
+### Task 15: Reader overlay — capture button + file writing
 
 **Files:**
-- Create: `app/src/main/kotlin/com/komgareader/app/ui/reader/MisdetectionWriter.kt` (SAF-I/O, Shell)
+- Create: `app/src/main/kotlin/com/komgareader/app/ui/reader/MisdetectionWriter.kt` (SAF I/O, shell)
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicPageLoader.kt` (public `loadFullBitmap`)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (Capture-Action)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt` (Icon-Button in `actions`)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (capture action)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt` (icon button in `actions`)
 
 **Interfaces:**
 - Consumes: `misdetectionSidecarJson` (Task 13), `SettingsRepository.misdetectionDir`, `ComicPageLoader`, `state.currentPanels`.
-- Produces: `ComicPageLoader.loadFullBitmap(pageImage: SourceImage): Bitmap?`; `MisdetectionWriter.write(treeUri, baseName, bitmap, sidecarJson): Boolean`; `ComicReaderViewModel.captureMisdetection()`-Auslöser + ein `Flow`/Event für Snackbar.
+- Produces: `ComicPageLoader.loadFullBitmap(pageImage: SourceImage): Bitmap?`; `MisdetectionWriter.write(treeUri, baseName, bitmap, sidecarJson): Boolean`; `ComicReaderViewModel.captureMisdetection()` trigger + a `Flow`/event for snackbar.
 
-- [ ] **Step 1: `loadFullBitmap`** — in `ComicPageLoader` die private `decode` zusätzlich öffentlich anbieten:
+- [ ] **Step 1: `loadFullBitmap`** — in `ComicPageLoader` additionally expose the private `decode` publicly:
 
 ```kotlin
-/** Volle (nicht herunterskalierte) Seiten-Bitmap — für Misdetection-Capture. */
+/** Full (not downscaled) page bitmap — for misdetection capture. */
 suspend fun loadFullBitmap(pageImage: SourceImage): Bitmap? = decode(pageImage)
 ```
 
-- [ ] **Step 2: `MisdetectionWriter`** (SAF-Shell):
+- [ ] **Step 2: `MisdetectionWriter`** (SAF shell):
 
 ```kotlin
 package com.komgareader.app.ui.reader
@@ -1031,7 +1031,7 @@ import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Schreibt Seitenbild (PNG) + Sidecar-JSON in den SAF-Tree-Ordner. Kollisionssicher (_2, _3…). */
+/** Writes page image (PNG) + sidecar JSON into the SAF tree folder. Collision-safe (_2, _3…). */
 class MisdetectionWriter(private val context: Context) {
     suspend fun write(treeUri: String, baseName: String, bitmap: Bitmap, sidecarJson: String): Boolean =
         withContext(Dispatchers.IO) {
@@ -1055,19 +1055,19 @@ class MisdetectionWriter(private val context: Context) {
 }
 ```
 
-> Sidecar heißt `<name>.png.json` — mllabeltool-Label-Konvention (`image.jpg.json`). Falls mllabeltool stattdessen `<name>.json` erwartet, hier anpassen (siehe Plugin-README, Task 16).
+> Sidecar is named `<name>.png.json` — mllabeltool label convention (`image.jpg.json`). If mllabeltool expects `<name>.json` instead, adjust here (see plugin README, Task 16).
 
-- [ ] **Step 3: ViewModel-Capture** — in `ComicReaderViewModel`:
+- [ ] **Step 3: ViewModel capture** — in `ComicReaderViewModel`:
 
 ```kotlin
-private val _captureEvent = MutableSharedFlow<Boolean>()  // true = ok, false = Fehler
+private val _captureEvent = MutableSharedFlow<Boolean>()  // true = ok, false = error
 val captureEvent: SharedFlow<Boolean> = _captureEvent
 
 fun captureMisdetection() {
     viewModelScope.launch {
         val dir = settings.misdetectionDir.first()
         if (dir == null) { _captureEvent.emit(false); return@launch }
-        val page = position.value.page  // aktuelle Seite (an vorhandenes State-Feld anpassen)
+        val page = position.value.page  // current page (adapt to existing state field)
         val bmp = loader.loadFullBitmap(pages[page]) ?: run { _captureEvent.emit(false); return@launch }
         val panels = panelCache[page].orEmpty()
         val sidecar = misdetectionSidecarJson(panels, bmp.width, bmp.height)
@@ -1078,9 +1078,9 @@ fun captureMisdetection() {
 }
 ```
 
-> `writer: MisdetectionWriter`, `settings`, `loader`, `pages`, `panelCache`, `bookRemoteId`, `position` an die real existierenden VM-Felder anpassen (siehe `loadPanels`-Kontext). `MisdetectionWriter` via Hilt oder mit `@ApplicationContext` konstruieren.
+> Adapt `writer: MisdetectionWriter`, `settings`, `loader`, `pages`, `panelCache`, `bookRemoteId`, `position` to the really existing VM fields (see `loadPanels` context). Construct `MisdetectionWriter` via Hilt or with `@ApplicationContext`.
 
-- [ ] **Step 4: Capture-Icon im Reader-Overlay** — in `ComicReaderScreen.kt` `actions`-Block (nur sichtbar bei gesetztem Ordner):
+- [ ] **Step 4: Capture icon in the reader overlay** — in `ComicReaderScreen.kt` `actions` block (only visible when folder is set):
 
 ```kotlin
 val misdetectionDir by comicVm.misdetectionDir.collectAsState(initial = null)
@@ -1089,7 +1089,7 @@ LaunchedEffect(Unit) {
         // Snackbar/Toast: ok ? s.misdetectionCaptured : s.misdetectionCaptureFailed
     }
 }
-// innerhalb actions = { ... }:
+// inside actions = { ... }:
 if (misdetectionDir != null) {
     IconButton(onClick = { comicVm.captureMisdetection() }) {
         Icon(AppIcons.Download, contentDescription = s.misdetectionCapture, tint = Color.White)
@@ -1097,9 +1097,9 @@ if (misdetectionDir != null) {
 }
 ```
 
-Strings ergänzen: `misdetectionCapture`, `misdetectionCaptured`, `misdetectionCaptureFailed`. `comicVm.misdetectionDir` als Flow im VM aus `settings.misdetectionDir` durchreichen. Icon: vorhandenes `AppIcons.Download` (oder ein passenderes vorhandenes Icon).
+Add strings: `misdetectionCapture`, `misdetectionCaptured`, `misdetectionCaptureFailed`. Pass `comicVm.misdetectionDir` through as a Flow in the VM from `settings.misdetectionDir`. Icon: existing `AppIcons.Download` (or a more fitting existing icon).
 
-- [ ] **Step 5: Build verifizieren**
+- [ ] **Step 5: Verify build**
 
 Run: `./gradlew :app:compileReleaseKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -1111,22 +1111,22 @@ git add app/src/main/kotlin/com/komgareader/app/ui/reader/
 git commit -m "feat(reader): capture misdetected page (image + sidecar) to SAF dir" -m "Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
-### Task 16 (komga-reader): Volltest + Docs nachziehen
+### Task 16 (komga-reader): Full test + pull docs along
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-06-17-panel-confidence-config-and-capture-design.md` (Status → gebaut) und ggf. `architecture-seams.md`-Notiz.
+- Modify: `docs/superpowers/specs/2026-06-17-panel-confidence-config-and-capture-design.md` (status → built) and possibly an `architecture-seams.md` note.
 
-- [ ] **Step 1: Gesamter Testlauf**
+- [ ] **Step 1: Full test run**
 
 Run: `./gradlew :plugin-api:test :data:test :app:testReleaseUnitTest`
-Expected: PASS (alle neuen + bestehenden Tests).
+Expected: PASS (all new + existing tests).
 
-- [ ] **Step 2: App baut**
+- [ ] **Step 2: App builds**
 
 Run: `./gradlew :app:assembleRelease`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 3: Docs-Status + Commit**
+- [ ] **Step 3: Docs status + commit**
 
 ```bash
 git add docs/
@@ -1135,16 +1135,16 @@ git commit -m "docs: mark panel-confidence-config built; seam note" -m "Co-Autho
 
 ---
 
-## Phase 3 — KomgaReaderPlugins (Repo: `~/Documents/Projekte/KomgaReaderPlugins`, Plugin)
+## Phase 3 — KomgaReaderPlugins (repo: `~/Documents/Projekte/KomgaReaderPlugins`, plugin)
 
-### Task 17: `komga-panel-model-yolo` — config.json + Manifest + repo.json + README
+### Task 17: `komga-panel-model-yolo` — config.json + manifest + repo.json + README
 
 **Files:**
 - Create: `komga-panel-model-yolo/src/main/assets/config.json`
-- Modify: `komga-panel-model-yolo/src/main/AndroidManifest.xml` (`DATA_CONFIG`-Meta + `ABI_VERSION` → 4, `versionCode`/`versionName` bump)
+- Modify: `komga-panel-model-yolo/src/main/AndroidManifest.xml` (`DATA_CONFIG` meta + `ABI_VERSION` → 4, `versionCode`/`versionName` bump)
 - Modify: `komga-panel-model-yolo/build.gradle.kts` (`versionCode`/`versionName` bump)
-- Modify: `repo.json` (Panel-Plugin-Eintrag: ABI 4, neue Version) — **Hinweis:** Panel-Plugin ist aktuell evtl. nicht in `repo.json` gelistet; falls nicht, Eintrag analog zu Fonts ergänzen.
-- Create: `komga-panel-model-yolo/README.md` (Capture→mllabeltool→Retrain-Loop, Daten-Provenance)
+- Modify: `repo.json` (panel plugin entry: ABI 4, new version) — **note:** the panel plugin is currently possibly not listed in `repo.json`; if not, add an entry analogous to fonts.
+- Create: `komga-panel-model-yolo/README.md` (capture→mllabeltool→retrain loop, data provenance)
 
 - [ ] **Step 1: `config.json`**
 
@@ -1153,7 +1153,7 @@ git commit -m "docs: mark panel-confidence-config built; seam note" -m "Co-Autho
   "fields": [
     {
       "key": "min_confidence",
-      "label": "Mindest-Confidence",
+      "label": "Minimum confidence",
       "type": "NUMBER",
       "min": 0.1,
       "max": 1.0,
@@ -1164,7 +1164,7 @@ git commit -m "docs: mark panel-confidence-config built; seam note" -m "Co-Autho
 }
 ```
 
-- [ ] **Step 2: Manifest** — Meta ergänzen, ABI heben:
+- [ ] **Step 2: Manifest** — add meta, raise ABI:
 
 ```xml
         <meta-data android:name="com.komgareader.plugin.DATA_CATEGORY" android:value="PANEL_MODEL" />
@@ -1173,31 +1173,31 @@ git commit -m "docs: mark panel-confidence-config built; seam note" -m "Co-Autho
         <meta-data android:name="com.komgareader.plugin.ABI_VERSION" android:value="4" />
 ```
 
-- [ ] **Step 3: Versionen bumpen** — `build.gradle.kts` `versionCode = 2`, `versionName = "0.3.0"` (oder Repo-Konvention). `repo.json` Panel-Eintrag: `abiVersion: 4`, neue `versionCode`/`versionName`.
+- [ ] **Step 3: Bump versions** — `build.gradle.kts` `versionCode = 2`, `versionName = \"0.3.0\"` (or repo convention). `repo.json` panel entry: `abiVersion: 4`, new `versionCode`/`versionName`.
 
-- [ ] **Step 4: README** — Loop dokumentieren (Daten-Provenance-Pflicht, global rule):
+- [ ] **Step 4: README** — document the loop (data provenance duty, global rule):
 
 ```markdown
-# YOLO Panel-Modell
+# YOLO Panel Model
 
-Data-only Plugin: shippt das INT8-ONNX-Panel-Erkennungsmodell + ein Config-Schema
-(`config.json`) für die Mindest-Confidence (Slider 0.1–1.0, Default 0.25).
+Data-only plugin: ships the INT8 ONNX panel detection model + a config schema
+(`config.json`) for the minimum confidence (slider 0.1–1.0, default 0.25).
 
-## Misdetection → Retraining-Loop
-1. Reader: Capture-Button im Comic-Overlay (Ordner in Settings setzen) → kopiert Seite
-   (`<serie>_pN.png`) + Sidecar (`<…>.png.json`, mllabeltool-Prediction-Format) in den SAF-Ordner.
-2. PC: `mllabeltool` öffnet den Ordner → Sidecar = Prediction-Baseline → korrigieren → Export YOLO-txt.
-3. `komga-yolo-spike`: Train (YOLO11) + INT8-Quantize → neues `best.int8.onnx` → hier ersetzen, Version bumpen.
+## Misdetection → retraining loop
+1. Reader: capture button in the comic overlay (set folder in Settings) → copies page
+   (`<series>_pN.png`) + sidecar (`<…>.png.json`, mllabeltool prediction format) into the SAF folder.
+2. PC: `mllabeltool` opens the folder → sidecar = prediction baseline → correct → export YOLO txt.
+3. `komga-yolo-spike`: train (YOLO11) + INT8 quantize → new `best.int8.onnx` → replace here, bump version.
 
-## Daten-Provenance
-Modell trainiert auf Golden-Age PD-Comics (archive.org) + NAS-Samples; INT8-QDQ-quantisiert.
-Siehe `komga-yolo-spike` / `mllabeltool/models/yolo_v3/README.md`.
+## Data provenance
+Model trained on Golden-Age PD comics (archive.org) + NAS samples; INT8-QDQ quantized.
+See `komga-yolo-spike` / `mllabeltool/models/yolo_v3/README.md`.
 ```
 
-- [ ] **Step 5: Plugin baut**
+- [ ] **Step 5: Plugin builds**
 
 Run: `cd ~/Documents/Projekte/KomgaReaderPlugins && ./gradlew :komga-panel-model-yolo:assembleDebug`
-Expected: BUILD SUCCESSFUL; APK enthält `assets/config.json` + `assets/best.int8.onnx`.
+Expected: BUILD SUCCESSFUL; APK contains `assets/config.json` + `assets/best.int8.onnx`.
 
 - [ ] **Step 6: Commit**
 
@@ -1208,9 +1208,9 @@ git commit -m "feat(panel-yolo): config.json (min_confidence) + DATA_CONFIG meta
 
 ---
 
-## Self-Review-Notiz
+## Self-review note
 
-- **Spec-Abdeckung:** Confidence-Slider (Task 5,7,9,10,11,17) ✓; Zahnrad an Data-Plugin (Task 6,10) ✓; Overlay Index+Score (Task 1,2,12) ✓; Capture Bild+Sidecar (Task 13,15) ✓; SAF-Pfad konfigurierbar (Task 14) ✓; ComicCutter-Score-Release (Task 1–4) ✓; Plugin-Deklaration (Task 17) ✓.
-- **Abhängigkeits-Reihenfolge:** Phase 1 (ComicCutter Release) MUSS vor Task 4 fertig + auf JitPack sein. Task 12 braucht Task 4 (NormRect.score). Task 15 braucht Task 13+14. Task 17 ist unabhängig (kann parallel), wirkt aber erst mit Task 6/7/10 live.
-- **Typ-Konsistenz:** `resolveMinConfidence`, `parseConfigSchema`, `pluginConfig`/`setPluginConfig`, `misdetectionSidecarJson`, `dataPluginConfigJson`, `loadFullBitmap`, `MisdetectionWriter.write` durchgängig gleich benannt.
-- **Bekannte Anpass-Stellen (kein Placeholder, aber Repo-Realität prüfen):** exakte `EinkModal`-/Settings-ViewModel-Signaturen, vorhandenes Slider-Component, `ComicReaderViewModel`-Feldnamen (`position`/`bookRemoteId`/`panelCache`) — beim Implementieren an den real existierenden Code spiegeln (Dateien sind in den Tasks genannt).
+- **Spec coverage:** confidence slider (Task 5,7,9,10,11,17) ✓; gear on data plugin (Task 6,10) ✓; overlay index+score (Task 1,2,12) ✓; capture image+sidecar (Task 13,15) ✓; SAF path configurable (Task 14) ✓; ComicCutter score release (Task 1–4) ✓; plugin declaration (Task 17) ✓.
+- **Dependency order:** Phase 1 (ComicCutter release) MUST be done + on JitPack before Task 4. Task 12 needs Task 4 (`NormRect.score`). Task 15 needs Task 13+14. Task 17 is independent (can run in parallel), but only goes live with Task 6/7/10.
+- **Type consistency:** `resolveMinConfidence`, `parseConfigSchema`, `pluginConfig`/`setPluginConfig`, `misdetectionSidecarJson`, `dataPluginConfigJson`, `loadFullBitmap`, `MisdetectionWriter.write` named identically throughout.
+- **Known adaptation points (no placeholders, but check repo reality):** exact `EinkModal`/settings-ViewModel signatures, existing slider component, `ComicReaderViewModel` field names (`position`/`bookRemoteId`/`panelCache`) — when implementing, mirror them to the really existing code (files are named in the tasks).

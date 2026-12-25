@@ -9,27 +9,27 @@ import kotlin.test.assertTrue
 class SourceIdTest {
 
     @Test
-    fun `gleiche Eingabe ergibt stabil dieselbe ID`() {
-        val a = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
-        val b = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
+    fun `same input yields the same stable ID`() {
+        val a = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
+        val b = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
         assertEquals(a, b)
     }
 
     @Test
-    fun `unterschiedliche Eingabe ergibt unterschiedliche ID`() {
-        val a = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
-        val b = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://other.local:25600")
+    fun `different input yields a different ID`() {
+        val a = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
+        val b = SourceId.of("My Komga", SourceKind.KOMGA, "https://other.local:25600")
         assertNotEquals(a, b)
     }
 
     @Test
-    fun `ID ist nie negativ (Sign-Bit gelöscht)`() {
+    fun `ID is never negative (sign bit cleared)`() {
         val id = SourceId.of("x", SourceKind.PLUGIN, "y")
         assertTrue(id >= 0L)
     }
 
     @Test
-    fun `lokale Quelle hat reservierte ID 0`() {
+    fun `local source has reserved ID 0`() {
         assertEquals(0L, SourceId.LOCAL)
     }
 }

@@ -13,7 +13,7 @@ sealed interface AppUpdateState {
     /** Could not check (network / no release). */
     data object Unknown : AppUpdateState
     /**
-     * A newer release is available. [release] is the latest (a single install applies it directly —
+     * A newer release is available. [release] is the latest (a single install applies it directly  - 
      * Android handles the version jump, Room migrations run cumulatively, so NO intermediate installs
      * are needed). [pendingCount] = how many versions ahead of the installed one (≥1); [combinedNotes]
      * = the changelog of all those skipped versions, newest first (informational, shown before download).
@@ -25,5 +25,5 @@ sealed interface AppUpdateState {
     ) : AppUpdateState
 }
 
-/** true if an update is ready — basis for the tab/section badge + banner. */
+/** true if an update is ready  -  basis for the tab/section badge + banner. */
 val AppUpdateState.hasUpdate: Boolean get() = this is AppUpdateState.Available

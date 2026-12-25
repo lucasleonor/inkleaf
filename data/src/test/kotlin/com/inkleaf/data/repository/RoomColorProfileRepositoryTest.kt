@@ -15,7 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** In-Memory-Fake des DAO — testet die Mapping-/Fallback-Logik ohne echtes Room. */
+/** In-memory fake of the DAO — tests the mapping/fallback logic without real Room. */
 private class FakeColorProfileDao : ColorProfileDao {
     val rows = MutableStateFlow<List<ColorProfileEntity>>(emptyList())
     override fun observeAll(): Flow<List<ColorProfileEntity>> = rows
@@ -34,7 +34,7 @@ private class FakeColorProfileDao : ColorProfileDao {
     }
 }
 
-/** Fake der Aktiv-Pointer-Quelle. */
+/** Fake of the active-pointer source. */
 private class FakeActivePointer {
     val flow = MutableStateFlow<Long?>(null)
 }
@@ -45,18 +45,18 @@ class RoomColorProfileRepositoryTest {
         RoomColorProfileRepository(dao, pointer.flow) { pointer.flow.value = it }
 
     @Test
-    fun `observeActive fällt auf OFF zurück wenn kein Pointer gesetzt`() = runTest {
+    fun `observeActive falls back to OFF when no pointer is set`() = runTest {
         val dao = FakeColorProfileDao()
-        dao.rows.value = listOf(ColorProfileEntity(id = 1, name = "Aus", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true))
+        dao.rows.value = listOf(ColorProfileEntity(id = 1, name = "Off", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true))
         val active = repo(dao, FakeActivePointer()).observeActive().first()
         assertEquals(ColorProfile.OFF, active)
     }
 
     @Test
-    fun `observeActive liefert das Profil zum Pointer`() = runTest {
+    fun `observeActive returns the profile for the pointer`() = runTest {
         val dao = FakeColorProfileDao()
         dao.rows.value = listOf(
-            ColorProfileEntity(id = 1, name = "Aus", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true),
+            ColorProfileEntity(id = 1, name = "Off", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true),
             ColorProfileEntity(id = 2, name = "Boox Go Color 7 Gen2", saturation = 1.4f, contrast = 1.15f, brightness = 0.05f, builtIn = true),
         )
         val pointer = FakeActivePointer().also { it.flow.value = 2L }
@@ -66,7 +66,7 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `observeAll mappt Entities zu Domain-Profilen`() = runTest {
+    fun `observeAll maps entities to domain profiles`() = runTest {
         val dao = FakeColorProfileDao()
         dao.rows.value = listOf(ColorProfileEntity(id = 2, name = "Custom", saturation = 1.2f, contrast = 1.1f, brightness = 0f, builtIn = false))
         val all = repo(dao, FakeActivePointer()).observeAll().first()
@@ -76,7 +76,7 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `upsert und observeAll erhalten die Phase-2-Felder`() = runTest {
+    fun `upsert and observeAll preserve the phase-2 fields`() = runTest {
         val dao = FakeColorProfileDao()
         val repo = repo(dao, FakeActivePointer())
         val id = repo.upsert(
@@ -98,27 +98,27 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `upsert eines Built-ins wird abgelehnt`() = runTest {
+    fun `upsert of a built-in is rejected`() = runTest {
         val dao = FakeColorProfileDao()
         val r = repo(dao, FakeActivePointer())
         try {
             r.upsert(ColorProfile(id = 1, name = "x", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true))
-            kotlin.test.fail("erwartete IllegalArgumentException")
+            kotlin.test.fail("expected IllegalArgumentException")
         } catch (_: IllegalArgumentException) { /* erwartet */ }
     }
 
     @Test
-    fun `importiertes Preset landet in der DB und ist löschbar`() = runTest {
+    fun `imported preset lands in the DB and is deletable`() = runTest {
         val dao = FakeColorProfileDao()
         val r = repo(dao, FakeActivePointer())
         val spec = ColorPresetSpec(abiVersion = 1, name = "Kaleido Warm", saturation = 1.3f, contrast = 1.1f, brightness = 0.0f)
         val profile = ColorPresetImporter.toProfileOrNull(spec)!!
         val id = r.upsert(profile)
-        assertTrue(id > 0, "Upsert muss eine gültige ID zurückgeben")
+        assertTrue(id > 0, "upsert must return a valid id")
         val all = r.observeAll().first()
         assertTrue(all.any { it.id == id && it.name == "Kaleido Warm" && !it.builtIn })
         r.delete(id)
         val afterDelete = r.observeAll().first()
-        assertTrue(afterDelete.none { it.id == id }, "Preset muss nach delete verschwunden sein")
+        assertTrue(afterDelete.none { it.id == id }, "preset must be gone after delete")
     }
 }

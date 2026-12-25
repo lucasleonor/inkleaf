@@ -7,7 +7,7 @@ import com.inkleaf.domain.repository.ReadProgressRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Room-Implementierung von [ReadProgressRepository]. */
+/** Room implementation of [ReadProgressRepository]. */
 class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgressRepository {
 
     override val all: Flow<Map<String, LocalReadProgress>> =
@@ -21,7 +21,7 @@ class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgres
         totalPages: Int,
     ) {
         val existing = dao.get(bookRemoteId)
-        // Kein Regress: die zuletzt bekannte (lokale) Seite bleibt mindestens erhalten.
+        // No regression: the last known (local) page is at least retained.
         val mergedPage = maxOf(page, existing?.page ?: 0)
         dao.put(
             ReadProgressEntity(

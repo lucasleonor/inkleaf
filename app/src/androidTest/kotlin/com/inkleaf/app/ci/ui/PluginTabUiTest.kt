@@ -12,29 +12,29 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec-Garantie „Plugin lädt UND ist in der UI integriert": das installierte Kavita-Quellen-Plugin
- * erscheint im Plugins-Tab. Server-los — listet nur installierte APKs (realer PluginHost aus AppModule).
- * Voraussetzung: das Kavita-Plugin-APK ist installiert. Sonst (z.B. CI ohne APK-Provisioning) wird
- * der Test übersprungen statt rot — Präkondition, kein Fehler.
+ * Spec guarantee "plugin loads AND is integrated in the UI": the installed Kavita source plugin
+ * appears in the Plugins tab. Server-less — only lists installed APKs (real PluginHost from AppModule).
+ * Prerequisite: the Kavita plugin APK is installed. Otherwise (e.g. CI without APK provisioning)
+ * the test is skipped instead of failing — precondition, not an error.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class PluginTabUiTest : UiTestBase() {
 
-    @Test fun installiertes_kavita_plugin_erscheint_im_plugins_tab() {
+    @Test fun installed_kavita_plugin_appears_in_plugins_tab() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val kavitaInstalled = runCatching {
             ctx.packageManager.getPackageInfo("com.inkleaf.plugin.kavita", 0); true
         }.getOrDefault(false)
-        assumeTrue("Kavita-Plugin-APK nicht installiert — übersprungen (CI-APK-Provisioning)", kavitaInstalled)
+        assumeTrue("Kavita plugin APK not installed — skipped (CI APK provisioning)", kavitaInstalled)
 
         inject()
-        launch()   // kein Server nötig — Plugin-Discovery ist serverunabhängig
+        launch()   // no server needed — plugin discovery is server-independent
 
-        // Zum Plugins-Tab.
+        // To the Plugins tab.
         composeRule.onNodeWithText("Plugins").performClick()
 
-        // Das installierte Kavita-Plugin muss als Zeile erscheinen (displayName "Kavita").
+        // The installed Kavita plugin must appear as a row (displayName "Kavita").
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodesWithText("Kavita", substring = true).fetchSemanticsNodes().isNotEmpty()
         }

@@ -1,58 +1,58 @@
-# Integrationstest — Plan 4a: Hilt-UI-Test-Infrastruktur + Smoke-Test
+# Integration test — plan 4a: Hilt UI test infrastructure + smoke test
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Eine saubere, isolierte Compose-UI-Test-Infrastruktur über Hilt: jeder UI-Test bekommt eine **in-memory** `AppDatabase` (verschmutzt **nie** die echte `komga-reader.db` auf dem Gerät), kann vor dem Activity-Start einen CI-Server seeden und treibt das **echte** `MainActivity`-Compose-UI. Bewiesen durch einen End-to-End-Smoke-Test (Server seeden → App starten → Bibliothek zeigt `Sample-Manga` live aus der CI-Komga).
+**Goal:** A clean, isolated Compose UI test infrastructure via Hilt: every UI test gets an **in-memory** `AppDatabase` (never pollutes the real `komga-reader.db` on the device), can seed a CI server before the activity starts, and drives the **real** `MainActivity` Compose UI. Proven by an end-to-end smoke test (seed server → launch app → library shows `Sample-Manga` live from the CI Komga).
 
-**Architecture:** Custom `HiltTestRunner` (→ `HiltTestApplication`), ein `@TestInstallIn`-Modul ersetzt das produktive `DataModule` durch dieselben Bindings auf einer in-memory-`AppDatabase`. UI-Tests nutzen `HiltAndroidRule` + `createEmptyComposeRule()` und starten `MainActivity` **manuell nach** dem Seeding (sonst läse die App die DB vor dem Seed). Selektion über sichtbare DE-Texte (es gibt keine `testTag`s).
+**Architecture:** Custom `HiltTestRunner` (→ `HiltTestApplication`); a `@TestInstallIn` module replaces the productive `DataModule` with the same bindings on an in-memory `AppDatabase`. UI tests use `HiltAndroidRule` + `createEmptyComposeRule()` and launch `MainActivity` **manually after** seeding (otherwise the app would read the DB before the seed). Selection via visible DE texts (there are no `testTag`s).
 
 **Tech Stack:** Hilt 2.52 (`hilt-android-testing`), Compose BOM 2024.10.01 (`ui-test-junit4`, `ui-test-manifest`), `androidx.test:core` (`ActivityScenario`), KSP. `testInstrumentationRunner` → custom.
 
-**Voraussetzung:** CI-Komga läuft (`tools/ci-fixtures/up.sh`), Emulator `eink_test` an, Tests gegen `emulator-5554`.
+**Prerequisite:** CI Komga running (`tools/ci-fixtures/up.sh`), emulator `eink_test` up, tests against `emulator-5554`.
 
-**Bezug:** Spec §2 (UI-Set), §9 (A1). Diese Infra trägt **alle** späteren UI-Tests (Plan 4b) und Plugin-UI-Tests (Plan 5).
-
----
-
-## Grounding (verifiziert)
-
-- App nutzt Hilt: `@HiltAndroidApp KomgaReaderApp` (`app/.../KomgaReaderApp.kt:8`), `@AndroidEntryPoint MainActivity` (`MainActivity.kt:47`), Single-Activity Compose-NavHost, Start-Route `"home"`.
-- `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` (`app/build.gradle.kts:19`) — wird ersetzt.
-- `DataModule` (`data/.../di/DataModule.kt`, `@InstallIn(SingletonComponent)`) provided: `database` (`"komga-reader.db"`), `settingsRepository`, `keystoreCredentialStore`, `credentialStore`, `serverRepository`, `downloadRepository`, `localBookBytes`, `shelfRepository`, `seriesOverrideRepository`, `readProgressRepository`, `novelProgressRepository`, `colorProfileRepository`, `collectionRepository`. **Nur `database` muss isoliert werden** — alle anderen leiten aus `db` ab.
-- Plugin-Versionen: hilt `2.52`, ksp `2.0.21-1.0.25`, composeBom `2024.10.01`. Plugins `ksp`+`hilt` schon aktiv in `app/build.gradle.kts`.
-- Bibliothek-Leerzustand-Text (DE): `"Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."` Serien-Tile zeigt `series.title` als Text (z.B. `Sample-Manga`).
-- Harness aus Plan 2: `CiKomga.A` (statische Basic-Auth-`ServerConfig`), `CiFixtures.MANGA_SERIES`.
+**References:** spec §2 (UI set), §9 (A1). This infra carries **all** later UI tests (plan 4b) and plugin UI tests (plan 5).
 
 ---
 
-## Task 1: Gradle — Compose-UI-Test- + Hilt-Test-Deps + Runner
+## Grounding (verified)
+
+- App uses Hilt: `@HiltAndroidApp KomgaReaderApp` (`app/.../KomgaReaderApp.kt:8`), `@AndroidEntryPoint MainActivity` (`MainActivity.kt:47`), single-activity Compose NavHost, start route `"home"`.
+- `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` (`app/build.gradle.kts:19`) — will be replaced.
+- `DataModule` (`data/.../di/DataModule.kt`, `@InstallIn(SingletonComponent)`) provides: `database` (`"komga-reader.db"`), `settingsRepository`, `keystoreCredentialStore`, `credentialStore`, `serverRepository`, `downloadRepository`, `localBookBytes`, `shelfRepository`, `seriesOverrideRepository`, `readProgressRepository`, `novelProgressRepository`, `colorProfileRepository`, `collectionRepository`. **Only `database` must be isolated** — all others derive from `db`.
+- Plugin versions: hilt `2.52`, ksp `2.0.21-1.0.25`, composeBom `2024.10.01`. Plugins `ksp`+`hilt` already active in `app/build.gradle.kts`.
+- Library empty-state text (DE): `"No content yet. Connect a Komga server in Settings."` Series tile shows `series.title` as text (e.g. `Sample-Manga`).
+- Harness from plan 2: `CiKomga.A` (static Basic Auth `ServerConfig`), `CiFixtures.MANGA_SERIES`.
+
+---
+
+## Task 1: Gradle — Compose UI test + Hilt test deps + runner
 
 **Files:**
 - Modify: `gradle/libs.versions.toml`
 - Modify: `app/build.gradle.kts`
 
-- [ ] **Step 1: Version-Catalog-Einträge ergänzen**
+- [ ] **Step 1: Add version catalog entries**
 
-In `gradle/libs.versions.toml` unter `[versions]` ergänzen:
+In `gradle/libs.versions.toml` under `[versions]` add:
 ```toml
 androidxTestCore = "1.6.1"
 ```
-Unter `[libraries]` ergänzen:
+Under `[libraries]` add:
 ```toml
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 ```
-(Die Compose-Test-Artefakte ziehen ihre Version aus der bestehenden `compose-bom`.)
+(The Compose test artifacts take their version from the existing `compose-bom`.)
 
-- [ ] **Step 2: app/build.gradle.kts — Runner + androidTest-Deps**
+- [ ] **Step 2: app/build.gradle.kts — runner + androidTest deps**
 
-Setze in `app/build.gradle.kts` den Runner (Zeile 19) auf:
+Set the runner in `app/build.gradle.kts` (line 19) to:
 ```kotlin
 testInstrumentationRunner = "com.komgareader.app.HiltTestRunner"
 ```
-Ergänze im `dependencies`-Block (zu den bestehenden `androidTestImplementation`-Zeilen):
+Add to the `dependencies` block (alongside the existing `androidTestImplementation` lines):
 ```kotlin
 androidTestImplementation(platform(libs.compose.bom))
 androidTestImplementation(libs.compose.ui.test.junit4)
@@ -62,16 +62,16 @@ kspAndroidTest(libs.hilt.compiler)
 debugImplementation(libs.compose.ui.test.manifest)
 ```
 
-- [ ] **Step 3: Sync/Build prüfen**
+- [ ] **Step 3: Check sync/build**
 
-Run: `./gradlew :app:help -q` (zwingt Catalog-/Build-Script-Auswertung)
-Expected: kein Fehler (kein „Unresolved reference" im Build-Script, Katalog-Aliasse auflösbar).
+Run: `./gradlew :app:help -q` (forces catalog/build-script evaluation)
+Expected: no error (no "Unresolved reference" in the build script, catalog aliases resolvable).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add gradle/libs.versions.toml app/build.gradle.kts
-git commit -m "test(ui): Compose-UI-Test- + Hilt-Test-Deps + custom Test-Runner"
+git commit -m "test(ui): Compose UI test + Hilt test deps + custom test runner"
 ```
 
 ---
@@ -81,7 +81,7 @@ git commit -m "test(ui): Compose-UI-Test- + Hilt-Test-Deps + custom Test-Runner"
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/HiltTestRunner.kt`
 
-- [ ] **Step 1: Runner schreiben**
+- [ ] **Step 1: Write the runner**
 
 ```kotlin
 package com.komgareader.app
@@ -92,9 +92,9 @@ import androidx.test.runner.AndroidJUnitRunner
 import dagger.hilt.android.testing.HiltTestApplication
 
 /**
- * Ersetzt die App-Application im Instrumented-Test durch [HiltTestApplication], damit die
- * `@TestInstallIn`-Module (z.B. in-memory-DB) greifen. Referenziert in `app/build.gradle.kts`
- * als `testInstrumentationRunner`.
+ * Replaces the app application in the instrumented test with [HiltTestApplication], so the
+ * `@TestInstallIn` modules (e.g. in-memory DB) take effect. Referenced in `app/build.gradle.kts`
+ * as `testInstrumentationRunner`.
  */
 class HiltTestRunner : AndroidJUnitRunner() {
     override fun newApplication(cl: ClassLoader?, name: String?, context: Context?): Application =
@@ -102,7 +102,7 @@ class HiltTestRunner : AndroidJUnitRunner() {
 }
 ```
 
-- [ ] **Step 2: Commit (kompiliert mit Task 3 zusammen)**
+- [ ] **Step 2: Commit (compiles together with Task 3)**
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/HiltTestRunner.kt
@@ -111,16 +111,16 @@ git commit -m "test(ui): HiltTestRunner → HiltTestApplication"
 
 ---
 
-## Task 3: TestDataModule — in-memory-DB statt komga-reader.db
+## Task 3: TestDataModule — in-memory DB instead of komga-reader.db
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/TestDataModule.kt`
 
-Ersetzt das produktive `DataModule` vollständig (alle Bindings 1:1, nur `database()` → in-memory).
-So bleibt der gesamte übrige Graph (ViewModels, ActiveSource, Reader …) unverändert produktiv,
-aber jeder Test bekommt eine frische, isolierte DB.
+Fully replaces the productive `DataModule` (all bindings 1:1, only `database()` → in-memory).
+That way the rest of the graph (ViewModels, ActiveSource, Reader …) stays unchanged and productive,
+but every test gets a fresh, isolated DB.
 
-- [ ] **Step 1: TestDataModule schreiben**
+- [ ] **Step 1: Write TestDataModule**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -160,10 +160,10 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /**
- * Test-Doppel für [DataModule]: identische Bindings, aber die [AppDatabase] ist **in-memory**
- * (frisch pro Hilt-Test-Komponente → pro Test isoliert, kein Zugriff auf die echte
- * `komga-reader.db`). Der KeystoreCredentialStore nutzt einen eindeutigen Alias je Testlauf,
- * damit keine echten App-Credentials berührt werden.
+ * Test double for [DataModule]: identical bindings, but the [AppDatabase] is **in-memory**
+ * (fresh per Hilt test component → isolated per test, no access to the real
+ * `komga-reader.db`). The KeystoreCredentialStore uses a unique alias per test run,
+ * so no real app credentials are touched.
  */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [DataModule::class])
@@ -222,11 +222,11 @@ object TestDataModule {
 }
 ```
 
-> Implementer-Hinweis: Die Provider-Signaturen **müssen** exakt denen in `DataModule` entsprechen
-> (gleiche Rückgabetypen/Parameter), sonst meckert Hilt über fehlende Bindings. Bei Abweichung
-> die echte `DataModule`-Signatur übernehmen und vermerken.
+> Implementer note: the provider signatures **must** exactly match those in `DataModule`
+> (same return types/parameters), otherwise Hilt complains about missing bindings. On deviation,
+> take over the real `DataModule` signature and note it.
 
-- [ ] **Step 2: Kompiliert**
+- [ ] **Step 2: Compiles**
 
 Run: `./gradlew :app:compileDebugAndroidTestKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -235,17 +235,17 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/TestDataModule.kt
-git commit -m "test(ui): TestDataModule — in-memory-AppDatabase ersetzt DataModule (Isolation)"
+git commit -m "test(ui): TestDataModule — in-memory AppDatabase replaces DataModule (isolation)"
 ```
 
 ---
 
-## Task 4: Smoke-Test — Scaffold end-to-end beweisen
+## Task 4: Smoke test — prove the scaffold end-to-end
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/ui/HiltUiSmokeTest.kt`
 
-- [ ] **Step 1: Smoke-Test schreiben**
+- [ ] **Step 1: Write the smoke test**
 
 ```kotlin
 package com.komgareader.app.ci.ui
@@ -268,11 +268,11 @@ import org.junit.runner.RunWith
 import javax.inject.Inject
 
 /**
- * Beweist die UI-Test-Infrastruktur end-to-end: in-memory-DB (Hilt) + vor-Start-Seeding eines
- * CI-Servers + echtes MainActivity-Compose-UI + Live-Bibliothek aus der CI-Komga.
+ * Proves the UI test infrastructure end-to-end: in-memory DB (Hilt) + pre-start seeding of a
+ * CI server + real MainActivity Compose UI + live library from the CI Komga.
  *
- * `createEmptyComposeRule` startet KEINE Activity automatisch — wir seeden zuerst die DB und
- * starten MainActivity erst danach manuell, sonst läse die App die (leere) DB vor dem Seed.
+ * `createEmptyComposeRule` does NOT launch any activity automatically — we seed the DB first and
+ * launch MainActivity manually only afterwards, otherwise the app would read the (empty) DB before the seed.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -285,59 +285,59 @@ class HiltUiSmokeTest {
 
     @Before fun seedAndLaunch() {
         hiltRule.inject()
-        runBlocking { servers.save(CiKomga.A) }   // in-memory-DB → isoliert
+        runBlocking { servers.save(CiKomga.A) }   // in-memory DB → isolated
         ActivityScenario.launch(MainActivity::class.java)
     }
 
-    /** A1 (UI-Smoke): nach dem Start erscheint die Live-Bibliothek mit der Manga-Serie. */
-    @Test fun bibliothek_zeigt_seeded_server_inhalt() {
+    /** A1 (UI smoke): after launch the live library shows the manga series. */
+    @Test fun library_shows_seeded_server_content() {
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onAllNodesWithText(CiFixtures.MANGA_SERIES, substring = true)
             .fetchSemanticsNodes().isNotEmpty().let { found ->
-                assert(found) { "Manga-Serie '${CiFixtures.MANGA_SERIES}' muss in der Bibliothek erscheinen" }
+                assert(found) { "Manga series '${CiFixtures.MANGA_SERIES}' must appear in the library" }
             }
     }
 }
 ```
 
-- [ ] **Step 2: Kompiliert**
+- [ ] **Step 2: Compiles**
 
 Run: `./gradlew :app:compileDebugAndroidTestKotlin`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 3: Ausführen (Fixtures + Emulator) — der eigentliche Scaffold-Beweis**
+- [ ] **Step 3: Run (fixtures + emulator) — the actual scaffold proof**
 
-Run (Fixtures laufen lassen): `tools/ci-fixtures/up.sh`, dann
+Run (with fixtures up): `tools/ci-fixtures/up.sh`, then
 `ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.komgareader.app.ci.ui.HiltUiSmokeTest`
-Expected: 1 Test grün. (Beweist: Hilt-Test-Graph + in-memory-DB + Seeding + echtes UI + Live-Komga + Compose-Selektion.)
+Expected: 1 test green. (Proves: Hilt test graph + in-memory DB + seeding + real UI + live Komga + Compose selection.)
 
-- [ ] **Step 4: Häufige Stolpersteine (falls rot)**
-  - **„No instrumentation registered" / Runner nicht gefunden:** `testInstrumentationRunner` (Task 1) nicht gesetzt oder Tippfehler im FQN `com.komgareader.app.HiltTestRunner`.
-  - **Hilt „missing binding":** eine `TestDataModule`-Provider-Signatur weicht von `DataModule` ab → exakt angleichen.
-  - **Timeout, Bibliothek leer:** Fixtures nicht oben (`up.sh`), oder die App braucht einen anderen Tab als Start — dann erst prüfen, welcher Text nach Launch sichtbar ist (`composeRule.onRoot().printToLog(...)`), Selektor anpassen, im Report vermerken.
-  - **`enterFullscreen()`/WindowFocus-Zicken:** ggf. `composeRule.waitForIdle()` nach Launch; Timeout großzügig (schon 20s).
+- [ ] **Step 4: Common pitfalls (if red)**
+  - **"No instrumentation registered" / runner not found:** `testInstrumentationRunner` (Task 1) not set or typo in the FQN `com.komgareader.app.HiltTestRunner`.
+  - **Hilt "missing binding":** a `TestDataModule` provider signature deviates from `DataModule` → align exactly.
+  - **Timeout, library empty:** fixtures not up (`up.sh`), or the app needs a different tab as start — first check which text is visible after launch (`composeRule.onRoot().printToLog(...)`), adjust the selector, note it in the report.
+  - **`enterFullscreen()`/window-focus quirks:** if needed, `composeRule.waitForIdle()` after launch; keep the timeout generous (already 20s).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ci/ui/HiltUiSmokeTest.kt
-git commit -m "test(ui): Hilt-UI-Smoke — Server seeden → MainActivity → Live-Bibliothek (A1-Smoke)"
+git commit -m "test(ui): Hilt UI smoke — seed server → MainActivity → live library (A1 smoke)"
 ```
 
 ---
 
-## Self-Review (Plan-Autor)
+## Self-review (plan author)
 
-- **Ziel:** isolierte UI-Test-Infra (in-memory-DB, kein echter App-Zustand berührt) + ein End-to-End-Smoke, der die ganze Kette beweist. Kein UI-Test-Katalog hier — das ist Plan 4b (baut auf dieser Infra auf).
-- **Isolation:** `@TestInstallIn replaces DataModule` swappt nur die DB-Quelle; `HiltAndroidRule` baut die Komponente pro Test → frische in-memory-DB je Test. Keystore mit Test-Alias.
-- **Seeding-vor-Launch:** `createEmptyComposeRule` + manuelles `ActivityScenario.launch` nach `servers.save` — sonst Race (App liest DB vor Seed).
-- **Verifizierte Fakten:** alle `DataModule`-Provider gelistet (nur `database` isoliert); hilt 2.52/ksp/composeBom vorhanden; Selektion über DE-Text (keine testTags).
-- **Offen:** exakte Provider-Signatur-Treue (Task 3) + tatsächlich sichtbarer Start-Text (Task 4 Step 4) — Implementer verifiziert beim ersten Lauf.
+- **Goal:** isolated UI test infra (in-memory DB, no real app state touched) + an end-to-end smoke proving the whole chain. No UI test catalog here — that is plan 4b (builds on this infra).
+- **Isolation:** `@TestInstallIn replaces DataModule` swaps only the DB source; `HiltAndroidRule` builds the component per test → fresh in-memory DB per test. Keystore with test alias.
+- **Seeding-before-launch:** `createEmptyComposeRule` + manual `ActivityScenario.launch` after `servers.save` — otherwise a race (app reads DB before seed).
+- **Verified facts:** all `DataModule` providers listed (only `database` isolated); hilt 2.52/ksp/composeBom present; selection via DE text (no testTags).
+- **Open:** exact provider signature fidelity (Task 3) + actually visible start text (Task 4 Step 4) — implementer verifies on the first run.
 
-## Nächster Plan
+## Next plan
 
-- **Plan 4b** UI-Test-Katalog auf dieser Infra: A1 (Add-Server über echtes UI), A4 (Server entfernen → Leerzustand), B7 (Werk der zweiten Quelle öffnen), C9–11 (Reader-Dispatch: Tile-Tap → richtiger Reader), D14 (Sammlung anlegen), G22 (E-Ink-Akzent/keine Bewegung sichtbar). Gemeinsame `UiTestBase` (Hilt+Compose-Rule+Seed) extrahieren, sobald die 2. UI-Testklasse entsteht (`shared-structure-before-variants`).
+- **Plan 4b** UI test catalog on this infra: A1 (add server via real UI), A4 (remove server → empty state), B7 (open a book of the second source), C9–11 (reader dispatch: tile tap → correct reader), D14 (create collection), G22 (E-Ink accent/no motion visible). Extract a shared `UiTestBase` (Hilt+Compose rule+seed) once the 2nd UI test class appears (`shared-structure-before-variants`).
 ```

@@ -16,12 +16,12 @@ import com.inkleaf.domain.source.SourceManager
 import com.inkleaf.plugin.host.PluginHost
 
 /**
- * Baut einen frischen, isolierten quellen-agnostischen Stack für einen Seam-Test:
- * inMemory-Room (kein Zugriff auf echte App-DB) + eindeutiger Keystore-Alias (keine
- * Kollision mit App-Credentials, kein Wipe echter Daten) + verdrahtete [ActiveSource].
+ * Builds a fresh, isolated source-agnostic stack for a seam test:
+ * inMemory Room (no access to the real app DB) + unique keystore alias (no
+ * collision with app credentials, no wipe of real data) + wired [ActiveSource].
  *
- * Spiegelt das etablierte `MixedSourcesLiveTest`-Setup, an genau einer Stelle (DRY).
- * [close] schließt die DB — im `@After` aufrufen.
+ * Mirrors the established `MixedSourcesLiveTest` setup in exactly one place (DRY).
+ * [close] closes the DB — call it in `@After`.
  */
 class CiSourceStack {
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -29,18 +29,18 @@ class CiSourceStack {
     private val store = KeystoreCredentialStore("ci-seam-${System.nanoTime()}")
     private val repo = RoomServerRepository(db.serverDao(), store)
     private val sources = SourceManager()
-    // PluginHost wird vom SourceRegistration-Vertrag verlangt; in den Seam-Tests nicht ausgeübt
-    // (keine PLUGIN-Quelle registriert) — nur konstruiert, damit die Verdrahtung wie in Produktion steht.
+    // PluginHost is required by the SourceRegistration contract; not exercised in the seam tests
+    // (no PLUGIN source registered) — only constructed so the wiring matches production.
     private val registration = SourceRegistration(sources, KomgaSourceProvider(), PluginHost(ctx), ctx)
 
     val activeSource = ActiveSource(sources, repo, registration)
 
-    /** Server-/Shelf-/Settings-Repos auf derselben inMemory-DB — für VM-Seam-Tests (z. B. Groups). */
+    /** Server/shelf/settings repos on the same inMemory DB — for VM seam tests (e.g. Groups). */
     val serverRepository = repo
     val shelfRepository = RoomShelfRepository(db.shelfDao())
     val settingsRepository = RoomSettingsRepository(db.settingsDao())
 
-    // Collection-Sync-Verdrahtung (identisch zu CollectionSyncManager-Produktion / CollectionSyncLiveTest).
+    // Collection sync wiring (identical to CollectionSyncManager production / CollectionSyncLiveTest).
     val collectionRepo = com.inkleaf.data.repository.RoomCollectionRepository(db.collectionDao())
     val collectionSyncManager = com.inkleaf.app.data.CollectionSyncManager(
         collectionRepo,
@@ -55,12 +55,12 @@ class CiSourceStack {
         },
     )
 
-    /** Persistiert die gegebenen Server-Konfigurationen (wie der echte Settings-Flow). */
+    /** Persists the given server configs (like the real settings flow). */
     suspend fun register(vararg configs: ServerConfig) {
         configs.forEach { repo.save(it) }
     }
 
-    /** Entfernt eine zuvor registrierte Verbindung über ihre Rowid. */
+    /** Removes a previously registered connection via its rowid. */
     suspend fun remove(rowId: Long) = repo.remove(rowId)
 
     fun close() = db.close()

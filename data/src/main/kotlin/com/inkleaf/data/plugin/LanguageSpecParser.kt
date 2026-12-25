@@ -2,7 +2,7 @@ package com.inkleaf.data.plugin
 
 import org.json.JSONObject
 
-/** Eine entdeckte Sprach-Nutzlast (data-only Plugin-Kategorie LANGUAGE). */
+/** A discovered language payload (data-only plugin category LANGUAGE). */
 data class LanguageSpec(
     val code: String,
     val name: String,
@@ -11,9 +11,9 @@ data class LanguageSpec(
 )
 
 /**
- * Parst ein einzelnes Sprach-JSON-Objekt in [LanguageSpec]. Rein — kein Android/I/O. `null`, wenn
- * der Top-Level kein Objekt ist oder `code`/`name`/`strings` fehlen. Nicht-String-Werte im
- * `strings`-Objekt werden übersprungen. Fehlt `abiVersion`, erbt es [manifestAbi].
+ * Parses a single language JSON object into [LanguageSpec]. Pure — no Android/I/O. `null` when
+ * the top level is not an object or `code`/`name`/`strings` are missing. Non-string values in the
+ * `strings` object are skipped. If `abiVersion` is missing, it inherits [manifestAbi].
  */
 fun parseLanguageSpec(json: String, manifestAbi: Int): LanguageSpec? {
     val obj = runCatching { JSONObject(json) }.getOrNull() ?: return null

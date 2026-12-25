@@ -32,7 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun seriesAutoTypeDao(): SeriesAutoTypeDao
 }
 
-/** v1 → v2: downloads-Tabelle ergänzt. */
+/** v1 → v2: downloads table added. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -50,14 +50,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-/** v2 → v3: username-Spalte in server-Tabelle ergänzt. */
+/** v2 → v3: username column added to the server table. */
 val MIGRATION_2_3 = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `server` ADD COLUMN `username` TEXT")
     }
 }
 
-/** v3 → v4: shelves-Tabelle für Nutzer-definierte Gruppen hinzugefügt. */
+/** v3 → v4: shelves table added for user-defined groups. */
 val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -72,11 +72,11 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 }
 
 /**
- * v4 → v5: Keystore-verschlüsselte Credential-Spalten in der server-Tabelle.
- * Ersetzt EncryptedSharedPreferences durch AndroidKeyStore + AES/GCM-Blobs.
- * Bestehende Zeilen erhalten NULL in allen neuen Spalten — der Nutzer muss nach dem
- * Update einmalig die Credentials neu eingeben (Migration aus EncryptedSharedPreferences
- * nicht möglich, da der Schlüssel gerätespezifisch ist und Chiffrierung sich ändert).
+ * v4 → v5: Keystore-encrypted credential columns in the server table.
+ * Replaces EncryptedSharedPreferences with AndroidKeyStore + AES/GCM blobs.
+ * Existing rows get NULL in all new columns — the user must re-enter the
+ * credentials once after the update (migration from EncryptedSharedPreferences
+ * is not possible because the key is device-specific and the ciphering changes).
  */
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -88,10 +88,10 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 }
 
 /**
- * v5 → v6: shelves-Tabelle restrukturiert. `contentType`+`sourceIds` (CSV)
- * werden zu `sources` (kodiert `id=container,…|…`) und nullable `defaultContentType`.
- * Bestehende Gruppen bleiben erhalten: alte sourceIds werden als „ganze Quelle"
- * übernommen, der alte contentType wird zum Viewer-Default.
+ * v5 → v6: shelves table restructured. `contentType`+`sourceIds` (CSV)
+ * become `sources` (encoded `id=container,…|…`) and nullable `defaultContentType`.
+ * Existing groups are preserved: old sourceIds are carried over as "whole source",
+ * the old contentType becomes the viewer default.
  */
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -113,7 +113,7 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-/** v6 → v7: Tabelle für manuelle Werk-Inhaltstypen (per Quelle + Serien-Remote-ID). */
+/** v6 → v7: table for manual work content types (per source + series remote id). */
 val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -127,7 +127,7 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
-/** v7 → v8: lokaler Lesefortschritt (offline-first, dirty → Sync). */
+/** v7 → v8: local read progress (offline-first, dirty → Sync). */
 val MIGRATION_7_8 = object : Migration(7, 8) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -145,7 +145,7 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
-/** v8 → v9: Serien-Metadaten (Titel/Cover) am Download für Offline-Browsing. */
+/** v8 → v9: series metadata (title/cover) on the download for offline browsing. */
 val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `downloads` ADD COLUMN `seriesTitle` TEXT NOT NULL DEFAULT ''")
@@ -154,28 +154,28 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
 }
 
 /**
- * Seedet die drei mitgelieferten Farbfilter-Profile (Aus, Boox Go Color 7 Gen2,
- * Boox Go Color 7 — Voll) + den aktiven Pointer im **v11-Schema** (13 Spalten). Wird vom
- * Fresh-Install-Callback (onCreate) und der Selbstheilung (onOpen, wenn die Tabelle leer ist)
- * genutzt. NICHT von MIGRATION_9_10 — die erzeugt eine 6-Spalten-Tabelle und seedet selbst.
+ * Seeds the three bundled color filter profiles (Off, Boox Go Color 7 Gen2,
+ * Boox Go Color 7 — Full) + the active pointer in the **v11 schema** (13 columns). Used by the
+ * fresh-install callback (onCreate) and the self-healing (onOpen, when the table is empty).
+ * NOT by MIGRATION_9_10 — that creates a 6-column table and seeds itself.
  */
 private fun seedColorProfiles(db: SupportSQLiteDatabase) {
     val cols = "(`id`,`name`,`saturation`,`contrast`,`brightness`,`blackPoint`,`whitePoint`,`gamma`,`sharpenAmount`,`sharpenRadius`,`ditherMode`,`ditherLevels`,`builtIn`)"
-    db.execSQL("INSERT OR REPLACE INTO `color_profiles` $cols VALUES (1,'Aus',1.0,1.0,0.0,0.0,1.0,1.0,0.0,1,'NONE',16,1)")
+    db.execSQL("INSERT OR REPLACE INTO `color_profiles` $cols VALUES (1,'Off',1.0,1.0,0.0,0.0,1.0,1.0,0.0,1,'NONE',16,1)")
     db.execSQL("INSERT OR REPLACE INTO `color_profiles` $cols VALUES (2,'Boox Go Color 7 Gen2',1.4,1.15,0.05,0.0,1.0,1.0,0.0,1,'NONE',16,1)")
-    db.execSQL("INSERT OR REPLACE INTO `color_profiles` $cols VALUES (3,'Boox Go Color 7 — Voll',1.4,1.15,0.05,0.05,0.95,1.2,0.6,1,'NONE',16,1)")
+    db.execSQL("INSERT OR REPLACE INTO `color_profiles` $cols VALUES (3,'Boox Go Color 7 — Full',1.4,1.15,0.05,0.05,0.95,1.2,0.6,1,'NONE',16,1)")
     db.execSQL("INSERT OR REPLACE INTO `settings` (`key`,`value`) VALUES ('active_color_profile_id','2')")
 }
 
 /**
- * v9 → v10: color_profiles-Tabelle (Phase-1, 6-spaltig) für E-Ink-Farbfilter-Profile. Seedet zwei
- * Built-ins (Aus = neutral, Boox Go Color 7 Gen2 = Kaleido-getunt) und setzt das Go-7-Profil aktiv.
+ * v9 → v10: color_profiles table (phase 1, 6 columns) for E-Ink color filter profiles. Seeds two
+ * built-ins (Off = neutral, Boox Go Color 7 Gen2 = Kaleido-tuned) and activates the Go-7 profile.
  */
 val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        // Robust gegen eine inkompatible Alt-Tabelle aus parallelem Branch-Testen (z. B. ein
-        // `color_profiles` mit zusätzlichen NOT-NULL-Spalten): vor dem Anlegen verwerfen. In der
-        // master-Lineage existiert die Tabelle vor v10 nicht → für saubere DBs ein No-Op.
+        // Robust against an incompatible old table from parallel branch testing (e.g. a
+        // `color_profiles` with additional NOT NULL columns): drop it before creating. In the
+        // master lineage the table does not exist before v10 → a no-op for clean DBs.
         db.execSQL("DROP TABLE IF EXISTS `color_profiles`")
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS `color_profiles` (
@@ -187,23 +187,23 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
                 `builtIn` INTEGER NOT NULL
             )""",
         )
-        // 6-Spalten-Seed (Phase-1-Form). Die Phase-2-Spalten + das Voll-Built-in kommen erst in
-        // MIGRATION_10_11 dazu — hier NICHT das v11-seedColorProfiles (13-spaltig) nutzen.
-        db.execSQL("INSERT OR REPLACE INTO `color_profiles` (`id`,`name`,`saturation`,`contrast`,`brightness`,`builtIn`) VALUES (1,'Aus',1.0,1.0,0.0,1)")
+        // 6-column seed (phase-1 form). The phase-2 columns + the full built-in only come in
+        // MIGRATION_10_11 — do NOT use the v11 seedColorProfiles (13 columns) here.
+        db.execSQL("INSERT OR REPLACE INTO `color_profiles` (`id`,`name`,`saturation`,`contrast`,`brightness`,`builtIn`) VALUES (1,'Off',1.0,1.0,0.0,1)")
         db.execSQL("INSERT OR REPLACE INTO `color_profiles` (`id`,`name`,`saturation`,`contrast`,`brightness`,`builtIn`) VALUES (2,'Boox Go Color 7 Gen2',1.4,1.15,0.05,1)")
         db.execSQL("INSERT OR REPLACE INTO `settings` (`key`,`value`) VALUES ('active_color_profile_id','2')")
     }
 }
 
 /**
- * v10 → v11: Phase-2-Pixel-Pipeline-Spalten (Levels/Gamma/Unsharp/Dither). Die Tabelle wird
- * **neu erstellt** (statt ALTER ADD COLUMN), weil ALTER in SQLite bei `NOT NULL` einen
- * Spalten-`DEFAULT` erzwingt — das Entity hat aber keinen `@ColumnInfo(defaultValue=…)`, sodass
- * Rooms Schema-Validierung nach der Migration fehlschlüge und `fallbackToDestructiveMigration`
- * die GANZE Datenbank löschen würde (Datenverlust). Die neue Tabelle hat exakt das vom Entity
- * generierte Schema (keine Spalten-Defaults); bestehende Profile werden mit neutralen Phase-2-
- * Werten übernommen. Zusätzlich das Demo-Built-in „Boox Go Color 7 — Voll". Aktiver Pointer
- * bleibt unverändert.
+ * v10 → v11: phase-2 pixel pipeline columns (levels/gamma/unsharp/dither). The table is
+ * **recreated** (instead of ALTER ADD COLUMN), because ALTER in SQLite requires a column
+ * `DEFAULT` for `NOT NULL` — but the entity has no `@ColumnInfo(defaultValue=…)`, so
+ * Room's schema validation after the migration would fail and `fallbackToDestructiveMigration`
+ * would delete the WHOLE database (data loss). The new table has exactly the schema generated
+ * by the entity (no column defaults); existing profiles are carried over with neutral phase-2
+ * values. Additionally the demo built-in "Boox Go Color 7 — Full". The active pointer
+ * stays unchanged.
  */
 val MIGRATION_10_11 = object : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -225,20 +225,20 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL(
             "INSERT OR REPLACE INTO `color_profiles` " +
                 "(`id`,`name`,`saturation`,`contrast`,`brightness`,`blackPoint`,`whitePoint`,`gamma`,`sharpenAmount`,`sharpenRadius`,`ditherMode`,`ditherLevels`,`builtIn`) " +
-                "VALUES (3,'Boox Go Color 7 — Voll',1.4,1.15,0.05,0.05,0.95,1.2,0.6,1,'NONE',16,1)",
+                "VALUES (3,'Boox Go Color 7 — Full',1.4,1.15,0.05,0.05,0.95,1.2,0.6,1,'NONE',16,1)",
         )
     }
 }
 
 /**
- * v11 → v12: novel_progress-Tabelle (Roman-Xpointer-Fortschritt, offline-first).
+ * v11 → v12: novel_progress table (novel xpointer progress, offline-first).
  *
- * **Nicht-destruktiv:** Es wird ausschließlich eine NEUE Tabelle angelegt — keine bestehende
- * Tabelle wird angefasst (kein `ALTER`, kein `DROP`, kein Recreate nötig, weil es keine
- * Bestandsdaten in dieser Tabelle gibt). Das `CREATE TABLE` bildet exakt das vom Entity
- * generierte Schema ab (zusammengesetzter PK `sourceId`+`bookId`, keine Spalten-`DEFAULT`s),
- * damit Rooms Schema-Validierung nach der Migration sauber durchläuft und
- * `fallbackToDestructiveMigration` NICHT greift (das würde die ganze DB löschen).
+ * **Non-destructive:** ONLY a NEW table is created — no existing table is
+ * touched (no `ALTER`, no `DROP`, no recreate needed, because there is no
+ * existing data in this table). The `CREATE TABLE` mirrors exactly the schema generated
+ * by the entity (composite PK `sourceId`+`bookId`, no column `DEFAULT`s),
+ * so Room's schema validation after the migration passes cleanly and
+ * `fallbackToDestructiveMigration` does NOT kick in (that would delete the whole DB).
  */
 val MIGRATION_11_12 = object : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -257,10 +257,10 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
 }
 
 /**
- * v12 → v13: Quellenart je Server-Verbindung. **Additiv** — `ALTER ADD COLUMN` mit
- * `DEFAULT 'KOMGA'`, exakt passend zu `@ColumnInfo(defaultValue = "KOMGA")` auf [ServerEntity.kind],
- * damit Rooms Schema-Validierung sauber durchläuft und `fallbackToDestructiveMigration` NICHT greift.
- * Bestandsverbindungen (Komga) behalten so ihre verschlüsselten Credentials — kein Recreate, kein Wipe.
+ * v12 → v13: source kind per server connection. **Additive** — `ALTER ADD COLUMN` with
+ * `DEFAULT 'KOMGA'`, exactly matching `@ColumnInfo(defaultValue = "KOMGA")` on [ServerEntity.kind],
+ * so Room's schema validation passes cleanly and `fallbackToDestructiveMigration` does NOT kick in.
+ * Existing connections (Komga) thus keep their encrypted credentials — no recreate, no wipe.
  */
 val MIGRATION_12_13 = object : Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -268,7 +268,7 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
     }
 }
 
-/** v13 → v14: Collections (Nutzer-kuratierte Werk-Listen) + Mitglieder + Sync-Links. */
+/** v13 → v14: collections (user-curated work lists) + members + sync links. */
 val MIGRATION_13_14 = object : Migration(13, 14) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -305,7 +305,7 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
     }
 }
 
-/** v14 → v15: extras-Spalten (Keystore-verschlüsselter JSON-Blob) für Plugin-Quellen-Config. */
+/** v14 → v15: extras columns (Keystore-encrypted JSON blob) for plugin source config. */
 val MIGRATION_14_15 = object : Migration(14, 15) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `server` ADD COLUMN `extrasCiphertext` TEXT")
@@ -314,11 +314,11 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
 }
 
 /**
- * v15 → v16: Spalte `pluginPackage` an `color_profiles` (Preset-Plugin-Herkunft, Typ c).
- * **Additiv & nicht-destruktiv** — nullable `ALTER ADD COLUMN` ohne Default, exakt passend zu
- * `ColorProfileEntity.pluginPackage: String? = null` (kein `@ColumnInfo(defaultValue=…)`), damit
- * Rooms Schema-Validierung sauber durchläuft und `fallbackToDestructiveMigration` NICHT greift.
- * Bestandsprofile (Built-ins/Custom) behalten NULL. `seedColorProfiles` bleibt unberührt.
+ * v15 → v16: `pluginPackage` column on `color_profiles` (preset plugin origin, type c).
+ * **Additive & non-destructive** — nullable `ALTER ADD COLUMN` without default, exactly matching
+ * `ColorProfileEntity.pluginPackage: String? = null` (no `@ColumnInfo(defaultValue=…)`), so
+ * Room's schema validation passes cleanly and `fallbackToDestructiveMigration` does NOT kick in.
+ * Existing profiles (built-ins/custom) keep NULL. `seedColorProfiles` remains untouched.
  */
 val MIGRATION_15_16 = object : Migration(15, 16) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -327,10 +327,10 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
 }
 
 /**
- * v16 → v17: `plugin_repos`-Tabelle (vom Nutzer hinzugefügte Plugin-Repo-URLs). **Nicht-destruktiv** —
- * reines `CREATE TABLE` (+ Unique-Index auf `url`), keine Bestandsdaten, kein `ALTER`. Das Schema bildet
- * exakt das vom Entity erzeugte ab, damit Rooms Validierung sauber läuft und `fallbackToDestructiveMigration`
- * NICHT greift. Das offizielle Repo ist KEINE Zeile hier (Code-Konstante + Settings-Toggle).
+ * v16 → v17: `plugin_repos` table (user-added plugin repo URLs). **Non-destructive** —
+ * pure `CREATE TABLE` (+ unique index on `url`), no existing data, no `ALTER`. The schema mirrors
+ * exactly what the entity generates, so Room validation passes cleanly and `fallbackToDestructiveMigration`
+ * does NOT kick in. The official repo is NOT a row here (code constant + settings toggle).
  */
 val MIGRATION_16_17 = object : Migration(16, 17) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -343,12 +343,12 @@ val MIGRATION_16_17 = object : Migration(16, 17) {
 }
 
 /**
- * v17 → v18: `reading_session`-Tabelle (lokaler Lese-Sitzungs-Log für die Lesestatistik).
- * **Nicht-destruktiv** — reines `CREATE TABLE`, keine Bestandsdaten, kein `ALTER`, kein Recreate.
- * Das Schema bildet exakt das vom Entity erzeugte ab (autoGenerate-PK →
- * `INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, Non-Null-Spalten → `… NOT NULL`), damit Rooms
- * Validierung sauber läuft und `fallbackToDestructiveMigration` NICHT greift (das würde die ganze
- * DB löschen). Kein Server-Sync — die Tabelle bleibt rein lokal.
+ * v17 → v18: `reading_session` table (local reading-session log for reading stats).
+ * **Non-destructive** — pure `CREATE TABLE`, no existing data, no `ALTER`, no recreate.
+ * The schema mirrors exactly what the entity generates (autoGenerate PK →
+ * `INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL`, non-null columns → `… NOT NULL`), so Room
+ * validation passes cleanly and `fallbackToDestructiveMigration` does NOT kick in (that would delete the whole
+ * DB). No server sync — the table stays purely local.
  */
 val MIGRATION_17_18 = object : Migration(17, 18) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -365,11 +365,11 @@ val MIGRATION_17_18 = object : Migration(17, 18) {
 }
 
 /**
- * v18 → v19: `novel_bookmark`-Tabelle (lokale Roman-Lesezeichen, nie synchronisiert).
- * **Nicht-destruktiv** — reines `CREATE TABLE` (+ Index auf `sourceId`/`bookId`), keine
- * Bestandsdaten, kein `ALTER`. Das Schema (inkl. Index-Name) bildet exakt das vom Entity
- * erzeugte ab, damit Rooms Validierung sauber läuft und `fallbackToDestructiveMigration`
- * NICHT greift (das würde die ganze DB löschen).
+ * v18 → v19: `novel_bookmark` table (local novel bookmarks, never synced).
+ * **Non-destructive** — pure `CREATE TABLE` (+ index on `sourceId`/`bookId`), no
+ * existing data, no `ALTER`. The schema (incl. index name) mirrors exactly what the entity
+ * generates, so Room validation passes cleanly and `fallbackToDestructiveMigration`
+ * does NOT kick in (that would delete the whole DB).
  */
 val MIGRATION_18_19 = object : Migration(18, 19) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -388,7 +388,7 @@ val MIGRATION_18_19 = object : Migration(18, 19) {
 }
 
 /**
- * v19 → v20: per-bookmark marker style + colour on `novel_bookmark`.
+ * v19 → v20: per-bookmark marker style + color on `novel_bookmark`.
  *
  * Two `ALTER ADD COLUMN … NOT NULL DEFAULT …`; the defaults ('FLAG', -16777216 = opaque black)
  * MUST equal the [NovelBookmarkEntity] `@ColumnInfo(defaultValue=…)` verbatim, otherwise Room's
@@ -437,8 +437,8 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
 }
 
 /**
- * Fresh-Install: Room legt die Tabellen direkt aus den Entities an — die Migration läuft
- * dann NICHT. Daher hier die Built-in-Profile seeden.
+ * Fresh install: Room creates the tables directly from the entities — the migration does
+ * NOT run then. So seed the built-in profiles here.
  */
 val SEED_CALLBACK = object : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
@@ -447,9 +447,9 @@ val SEED_CALLBACK = object : RoomDatabase.Callback() {
     }
 
     /**
-     * Selbstheilung: feuert bei jedem Öffnen. Ist die Profil-Tabelle leer (z. B. weil ein
-     * früherer fehlerhafter Build eine destruktive Migration ausgelöst hat — onCreate läuft
-     * dann nicht), werden die Built-ins erneut geseedet. Verhindert eine leere Profilliste.
+     * Self-healing: fires on every open. If the profile table is empty (e.g. because an
+     * earlier buggy build triggered a destructive migration — onCreate then does not
+     * run), the built-ins are seeded again. Prevents an empty profile list.
      */
     override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)

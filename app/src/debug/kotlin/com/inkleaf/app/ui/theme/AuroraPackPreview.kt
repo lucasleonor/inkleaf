@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import com.inkleaf.ui.theme.AuroraPack
 
 /**
- * Swap-Beweis: [AuroraPack] rendert mit dem richtigen ColorScheme, Shapes und Typography.
- * NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: [AuroraPack] renders with the correct ColorScheme, Shapes and Typography.
+ * ONLY debug/preview, not a user setting.
  */
 @Preview(name = "Aurora dark")
 @Preview(name = "Aurora light")
@@ -29,7 +29,7 @@ private fun AuroraPackPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp)) {
                 Text(
-                    "Bibliothek",
+                    "Library",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )

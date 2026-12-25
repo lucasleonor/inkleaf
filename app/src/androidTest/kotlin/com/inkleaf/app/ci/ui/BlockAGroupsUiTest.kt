@@ -13,45 +13,45 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §9 Block A / R2 — eine App-Bibliothek (Gruppe) über das echte UI an der **zweiten** Quelle
- * erstellen. Zwei Quellen gemischt (Komga-REST + OPDS gegen dieselbe CI-Instanz A): das Erstell-Modal
- * muss **beide** Quellen listen (Komga als Container-Quelle mit Libraries, OPDS als „ganze Quelle"),
- * und eine an der OPDS-Quelle (nicht der ersten) erstellte Gruppe muss angelegt werden. Bewacht den
- * entfernten `ActiveSource.current()`-Werk-Resolver-Bug end-to-end durchs UI. (Dass der persistierte
- * Shelf tatsächlich die OPDS-`sourceId` trägt, prüft `BlockAMixedSourcesTest.a7` am Seam; die
- * Auflösung/Anzeige des Regal-Inhalts prüft der Browse-Pfad.)
+ * Spec §9 Block A / R2 — create an app library (group) via the real UI at the **second** source.
+ * Two mixed sources (Komga REST + OPDS against the same CI instance A): the create modal
+ * must list **both** sources (Komga as a container source with libraries, OPDS as a "whole source"),
+ * and a group created at the OPDS source (not the first) must be created. Guards the removed
+ * `ActiveSource.current()` work-resolver bug end-to-end through the UI. (That the persisted
+ * shelf actually carries the OPDS `sourceId` is checked by `BlockAMixedSourcesTest.a7` at the seam; the
+ * resolution/display of the shelf content is checked by the browse path.)
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class BlockAGroupsUiTest : UiTestBase() {
 
-    @Test fun a8_gruppe_an_zweiter_quelle_ueber_ui_listet_beide_quellen() {
+    @Test fun a8_group_at_second_source_via_ui_lists_both_sources() {
         inject()
         seedServers(CiKomga.A, CiKomga.A_OPDS)
         launch()
 
-        // Bibliotheken-Tab → „+" (neue Bibliothek).
-        composeRule.onNodeWithText("Bibliotheken").performClick()
-        composeRule.onNodeWithContentDescription("Neue Bibliothek").performClick()
+        // Libraries tab → "+" (new library).
+        composeRule.onNodeWithText("Libraries").performClick()
+        composeRule.onNodeWithContentDescription("New Library").performClick()
 
-        // Modal listet BEIDE Quellen: Komga-Quellen-Header (exakt) + OPDS-Ganz-Quelle-Zeile (exakt).
-        // „CI-Komga-A" ist Teilstring von „CI-Komga-A-OPDS" → Exakt-Match trennt die zwei Knoten.
+        // Modal lists BOTH sources: Komga source header (exact) + OPDS whole-source row (exact).
+        // "CI-Komga-A" is a substring of "CI-Komga-A-OPDS" → exact match separates the two nodes.
         composeRule.waitUntil(15_000) {
             composeRule.onAllNodesWithText("CI-Komga-A-OPDS").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("CI-Komga-A").assertIsDisplayed()
         composeRule.onNodeWithText("CI-Komga-A-OPDS").assertIsDisplayed()
 
-        // Name eingeben, die OPDS-Quelle (zweite) wählen, erstellen.
-        composeRule.onNodeWithText("Name").performTextInput("Nur OPDS")
+        // Enter name, choose the OPDS source (second), create.
+        composeRule.onNodeWithText("Name").performTextInput("Only OPDS")
         composeRule.onNodeWithText("CI-Komga-A-OPDS").performClick()
-        composeRule.onNodeWithText("Erstellen").performClick()
+        composeRule.onNodeWithText("Create").performClick()
 
-        // Modal ist geschlossen (kein „Erstellen" mehr) und die neue Gruppe steht in der Liste.
+        // Modal is closed (no more "Create") and the new group is in the list.
         composeRule.waitUntil(15_000) {
-            composeRule.onAllNodesWithText("Erstellen").fetchSemanticsNodes().isEmpty() &&
-                composeRule.onAllNodesWithText("Nur OPDS").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Create").fetchSemanticsNodes().isEmpty() &&
+                composeRule.onAllNodesWithText("Only OPDS").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Nur OPDS").assertIsDisplayed()
+        composeRule.onNodeWithText("Only OPDS").assertIsDisplayed()
     }
 }

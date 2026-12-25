@@ -37,9 +37,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * Beweist Task 11: das ViewModel lädt **quellen-agnostisch** über [ActiveSource]/
- * [BrowsableSource] — kein `KomgaSourceProvider` im Konstruktor. Eine OPDS-/Stub-/Plugin-
- * Quelle würde dieselben Ergebnisse liefern, ohne eine Zeile zu ändern.
+ * Proves task 11: the ViewModel loads **source-agnostically** via [ActiveSource]/
+ * [BrowsableSource] — no `KomgaSourceProvider` in the constructor. An OPDS/stub/plugin
+ * source would deliver the same results without changing a single line.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupBrowseViewModelTest {
@@ -76,7 +76,7 @@ class GroupBrowseViewModelTest {
         override suspend fun clear() = error("not used")
     }
 
-    /** Multi-source-fähig: löst Quellen per `id` auf, genau wie der echte [ActiveSource]. */
+    /** Multi-source capable: resolves sources by `id`, exactly like the real [ActiveSource]. */
     private class FakeActiveSource(private val sources: List<BrowsableSource>) : ActiveSource(
         sources = SourceManager(),
         servers = FakeServerRepository(null),
@@ -106,17 +106,17 @@ class GroupBrowseViewModelTest {
         Series(id = 0, sourceId = sourceId, remoteId = remoteId, title = remoteId)
 
     @Test
-    fun `state laedt serien ueber active source (quellen-agnostisch)`() = runTest(dispatcher) {
-        val shelf = Shelf(id = 1L, name = "Regal", sources = listOf(ShelfSource(sourceId = 99L, containerIds = emptyList())))
+    fun `state loads series via active source (source-agnostic)`() = runTest(dispatcher) {
+        val shelf = Shelf(id = 1L, name = "Shelf", sources = listOf(ShelfSource(sourceId = 99L, containerIds = emptyList())))
         val vm = GroupBrowseViewModel(
             savedStateHandle = SavedStateHandle(mapOf("shelfId" to 1L)),
             shelfRepository = FakeShelves(listOf(shelf)),
-            serverRepository = FakeServerRepository(ServerConfig("Heim", "http://h")),
+            serverRepository = FakeServerRepository(ServerConfig("Home", "http://h")),
             active = FakeActiveSource(FakeSource(series = listOf(series("a"), series("b"), series("c")))),
             downloadRepository = FakeDownloads(),
         )
 
-        // Subscriber halten, damit die WhileSubscribed-Quelle läuft.
+        // Keep a subscriber so the WhileSubscribed flow runs.
         val seen = mutableListOf<GroupBrowseUiState>()
         val job = backgroundScope.launch { vm.state.collect { seen += it } }
         advanceUntilIdle()
@@ -128,11 +128,11 @@ class GroupBrowseViewModelTest {
     }
 
     @Test
-    fun `state merged serien aus allen quellen des regals - nicht nur der ersten`() = runTest(dispatcher) {
-        // Regal referenziert ZWEI Quellen; jede liefert eigene Serien. Greift der VM nur auf
-        // „die erste/aktive" zu, fehlen die Serien der zweiten Quelle (b) → Merge bräche.
+    fun `state merges series from all sources of the shelf - not just the first`() = runTest(dispatcher) {
+        // Shelf references TWO sources; each delivers its own series. If the VM only accessed
+        // "the first/active" one, the series of the second source (b) would be missing → merge would break.
         val shelf = Shelf(
-            id = 1L, name = "Regal",
+            id = 1L, name = "Shelf",
             sources = listOf(
                 ShelfSource(sourceId = 42L, containerIds = emptyList()),
                 ShelfSource(sourceId = 99L, containerIds = emptyList()),
@@ -143,7 +143,7 @@ class GroupBrowseViewModelTest {
         val vm = GroupBrowseViewModel(
             savedStateHandle = SavedStateHandle(mapOf("shelfId" to 1L)),
             shelfRepository = FakeShelves(listOf(shelf)),
-            serverRepository = FakeServerRepository(ServerConfig("Heim", "http://h")),
+            serverRepository = FakeServerRepository(ServerConfig("Home", "http://h")),
             active = FakeActiveSource(listOf(first, second)),
             downloadRepository = FakeDownloads(),
         )

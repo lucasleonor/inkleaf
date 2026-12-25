@@ -1,12 +1,12 @@
 package com.inkleaf.domain.model
 
 /**
- * Eine Serie aus einer Quelle. [contentTypeOverride] erlaubt, den vom Regal
- * vorgegebenen Typ pro Serie zu überschreiben.
+ * A series from a source. [contentTypeOverride] allows overriding the type
+ * given by the shelf, per series.
  *
- * [summary], [status] und [genres] sind generische, quellen-agnostische
- * Metadaten (Naht A): jede `MediaSource` (Modul `source-api`) füllt sie,
- * soweit das Backend sie liefert — sonst bleiben sie leer/`null`.
+ * [summary], [status] and [genres] are generic, source-agnostic
+ * metadata (seam A): every `MediaSource` (module `source-api`) fills them,
+ * as far as the backend provides them — otherwise they stay empty/`null`.
  */
 data class Series(
     val id: Long,
@@ -19,6 +19,6 @@ data class Series(
     val status: String? = null,
     val genres: List<String> = emptyList(),
     val readingDirection: ReadingDirection? = null,
-    /** Container (Komga-Library), zu dem die Serie gehört; für die pfad-unabhängige Regal-Zuordnung. */
+    /** Container (Komga library) the series belongs to; for path-independent shelf assignment. */
     val libraryId: String? = null,
 )

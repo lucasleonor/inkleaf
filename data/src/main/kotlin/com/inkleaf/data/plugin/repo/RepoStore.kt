@@ -6,18 +6,18 @@ import com.inkleaf.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** Eine konfigurierte Repo-Quelle (offiziell oder vom Nutzer). [id] = null beim offiziellen Repo. */
+/** A configured repo source (official or user-added). [id] = null for the official repo. */
 data class RepoSource(val id: Long?, val url: String, val name: String, val official: Boolean)
 
 /**
- * Verwaltet die aktiven Repo-Quellen: das offizielle Repo (Konstante + Toggle) plus die vom Nutzer
- * hinzugefügten ([PluginRepoDao]). Reine Verwaltung — kein Netz.
+ * Manages the active repo sources: the official repo (constant + toggle) plus the user-added
+ * user-added ([PluginRepoDao]). Pure management — no network.
  */
 class RepoStore(
     private val dao: PluginRepoDao,
     private val settings: SettingsRepository,
 ) {
-    /** Alle aktiven Repos (offiziell zuerst, falls aktiviert), reaktiv. */
+    /** All active repos (official first, if enabled), reactive. */
     fun observeActive(): Flow<List<RepoSource>> =
         combine(dao.observeAll(), settings.officialRepoEnabled) { userRepos, officialOn ->
             buildList {
@@ -35,6 +35,6 @@ class RepoStore(
 
     suspend fun setOfficialEnabled(enabled: Boolean) = settings.setOfficialRepoEnabled(enabled)
 
-    /** Nach erfolgreichem Index-Laden den lesbaren Repo-Namen für eine User-Repo-URL nachtragen. */
+    /** After successfully loading the index, record the readable repo name for a user repo URL. */
     suspend fun rememberName(url: String, name: String) = dao.setName(url, name.ifBlank { null })
 }

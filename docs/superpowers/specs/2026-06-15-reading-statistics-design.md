@@ -83,7 +83,7 @@ app/      ReadingSessionEffect (one central tracker, ReaderRoute) ·
   - `suspend fun record(session: ReadingSession)`
   - `fun observeStats(): Flow<ReadingStats>` (time aggregates from the session log; work
     counts derived from the existing progress tables — see below).
-- **Pure helpers (unit-tested first, TDD):**
+- **Pure helpers (unit-tested first, test-driven):**
   - `capDeltaMs(kind, rawDeltaMs): Long` — `min(rawDelta, cap[kind])`, negative/zero → 0.
   - Aggregation: total + per-kind sums from a list of sessions (pure, testable without Room).
 
@@ -172,7 +172,7 @@ Settings open → observeStats() = sessions aggregate (time) ⊕ progress-derive
 
 ## Testing
 
-- **Unit (pure, TDD first):**
+- **Unit (pure, test-driven first):**
   - `capDeltaMs`: below cap verbatim; above cap clipped; zero/negative → 0; each kind's cap.
   - Aggregation: total + per-kind sums over a session list (set and empty).
   - Work-count derivation: started/finished from progress rows (set and empty; completed

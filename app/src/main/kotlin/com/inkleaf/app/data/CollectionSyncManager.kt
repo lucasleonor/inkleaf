@@ -19,9 +19,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Orchestriert den server-agnostischen Teil-Sync einer Collection: pro Quelle das Subset
- * (Replace-Semantik) upserten, Status pro Quelle in den Repository-Link schreiben. Hält
- * KEINE HTTP-Details (die liegen im Quellen-Impl); Quellen-Auflösung über [resolver]
+ * Orchestrated the server-agnostic Part-Sync a Collection: per Source the Subset
+ * (Replace-Semantics) upserts, Status per Source in the Repository-Link write. Holds
+ * NO HTTP-Details (the lie in Sources-Impl); Sources-Resolution over [resolver]
  * (in Prod = ActiveSource::collectionSource).
  */
 @Singleton
@@ -29,8 +29,8 @@ class CollectionSyncManager(
     private val repo: CollectionRepository,
     private val resolver: suspend (sourceId: Long) -> CollectionSyncSource?,
     private val allSources: suspend () -> List<Pair<Long, CollectionSyncSource>>,
-    /** Liefert den echten Anzeigetitel zu (sourceId, kind, remoteId) oder null (→ Fallback remoteId).
-     *  SERIES via BrowsableSource.seriesDetail; BOOK noch nicht (Follow-up). */
+    /** Provides the real Display to (sourceId, kind, remoteId) or null (→ Fallback remoteId).
+     *  SERIES via BrowsableSource.seriesDetail; BOOK still not (Follow-up). */
     private val titleResolver: suspend (sourceId: Long, kind: CollectionKind, remoteId: String) -> String?,
 ) {
     @Inject constructor(repo: CollectionRepository, active: ActiveSource) : this(
@@ -42,11 +42,11 @@ class CollectionSyncManager(
 
     private val syncMutex = Mutex()
 
-    /** Echter Titel des Werks oder Fallback auf die remoteId (die zugleich der Sync-Link bleibt). */
+    /** Real Title the Work or Fallback on the remoteId (the simultaneously the Sync-Link remains). */
     private suspend fun resolveTitle(sourceId: Long, kind: CollectionKind, remoteId: String): String =
         titleResolver(sourceId, kind, remoteId)?.takeIf { it.isNotBlank() } ?: remoteId
 
-    /** Pusht die kanonische Collection in alle betroffenen Quellen (best-effort, pro Quelle). */
+    /** Pushes the canonical Collection in all affected Sources (best-effort, per Source). */
     suspend fun push(collection: UserCollection) {
         val perSource = groupBySource(collection.members)
         for ((sourceId, members) in perSource) {
@@ -77,16 +77,16 @@ class CollectionSyncManager(
     }
 
     /**
-     * Voller bidirektionaler Sync (Start/Tab/Button): push + pull + Discovery + vanished.
-     * Gibt am Server verschwundene (früher synchrone) Sammlungen zurück — die UI bestätigt deren
-     * lokale Löschung. Discovery + Pull laufen stumm.
+     * Full bidirectional Sync (Start/Tab/Button): push + pull + Discovery + vanished.
+     * There a server disappeared (earlier synchrone) Collections back  -  the UI confirmed whose
+     * local Deletion. Discovery + Pull run muted.
      */
     suspend fun fullSync(): List<VanishedCollection> = runSync(allowPush = true, collectVanished = true)
 
     /**
-     * Server-Connect-Sync: NUR pullen (Discovery + Server-gewinnt-Overwrite). Pusht NICHT und
-     * meldet KEINE vanished — beim Verbinden eines Servers werden dessen Sammlungen lediglich
-     * in die App gezogen, lokale Sammlungen werden nie auf den (frisch verbundenen) Server gedrückt.
+     * Server-Connect-Sync: ONLY pullen (Discovery + Server-gains-Overwrite). Pushes NOT and
+     * reports NO vanished  -  at Connecting a Servers are whose Collections merely
+     * in the App pulled, local Collections are never on the (frisch connected) Server pressed.
      */
     suspend fun pullOnlySync() {
         runSync(allowPush = false, collectVanished = false)
@@ -101,11 +101,11 @@ class CollectionSyncManager(
             val vanished = mutableListOf<VanishedCollection>()
             for (kind in CollectionKind.values()) {
                 val kindCollections = collections.filter { it.kind == kind }
-                // Eine UNERREICHBARE Quelle (offline / Listen-Fehler) wird WEGGELASSEN, nicht als leer
-                // eingesetzt: sonst meldet planCollectionSync alle ihre früher synchronen Sammlungen als
-                // „vanished" (falsches „Server hat gelöscht", nur weil keine Verbindung). Nur eine
-                // erreichbare Quelle, die wirklich `[]` liefert, zählt als echte Leere. planCollectionSync
-                // überspringt Quellen, die nicht in der Map sind (`remotePerSource[sourceId] ?: continue`).
+                // A UNREACHABLE Source (offline / Listen-Error) becomes OMITTED, not as empty
+                // used: otherwise reports planCollectionSync all their earlier synchronous Collections as
+                // "vanished" (wrong "Server has deleted", only because no Connection). Only a
+                // reachable Source, the really `[]` provides, counts as real Empty. planCollectionSync
+                // skips Sources, the not in the Map are (`remotePerSource[sourceId] ?: continue`).
                 val remotePerSource = srcs.mapNotNull { (id, src) ->
                     runCatching { src.listCollections(kind) }.getOrNull()?.let { id to it }
                 }.toMap()
@@ -119,8 +119,8 @@ class CollectionSyncManager(
                 if (collectVanished) vanished += plan.vanished
             }
 
-            // Titel-Heilung: Altbestand-Mitglieder, deren Titel noch die remoteId ist (vor der
-            // Titel-Auflösung entdeckt), echten Titel nachladen — ohne den Sync-Link zu verändern.
+            // Title-Healing: Legacy-Members, whose Title still the remoteId is (before the
+            // Title-Resolution discovered), real Title reload  -  without the Sync-Link to change.
             val current = repo.collections.first()
             for (c in current) {
                 if (c.members.none { it.title == it.remoteId }) continue
@@ -134,19 +134,19 @@ class CollectionSyncManager(
         }
 
     private suspend fun executePlan(plan: SyncPlan, kind: CollectionKind, allowPush: Boolean) {
-        // 1) Discovery: Server-Sammlung lokal anlegen. Komgas listCollections liefert nur Member-IDs,
-        //    keine Titel — den echten Anzeigetitel je Mitglied über die Quelle auflösen (Fallback: remoteId).
+        // 1) Discovery: Server-Collection local create. Komgas listCollections provides only Member-IDs,
+        //    no Title  -  the real Display je Member over the Source resolve (Fallback: remoteId).
         for (d in plan.createLocal) {
             val newId = repo.create(d.remote.name, d.kind)
             val members = d.remote.memberRemoteIds.map { rid ->
                 CollectionMember(d.sourceId, rid, resolveTitle(d.sourceId, d.kind, rid))
             }
-            repo.setMembers(newId, members)   // markiert Link DIRTY/remoteId=null …
+            repo.setMembers(newId, members)   // marked Link DIRTY/remoteId=null …
             writeLink(newId, d.sourceId, d.remote.remoteId, SyncStatus.SYNCED, dirty = false, updatedAt = d.remote.updatedAt)
         }
-        // 2) Pull-Overwrite: Server-Subset gewinnt für diese Quelle. mergeSubsets.titleFor ist NICHT
-        //    suspend → Titel vorab auflösen (vorhandener lokaler Titel gewinnt, sonst über die Quelle,
-        //    sonst remoteId).
+        // 2) Pull-Overwrite: Server-Subset gains for this Source. mergeSubsets.titleFor are NOT
+        //    suspend → Title upfront resolve (existing local Title gains, otherwise over the Source,
+        //    otherwise remoteId).
         for (p in plan.pullOverwrite) {
             val current = repo.get(p.collectionId) ?: continue
             val titles = p.serverMemberRemoteIds.associateWith { rid ->
@@ -156,22 +156,22 @@ class CollectionSyncManager(
             val merged = mergeSubsets(current.members, mapOf(p.sourceId to p.serverMemberRemoteIds)) { _, rid ->
                 titles[rid] ?: rid
             }
-            repo.setMembers(p.collectionId, merged)   // … nullt den Link → direkt mit Server-Stand korrigieren:
+            repo.setMembers(p.collectionId, merged)   // … nulls the Link → direct with Server-Stand correct:
             writeLink(p.collectionId, p.sourceId, p.remoteId, SyncStatus.SYNCED, dirty = false, updatedAt = p.serverUpdatedAt)
         }
-        // 3) Push: lokaler Stand zum Server (nur im bidirektionalen Sync — beim reinen Connect-Pull
-        //    übersprungen). Hinweis: push() stempelt den Link mit der Geräte-Uhr; liegt die Server-Uhr
-        //    minimal vor, löst der nächste fullSync genau EINEN idempotenten Pull aus, der den Link auf
-        //    den Server-Zeitstempel ankert (selbst-korrigierend, kein Ping-Pong).
+        // 3) Push: local Stand to Server (only in bidirektionalen Sync  -  at pure Connect-Pull
+        //    skipped). Hint: push() stamps the Link with the Devices-Clock; lies the Server-Clock
+        //    minimal before, triggers the next fullSync exact A idempotent Pull out, the the Link on
+        //    the Server-Timestamp anchors (itself-corrective, no Ping-Pong).
         if (allowPush) {
             for (id in plan.pushLocal) {
                 repo.get(id)?.let { push(it) }
             }
         }
-        // vanished: NICHT automatisch löschen — die UI bestätigt.
+        // vanished: NOT automatic delete  -  the UI confirmed.
     }
 
-    /** Löscht die Server-Collections in allen sync-fähigen Quellen (best-effort). */
+    /** Deletes the Server-Collections in allen sync-capable Sources (best-effort). */
     suspend fun deleteEverywhere(collection: UserCollection) {
         for (sourceId in collection.members.map { it.sourceId }.toSet()) {
             val source = resolver(sourceId) ?: continue
@@ -195,9 +195,9 @@ class CollectionSyncManager(
     }
 }
 
-/** Default-Titel-Auflösung über die agnostische Quelle: SERIES via [seriesDetail], sonst null
- *  (BOOK ist Follow-up). Top-level, damit der delegierende Konstruktor sie ohne Instanz-Zugriff
- *  aus einer Lambda heraus aufrufen kann. */
+/** Default-Title-Resolution over the agnostic Source: SERIES via [seriesDetail], otherwise null
+ *  (BOOK are Follow-up). Top-level, so the delegating Constructor they without Instance-Access
+ *  out a Lambda out call can. */
 private suspend fun resolveMemberTitle(
     active: ActiveSource,
     sourceId: Long,

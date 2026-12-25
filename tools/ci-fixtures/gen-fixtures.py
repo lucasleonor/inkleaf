@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Erzeugt deterministische, lizenz-freie (CC0) Test-Fixtures: cbz (Comic) + epub (Novel).
+"""Generates deterministic, license-free (CC0) test fixtures: cbz (comic) + epub (novel).
 
-Selbst gezeichnete Farbseiten mit aufgedruckter Serien-/Band-/Seitenzahl — genug,
-damit Komga sie als Serien/Bücher erkennt und MuPDF/crengine sie rendern. Output ist
-bit-deterministisch (feste Farben, feste ZIP-Timestamps), damit das committete content/
-bei Re-Gen stabil bleibt.
+Self-drawn color pages with the series/volume/page number printed on them — enough for
+Komga to recognize them as series/books and for MuPDF/crengine to render them. Output is
+bit-deterministic (fixed colors, fixed ZIP timestamps) so the committed content/
+stays stable on re-gen.
 
-Abhängigkeit: Pillow (`pip install pillow`). Nur zum Generieren nötig — CI nutzt das
-committete content/.
+Dependency: Pillow (`pip install pillow`). Only needed for generating — CI uses the
+committed content/.
 """
 from __future__ import annotations
 import sys, zipfile, io, pathlib
 from PIL import Image, ImageDraw
 
 ROOT = pathlib.Path(__file__).parent / "content"
-FIXED_DATE = (2026, 1, 1, 0, 0, 0)  # feste ZIP-Timestamps → deterministisch
+FIXED_DATE = (2026, 1, 1, 0, 0, 0)  # fixed ZIP timestamps → deterministic
 
 def _page(w: int, h: int, rgb: tuple[int, int, int], label: str) -> bytes:
     img = Image.new("RGB", (w, h), rgb)
@@ -28,7 +28,7 @@ def _page(w: int, h: int, rgb: tuple[int, int, int], label: str) -> bytes:
 def _write_zip(path: pathlib.Path, entries: list[tuple[str, bytes]], mimetype: str | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        if mimetype is not None:  # epub: mimetype zuerst, unkomprimiert
+        if mimetype is not None:  # epub: mimetype first, uncompressed
             zi = zipfile.ZipInfo("mimetype", FIXED_DATE)
             zi.compress_type = zipfile.ZIP_STORED
             z.writestr(zi, mimetype)
@@ -55,8 +55,8 @@ def make_epub(path: pathlib.Path, title: str, chapters: int) -> None:
         cid = f"ch{c}"
         html = (
             f'<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html>'
-            f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>{title} — Kapitel {c}</title></head>'
-            f"<body><h1>Kapitel {c}</h1>" + ("<p>Lorem ipsum dolor sit amet. </p>" * 20) + "</body></html>"
+            f'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>{title} — Chapter {c}</title></head>'
+            f"<body><h1>Chapter {c}</h1>" + ("<p>Lorem ipsum dolor sit amet. </p>" * 20) + "</body></html>"
         )
         chapter_files.append((f"OEBPS/{cid}.xhtml", html))
         manifest_items.append(f'<item id="{cid}" href="{cid}.xhtml" media-type="application/xhtml+xml"/>')
@@ -75,19 +75,19 @@ def make_epub(path: pathlib.Path, title: str, chapters: int) -> None:
     _write_zip(path, entries, mimetype="application/epub+zip")
 
 def main() -> int:
-    # Manga: standard-ratio, 2 Bände
+    # Manga: standard ratio, 2 volumes
     make_cbz(ROOT / "manga" / "Sample-Manga", 1, pages=6, size=(800, 1200), hue=40)
     make_cbz(ROOT / "manga" / "Sample-Manga", 2, pages=5, size=(800, 1200), hue=90)
-    # Webtoon: tall pages, 1 Serie
+    # Webtoon: tall pages, 1 series
     make_cbz(ROOT / "webtoon" / "Sample-Webtoon", 1, pages=4, size=(800, 3200), hue=140)
-    # Novels A (disjunkt zu B) — jede Novel in eigenem Unterordner, damit Komga
-    # pro Verzeichnis genau EINE Serie erkennt (flache epubs im Library-Root würden
-    # sonst zu einer einzigen Serie „novels-a" gruppiert).
+    # Novels A (disjoint from B) — each novel in its own subfolder so that Komga
+    # recognizes exactly ONE series per directory (flat epubs in the library root would
+    # otherwise be grouped into a single series "novels-a").
     make_epub(ROOT / "novels-a" / "Alpha-Novel" / "Alpha-Novel.epub", "Alpha-Novel", chapters=3)
     make_epub(ROOT / "novels-a" / "Beta-Novel" / "Beta-Novel.epub", "Beta-Novel", chapters=2)
-    # Novels B (disjunkt zu A)
+    # Novels B (disjoint from A)
     make_epub(ROOT / "novels-b" / "Gamma-Novel" / "Gamma-Novel.epub", "Gamma-Novel", chapters=3)
-    print("Fixtures generiert nach", ROOT)
+    print("Fixtures generated into", ROOT)
     return 0
 
 if __name__ == "__main__":

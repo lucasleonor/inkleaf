@@ -1,12 +1,12 @@
 package com.inkleaf.domain.render
 
-/** Pixelmaße einer Seite in nativer Auflösung. */
+/** Pixel dimensions of a page at native resolution. */
 data class PageSize(val width: Int, val height: Int)
 
 /**
- * Ein gerendertes Seitenbild: rohe ARGB_8888-Pixel + Maße. Bewusst Android-frei
- * (kein android.graphics.Bitmap), damit das Domain-Modul rein bleibt. Der
- * MuPDF-Wrapper in :render-core (Plan 2) füllt dies und konvertiert zu Bitmap.
+ * A rendered page image: raw ARGB_8888 pixels + dimensions. Deliberately Android-free
+ * (no android.graphics.Bitmap), so the domain module stays pure. The
+ * MuPDF wrapper in :render-core (plan 2) fills this and converts to Bitmap.
  */
 data class RenderedPage(val width: Int, val height: Int, val pixels: IntArray) {
     override fun equals(other: Any?): Boolean =
@@ -18,18 +18,18 @@ data class RenderedPage(val width: Int, val height: Int, val pixels: IntArray) {
 }
 
 /**
- * Naht B: gemeinsame Render-Abstraktion über alle Formate. MuPDF deckt
- * cbz/cbr/pdf und EPUB-Reflow ab; eine alternative Engine (z.B. crengine für
- * EPUB) kann später dahinter treten, ohne Reader/UI zu berühren.
+ * Seam B: shared render abstraction across all formats. MuPDF covers
+ * cbz/cbr/pdf and EPUB reflow; an alternative engine (e.g. crengine for
+ * EPUB) can later step in behind it without touching reader/UI.
  */
 interface Document : AutoCloseable {
     fun pageCount(): Int
     fun pageSize(index: Int): PageSize
-    /** Rendert Seite [index] skaliert um [zoom], rotiert um [rotation]° (0/90/180/270). */
+    /** Renders page [index] scaled by [zoom], rotated by [rotation]° (0/90/180/270). */
     fun renderPage(index: Int, zoom: Float, rotation: Int): RenderedPage
 }
 
-/** Öffnet ein Dokument aus rohen Bytes. [formatHint] = Dateiendung (z.B. ".cbz"). */
+/** Opens a document from raw bytes. [formatHint] = file extension (e.g. ".cbz"). */
 interface DocumentFactory {
     fun open(bytes: ByteArray, formatHint: String): Document
 
@@ -40,10 +40,10 @@ interface DocumentFactory {
 /** Thrown when a whole-file document cannot be opened (corrupt or unsupported file). */
 class DocumentOpenException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** Eintrag im Inhaltsverzeichnis: Titel, stabiler Anker, Verschachtelungstiefe (0 = oberste Ebene). */
+/** Table-of-contents entry: title, stable anchor, nesting depth (0 = top level). */
 data class Chapter(val title: String, val anchor: String, val depth: Int)
 
-/** Treffer der Volltextsuche: stabiler Anker zur Fundstelle + Kontext-Schnipsel. */
+/** Full-text search hit: stable anchor to the location + context snippet. */
 data class SearchHit(val anchor: String, val snippet: String)
 
 /** A rectangle in page-relative pixels (origin = top-left of the rendered page bitmap). */
@@ -53,32 +53,32 @@ data class IntRect(val left: Int, val top: Int, val right: Int, val bottom: Int)
 data class WordHit(val xpointer: String, val word: String, val rect: IntRect)
 
 /**
- * Reflowbares Dokument (Roman): Re-Layout, TOC, stabile Anker, Suche. Engine-neutral,
- * sodass die konkrete EPUB-Engine später dahinter treten kann, ohne Reader/UI zu berühren.
+ * Reflowable document (novel): re-layout, TOC, stable anchors, search. Engine-neutral,
+ * so the concrete EPUB engine can later step in behind it without touching reader/UI.
  */
 interface ReflowableDocument : Document {
-    /** Wendet neue Typografie an und schichtet das Layout um. */
+    /** Applies new typography and re-lays out the document. */
     fun applyLayout(cfg: ReflowConfig)
-    /** Inhaltsverzeichnis als flache, tiefenmarkierte Liste. */
+    /** Table of contents as a flat, depth-marked list. */
     fun chapters(): List<Chapter>
-    /** Anker der aktuell sichtbaren Stelle — stabil über Re-Layouts hinweg. */
+    /** Anchor of the currently visible position — stable across re-layouts. */
     fun currentAnchor(): String
     /**
-     * Seitenindex (0-basiert) der aktuell sichtbaren Stelle im **aktuellen** Layout.
-     * Nach [applyLayout] + [seekToAnchor] liefert dies den Index, auf den die zuvor
-     * gemerkte Stelle nun fällt — so hält der Reader die Leseposition über ein
-     * Re-Layout hinweg und kann die Seitenzuordnung der Kapitel-Anker neu bestimmen.
+     * Page index (0-based) of the currently visible position in the **current** layout.
+     * After [applyLayout] + [seekToAnchor] this yields the index the previously
+     * remembered position now falls on — so the reader keeps the reading position across a
+     * re-layout and can re-determine the page mapping of the chapter anchors.
      */
     fun currentPage(): Int
-    /** Springt zur durch [anchor] bezeichneten Stelle. */
+    /** Jumps to the position designated by [anchor]. */
     fun seekToAnchor(anchor: String)
-    /** Springt an die relative Position [fraction] (0.0 = Anfang, 1.0 = Ende). */
+    /** Jumps to the relative position [fraction] (0.0 = start, 1.0 = end). */
     fun seekToProgress(fraction: Float)
-    /** Sucht [query] im Volltext und liefert die Treffer in Lesereihenfolge. */
+    /** Searches [query] in the full text and returns the hits in reading order. */
     fun search(query: String): List<SearchHit>
-    /** Werktitel aus den Dokument-Metadaten ("" falls unbekannt) — für den Page-Header. */
+    /** Work title from the document metadata ("" if unknown) — for the page header. */
     fun title(): String = ""
-    /** Autor(en) aus den Dokument-Metadaten ("" falls unbekannt) — für den Page-Header. */
+    /** Author(s) from the document metadata ("" if unknown) — for the page header. */
     fun authors(): String = ""
     /** BCP-47 content language from the document metadata ("" if unknown). Engine-neutral default. */
     fun contentLanguage(): String = ""
@@ -103,14 +103,14 @@ interface ReflowableDocument : Document {
 }
 
 /**
- * Öffnet reflowbare Dokumente (Romane) hinter Naht B. Die konkrete Engine
- * (crengine-ng) lebt vollständig im Render-Modul; das `app`-Modul kennt nur dieses
- * Interface und nie die Implementierung. Die Factory kapselt zusätzlich den
- * **prozessweiten, genau einmaligen** Engine-Bootstrap (Font-Manager + Trennmuster),
- * der vor dem ersten Öffnen laufen muss — der Aufrufer braucht ihn nicht zu kennen.
+ * Opens reflowable documents (novels) behind seam B. The concrete engine
+ * (crengine-ng) lives entirely in the render module; the `app` module only knows this
+ * interface and never the implementation. The factory additionally encapsulates the
+ * **process-wide, exactly-once** engine bootstrap (font manager + hyphenation patterns),
+ * which must run before the first open — the caller does not need to know it.
  *
- * [viewportWidth]×[viewportHeight] ist die Pixel-Geometrie, zu der das Dokument
- * umgeschichtet wird (im Reflow-Modus geometriebestimmend statt Zoom).
+ * [viewportWidth]×[viewportHeight] is the pixel geometry to which the document
+ * is re-laid out (geometry-determining instead of zoom in reflow mode).
  */
 interface ReflowableDocumentFactory {
     fun open(

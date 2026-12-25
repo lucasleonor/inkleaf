@@ -10,7 +10,7 @@ import com.inkleaf.domain.eink.Region
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
-/** Fallback für Nicht-Boox-Geräte/Emulator: kein E-Ink-Steuern, Buttons aus dem Bus. */
+/** Fallback for Not-Boox-Devices/Emulator: no E-Ink-Control, Buttons out the Bus. */
 class NoOpEinkController @Inject constructor(bus: HardwareButtonBus) : EinkController {
     override val capabilities = EinkCapabilities(hasEink = false, canColor = true, canInvert = true)
     override val buttonEvents: Flow<ButtonEvent> = bus.events

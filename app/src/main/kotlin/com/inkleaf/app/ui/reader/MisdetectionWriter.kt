@@ -19,7 +19,7 @@ class MisdetectionWriter(private val context: Context) {
      * Writes [bitmap] as a lossless PNG and [sidecarJson] as `<name>.png.json` into the SAF
      * tree at [treeUri].
      *
-     * @return `true` when the PNG (and the sidecar, if creation succeeded) was written without
+     * @return `true` when the PNG (and the sidecar, if creation succeeded) what written without
      *         error; `false` on any I/O failure.
      */
     suspend fun write(

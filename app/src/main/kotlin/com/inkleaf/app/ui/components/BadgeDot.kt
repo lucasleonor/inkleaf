@@ -15,7 +15,7 @@ import com.inkleaf.ui.theme.LocalDesignTokens
 /**
  * Small "dirty" dot (accent-tinted, with a thin surface ring to separate it from the icon). Laid as
  * an overlay over a nav/section icon (e.g. "update available"). Token-driven: E-Ink = black/white,
- * Kaleido/LCD = accent colour — the E-Ink design language is preserved (no Material badge pill).
+ * Kaleido/LCD = accent colour  -  the E-Ink design language is preserved (no Material badge pill).
  */
 @Composable
 fun BadgeDot(modifier: Modifier = Modifier, size: Dp = 9.dp) {

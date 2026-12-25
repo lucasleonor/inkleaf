@@ -42,13 +42,13 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Wiederverwendbare E-Ink-Bausteine im Onyx-Look. Siehe Skill `komga-eink-ui`.
- * Alle Komponenten: flach, Hairline- bzw. starker Rahmen statt Schatten, keine Animation.
+ * Reusable E-Ink-Building in Onyx-Look. See Skill `komga-eink-ui`.
+ * All Components: flat, Hairline- or starker Frame instead Shadow, no Animation.
  */
 
 /**
- * Kachel mit Hairline-Rahmen: Icon links, Titel + Summary, optional Chevron für Drill-in.
- * Summary zeigt typischerweise den aktuellen Wert ("E-Ink · Hell", "Deutsch").
+ * Tile with Hairline-Frame: Icon links, Title + Summary, optional Chevron for Drill-in.
+ * Summary shows typically the current Value ("E-Ink · Light", "Deutsch").
  */
 @Composable
 fun SettingsTile(
@@ -98,10 +98,10 @@ fun SettingsTile(
 }
 
 /**
- * Sektions-Kopf über einer Gruppe von Settings-Zeilen. **Dominant** (titleMedium, 18sp, Bold,
- * onSurface) — bewusst **größer und stärker** als die Zeilen-Labels darunter (bodyLarge, 16sp),
- * damit die Hierarchie stimmt. Anti-Pattern (vorher real): Kopf kleiner/blasser als der Inhalt —
- * dann wirkt der Screen wie lose Buttons statt geordnete Information.
+ * Section-Header over a Group from Settings-Lines. **Dominant** (titleMedium, 18sp, Bold,
+ * onSurface)  -  aware **larger and stronger** as the Lines-Labels below (bodyLarge, 16sp),
+ * so the Hierarchy matches. Anti-Pattern (before real): Header smaller/paler as the Content  - 
+ * then has the Screen how lose Buttons instead ordered Information.
  */
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
@@ -116,18 +116,18 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Einrückung des Gruppen-Inhalts unter den [SectionHeader] — macht den Kopf zum Anker. */
+/** Indentation the Groups-Content under the [SectionHeader]  -  does the Header to Anker. */
 val SettingsGroupIndent = 4.dp
 
 /**
- * Wiederkehrendes Gerüst einer Settings-Gruppe: dominanter [SectionHeader] → optionaler
- * erklärender Helper → leicht eingerückter Inhalt. **Das** gemeinsame Konzept aller Settings-Tabs
- * (Verbindung, Reader, Farbfilter …) — gleiche Hierarchie, gleicher Abstand, damit die Seite wie
- * ein Konzept und nicht wie lose Zeilen wirkt. [query] markiert Suchtreffer im Helper.
+ * Recurring Scaffold a Settings-Group: dominant [SectionHeader] → optional
+ * explanatory Helper → slightly indented Content. **The** common Concept aller Settings-Tabs
+ * (Connection, Reader, Color …)  -  same Hierarchy, same Spacing, so the Page how
+ * a Concept and not how lose Lines has. [query] marked Search in Helper.
  *
- * [trailing] hängt eine Aktion rechts in dieselbe Kopfzeile (z. B. ein „+"-Button) — ein
- * adressierbarer Slot statt eines kopierten Sonder-Headers (Richtung modulare UI). Default null =
- * unveränderter Kopf für alle bestehenden Aufrufer.
+ * [trailing] depends a Action right in same Header (e.g. a "+"-Button)  -  a
+ * addressable Slot instead a copied Sonder-Headers (Direction modular UI). Default null =
+ * unchanged Header for all existing Caller.
  */
 @Composable
 fun SettingsGroup(
@@ -162,9 +162,9 @@ fun SettingsGroup(
 }
 
 /**
- * Leise Unter-Beschriftung über einem Feld-Cluster (z. B. „Server", „Anmeldung") — eine Stufe
- * **unter** [SectionHeader]: klein, gedämpft (labelMedium, onSurfaceVariant). Bündelt
- * zusammengehörige Eingabefelder optisch, ohne mit dem Sektions-Kopf zu konkurrieren.
+ * Quiet Under-Label over a Feld-Cluster (e.g. "Server", "Sign-in")  -  a Level
+ * **under** [SectionHeader]: small, dimmed (labelMedium, onSurfaceVariant). Bundles
+ * related Input optical, without with the Section-Header to compete.
  */
 @Composable
 fun FieldCaption(text: String, modifier: Modifier = Modifier) {
@@ -177,9 +177,9 @@ fun FieldCaption(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Einheitliche Settings-Zeile: Label (+ optionaler Helper darunter) links, ein [trailing]-Control
- * rechts. **Das** kohärente Grundraster aller Einstellungen — Switch/Stepper/Wert hängen alle hier
- * dran, damit jede Zeile gleich ausgerichtet und gleich kompakt ist. [query] markiert Suchtreffer.
+ * Uniform Settings-Row: Label (+ optional Helper below) left, a [trailing]-Control
+ * right. **The** coherent Baseline of all Settings  -  Switch/Stepper/Value depend all here
+ * attached, so each Row same aligned and same compact are. [query] marked Search.
  */
 @Composable
 fun SettingsRow(
@@ -207,7 +207,7 @@ fun SettingsRow(
     }
 }
 
-/** Settings-Zeile mit An/Aus-Schalter rechts — kapselt die zuvor inline gebauten Switch-Zeilen. */
+/** Settings-Row with An/Out-Switch right  -  encapsulates the before inline built Switch-Lines. */
 @Composable
 fun SwitchRow(
     label: String,
@@ -223,11 +223,11 @@ fun SwitchRow(
 }
 
 /**
- * Flacher E-Ink-Toggle: 1.5px-Rahmen statt Schatten, maximaler Kontrast, **keine Bewegung**
- * (der Knopf springt sofort — auf E-Ink animiert nichts). Ersetzt den Material-`Switch`:
- * AN = gefüllte Pille im Geräteklassen-**Akzent** (mono = schwarz, Kaleido/LCD = Farbe),
- * Knopf rechts; AUS = leere Pille, neutraler Knopf links. Der gefüllte Zustand ist ein
- * **aktiver** Zustand → Akzent über [LocalDesignTokens], nie hartes `onSurface` (Stream C).
+ * Flat E-Ink-Toggle: 1.5px-Frame instead Shadow, maximal Contrast, **no Motion**
+ * (the Button jumps immediately  -  on E-Ink animated nothing). Replaces the Material-`Switch`:
+ * AN = filled Pill in Device-**Accent** (mono = black, Kaleido/LCD = Color),
+ * Button right; OUT = empty Pill, neutral Button left. The filled State is a
+ * **active** State → Accent over [LocalDesignTokens], never hard `onSurface` (Stream C).
  */
 @Composable
 fun EinkToggle(
@@ -254,10 +254,10 @@ fun EinkToggle(
 }
 
 /**
- * Einzeilige Ordner-Auswahl: **links** das Lucide-Ordner-Icon, **rechts** der aktuelle Pfad —
- * die ganze Zeile ist antippbar und öffnet den SAF-Ordnerwähler. Ersetzt den früheren
- * „Ordner wählen"-Button + separaten Pfad-Helper durch eine kompakte Tile. [onReset] (optional)
- * hängt rechts ein kleines Zurücksetzen-Icon an — nur zeigen, wenn ein Ordner gesetzt ist.
+ * Single-line Folder-Selection: **left** the Lucide-Folder-Icon, **right** the current Path  - 
+ * the whole Row is tappable and opens the SAF-Folder. Replaces the earlier
+ * "Folder select"-Button + separate Path-Helper through a compact Tile. [onReset] (optional)
+ * depends right a small Reset-Icon on  -  only show, if a Folder set is.
  */
 @Composable
 fun FolderPickerRow(
@@ -310,10 +310,10 @@ fun FolderPickerRow(
 }
 
 /**
- * Prominenter Sektions-Kopf für **Reader-Panels** (Typo/TOC/Suche): `titleMedium` in
- * `onSurface` — bewusst **größer und stärker** als die Setting-Zeilen darunter
- * (`bodyLarge`), damit die Hierarchie stimmt (Anti-Pattern: Titel kleiner als Inhalt).
- * Kein gedämpftes Grau wie [SectionHeader] — der Panel-Kopf trägt die Gliederung.
+ * Prominent Section-Header for **Reader-Panels** (Typo/TOC/Search): `titleMedium` in
+ * `onSurface`  -  aware **larger and stronger** as the Setting-Lines below
+ * (`bodyLarge`), so the Hierarchy matches (Anti-Pattern: Title smaller as Content).
+ * No dimmed Gray how [SectionHeader]  -  the Panel-Header carries the Outline.
  */
 @Composable
 fun PanelSectionHeader(text: String, modifier: Modifier = Modifier) {
@@ -326,8 +326,8 @@ fun PanelSectionHeader(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Auswahlzeile mit Häkchen rechts statt RadioButton-Kreis (ruhiger auf E-Ink).
- * Für Theme-/Sprach-/Modus-Auswahl. [query] markiert Suchtreffer im Label.
+ * Selection with Checkmark right instead RadioButton-Kreis (calmer on E-Ink).
+ * For Theme-/Language-/Mode-Selection. [query] marked Search in Label.
  */
 @Composable
 fun ChoiceRow(
@@ -352,16 +352,16 @@ fun ChoiceRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        // Fester Häkchen-Slot: reserviert die Breite auch ohne Auswahl, damit ein optionales
-        // [trailing]-Element (z. B. Info-Button) zeilenübergreifend bündig ganz rechts sitzt.
+        // Fester Checkmark-Slot: reserved the Wide also without Selection, so a optional
+        // [trailing]-Element (e.g. Info-Button) cross-line aligned quite right sits.
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
             if (selected) {
                 Icon(
                     AppIcons.Check,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    // Auswahl-Signal in der Geräteklassen-Akzentfarbe — wie Sidebar-Balken & Segmente.
-                    // mono = Schwarz (accent = onSurface), Kaleido/LCD = gedämpfte/volle Farbe.
+                    // Selection-Signal in the Device-Accent  -  how Sidebar-Bar & Segments.
+                    // mono = Schwarz (accent = onSurface), Kaleido/LCD = dimmed/full Color.
                     tint = LocalDesignTokens.current.accent,
                 )
             }
@@ -371,9 +371,9 @@ fun ChoiceRow(
 }
 
 /**
- * Zeile mit ±-Steppern für einen numerischen Wert — E-Ink-tauglich (kein Slider,
- * der auf E-Ink schlecht zeichnet). Label links, [−] Wert [+] rechts. [display]
- * formatiert den Wert (z. B. "25 %").
+ * Row with ±-Steppers for a numeric Value  -  E-Ink-suitable (no Slider,
+ * the on E-Ink bad draws). Label links, [−] Value [+] right. [display]
+ * formatted the Value (e.g. "25 %").
  */
 @Composable
 fun StepperRow(
@@ -422,8 +422,8 @@ private fun StepperButton(
 }
 
 /**
- * Gerüst für eine Settings-Unterseite: TopBar mit Titel + Zurück-Pfeil,
- * scrollender Body mit Screen-Padding.
+ * Scaffold for a Settings-Bottom: Top with Title + Back-Arrow,
+ * scrolling Body with Screen-Padding.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -451,12 +451,12 @@ fun SubPageScaffold(
     }
 }
 
-/** Inhalts-Padding-Helfer, falls eine Unterseite eigenes Scroll-/Listen-Layout braucht. */
+/** Content-Padding-Helfer, that a Bottom own Scroll-/Listen-Layout needs. */
 val SubPageContentPadding = PaddingValues(EinkTokens.screenPadding)
 
 /**
- * Diskrete ±-Regelzeile (kein kontinuierlicher Slider — ruckelt auf E-Ink). Label links,
- * aktueller Wert mittig, − / + Buttons rechts. [enabled] sperrt z. B. bei Built-in-Profilen.
+ * Discrete ±-Rule (no continuous Slider  -  jerky on E-Ink). Label links,
+ * current Value centered, − / + Buttons right. [enabled] locks e.g. at Built-in-Profiles.
  */
 @Composable
 fun StepperRow(
@@ -488,10 +488,10 @@ fun StepperRow(
 }
 
 /**
- * Kompakte ±-Regelzeile (≈40 dp) für Settings-Gruppen — enger als [StepperRow]
- * (das 48-dp-IconButtons nutzt). Label links, Wert mittig (als formatierter String),
- * − / + als kleines antippbares Icon (36 dp Touch-Bereich). Wird in Farbfilter-Settings
- * **und** in der Roman-Typografie-Sektion der Reader-Settings genutzt.
+ * Compact ±-Rule (≈40 dp) for Settings-Groups  -  tighter as [StepperRow]
+ * (the 48-dp-IconButtons uses). Label links, Value centered (as formatted String),
+ * − / + as small tappable Icon (36 dp Touch-Area). Becomes in Color-Settings
+ * **and** in the Roman-Typography-Section the Reader-Settings used.
  */
 @Composable
 fun CompactStepperRow(
@@ -517,9 +517,9 @@ fun CompactStepperRow(
 }
 
 /**
- * Antippbares Icon mit kleinem Touch-Bereich (36 dp) statt des 48-dp-IconButton — für
- * enge Zeilen wie [CompactStepperRow]. Geteilter Baustein: genutzt von [CompactStepperRow]
- * sowie den Settings-Inhalten (Farbfilter, Roman-Typografie).
+ * Tappable Icon with small Touch-Area (36 dp) instead the 48-dp-IconButton  -  for
+ * tight Lines how [CompactStepperRow]. Shared Building: used from [CompactStepperRow]
+ * as the Settings-Contents (Color, Roman-Typography).
  */
 @Composable
 fun CompactIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {

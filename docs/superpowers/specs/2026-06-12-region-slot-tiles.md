@@ -1,57 +1,57 @@
 # Region-Slot R3: `tiles` (SeriesTile) — Design-Spec
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Sub-Projekt R3** der
+**State:** 2026-06-12 · **Status:** Design (not built yet) · **Sub-project R3** of the
 Roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
 
-> **Self-contained:** Frische Session ohne Gesprächskontext kann das umsetzen. Vor dem Bauen lesen:
-> `komga-plugins`-Skill (Capability-Rezept, Säule 3), `architecture-seams.md` (UI-Slot-Naht) und
-> `shared-structure-before-variants.md` (die Konsolidierung in §3 ist genau dieser Regel geschuldet).
-> **Direktes Vorbild:** die schon gebauten Regionen **dialog** (R1, `git show ad8f0cc`) + **settings**
-> (R2) in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. R3 ist dasselbe Muster für die
-> fünfte Region — mit einem **vorgelagerten DRY-Schritt**.
+> **Self-contained:** A fresh session without conversation context can implement this. Before building, read:
+> `komga-plugins` skill (capability recipe, pillar 3), `architecture-seams.md` (UI slot seam) and
+> `shared-structure-before-variants.md` (the consolidation in §3 is owed to exactly this rule).
+> **Direct model:** the already built regions **dialog** (R1, `git show ad8f0cc`) + **settings**
+> (R2) in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. R3 is the same pattern for the
+> fifth region — with an **up-front DRY step**.
 
-## 1. Ziel
+## 1. Goal
 
-Die **Bibliotheks-Kachel** (`SeriesTile` — Cover + Lokal/Cloud-Badge + Titel-Band) hinter eine benannte,
-adressierbare **`tiles`-Region** legen. Ein UI-Pack kann die Kachel anders rendern (anderes Badge,
-anderer Titel-Stil, anderer Rahmen), ohne dass die Grid-Aufrufer sich ändern. Fünfte Region nach
+Put the **library tile** (`SeriesTile` — cover + local/cloud badge + title band) behind a named,
+addressable **`tiles` region**. A UI pack can render the tile differently (different badge,
+different title style, different frame) without the grid callers changing. Fifth region after
 **header · homeHeader · dialog · settings**.
 
-## 2. Der Schnitt — die einzelne Kachel, nicht das Grid
+## 2. The cut — the single tile, not the grid
 
-**Der Slot tauscht die einzelne Serien-Kachel, nicht das Grid.** Konsistent mit den Vorgänger-Regionen
-(dialog = ein Dialog, header = ein Header): die `tiles`-Region ist **eine `SeriesTile`**. Das
-`LazyVerticalGrid` + die Spaltenzahl bleiben **Screen-Eigentum** (jeder Screen besitzt sein Grid/Layout —
-analog: der Dialog-Aufrufer entscheidet *wann* ein Dialog erscheint, der Slot nur *wie* er aussieht).
+**The slot swaps the single series tile, not the grid.** Consistent with the predecessor regions
+(dialog = one dialog, header = one header): the `tiles` region is **one `SeriesTile`**. The
+`LazyVerticalGrid` + the column count stay **screen-owned** (each screen owns its grid/layout —
+analogously: the dialog caller decides *when* a dialog appears, the slot only *what* it looks like).
 
-- **Host-gebaut/Screen-Eigentum (bleibt):** das Grid, die Spaltenzahl (`GridCells.Fixed(3)` etc.), welche
-  `Series` angezeigt werden, die Navigation (`onClick`/`onLongClick` mit `sourceId`).
-- **Pack-gewählt (austauschbar):** *wie* eine einzelne Kachel aussieht (Cover-Rahmen, Badge, Titel-Band).
+- **Host-built/screen-owned (stays):** the grid, the column count (`GridCells.Fixed(3)` etc.), which
+  `Series` are shown, the navigation (`onClick`/`onLongClick` with `sourceId`).
+- **Pack-chosen (exchangeable):** *how* a single tile looks (cover frame, badge, title band).
 
-> **Warum nicht das ganze Grid:** Spaltenzahl/Padding/welche-Items sind screen-spezifisch (Library 3-fix,
-> SeriesDetail adaptiv, Collections umschaltbar). Ein „Grid-Slot" müsste all das in eine Surface zwängen.
-> Buch-Kacheln (`ChapterTile`), Collage-Kacheln (`CollageTile`) und Member-Kacheln sind **eigene** spätere
-> Regionen — R3 deckt die **Serien-Kachel** ab (die in Library + Gruppen vorkommt).
+> **Why not the whole grid:** column count/padding/which items are screen-specific (Library fixed 3,
+> SeriesDetail adaptive, Collections switchable). A "grid slot" would have to force all of that into one surface.
+> Book tiles (`ChapterTile`), collage tiles (`CollageTile`) and member tiles are **separate** later
+> regions — R3 covers the **series tile** (which occurs in Library + groups).
 
-## 3. Vorgelagerter Schritt (PFLICHT, vor dem Slot): `GroupSeriesCover` → `SeriesTile` vereinheitlichen
+## 3. Up-front step (MANDATORY, before the slot): unify `GroupSeriesCover` → `SeriesTile`
 
-`shared-structure-before-variants.md`: bevor die Serien-Kachel hinter einen Slot kommt, wird das bestehende
-**Near-Duplikat eliminiert** — sonst reskinnt ein tiles-Pack nur die Library, nicht die Gruppen.
+`shared-structure-before-variants.md`: before the series tile goes behind a slot, the existing
+**near-duplicate is eliminated** — otherwise a tiles pack reskins only the library, not the groups.
 
-**Ist:** `GroupBrowseRoute.kt` (Z. 117-170) hat ein privates `GroupSeriesCover`, ein ~95%-Klon von
-`SeriesTile`. Drei Abweichungen, alle vom Nutzer zur Vereinheitlichung freigegeben (2026-06-12):
-1. **kein `.clip(RoundedCornerShape(4.dp))`** → Cover quadratisch hinter rundem Rand (SeriesTile clippt).
-2. **Titel als inline `Text` mit `fontSize = 10.sp`, padding 2** statt geteiltem `TileTitleBand`
+**Current:** `GroupBrowseRoute.kt` (lines 117-170) has a private `GroupSeriesCover`, a ~95% clone of
+`SeriesTile`. Three deviations, all approved by the user for unification (2026-06-12):
+1. **no `.clip(RoundedCornerShape(4.dp))`** → cover square behind rounded frame (SeriesTile clips).
+2. **title as inline `Text` with `fontSize = 10.sp`, padding 2** instead of the shared `TileTitleBand`
    (`labelSmall`, padding 6/3).
-3. **kein `onLongClick`** (nur `onClick`).
+3. **no `onLongClick`** (only `onClick`).
 
-**Soll:** `GroupBrowseRoute` ruft die zentrale `SeriesTile` (nach dem Slot-Umbau also automatisch über den
-Slot). Die kosmetischen Diffs (runde Ecken, `TileTitleBand`) sind **gewollt** (konsistenter Look).
-**Long-Press:** `GroupBrowseRoute` hat **keinen** Download-Callback (nur `onOpenSeries` + eigenes
-`GroupBrowseViewModel`); darum `onLongClick = {}` übergeben — **verhaltensgleich** (GroupSeriesCover hatte
-ohnehin kein Long-Press), kein VM-Plumbing, kein Scope-Wachstum.
+**Target:** `GroupBrowseRoute` calls the central `SeriesTile` (after the slot refactor, automatically via the
+slot). The cosmetic diffs (rounded corners, `TileTitleBand`) are **intended** (consistent look).
+**Long-press:** `GroupBrowseRoute` has **no** download callback (only `onOpenSeries` + its own
+`GroupBrowseViewModel`); therefore pass `onLongClick = {}` — **behavior-identical** (GroupSeriesCover had
+no long-press anyway), no VM plumbing, no scope growth.
 
-**Konkret:** `GroupSeriesCover` löschen; die `items {}`-Schleife (Z. 102-108) ruft
+**Concretely:** delete `GroupSeriesCover`; the `items {}` loop (lines 102-108) calls
 ```kotlin
 SeriesTile(
     series = series,
@@ -60,32 +60,32 @@ SeriesTile(
     onLongClick = {},
 )
 ```
-`import com.komgareader.app.ui.components.SeriesTile` ergänzen; nun ungenutzte Imports in
-`GroupBrowseRoute.kt` entfernen (die nur `GroupSeriesCover` brauchte: `ImageRequest`, `SourceCover`,
+Add `import com.komgareader.app.ui.components.SeriesTile`; then remove now-unused imports in
+`GroupBrowseRoute.kt` (the ones only `GroupSeriesCover` needed: `ImageRequest`, `SourceCover`,
 `FilteredAsyncImage`, `CircleShape`, `AppIcons`, `ContentScale`, `TextOverflow`, `Color`, `remember`,
-`LocalContext`, `combinedClickable`, `aspectRatio`, `border`, `background`, `size`, `Icon` etc. — **per
-Compiler/`grep` prüfen**, welche sonst noch in der Datei gebraucht werden, nur die wirklich toten löschen).
+`LocalContext`, `combinedClickable`, `aspectRatio`, `border`, `background`, `size`, `Icon` etc. — **check per
+compiler/`grep`** which are still used elsewhere in the file, delete only the truly dead ones).
 
-## 4. Ausgangslage (Ist, verifiziert)
+## 4. Starting point (current, verified)
 
 - **`app/.../ui/components/SeriesTile.kt`** — `SeriesTile(series, isLocal, onClick, onLongClick, modifier)`
-  (Z. 44-91). Body: `Box(aspectRatio 2/3, clip+border 1.5dp, combinedClickable) { FilteredAsyncImage(Cover
-  via SourceCover) · Lokal/Cloud-Badge(TopEnd) · TileTitleBand(BottomStart) }`. Cover-Request über
-  `ImageRequest…SourceCover(sourceId, remoteId, isSeries=true).crossfade(false)`. Die geteilte
-  `TileTitleBand` (Z. 99-116) + `TileScrim` bleiben in der Datei. **Eine** Call-Site bisher
-  (`LibraryScreen.kt:162`), nach §3 zweite (`GroupBrowseRoute`).
-- **`UiSlots.kt`** — trägt header+homeHeader+dialog+settings (UiSlotPack/ResolvedSlots/DefaultSlots/
+  (lines 44-91). Body: `Box(aspectRatio 2/3, clip+border 1.5dp, combinedClickable) { FilteredAsyncImage(cover
+  via SourceCover) · local/cloud badge(TopEnd) · TileTitleBand(BottomStart) }`. Cover request via
+  `ImageRequest…SourceCover(sourceId, remoteId, isSeries=true).crossfade(false)`. The shared
+  `TileTitleBand` (lines 99-116) + `TileScrim` stay in the file. **One** call site so far
+  (`LibraryScreen.kt:162`), after §3 a second (`GroupBrowseRoute`).
+- **`UiSlots.kt`** — carries header+homeHeader+dialog+settings (UiSlotPack/ResolvedSlots/DefaultSlots/
   resolve/LocalResolvedSlots).
-- **`SlotFallbackTest.kt`** — pure Resolver-Tests (`assertSame`), je 2 pro Region, **echte Umlaute**.
+- **`SlotFallbackTest.kt`** — pure resolver tests (`assertSame`), 2 per region, **real umlauts** in the test names.
 
 ## 5. Design
 
-### 5.1 Capability-Surface `TileState` (in `SeriesTile.kt`)
+### 5.1 capability surface `TileState` (in `SeriesTile.kt`)
 
 ```kotlin
-/** Capability-Surface der Kachel-Region: das Werk + sein Lokal-Status + die Navigations-Callbacks.
- *  Ein [TilesSlot]-Pack rendert daraus eine Kachel; Cover-Laden/E-Ink-Filter sind host-erzwungen
- *  (FilteredAsyncImage), nicht Teil hiervon. */
+/** Capability surface of the tile region: the series + its local status + the navigation callbacks.
+ *  A [TilesSlot] pack renders a tile from it; cover loading/E-Ink filter are host-enforced
+ *  (FilteredAsyncImage), not part of this. */
 data class TileState(
     val series: Series,
     val isLocal: Boolean,
@@ -96,13 +96,13 @@ data class TileState(
 
 ### 5.2 `DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier)` (in `SeriesTile.kt`)
 
-Der **verbatim** aus dem heutigen `SeriesTile`-Body extrahierte Onyx-Renderer (liest `state.series`/
-`state.isLocal`/`state.onClick`/`state.onLongClick`). Nutzt weiter `TileTitleBand`/`FilteredAsyncImage`.
-Der `modifier` bleibt Parameter (Grid-Item-Layout) — anders als bei dialog, weil eine Kachel im Grid
-einen Layout-Modifier tragen kann; per `grep` ist die Library-Call-Site ohne expliziten `modifier`, aber
-der Default-Renderer behält ihn für künftige Aufrufer.
+The Onyx renderer **verbatim** extracted from today's `SeriesTile` body (reads `state.series`/
+`state.isLocal`/`state.onClick`/`state.onLongClick`). Continues to use `TileTitleBand`/`FilteredAsyncImage`.
+The `modifier` stays a parameter (grid-item layout) — unlike dialog, because a tile in the grid
+can carry a layout modifier; per `grep` the library call site has no explicit `modifier`, but
+the default renderer keeps it for future callers.
 
-### 5.3 `SeriesTile` wird dünner Host-Wrapper (Signatur unverändert)
+### 5.3 `SeriesTile` becomes a thin host wrapper (signature unchanged)
 
 ```kotlin
 @Composable
@@ -111,11 +111,11 @@ fun SeriesTile(series: Series, isLocal: Boolean, onClick: () -> Unit, onLongClic
 }
 ```
 
-> **Modifier-im-Slot-Entscheidung:** Der Slot-Vertrag trägt den `modifier` als zweiten Parameter (s.u.),
-> weil eine Grid-Kachel einen Layout-Modifier braucht — anders als dialog/settings (ganzflächig). Das hält
-> die einzige bestehende Call-Site (`LibraryScreen`) und die neue (`GroupBrowseRoute`) unverändert.
+> **Modifier-in-slot decision:** The slot contract carries the `modifier` as a second parameter (see below),
+> because a grid tile needs a layout modifier — unlike dialog/settings (full-surface). This keeps
+> the only existing call site (`LibraryScreen`) and the new one (`GroupBrowseRoute`) unchanged.
 
-### 5.4 Slot-Vertrag in `UiSlots.kt` (additiv)
+### 5.4 Slot contract in `UiSlots.kt` (additive)
 
 ```kotlin
 typealias TilesSlot = @Composable (state: TileState, modifier: Modifier) -> Unit
@@ -124,54 +124,53 @@ typealias TilesSlot = @Composable (state: TileState, modifier: Modifier) -> Unit
 - `ResolvedSlots(header, homeHeader, dialog, settings, tiles: TilesSlot)`
 - `UiSlots.resolve`: `tiles = pack.tiles ?: DefaultSlots.tiles`
 - `DefaultSlots.tiles: TilesSlot = { state, modifier -> DefaultSeriesTile(state, modifier) }`
-  (Import `TileState`, `DefaultSeriesTile`)
-- Klassen-KDoc oben auf „header + homeHeader + dialog + settings + tiles gebaut" nachziehen; Soll-Regionen
-  (overlay/nav) unberührt.
+  (import `TileState`, `DefaultSeriesTile`)
+- Update the class KDoc at the top to "header + homeHeader + dialog + settings + tiles built"; target regions
+  (overlay/nav) untouched.
 
-### 5.5 E-Ink-Invarianten (host-erzwungen)
+### 5.5 E-Ink invariants (host-enforced)
 
-Cover-Laden über `FilteredAsyncImage` (E-Ink-Desaturierung) + `crossfade(false)` bleibt im
-`DefaultSeriesTile` — host-erzwungen, nicht Pack-Sache. Der Slot liefert nur die Kachel-Struktur.
+Cover loading via `FilteredAsyncImage` (E-Ink desaturation) + `crossfade(false)` stays in the
+`DefaultSeriesTile` — host-enforced, not a pack matter. The slot only supplies the tile structure.
 
-### 5.6 Swap-Beweis (Debug-Preview, keine Nutzer-Einstellung)
+### 5.6 Swap proof (debug preview, no user setting)
 
-`app/src/debug/kotlin/com/komgareader/app/ui/components/TileSlotPreview.kt`: ein `AlternativeTile`
-(`TilesSlot`) mit **anderer Anordnung** — z. B. Titel **über** dem Cover statt Scrim-Band unten, oder
-Badge unten links — plus `@Preview` mit `LocalResolvedSlots provides
-UiSlots.resolve(UiSlotPack(tiles = AlternativeTile))` über einen `SeriesTile`-Aufruf mit Fake-`Series`.
-Analog `DialogSlotPreview.kt`/`SettingsSlotPreview.kt`. Falls `AlternativeTile` eine Surface-Fähigkeit
-bewusst weglässt, das im KDoc dokumentieren (R1/R2-Lehre).
+`app/src/debug/kotlin/com/komgareader/app/ui/components/TileSlotPreview.kt`: an `AlternativeTile`
+(`TilesSlot`) with a **different arrangement** — e.g. title **above** the cover instead of a scrim band below, or
+badge bottom-left — plus `@Preview` with `LocalResolvedSlots provides
+UiSlots.resolve(UiSlotPack(tiles = AlternativeTile))` via a `SeriesTile` call with a fake `Series`.
+Analogous to `DialogSlotPreview.kt`/`SettingsSlotPreview.kt`. If `AlternativeTile` deliberately omits a surface capability,
+document that in the KDoc (R1/R2 lesson).
 
 ## 6. Tests
 
-- **Pure (`SlotFallbackTest.kt` erweitern):** zwei Tests analog settings — fehlender `tiles`-Slot fällt auf
-  `DefaultSlots.tiles` zurück (`assertSame`); gelieferter überschreibt. **Echte Umlaute** (`fällt`/`zurück`/
-  `überschreibt`). KDoc-Kopf nachziehen.
-- **E2E (Emulator `eink_test`, 1264×1680):** Bibliothek (Stöbern) zeigt das 3-Spalten-Kachel-Grid
-  **unverändert** (Cover, Lokal/Cloud-Badge, Titel-Band); Gruppen-Browse zeigt **dieselbe** Kachel jetzt
-  mit rundem Cover-Rand + `TileTitleBand` (kosmetisch konsolidiert). Kachel öffnet bei Tap das Werk.
-  (Test-Komga muss verbunden sein — sonst notfalls Library-Empty/Connect-Screen + Compile/Unit als Beweis.)
+- **Pure (extend `SlotFallbackTest.kt`):** two tests analogous to settings — a missing `tiles` slot falls back to
+  `DefaultSlots.tiles` (`assertSame`); a supplied one overrides. **Real umlauts** in the test names (`if`/`back`/
+  `overrides`). Update the KDoc header.
+- **E2E (emulator `eink_test`, 1264×1680):** the library (Browse) shows the 3-column tile grid
+  **unchanged** (cover, local/cloud badge, title band); group browse now shows the **same** tile
+  with rounded cover frame + `TileTitleBand` (cosmetically consolidated). Tapping a tile opens the series.
+  (Test Komga must be connected — otherwise if necessary library-empty/connect screen + compile/unit as proof.)
 
-## 7. Akzeptanz
+## 7. Acceptance
 
-- `GroupSeriesCover` entfernt; `GroupBrowseRoute` nutzt `SeriesTile` (`onLongClick = {}`); tote Imports weg.
-- `SeriesTile` rendert über `LocalResolvedSlots.current.tiles(...)`; `LibraryScreen.kt:162` unverändert.
-- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` tragen `tiles` additiv; die vier
-  bestehenden Regionen unberührt.
-- `DefaultSeriesTile` verhaltens-/pixelgleich zur alten `SeriesTile` (Library E2E). Pure Fallback-Tests
-  grün. Swap-Preview kompiliert.
-- `architecture-seams.md` (UI-Slot-Naht: „fünf Regionen gebaut") + `big-picture-and-goals.md` Roadmap +
-  Memory-Roadmap im selben Commit nachgezogen (docs-match-code).
+- `GroupSeriesCover` removed; `GroupBrowseRoute` uses `SeriesTile` (`onLongClick = {}`); dead imports gone.
+- `SeriesTile` renders via `LocalResolvedSlots.current.tiles(...)`; `LibraryScreen.kt:162` unchanged.
+- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` carry `tiles` additively; the four
+  existing regions untouched.
+- `DefaultSeriesTile` behavior-/pixel-identical to the old `SeriesTile` (library E2E). Pure fallback tests
+  green. Swap preview compiles.
+- `architecture-seams.md` (UI slot seam: "five regions built") + `big-picture-and-goals.md` roadmap +
+  memory roadmap updated in the same commit (docs-match-code).
 
-## 8. Nicht in R3 (YAGNI)
+## 8. Not in R3 (YAGNI)
 
-Kein User-Tiles-Override, kein `ui-api`-Modul, keine Touch an overlay/nav-Slots. **Keine** Slot-ifizierung
-der anderen Kachel-Typen (`ChapterTile`/Buch, `CollageTile`/Sammlung, `MemberTile`, `AddWorkTile`) — das
-sind eigene spätere Regionen/Tasks; R3 = nur die **Serien-Kachel**. Keine Änderung am Grid/an der
-Spaltenzahl der Screens.
+No user tiles override, no `ui-api` module, no touch of overlay/nav slots. **No** slot-ification
+of the other tile types (`ChapterTile`/book, `CollageTile`/collection, `MemberTile`, `AddWorkTile`) — those
+are separate later regions/tasks; R3 = only the **series tile**. No change to the grid/column count of the screens.
 
-## Bezug
+## References
 
-Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI-Slot-Naht) ·
-`shared-structure-before-variants.md` (Konsolidierung §3) · `komga-plugins`-Skill (Capability-Rezept) ·
-Vorbild-Bauten R1 `dialog` (ad8f0cc) + R2 `settings`.
+Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI slot seam) ·
+`shared-structure-before-variants.md` (consolidation §3) · `komga-plugins` skill (capability recipe) ·
+model builds R1 `dialog` (ad8f0cc) + R2 `settings`.

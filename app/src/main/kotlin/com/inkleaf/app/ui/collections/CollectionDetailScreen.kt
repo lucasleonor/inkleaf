@@ -70,10 +70,10 @@ import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.Series
 
 /**
- * Detail einer Sammlung — über den `detail`-Slot gerahmt, der Header über den `header`-Slot mit
- * dessen optionaler Such-Capability (Titel ↔ Suchfeld per Lupe). Rechts im Header: „+" (Werke aus
- * der Bibliothek, nur Serien-Sammlungen) · Sync · Löschen. Die Werke liegen als Cover-Gitter
- * (3 Spalten) im Body.
+ * Detail a Collection  -  over the `detail`-Slot framed, the Header over the `header`-Slot with
+ * whose optional Such-Capability (Title ↔ Search per Lupe). Right in Header: "+" (Works out
+ * the Library, only Series-Collections) · Sync · Delete. The Works lie as Cover-Gitter
+ * (3 Columns) in Body.
  */
 @Composable
 fun CollectionDetailScreen(
@@ -89,7 +89,7 @@ fun CollectionDetailScreen(
     val syncLinks by viewModel.syncLinks(collectionId).collectAsState(emptyList())
     val syncing by viewModel.syncing.collectAsState()
 
-    // Beim Öffnen einmal die Erreichbarkeit der Member-Quellen proben → offline nur lokale Werke zeigen.
+    // At Open ONCE the Reachability the Member-Sources sample → offline only local Works show.
     LaunchedEffect(collectionId) { viewModel.probeCollectionSources(collectionId) }
     val membersFlow = remember(collectionId) { viewModel.membersFor(collectionId) }
     val membersUi by membersFlow.collectAsState(initial = CollectionMembersUi(emptyList(), emptyOffline = false))
@@ -106,7 +106,7 @@ fun CollectionDetailScreen(
         return
     }
     val isSeries = collection.kind == CollectionKind.SERIES
-    // Nur lokal verfügbare Mitglieder, wenn die Quelle(n) offline sind (sonst alle); dann per Suche filtern.
+    // Only local available Members, if the Source(n) offline are (otherwise all); then per Search filter.
     val available = membersUi.members
     val members = if (query.isBlank()) available
     else available.filter { it.title.contains(query, ignoreCase = true) }
@@ -145,12 +145,12 @@ fun CollectionDetailScreen(
             ),
             content = { padding ->
                 if (membersUi.loading) {
-                    // Erreichbarkeits-Probe läuft noch — Lade-Anzeige (E-Ink-sicher), kein Member-Flash.
+                    // Reachability-Probe runs still  -  Lade-Display (E-Ink-safe), no Member-Flash.
                     Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                         LoadingIndicator()
                     }
                 } else if (membersUi.emptyOffline && query.isBlank()) {
-                    // Offline und nichts heruntergeladen — statt blanker, nicht öffenbarer Kacheln eine Meldung.
+                    // Offline and nothing downloaded  -  instead blanker, not openable Tiles a Message.
                     Box(
                         Modifier.fillMaxSize().padding(padding).padding(horizontal = 32.dp),
                         contentAlignment = Alignment.Center,
@@ -183,7 +183,7 @@ fun CollectionDetailScreen(
         ),
     )
 
-    // Sync-Status als Kontextfeld direkt unter dem Sync-Icon (outside-tap schließt = „blur").
+    // Sync-Status as Context direct under the Sync-Icon (outside-tap closes = "blur").
     if (showSyncPanel) {
         AnchoredMenuPopup(anchor = syncAnchor, alignEnd = true, onDismiss = { showSyncPanel = false }) {
             Column(Modifier.width(268.dp)) {
@@ -251,7 +251,7 @@ fun CollectionDetailScreen(
     }
 }
 
-/** Eine Quellen-Zeile im Sync-Kontextfeld: Quelle links, Status-Dot (gefüllt = synchron) + Label rechts. */
+/** A Sources-Row in Sync-Context: Source links, Status-Dot (filled = synchronous) + Label right. */
 @Composable
 private fun SyncStatusRow(label: String, status: String, synced: Boolean) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -277,9 +277,9 @@ private fun SyncStatusRow(label: String, status: String, synced: Boolean) {
 }
 
 /**
- * Modal „Werke hinzufügen": die gesamte Bibliotheks-Serienliste, per Suche filterbar. Jedes Cover
- * trägt oben rechts ein „+"/✓-Overlay zum (Ab-)Wählen; **Speichern** übernimmt alle, **Abbrechen**
- * verwirft. Bereits enthaltene Werke sind vorab als ✓ markiert.
+ * Modal "Works add": the entire Library-Series, per Search filterable. Each Cover
+ * carries top right a "+"/✓-Overlay to (Ab-)Select; **Save** takes all, **Cancel**
+ * discards. Already contained Works are upfront as ✓ marked.
  */
 @Composable
 private fun AddWorksModal(
@@ -296,7 +296,7 @@ private fun AddWorksModal(
     val shown = if (query.isBlank()) allSeries
     else allSeries.filter { it.title.contains(query, ignoreCase = true) }
 
-    // Lokale (staged) Auswahl der neu hinzuzufügenden Werke — erst „Speichern" wendet sie an.
+    // Local (staged) Selection the new to Works  -  only "Save" turns them on.
     val staged = remember { mutableStateListOf<Series>() }
 
     EinkModal(
@@ -317,9 +317,9 @@ private fun AddWorksModal(
             onClear = { query = "" },
             modifier = Modifier.fillMaxWidth(),
         )
-        // 4er-Cover-Gitter; FESTE Höhe → das Modal öffnet sofort in voller Größe (kein Nachwachsen,
-        // ruhig auf E-Ink). Die Kacheln tragen nur Cover + Auswahl-Overlay (kein Titel) und behalten
-        // ihren Rahmen-Platz schon vor dem Laden — keine Größen-Sprünge.
+        // 4it-Cover-Gitter; FESTE Height → the Modal opens immediately in full Size (no Regrow,
+        // calm on E-Ink). The Tiles carry only Cover + Selection-Overlay (no Title) and keep
+        // their Frame-Space already before the Load  -  no Sizes-Jumps.
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
             modifier = Modifier.fillMaxWidth().height(ADD_GRID_HEIGHT),
@@ -343,10 +343,10 @@ private fun AddWorksModal(
     }
 }
 
-/** Feste Höhe des Auswahl-Gitters — Modal hat sofort seine endgültige Größe. */
+/** Feste Height the Selection-Grid  -  Modal has immediately his final Size. */
 private val ADD_GRID_HEIGHT = 440.dp
 
-/** Cover-Kachel im „Werke hinzufügen"-Gitter: nur Cover (Rahmen-Platzhalter) + „+"/✓-Overlay. */
+/** Cover-Tile in "Works add"-Gitter: only Cover (Frame-Placeholder) + "+"/✓-Overlay. */
 @Composable
 private fun AddWorkTile(series: Series, checked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val ctx = LocalContext.current
@@ -391,8 +391,8 @@ private fun AddWorkTile(series: Series, checked: Boolean, enabled: Boolean, onTo
 }
 
 /**
- * Mitglied als **Cover-Kachel** (2:3): Cover (quellen-agnostisch über [SourceCover]), Titelband
- * unten, Entfernen-Aktion oben rechts.
+ * Member as **Cover-Tile** (2:3): Cover (sources-agnostic over [SourceCover]), Title
+ * bottom, Remove-Action top right.
  */
 @Composable
 private fun MemberTile(

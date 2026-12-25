@@ -14,15 +14,15 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Beweis für den ReflowableDocument-Adapter über crengine-ng:
- *  1. Die nackte Spike-Pipeline (Open + Render einer Seite mit Text) bleibt grün.
- *  2. Re-Layout funktioniert: andere Schriftgröße => andere Seitenzahl.
- *  3. TOC, Suche und der Anker-Round-Trip funktionieren über den Adapter.
- *  4. Alle gebündelten Lese-Fonts sind registriert und die echten DE/EN-
- *     Trennmuster-Wörterbücher sind zur Laufzeit aktivierbar.
+ * Proof for the ReflowableDocument adapter over crengine-ng:
+ *  1. The bare spike pipeline (open + render one page with text) stays green.
+ *  2. Re-layout works: different font size => different page count.
+ *  3. TOC, search and the anchor round-trip work via the adapter.
+ *  4. All bundled reading fonts are registered and the real DE/EN
+ *     pattern dictionaries are activatable at runtime.
  *
- * Voraussetzung: die gebündelten Lese-Fonts und die `*.pattern`-Trennmuster
- * liegen in den Test-Assets (`fonts/`, `hyph/`).
+ * Prerequisite: the bundled reading fonts and the `*.pattern` hyphenation patterns
+ * are in the test assets (`fonts/`, `hyph/`).
  */
 @RunWith(AndroidJUnit4::class)
 class CrengineRenderInstrumentedTest {
@@ -50,7 +50,7 @@ class CrengineRenderInstrumentedTest {
 
     private val hyphPatterns = listOf("hyph-de-1996.pattern", "hyph-en-us.pattern")
 
-    /** Entpackt die Trennmuster in ein Verzeichnis und liefert dessen Pfad mit Trailing-Slash. */
+    /** Extracts the hyphenation patterns into a directory and returns its path with a trailing slash. */
     private fun extractHyphDir(): String {
         val dir = File(context.cacheDir, "hyph").apply { mkdirs() }
         for (p in hyphPatterns) {
@@ -64,7 +64,7 @@ class CrengineRenderInstrumentedTest {
     private fun initFontManager() {
         val fontPaths = bundledFonts.map { copyAssetToFile(it).absolutePath }.toTypedArray()
         assertTrue(
-            "Font-Manager init + Fonts + Trennmuster registriert",
+            "font manager init + fonts + hyphenation patterns registered",
             CrengineNative.nativeInit(fontPaths, extractHyphDir()),
         )
     }
@@ -73,60 +73,60 @@ class CrengineRenderInstrumentedTest {
         CrengineDocument(assetBytes("sample.epub"), "sample.epub", viewportW, viewportH)
 
     @Test
-    fun alle_gebuendelten_lese_fonts_sind_registriert() {
+    fun all_bundled_reading_fonts_are_registered() {
         initFontManager()
         val faces = CrengineNative.nativeFontFaces().split(RECORD_SEP).toSet()
-        // Registrierte Familiennamen (FreeType family_name), nicht Dateinamen.
+        // Registered family names (FreeType family_name), not file names.
         for (family in listOf("DejaVu Sans", "Literata", "Bitter")) {
             assertTrue(
-                "Schriftfamilie '$family' registriert, vorhanden: $faces",
+                "font family '$family' registered, present: $faces",
                 faces.contains(family),
             )
         }
     }
 
     @Test
-    fun echte_de_und_en_trennmuster_woerterbuecher_sind_aktivierbar() {
+    fun real_de_and_en_pattern_dictionaries_are_activatable() {
         initFontManager()
-        // Die echten TeX-Muster-Wörterbücher müssen über ihre Dictionary-ID
-        // (Dateiname) aktivierbar sein — nicht nur @algorithm.
+        // The real TeX pattern dictionaries must be activatable via their dictionary ID
+        // (file name) — not only @algorithm.
         assertTrue(
-            "deutsches Muster-Wörterbuch aktivierbar",
+            "German pattern dictionary activatable",
             CrengineNative.nativeActivateDictionary("hyph-de-1996.pattern"),
         )
         assertTrue(
-            "englisches Muster-Wörterbuch aktivierbar",
+            "English pattern dictionary activatable",
             CrengineNative.nativeActivateDictionary("hyph-en-us.pattern"),
         )
     }
 
     @Test
-    fun reflowcss_hyphenation_key_waehlt_das_woerterbuch_ueber_den_props_pfad() {
+    fun reflowcss_hyphenation_key_selects_the_dictionary_via_the_props_path() {
         initFontManager()
-        // Beweis, dass der von ReflowCss erzeugte Property-Schlüssel der RICHTIGE
-        // Dictionary-SELEKTIONS-Schlüssel ist (crengine.hyphenation.directory ->
-        // HyphDictionaryList::activate(id)): exakt diese props an nativeApplyLayout
-        // reichen — wäre der Schlüssel ein No-Op, würde die Selektion still scheitern;
-        // der "hyph-de-1996.pattern"-Wert muss als registrierte Dictionary-ID greifen.
+        // Proof that the property key produced by ReflowCss is the RIGHT
+        // dictionary SELECTION key (crengine.hyphenation.directory ->
+        // HyphDictionaryList::activate(id)): passing exactly these props to nativeApplyLayout
+        // — if the key were a no-op, the selection would silently fail;
+        // the "hyph-de-1996.pattern" value must take effect as a registered dictionary ID.
         val deProps = ReflowCss.toProperties(
             ReflowConfig(hyphenation = com.inkleaf.domain.render.Hyphenation.Language("de")),
         )
         assertEquals(
-            "ReflowCss muss das echte DE-Muster über den Selektions-Property setzen",
+            "ReflowCss must set the real DE pattern via the selection property",
             "hyph-de-1996.pattern",
             deProps["crengine.hyphenation.directory"],
         )
         val handle = CrengineNative.nativeOpen(assetBytes("sample.epub"), "sample.epub")
-        assertTrue("EPUB geöffnet (handle != 0)", handle != 0L)
+        assertTrue("EPUB opened (handle != 0)", handle != 0L)
         try {
             CrengineNative.nativeApplyLayout(
                 handle, viewportW, viewportH, 24,
                 deProps.keys.toTypedArray(), deProps.values.toTypedArray(),
                 ReflowCss.toUserCss(ReflowConfig(hyphenation = com.inkleaf.domain.render.Hyphenation.Language("de"))),
             )
-            // Layout mit aktivem DE-Wörterbuch muss eine valide Seitenzahl liefern.
+            // Layout with an active DE dictionary must yield a valid page count.
             assertTrue(
-                "Layout über den DE-Trennungs-Props-Pfad ergibt Seiten",
+                "layout via the DE hyphenation props path yields pages",
                 CrengineNative.nativePageCount(handle) > 0,
             )
         } finally {
@@ -135,14 +135,14 @@ class CrengineRenderInstrumentedTest {
     }
 
     @Test
-    fun rendert_reflowte_epub_seite_mit_text() {
+    fun renders_reflowed_epub_page_with_text() {
         initFontManager()
         val handle = CrengineNative.nativeOpen(assetBytes("sample.epub"), "sample.epub")
-        assertTrue("EPUB geöffnet (handle != 0)", handle != 0L)
+        assertTrue("EPUB opened (handle != 0)", handle != 0L)
 
         val bitmap = Bitmap.createBitmap(viewportW, viewportH, Bitmap.Config.ARGB_8888)
         try {
-            // Layout muss vor dem ersten Render angewandt sein.
+            // Layout must be applied before the first render.
             CrengineNative.nativeApplyLayout(
                 handle, viewportW, viewportH, 24, emptyArray(), emptyArray(), "",
             )
@@ -152,7 +152,7 @@ class CrengineRenderInstrumentedTest {
             bitmap.getPixels(pixels, 0, viewportW, 0, 0, viewportW, viewportH)
 
             val distinctColors = pixels.toHashSet().size
-            assertTrue("Seite ist nicht uniform (mehrere Farben), war $distinctColors", distinctColors > 1)
+            assertTrue("page is not uniform (multiple colors), was $distinctColors", distinctColors > 1)
 
             val darkPixels = pixels.count { argb ->
                 val r = (argb shr 16) and 0xff
@@ -160,7 +160,7 @@ class CrengineRenderInstrumentedTest {
                 val b = argb and 0xff
                 (r + g + b) / 3 < 80
             }
-            assertTrue("gerenderter Text (dunkle Pixel vorhanden), war $darkPixels", darkPixels > 300)
+            assertTrue("rendered text (dark pixels present), was $darkPixels", darkPixels > 300)
         } finally {
             bitmap.recycle()
             CrengineNative.nativeClose(handle)
@@ -168,43 +168,43 @@ class CrengineRenderInstrumentedTest {
     }
 
     @Test
-    fun reflow_aendert_seitenzahl_bei_groesserer_schrift() {
+    fun reflow_changes_page_count_at_larger_font() {
         initFontManager()
         openDocument().use { doc ->
             doc.applyLayout(ReflowConfig(fontSizeEm = 1.0f))
             val pagesSmall = doc.pageCount()
-            assertTrue("Seitenzahl bei 1.0em > 0, war $pagesSmall", pagesSmall > 0)
+            assertTrue("page count at 1.0em > 0, was $pagesSmall", pagesSmall > 0)
 
             doc.applyLayout(ReflowConfig(fontSizeEm = 2.0f))
             val pagesLarge = doc.pageCount()
 
             assertNotEquals(
-                "Re-Layout: groessere Schrift muss die Seitenzahl aendern " +
+                "re-layout: larger font must change the page count " +
                     "(1.0em=$pagesSmall, 2.0em=$pagesLarge)",
                 pagesSmall,
                 pagesLarge,
             )
             assertTrue(
-                "Groessere Schrift sollte mehr Seiten ergeben (1.0em=$pagesSmall, 2.0em=$pagesLarge)",
+                "larger font should yield more pages (1.0em=$pagesSmall, 2.0em=$pagesLarge)",
                 pagesLarge > pagesSmall,
             )
         }
     }
 
     /**
-     * Beweis, dass die Seitenränder tatsächlich auf das gerenderte Bild wirken
-     * (Regression für BUG 2): Der linke Inhaltsrand des **Textkörpers** liegt bei
-     * WIDE weiter rechts als bei NARROW. Schlägt fehl, solange der Bridge
-     * `view->Render(width, height)` statt `view->Render(0, 0)` aufruft — denn nur
-     * bei 0,0 leitet LVDocView die Layoutbreite aus der Seitenfläche ABZÜGLICH der
-     * Ränder ab; mit den vollen Viewport-Maßen wird der Text über die volle Breite
-     * gesetzt und der linke Rand bleibt für NARROW wie WIDE identisch.
+     * Proof that the page margins actually affect the rendered image
+     * (regression for BUG 2): the left content edge of the **text body** lies
+     * further right with WIDE than with NARROW. Fails as long as the bridge
+     * calls `view->Render(width, height)` instead of `view->Render(0, 0)` — because only
+     * at 0,0 does LVDocView derive the layout width from the page area MINUS the
+     * margins; with the full viewport dimensions the text is set across the full width
+     * and the left edge stays identical for NARROW and WIDE.
      *
-     * px-Werte (12/50) müssen in der crengine-ng-Erlaubnisliste liegen, sonst setzt
-     * `limitValueList` sie still auf 8 zurück (siehe [NovelSettings.marginFor]).
+     * px values (12/50) must be in crengine-ng's allowed list, otherwise
+     * `limitValueList` silently resets them to 8 (see [NovelSettings.marginFor]).
      */
     @Test
-    fun seitenraender_verschieben_den_linken_inhaltsrand() {
+    fun page_margins_shift_the_left_content_edge() {
         initFontManager()
         val narrow = Margins(top = 12, bottom = 12, left = 12, right = 12)
         val wide = Margins(top = 50, bottom = 50, left = 50, right = 50)
@@ -218,20 +218,20 @@ class CrengineRenderInstrumentedTest {
             firstTextColumnInBand(doc.renderPage(0, zoom = 1f, rotation = 0))
         }
 
-        assertTrue("NARROW hat Text im Band (linker Rand gefunden), war $narrowEdge", narrowEdge >= 0)
-        assertTrue("WIDE hat Text im Band (linker Rand gefunden), war $wideEdge", wideEdge >= 0)
+        assertTrue("NARROW has text in the band (left edge found), was $narrowEdge", narrowEdge >= 0)
+        assertTrue("WIDE has text in the band (left edge found), was $wideEdge", wideEdge >= 0)
         assertTrue(
-            "WIDE-Margin muss den Text-Inhaltsrand weiter nach rechts schieben " +
+            "WIDE margin must shift the text content edge further right " +
                 "(NARROW=$narrowEdge, WIDE=$wideEdge)",
             wideEdge > narrowEdge,
         )
     }
 
     /**
-     * Linkester Spaltenindex, in dem der **Textkörper** beginnt (linker Inhaltsrand).
-     * Gemessen in einem schmalen vertikalen Band (Zeilen 100..400) statt über die ganze
-     * Höhe — so triggern Kopf-/Fußzeilen-Dekorationen am Seitenrand (die unabhängig vom
-     * Inhaltsrand am linken Bildrand liegen) den gemessenen Rand nicht fälschlich.
+     * Leftmost column index at which the **text body** begins (left content edge).
+     * Measured in a narrow vertical band (rows 100..400) instead of over the whole
+     * height — so header/footer decorations at the page edge (which lie at the left
+     * image edge independently of the content edge) do not falsify the measured edge.
      */
     private fun firstTextColumnInBand(
         page: com.inkleaf.domain.render.RenderedPage,
@@ -254,46 +254,46 @@ class CrengineRenderInstrumentedTest {
     }
 
     @Test
-    fun chapters_liefert_das_inhaltsverzeichnis() {
+    fun chapters_returns_the_table_of_contents() {
         initFontManager()
         openDocument().use { doc ->
             doc.applyLayout(ReflowConfig.DEFAULT)
             val chapters = doc.chapters()
-            // sample.epub hat genau einen TOC-Eintrag ("K1").
-            assertTrue("TOC nicht leer, war ${chapters.size}", chapters.isNotEmpty())
+            // sample.epub has exactly one TOC entry ("K1").
+            assertTrue("TOC not empty, was ${chapters.size}", chapters.isNotEmpty())
             assertTrue(
-                "TOC-Eintrag hat einen Anker (xpointer), war '${chapters.first().anchor}'",
+                "TOC entry has an anchor (xpointer), was '${chapters.first().anchor}'",
                 chapters.first().anchor.isNotBlank(),
             )
         }
     }
 
     @Test
-    fun search_findet_ein_im_text_vorhandenes_wort() {
+    fun search_finds_a_word_present_in_the_text() {
         initFontManager()
         openDocument().use { doc ->
             doc.applyLayout(ReflowConfig.DEFAULT)
-            // "Sonne" kommt im Korpus von sample.epub vielfach vor.
+            // "Sonne" occurs many times in the sample.epub corpus (the fixture is German).
             val hits = doc.search("Sonne")
-            assertTrue("mindestens ein Treffer für 'Sonne', war ${hits.size}", hits.isNotEmpty())
+            assertTrue("at least one hit for 'Sonne', was ${hits.size}", hits.isNotEmpty())
             assertTrue(
-                "Treffer hat einen Anker (xpointer), war '${hits.first().anchor}'",
+                "hit has an anchor (xpointer), was '${hits.first().anchor}'",
                 hits.first().anchor.isNotBlank(),
             )
         }
     }
 
     @Test
-    fun anker_round_trip_stuerzt_nicht_ab_und_liefert_anker() {
+    fun anchor_round_trip_does_not_crash_and_returns_anchor() {
         initFontManager()
         openDocument().use { doc ->
             doc.applyLayout(ReflowConfig(hyphenation = Hyphenation.Language("de")))
             val anchor = doc.currentAnchor()
-            assertTrue("currentAnchor liefert einen xpointer, war '$anchor'", anchor.isNotBlank())
-            // Round-Trip: zurueck an den gemerkten Anker springen.
+            assertTrue("currentAnchor returns an xpointer, was '$anchor'", anchor.isNotBlank())
+            // Round-trip: jump back to the remembered anchor.
             doc.seekToAnchor(anchor)
             assertEquals(
-                "seekToAnchor(currentAnchor()) ist stabil",
+                "seekToAnchor(currentAnchor()) is stable",
                 anchor,
                 doc.currentAnchor(),
             )
@@ -301,7 +301,7 @@ class CrengineRenderInstrumentedTest {
     }
 
     private companion object {
-        /** Datensatz-Trennzeichen der nativen Serialisierung (ASCII Record-Separator). */
+        /** Record separator of the native serialization (ASCII record separator). */
         const val RECORD_SEP = '\u001E'
     }
 }

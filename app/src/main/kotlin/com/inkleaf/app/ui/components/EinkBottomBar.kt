@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 
-/** Ein Tab der Bottom-Menubar. */
+/** A Tab the Bottom-Menubar. */
 data class BottomNavItem(
     val icon: ImageVector,
     val label: String,
@@ -39,9 +39,9 @@ data class BottomNavItem(
 )
 
 /**
- * Onyx-Look Bottom-Menubar: gleich breite Items, Icon über Label.
- * Aktives Item bekommt einen kurzen schwarzen Akzent-Balken über dem Icon
- * und ein fettes Label. Flach, keine Material-Indikator-Pille, keine Animation.
+ * Onyx-Look Bottom-Menubar: same wide Items, Icon over Label.
+ * Active Item gets a short black Accent-Bar over the Icon
+ * and a bold Label. Flat, no Material-Indicator-Pill, no Animation.
  */
 @Composable
 fun EinkBottomBar(
@@ -50,8 +50,8 @@ fun EinkBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Kleiner sichtbarer Rand zum Bildschirmrand (nicht bündig), rundum gerundeter
-    // schwarzer Rahmen — schwebende Menubar.
+    // Smaller visible Rand to Screen (not aligned), all rounded
+    // black Frame  -  floating Menubar.
     val barShape = RoundedCornerShape(14.dp)
     Box(modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 1.dp, bottom = 6.dp)) {
         Row(
@@ -60,7 +60,7 @@ fun EinkBottomBar(
                 .clip(barShape)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(EinkTokens.strongBorder, MaterialTheme.colorScheme.outline, barShape)
-                // Padding reduziert, damit die Bar trotz größerer Icons/Labels gleich hoch bleibt.
+                // Padding reduces, so the Bar despite larger Icons/Labels same high remains.
                 .padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -83,8 +83,8 @@ private fun NavCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Aktiv-Akzent kommt aus den Skin-Tokens: mono = Schwarz/Weiß (wie bisher), Kaleido/LCD = Akzentfarbe.
-    // Die Mechanik (Balken, kein Material-Indikator, keine Animation) bleibt über alle Klassen gleich.
+    // Active-Accent comes out the Skin-Tokens: mono = Schwarz/Knows (how so), Kaleido/LCD = Accent.
+    // The Mechanism (Bar, no Material-Indicator, no Animation) remains over all Classes same.
     val accent = LocalDesignTokens.current.accent
     val tint = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
@@ -93,7 +93,7 @@ private fun NavCell(
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Akzent-Balken über dem aktiven Item
+        // Accent-Bar over the active Item
         Box(
             Modifier
                 .padding(bottom = 4.dp)
@@ -126,7 +126,7 @@ private fun NavCell(
             text = item.label,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
-            // Auch ungewählt mind. Medium — auf E-Ink sind dünne Schriften schwer lesbar.
+            // Also unselected mind. Medium  -  on E-Ink are thin Fonts heavy readable.
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = tint,
         )

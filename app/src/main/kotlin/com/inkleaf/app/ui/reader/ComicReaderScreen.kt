@@ -38,19 +38,19 @@ import com.inkleaf.ui.icons.AppIcons
 import com.panela.comiccutter.PanelGeometry
 
 /**
- * Geführter Comic-Reader (ViewerMode.COMIC): zeigt die volle Seite über einen
- * Coil-Pager und zoomt im geführten Modus per [graphicsLayer] auf einzelne
- * Panels. Navigation erfolgt in 7a ausschließlich über Tap-Zonen; die
- * Hardware-Tasten-Steuerung folgt separat in 7b.
+ * Guided Comic-Reader (ViewerMode.COMIC): shows the full Page over a
+ * Coil-Pager and zooms in guided Mode per [graphicsLayer] on individual
+ * Panels. Navigation occurs in 7a exclusively over Tap-Zones; the
+ * Hardware-Tasten-Control follows separate in 7b.
  *
- * Der [ComicReaderViewModel] ist die einzige Wahrheitsquelle für die sichtbare
- * Seite (`state.position.page`) und den Zoom-Zustand.
+ * The [ComicReaderViewModel] is the only Source for the visible
+ * Page (`state.position.page`) and the Zoom-State.
  *
- * Hintergrund + Overlay laufen über [ReaderScaffold]; die Tap-Zonen sind hier
- * bespoke (Panel-Hit-Test, Zoom, Letterbox-normalisierte Koordinaten) und leben
- * daher in der Content-Lambda innerhalb der [BoxWithConstraints], wo die
- * Viewport-Geometrie verfügbar ist. Die Scaffold-Standard-Drittel greifen nicht
- * (`tapZones = null` → kein Host-Tap-Layer; der Comic ist die Escape-Luke).
+ * Background + Overlay run over [ReaderScaffold]; the Tap-Zones are here
+ * bespoke (Panel-Hit-Test, Zoom, Letterbox-normalized Coordinates) and live
+ * therefore in the Content-Lambda within the [BoxWithConstraints], where the
+ * Viewport-Geometry available are. The Scaffold-Standard-Third access not
+ * (`tapZones = null` → no Host-Tap-Layer; the Comic is the Escape-Luke).
  */
 @Composable
 fun ComicReaderScreen(
@@ -90,14 +90,14 @@ fun ComicReaderScreen(
     val showOverlay by comicVm.showPanelOverlay.collectAsState()
     val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
 
-    // Pager-Settle (z.B. manuelles Wischen) -> ViewModel informieren
+    // Pager-Settle (e.g. manual Swipe) -> ViewModel inform
     LaunchedEffect(pagerState.currentPage) { comicVm.onPageSettled(pagerState.currentPage) }
 
-    // INTEGRATION 1: position.page -> Pager synchronisieren.
-    // Panel-Navigation (next()/previous()) kann Seitengrenzen überschreiten und
-    // damit position.page ändern; der Pager muss nachziehen, sonst zeigt er das
-    // falsche Seitenbild unter dem Zoom. Die Rückkopplung ist stabil:
-    // scrollToPage -> onPageSettled(page) == position.page -> early-return im VM.
+    // INTEGRATION 1: position.page -> Pager synchronize.
+    // Panel-Navigation (next()/previous()) can Page exceed and
+    // so position.page change; the Pager must catch, otherwise shows it the
+    // wrong Page under the Zoom. The Feedback is stable:
+    // scrollToPage -> onPageSettled(page) == position.page -> early-return in VM.
     LaunchedEffect(state.position.page) {
         if (state.position.page != pagerState.currentPage) {
             pagerState.scrollToPage(state.position.page)
@@ -111,11 +111,11 @@ fun ComicReaderScreen(
         onBack = onBack,
         onHome = onHome,
         onSettings = onSettings,
-        // Navigation läuft hier komplett über die bespoke Tap-Zonen / das ViewModel.
+        // Navigation runs here complete over the bespoke Tap-Zones / the ViewModel.
         onPrev = {},
         onNext = {},
-        // Bespoke Tap-Zonen leben in der Content-Lambda (Panel-Hit-Test braucht Viewport-Geometrie)
-        // → kein Host-Tap-Layer + keine Standard-Hints.
+        // Bespoke Tap-Zones leben in the Content-Lambda (Panel-Hit-Test needs Viewport-Geometry)
+        // → no Host-Tap-Layer + no Standard-Hints.
         tapZones = null,
         showTapZoneHints = false,
         actions = {
@@ -135,17 +135,17 @@ fun ComicReaderScreen(
                     tint = if (state.guidedEnabled) Color.White else Color.Gray,
                 )
             }
-            ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
+            ReaderModeAction(onToggleMode, "To Webtoon-Mode switch")
         },
     ) {
-        // Kleiner Rand: Panel füllt das Viewport möglichst voll (ohne Crop). Größerer Wert = mehr Luft.
+        // Smaller Rand: Panel fills the Viewport as full (without Crop). Larger Value = more Air.
         val marginFraction = 0.02f
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            // Bei ContentScale.Fit wird die Seite ins Viewport eingepasst und seitlich
-            // bzw. oben/unten mit Letterbox-Balken zentriert. Tap-Normalisierung und
-            // Panel-Pivot müssen gegen dieses tatsächlich dargestellte Content-Rechteck
-            // rechnen, nicht gegen das volle Viewport.
+            // At ContentScale.Fit becomes the Page into Viewport fitted and lateral
+            // or top/bottom with Letterbox-Bar centered. Tap-Normalization and
+            // Panel-Pivot must against this actually depicted Content-Rectangle
+            // compute, not against the full Viewport.
             val vw = constraints.maxWidth.toFloat()
             val vh = constraints.maxHeight.toFloat()
             val aspect = if (state.pageAspect > 0f) state.pageAspect else vw / vh
@@ -169,10 +169,10 @@ fun ComicReaderScreen(
                 val panel = if (isCurrent && state.zoomed) state.currentPanels.getOrNull(state.position.unit) else null
                 val mod = if (panel != null) {
                     val scale = PanelGeometry.fitScale(panel, contentW, contentH, vw, vh, marginFraction = marginFraction)
-                    // Panel-Mittelpunkt (in Viewport-Pixeln) auf die Viewport-Mitte schieben UND skalieren,
-                    // damit genau der Panel-Inhalt zentriert bildschirmfüllend gezeigt wird. transformOrigin
-                    // oben-links (0,0) + Translation ist nötig: nur ein Pivot würde das Panel an seiner
-                    // Off-Center-Position fixieren statt es zu zentrieren.
+                    // Panel-Center (in Viewport-Pixels) on the Viewport-Center push AND scale,
+                    // so exact the Panel-Content centered full-screen shown becomes. transformOrigin
+                    // top-left (0,0) + Translation are necessary: only a Pivot would the Panel at its
+                    // Off-Center-Position fix instead it to center.
                     val cx = offX + panel.centerX * contentW
                     val cy = offY + panel.centerY * contentH
                     Modifier.fillMaxSize().graphicsLayer(
@@ -185,16 +185,16 @@ fun ComicReaderScreen(
 
                 FilteredReaderAsyncImage(
                     model = request,
-                    contentDescription = "Seite ${pageIndex + 1}",
+                    contentDescription = "Page ${pageIndex + 1}",
                     modifier = mod,
                     contentScale = ContentScale.Fit,
                 )
             }
 
-            // Debug-Overlay: erkannte Panel-Rahmen als grüne Rechtecke mit Lesereihenfolge-Index
-            // und Confidence-Score (#1  0.83) oben-links. rememberTextMeasurer muss in der
-            // Composable-Scope stehen (nicht im DrawScope-Lambda).
-            // kein pointerInput → Taps passieren durch.
+            // Debug-Overlay: recognized Panel-Frame as green Rectangles with Reading-Index
+            // and Confidence-Score (#1  0.83) top-links. rememberTextMeasurer must in the
+            // Composable-Scope stand (not in DrawScope-Lambda).
+            // no pointerInput → Taps happen through.
             if (showOverlay && !state.zoomed && state.currentPanels.isNotEmpty()) {
                 val textMeasurer = rememberTextMeasurer()
                 Canvas(Modifier.fillMaxSize()) {
@@ -209,7 +209,7 @@ fun ComicReaderScreen(
                         )
                         val label = "#${i + 1}  ${"%.2f".format(p.score)}"
                         val measured = textMeasurer.measure(label)
-                        // Dunkler Hintergrund hinter dem Label für E-Ink-Lesbarkeit (kein Anti-Aliasing nötig).
+                        // Darker Background behind the Label for E-Ink-Readability (no Anti-Aliasing necessary).
                         drawRect(
                             color = Color(0xCC000000),
                             topLeft = tl,

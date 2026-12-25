@@ -8,44 +8,44 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Die agnostische Quellen-Grenze für ViewModels: liefert Quellen als [BrowsableSource],
- *  nie als konkreten Typ. Kein ViewModel kennt KomgaSourceProvider — siehe Regel
+/** The agnostic Sources-Boundary for ViewModels: provides Sources as [BrowsableSource],
+ *  never as concrete type. No ViewModel knows KomgaSourceProvider  -  see rule
  *  source-agnostic-integration.
  *
- *  **Multi-Source (generisch):** Es können beliebig viele Verbindungen gleichzeitig konfiguriert
- *  sein (n Komga, OPDS, später Plugin-Server, gemischt). [all] liefert alle aktiven Quellen für
- *  die Bibliotheks-Aggregation, [get] genau die zu einer `sourceId` (für ein bestimmtes Werk).
- *  Es gibt bewusst **keine** „erste/aktive Quelle"-Abkürzung: `current()` war ein Werk-Resolver-Bug
- *  (band alles an die erste Quelle) und ist entfernt — Consumer lösen pro Werk über [get] auf oder
- *  aggregieren über [all].
+ *  **Multi-Source (generic):** It can arbitrary many Connections simultaneously configured
+ *  be (n Komga, OPDS, later Plugin-Server, mixed). [all] provides all active Sources for
+ *  the Library-Aggregation, [get] exact the to a `sourceId` (for a certain Work).
+ *  It there aware **no** "first/active Source"-Abbreviation: `current()` was a Work-Resolver-Bug
+ *  (band everything to the first Source) and is removed  -  Consumer resolve per Work over [get] on or
+ *  aggregate over [all].
  *
- *  `open`, damit Konsumenten im Unit-Test eine feste Quelle liefern können, ohne eine echte
- *  (netz-gebundene) Quelle aufzubauen. */
+ *  `open`, so Consumers in Unit-Test a feste Source deliver can, without a real
+ *  (network-bound) Source to. */
 @Singleton
 open class ActiveSource @Inject constructor(
     private val sources: SourceManager,
     private val servers: ServerRepository,
     private val registration: SourceRegistration,
 ) {
-    /** Stellt alle konfigurierten Quellen registriert sicher und liefert die zur [sourceId] (oder null). */
+    /** Places all configured Sources registered safe and provides the to [sourceId] (or null). */
     open suspend fun get(sourceId: Long): BrowsableSource? {
         syncAll()
         return sources.get(sourceId) as? BrowsableSource
     }
 
-    /** Alle aktiven Quellen (für die Aggregation über mehrere Server). */
+    /** All active Sources (for the Aggregation over several Server). */
     open suspend fun all(): List<BrowsableSource> {
         val ids = syncAll()
         return ids.mapNotNull { sources.get(it) as? BrowsableSource }
     }
 
-    /** Quelle als Schreib-Capability, oder null wenn sie keine Collections schreiben kann. */
+    /** Source as Schreib-Capability, or null if they no Collections write can. */
     open suspend fun collectionSource(sourceId: Long): CollectionSyncSource? {
         syncAll()
         return sources.get(sourceId) as? CollectionSyncSource
     }
 
-    /** Alle aktiven, schreibfähigen Collection-Quellen mit ihrer sourceId (für den Voll-Sync). */
+    /** All active, writable Collection-Sources with their sourceId (for the Full-Sync). */
     open suspend fun allCollectionSources(): List<Pair<Long, CollectionSyncSource>> {
         val ids = syncAll()
         return ids.mapNotNull { id -> (sources.get(id) as? CollectionSyncSource)?.let { id to it } }

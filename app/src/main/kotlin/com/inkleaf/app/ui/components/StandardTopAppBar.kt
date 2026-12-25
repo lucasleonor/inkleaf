@@ -10,13 +10,13 @@ import androidx.compose.runtime.Composable
 import com.inkleaf.ui.icons.AppIcons
 
 /**
- * Einheitliche Titelleiste: Titel links (optional Zurück-Pfeil), Aktions-Icons rechts.
- * **Adressierbarer Chrome-Baustein** — eine Stelle für den Header-Look statt pro Screen eine eigene
- * `TopAppBar` (SeriesDetail, Settings-Unterseiten, …). Ein späteres UI-Pack ersetzt genau diese
- * Region (Ziel modulare UI, `big-picture-and-goals.md`), ohne jeden Screen anzufassen.
+ * Uniform Title: Title left (optional Back-Arrow), Action-Icons right.
+ * **Addressable Chrome-Building**  -  one place for the Header-Look instead per Screen a own
+ * `TopAppBar` (SeriesDetail, Settings-Subpages, …). A later UI-Pack replaces exact this
+ * Region (Target modular UI, `big-picture-and-goals.md`), without every Screen to.
  *
- * @param onBack `null` = kein Zurück-Pfeil (Top-Level-Screen). Sonst Hardware-Back-äquivalente Aktion.
- * @param actions rechte Aktions-Icons (nur **funktionierende** Aktionen, keine Dead-Buttons).
+ * @param onBack `null` = no Back-Arrow (Top-Level-Screen). Otherwise Hardware-Back-equivalent Action.
+ * @param actions right Action-Icons (only **functioning** Actions, no Dead-Buttons).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

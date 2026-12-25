@@ -1,4 +1,4 @@
 package com.inkleaf.domain.model
 
-/** Inhalts-Typ eines Regals/einer Serie. Bestimmt den Default-Viewer. */
+/** Content type of a shelf/series. Determines the default viewer. */
 enum class ContentType { MANGA, COMIC, NOVEL, WEBTOON }

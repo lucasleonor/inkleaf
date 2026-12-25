@@ -37,7 +37,7 @@ class AppUpdateParsingTest {
             {
               "tag_name": "v0.1.1",
               "html_url": "https://github.com/owner/repo/releases/tag/v0.1.1",
-              "body": "## Neu\n- Update-Check",
+              "body": "## New\n- Update check",
               "assets": [
                 { "name": "notes.txt", "browser_download_url": "https://x/notes.txt" },
                 { "name": "komga-reader-0.1.1.apk", "browser_download_url": "https://x/app.apk" }
@@ -49,7 +49,7 @@ class AppUpdateParsingTest {
         assertEquals("0.1.1", r.versionName)
         assertEquals("https://github.com/owner/repo/releases/tag/v0.1.1", r.htmlUrl)
         assertEquals("https://x/app.apk", r.apkUrl)
-        assertEquals("## Neu\n- Update-Check", r.body)
+        assertEquals("## New\n- Update check", r.body)
     }
 
     @Test fun nullApkWhenNoApkAsset() {

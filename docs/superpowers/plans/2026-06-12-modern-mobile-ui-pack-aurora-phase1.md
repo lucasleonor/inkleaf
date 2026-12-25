@@ -1,41 +1,41 @@
-# Aurora Modern-Mobile-Look — Phase 1 (In-Tree) Implementation Plan
+# Aurora modern-mobile look — Phase 1 (in-tree) implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Einen distinktiven Modern-Mobile-Look „Aurora" (dark + light) als In-Tree-`UiPack` bauen, der im Smartphone-Display-Modus greift — mit eigenem Farbschema (Slate/Deeper-Grey + Cobalt), schwebender Pill-Bottom-Nav und Card-Serien-Kacheln.
+**Goal:** Build a distinctive modern-mobile look "Aurora" (dark + light) as an in-tree `UiPack` that applies in smartphone display mode — with its own colour scheme (slate/deeper-grey + cobalt), floating pill bottom nav and card series tiles.
 
-**Architecture:** Aurora ist ein weiteres `UiPack` hinter der bestehenden Theme-Pack-Naht (`packFor(behavior)`), gewählt für die LCD-Geräteklasse (= `DisplayMode.SMARTPHONE`). Die mobile Nav ist ein neuer `ShellNavStyle.FLOATING_NAV`, den die host-eigene `DeclarativeShell` rendert; die Card-Kachel ist ein `tiles`-Slot-Pack, in den Host (`MainActivity`/`HomeShellHost`) eingespeist, nur wenn Smartphone aktiv. Reader/Engines bleiben Core, erben nur das Theme. Bestehende Geräteklassen-Looks (Mono/Kaleido) und der `LcdPack`-Fallback bleiben unberührt.
+**Architecture:** Aurora is another `UiPack` behind the existing theme-pack seam (`packFor(behavior)`), selected for the LCD device class (= `DisplayMode.SMARTPHONE`). The mobile nav is a new `ShellNavStyle.FLOATING_NAV`, rendered by the host-owned `DeclarativeShell`; the card tile is a `tiles` slot pack, fed into the host (`MainActivity`/`HomeShellHost`) only when smartphone is active. Reader/engines stay core, they only inherit the theme. Existing device-class looks (Mono/Kaleido) and the `LcdPack` fallback stay untouched.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Material 3, JUnit (pure unit tests in `:ui-api`/`:app`), Android-Emulator (Boox-Maße + Smartphone) zur E2E-Sichtprüfung.
+**Tech Stack:** Kotlin, Jetpack Compose, Material 3, JUnit (pure unit tests in `:ui-api`/`:app`), Android emulator (Boox dimensions + smartphone) for the E2E visual check.
 
-**Referenz-Spec:** `docs/superpowers/specs/2026-06-12-modern-mobile-ui-pack-aurora-design.md` (§2 Tokens verbindlich). Phase 2 (deklaratives `ui_pack.json`-Schema) ist ein **separater** Plan, der nach Phase 1 aus dieser Referenz abgeleitet wird.
+**Reference spec:** `docs/superpowers/specs/2026-06-12-modern-mobile-ui-pack-aurora-design.md` (§2 tokens binding). Phase 2 (declarative `ui_pack.json` schema) is a **separate** plan, derived from this reference after phase 1.
 
 ---
 
 ## File Structure
 
-**Neu:**
-- `ui-api/src/main/kotlin/com/komgareader/ui/theme/AuroraPack.kt` — das Aurora-`UiPack` (ColorSchemes hell/dunkel, Shapes, Typo, DesignTokens). Verantwortung: der volle Look einer Geräteklasse als Daten.
-- `ui-api/src/test/kotlin/com/komgareader/ui/theme/AuroraPackTest.kt` — Token-/Schema-Asserts.
-- `app/src/main/kotlin/com/komgareader/app/ui/shell/FloatingNavBar.kt` — die schwebende Pill-Bottom-Nav (token-getrieben: Schatten auf LCD, sonst Border).
-- `app/src/main/kotlin/com/komgareader/app/ui/shell/AuroraShell.kt` — pure `auroraShellOverride(DisplayMode)` (FLOATING_NAV im Smartphone-Modus).
-- `app/src/test/kotlin/com/komgareader/app/ui/shell/AuroraShellTest.kt` — Override-Logik.
-- `app/src/main/kotlin/com/komgareader/app/ui/components/AuroraSeriesTile.kt` — Card-Kachel (`TilesSlot`).
-- `app/src/debug/kotlin/com/komgareader/app/ui/theme/AuroraPackPreview.kt` — Swap-Beweis Theme.
-- `app/src/debug/kotlin/com/komgareader/app/ui/shell/FloatingNavShellPreview.kt` — Swap-Beweis Shell.
+**New:**
+- `ui-api/src/main/kotlin/com/komgareader/ui/theme/AuroraPack.kt` — the Aurora `UiPack` (light/dark color schemes, shapes, typo, design tokens). Responsibility: the full look of a device class as data.
+- `ui-api/src/test/kotlin/com/komgareader/ui/theme/AuroraPackTest.kt` — token/schema asserts.
+- `app/src/main/kotlin/com/komgareader/app/ui/shell/FloatingNavBar.kt` — the floating pill bottom nav (token-driven: shadow on LCD, else border).
+- `app/src/main/kotlin/com/komgareader/app/ui/shell/AuroraShell.kt` — pure `auroraShellOverride(DisplayMode)` (FLOATING_NAV in smartphone mode).
+- `app/src/test/kotlin/com/komgareader/app/ui/shell/AuroraShellTest.kt` — override logic.
+- `app/src/main/kotlin/com/komgareader/app/ui/components/AuroraSeriesTile.kt` — card tile (`TilesSlot`).
+- `app/src/debug/kotlin/com/komgareader/app/ui/theme/AuroraPackPreview.kt` — swap proof theme.
+- `app/src/debug/kotlin/com/komgareader/app/ui/shell/FloatingNavShellPreview.kt` — swap proof shell.
 
-**Geändert:**
-- `ui-api/.../ui/theme/UiPack.kt` — `packFor` LCD-Zweig → `AuroraPack`; `UiPackRegistry` (in `UiPackRegistry.kt`) listet Aurora.
+**Changed:**
+- `ui-api/.../ui/theme/UiPack.kt` — `packFor` LCD branch → `AuroraPack`; `UiPackRegistry` (in `UiPackRegistry.kt`) lists Aurora.
 - `ui-api/.../ui/shell/ShellDescriptor.kt` — `ShellNavStyle` += `FLOATING_NAV`.
-- `app/.../ui/shell/DeclarativeShell.kt` — `FLOATING_NAV`-Zweig → `FloatingNavShell`.
-- `ui-api/src/test/.../theme/UiPackTest.kt` — Erwartung LCD → Aurora.
-- `app/.../MainActivity.kt` — `slotPack` (Aurora-Tiles im Smartphone-Modus) an `KomgaReaderTheme`.
-- `app/.../ui/home/HomeScreen.kt` (`HomeShellHost`) — Aurora-Shell-Override.
+- `app/.../ui/shell/DeclarativeShell.kt` — `FLOATING_NAV` branch → `FloatingNavShell`.
+- `ui-api/src/test/.../theme/UiPackTest.kt` — expectation LCD → Aurora.
+- `app/.../MainActivity.kt` — `slotPack` (Aurora tiles in smartphone mode) into `KomgaReaderTheme`.
+- `app/.../ui/home/HomeScreen.kt` (`HomeShellHost`) — Aurora shell override.
 - `.claude/rules/architecture-seams.md` + `big-picture-and-goals.md` — docs-match-code (Aurora + FLOATING_NAV).
 
 ---
 
-## Task 1: AuroraPack (Theme — UiPack)
+## Task 1: AuroraPack (theme — UiPack)
 
 **Files:**
 - Create: `ui-api/src/main/kotlin/com/komgareader/ui/theme/AuroraPack.kt`
@@ -53,7 +53,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AuroraPackTest {
-    @Test fun `id ist aurora`() = assertEquals("aurora", AuroraPack.id)
+    @Test fun `id is aurora`() = assertEquals("aurora", AuroraPack.id)
 
     @Test fun `dark colorScheme traegt Slate-Grey + Cobalt`() {
         val cs = AuroraPack.colorScheme(dark = true)
@@ -62,21 +62,21 @@ class AuroraPackTest {
         assertEquals(Color(0xFF3D5AFE), cs.primary)
     }
 
-    @Test fun `light colorScheme traegt Deeper-Grey + dunkles Dock`() {
+    @Test fun `light colorScheme traegt Deeper-Grey + dark Dock`() {
         val cs = AuroraPack.colorScheme(dark = false)
         assertEquals(Color(0xFFCDD1D9), cs.background)
-        assertEquals(Color(0xFF959CAA), cs.surfaceVariant) // Nav-Dock (dunkler als bg)
+        assertEquals(Color(0xFF959CAA), cs.surfaceVariant) // nav dock (darker than bg)
         assertEquals(Color(0xFF3D5AFE), cs.primary)
     }
 
-    @Test fun `designTokens = LCD-Klasse, Cobalt-Akzent, 16dp, Schatten`() {
+    @Test fun `designTokens = LCD class, cobalt accent, 16dp, shadows`() {
         val t = AuroraPack.designTokens(dark = true)
         assertEquals(Color(0xFF3D5AFE), t.accent)
         assertEquals(16.dp, t.cornerRadius)
         assertTrue(t.usesShadows)
     }
 
-    @Test fun `shapes sind soft 16dp medium`() =
+    @Test fun `shapes are soft 16dp medium`() =
         assertEquals(androidx.compose.foundation.shape.RoundedCornerShape(16.dp), AuroraPack.shapes.medium)
 }
 ```
@@ -84,7 +84,7 @@ class AuroraPackTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :ui-api:testDebugUnitTest --tests "com.komgareader.ui.theme.AuroraPackTest"`
-Expected: FAIL — `AuroraPack` ist unbekannt (compile error / unresolved reference).
+Expected: FAIL — `AuroraPack` is unknown (compile error / unresolved reference).
 
 - [ ] **Step 3: Write minimal implementation**
 
@@ -101,7 +101,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 
-// ── Aurora Farb-Rollen (Spec §2) ───────────────────────────────────────────────
+// ── Aurora colour roles (spec §2) ──────────────────────────────────────────────
 private val Cobalt = Color(0xFF3D5AFE)
 
 private val AuroraDark = darkColorScheme(
@@ -118,18 +118,18 @@ private val AuroraLight = lightColorScheme(
     primaryContainer = Color(0xFFDCE0FF), onPrimaryContainer = Color(0xFF11205E),
     background = Color(0xFFCDD1D9), onBackground = Color(0xFF1A1D24),
     surface = Color(0xFFC3C8D1), onSurface = Color(0xFF1A1D24),
-    surfaceVariant = Color(0xFF959CAA), onSurfaceVariant = Color(0xFF3F4450), // Nav-Dock + Icon
+    surfaceVariant = Color(0xFF959CAA), onSurfaceVariant = Color(0xFF3F4450), // nav dock + icon
     outline = Color(0xFFB1B7C2), outlineVariant = Color(0xFFBFC4CE),
 )
 
-// ── Soft Shapes (groß, modern) ──────────────────────────────────────────────────
+// ── Soft shapes (large, modern) ────────────────────────────────────────────────
 private val AuroraShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(20.dp),
 )
 
-// ── Typografie: System-Font, modern getunt (bold + tight Headlines) ─────────────
+// ── Typography: system font, modern-tuned (bold + tight headlines) ─────────────
 private val AuroraBase = Typography()
 private val AuroraTypography = AuroraBase.copy(
     headlineSmall = AuroraBase.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
@@ -139,9 +139,9 @@ private val AuroraTypography = AuroraBase.copy(
 )
 
 /**
- * Aurora: distinktiver Modern-Mobile-Look (LCD-Geräteklasse). Slate/Deeper-Grey + Cobalt, weiche große
- * Radien, Tiefe über Schatten, Motion erlaubt. Vierter [UiPack] hinter der Theme-Naht; gewählt im
- * Smartphone-Modus (`packFor`). Spec: `2026-06-12-modern-mobile-ui-pack-aurora-design.md` §2.
+ * Aurora: distinctive modern-mobile look (LCD device class). Slate/deeper-grey + cobalt, soft large
+ * radii, depth via shadows, motion allowed. Fourth [UiPack] behind the theme seam; selected in
+ * smartphone mode (`packFor`). Spec: `2026-06-12-modern-mobile-ui-pack-aurora-design.md` §2.
  */
 val AuroraPack: UiPack = object : UiPack {
     override val id = "aurora"
@@ -161,59 +161,59 @@ val AuroraPack: UiPack = object : UiPack {
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew :ui-api:testDebugUnitTest --tests "com.komgareader.ui.theme.AuroraPackTest"`
-Expected: PASS (5 Tests grün).
+Expected: PASS (5 tests green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add ui-api/src/main/kotlin/com/komgareader/ui/theme/AuroraPack.kt ui-api/src/test/kotlin/com/komgareader/ui/theme/AuroraPackTest.kt
-git commit -m "feat(ui-pack): AuroraPack — Modern-Mobile-Theme (dark+light, Cobalt, soft shapes)"
+git commit -m "feat(ui-pack): AuroraPack — modern-mobile theme (dark+light, cobalt, soft shapes)"
 ```
 
 ---
 
-## Task 2: packFor → Aurora für die LCD-Geräteklasse
+## Task 2: packFor → Aurora for the LCD device class
 
 **Files:**
-- Modify: `ui-api/src/main/kotlin/com/komgareader/ui/theme/UiPack.kt` (`packFor`, Zeile ~225)
+- Modify: `ui-api/src/main/kotlin/com/komgareader/ui/theme/UiPack.kt` (`packFor`, line ~225)
 - Modify: `ui-api/src/main/kotlin/com/komgareader/ui/theme/UiPackRegistry.kt:22` (`builtIns`)
 - Test: `ui-api/src/test/kotlin/com/komgareader/ui/theme/UiPackTest.kt:26,47`
 
-- [ ] **Step 1: Update the failing test (Erwartung LCD → Aurora)**
+- [ ] **Step 1: Update the failing test (expectation LCD → Aurora)**
 
-In `UiPackTest.kt` die LCD-Zeile ändern und Aurora-im-Registry prüfen:
+In `UiPackTest.kt`, change the LCD line and check Aurora in the registry:
 
 ```kotlin
-// war: assertSame(LcdPack, packFor(lcd))
+// was: assertSame(LcdPack, packFor(lcd))
 assertSame(AuroraPack, packFor(lcd))
 ```
-Und im Registry-Test ergänzen (LcdPack bleibt per id auflösbar als Fallback):
+And add to the registry test (LcdPack stays resolvable by id as fallback):
 
 ```kotlin
 assertSame(AuroraPack, UiPackRegistry.byId("aurora"))
 assertSame(LcdPack, UiPackRegistry.byId("lcd"))
 ```
 
-> Die bestehende Zeile `assertEquals(designTokensFor(lcd, dark = true), LcdPack.designTokens(true))` bleibt unverändert — sie testet `LcdPack` direkt, nicht die Auswahl.
+> The existing line `assertEquals(designTokensFor(lcd, dark = true), LcdPack.designTokens(true))` stays unchanged — it tests `LcdPack` directly, not the selection.
 
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :ui-api:testDebugUnitTest --tests "com.komgareader.ui.theme.UiPackTest"`
-Expected: FAIL — `packFor(lcd)` liefert noch `LcdPack`, nicht `AuroraPack`.
+Expected: FAIL — `packFor(lcd)` still returns `LcdPack`, not `AuroraPack`.
 
 - [ ] **Step 3: Implementation**
 
-In `UiPack.kt`, `packFor` LCD-Zweig umbiegen (Mono/Kaleido unverändert):
+In `UiPack.kt`, reroute the `packFor` LCD branch (Mono/Kaleido unchanged):
 
 ```kotlin
 fun packFor(behavior: DisplayBehavior): UiPack = when {
     !behavior.allowsAccentColor -> MonoEinkPack
     !behavior.allowsMotion -> KaleidoPack
-    else -> AuroraPack   // war: LcdPack — LcdPack bleibt als generischer Fallback im Registry
+    else -> AuroraPack   // was: LcdPack — LcdPack stays in the registry as generic fallback
 }
 ```
 
-In `UiPackRegistry.kt:22` Aurora in die Liste aufnehmen (LcdPack bleibt drin):
+In `UiPackRegistry.kt:22`, add Aurora to the list (LcdPack stays):
 
 ```kotlin
 private val builtIns: List<UiPack> = listOf(MonoEinkPack, KaleidoPack, AuroraPack, LcdPack)
@@ -228,16 +228,16 @@ Expected: PASS.
 
 ```bash
 git add ui-api/src/main/kotlin/com/komgareader/ui/theme/UiPack.kt ui-api/src/main/kotlin/com/komgareader/ui/theme/UiPackRegistry.kt ui-api/src/test/kotlin/com/komgareader/ui/theme/UiPackTest.kt
-git commit -m "feat(ui-pack): packFor waehlt Aurora fuer LCD-Klasse (Lcd bleibt Fallback)"
+git commit -m "feat(ui-pack): packFor selects Aurora for the LCD class (Lcd stays fallback)"
 ```
 
 ---
 
-## Task 3: ShellNavStyle FLOATING_NAV + pure Aurora-Shell-Override
+## Task 3: ShellNavStyle FLOATING_NAV + pure Aurora shell override
 
 **Files:**
 - Modify: `ui-api/src/main/kotlin/com/komgareader/ui/shell/ShellDescriptor.kt:7`
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/shell/DeclarativeShell.kt:52-55` (temporärer Zweig, Build grün halten)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/shell/DeclarativeShell.kt:52-55` (temporary branch, keep the build green)
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/shell/AuroraShell.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/shell/AuroraShellTest.kt`
 
@@ -254,10 +254,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AuroraShellTest {
-    @Test fun `smartphone-modus erzwingt floating nav`() =
+    @Test fun `smartphone-modus enforces floating nav`() =
         assertEquals(ShellDescriptor(ShellNavStyle.FLOATING_NAV), auroraShellOverride(DisplayMode.SMARTPHONE))
 
-    @Test fun `eink-modus kein override`() =
+    @Test fun `eink mode no override`() =
         assertNull(auroraShellOverride(DisplayMode.EINK))
 }
 ```
@@ -265,17 +265,17 @@ class AuroraShellTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.shell.AuroraShellTest"`
-Expected: FAIL — `auroraShellOverride` und `ShellNavStyle.FLOATING_NAV` unbekannt.
+Expected: FAIL — `auroraShellOverride` and `ShellNavStyle.FLOATING_NAV` unknown.
 
 - [ ] **Step 3: Implementation**
 
-In `ShellDescriptor.kt:7` das Enum additiv erweitern:
+In `ShellDescriptor.kt:7`, extend the enum additively:
 
 ```kotlin
 enum class ShellNavStyle { BOTTOM_BAR, DRAWER, FLOATING_NAV }
 ```
 
-In `DeclarativeShell.kt` den `when` exhaustiv halten (temporär auf BottomBarShell, in Task 4 ersetzt):
+In `DeclarativeShell.kt`, keep the `when` exhaustive (temporarily BottomBarShell, replaced in Task 4):
 
 ```kotlin
 override fun Render(state: AppShellState) = when (descriptor.navStyle) {
@@ -285,7 +285,7 @@ override fun Render(state: AppShellState) = when (descriptor.navStyle) {
 }
 ```
 
-Neue Datei `AuroraShell.kt`:
+New file `AuroraShell.kt`:
 
 ```kotlin
 package com.komgareader.app.ui.shell
@@ -295,9 +295,9 @@ import com.komgareader.ui.shell.ShellDescriptor
 import com.komgareader.ui.shell.ShellNavStyle
 
 /**
- * Aurora ist der Smartphone-Look → seine Nav ist die schwebende Pill-Bottom-Nav (FLOATING_NAV),
- * unabhängig vom Form-Faktor. Pure Funktion (testbar). Der Host kombiniert: ein L2-UI-Pack-Override
- * schlägt diesen Aurora-Default (siehe HomeShellHost). E-Ink-Modus → kein Override (Form-Faktor-Default).
+ * Aurora is the smartphone look → its nav is the floating pill bottom nav (FLOATING_NAV),
+ * regardless of form factor. Pure function (testable). The host combines: an L2 UI-pack override
+ * beats this Aurora default (see HomeShellHost). E-Ink mode → no override (form-factor default).
  */
 fun auroraShellOverride(mode: DisplayMode): ShellDescriptor? =
     if (mode == DisplayMode.SMARTPHONE) ShellDescriptor(ShellNavStyle.FLOATING_NAV) else null
@@ -306,7 +306,7 @@ fun auroraShellOverride(mode: DisplayMode): ShellDescriptor? =
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.shell.AuroraShellTest"`
-Expected: PASS. Außerdem `./gradlew :app:compileDebugKotlin` grün (when exhaustiv).
+Expected: PASS. Also `./gradlew :app:compileDebugKotlin` green (when exhaustive).
 
 - [ ] **Step 5: Commit**
 
@@ -321,11 +321,11 @@ git commit -m "feat(shell): ShellNavStyle.FLOATING_NAV + pure auroraShellOverrid
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/shell/FloatingNavBar.kt`
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/shell/DeclarativeShell.kt` (FLOATING_NAV-Zweig + `FloatingNavShell`)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/shell/DeclarativeShell.kt` (FLOATING_NAV branch + `FloatingNavShell`)
 
-> Reine UI (Compose) — verifiziert über Preview (Task 7) + Emulator (Task 8), kein Unit-Test. Mechanik 1:1 aus `BottomBarShell` (Inset-Logik), nur die Bar getauscht (`shared-structure-before-variants`).
+> Pure UI (Compose) — verified via preview (Task 7) + emulator (Task 8), no unit test. Mechanics 1:1 from `BottomBarShell` (inset logic), only the bar swapped (`shared-structure-before-variants`).
 
-- [ ] **Step 1: FloatingNavBar schreiben**
+- [ ] **Step 1: Write FloatingNavBar**
 
 `FloatingNavBar.kt`:
 
@@ -360,9 +360,9 @@ import com.komgareader.app.ui.components.BottomNavItem
 import com.komgareader.ui.theme.LocalDesignTokens
 
 /**
- * Schwebende Pill-Bottom-Nav für den Aurora-/Mobile-Look: rundum 20dp-Pille, Tiefe über Schatten
- * (LCD: `tokens.usesShadows`) statt Border, aktives Item als gefüllte Akzent-Pille hinter dem Icon.
- * Token-getrieben (Akzent/Elevation) — derselbe `BottomNavItem`-Vertrag wie [com.komgareader.app.ui.components.EinkBottomBar].
+ * Floating pill bottom nav for the Aurora/mobile look: 20dp pill all around, depth via shadow
+ * (LCD: `tokens.usesShadows`) instead of border, active item as a filled accent pill behind the icon.
+ * Token-driven (accent/elevation) — the same `BottomNavItem` contract as [com.komgareader.app.ui.components.EinkBottomBar].
  */
 @Composable
 fun FloatingNavBar(
@@ -419,9 +419,9 @@ private fun FloatingNavCell(item: BottomNavItem, selected: Boolean, onClick: () 
 }
 ```
 
-- [ ] **Step 2: FloatingNavShell in DeclarativeShell ergänzen + Zweig schalten**
+- [ ] **Step 2: Add FloatingNavShell to DeclarativeShell + switch the branch**
 
-In `DeclarativeShell.kt`: den Import ergänzen (`import androidx.compose.material3.Scaffold` etc. sind vorhanden) und den FLOATING_NAV-Zweig + die private Funktion. `FloatingNavShell` ist `BottomBarShell` verbatim, nur `EinkBottomBar` → `FloatingNavBar`:
+In `DeclarativeShell.kt`: add the import (`androidx.compose.material3.Scaffold` etc. are present) and the FLOATING_NAV branch + the private function. `FloatingNavShell` is `BottomBarShell` verbatim, only `EinkBottomBar` → `FloatingNavBar`:
 
 ```kotlin
 ShellNavStyle.FLOATING_NAV -> FloatingNavShell(state)
@@ -453,7 +453,7 @@ private fun FloatingNavShell(state: AppShellState) {
 }
 ```
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -462,19 +462,19 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/shell/FloatingNavBar.kt app/src/main/kotlin/com/komgareader/app/ui/shell/DeclarativeShell.kt
-git commit -m "feat(shell): FloatingNavBar + FloatingNavShell fuer den FLOATING_NAV-Stil"
+git commit -m "feat(shell): FloatingNavBar + FloatingNavShell for the FLOATING_NAV style"
 ```
 
 ---
 
-## Task 5: AuroraSeriesTile (Card-Kachel, tiles-Slot)
+## Task 5: AuroraSeriesTile (card tile, tiles slot)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/AuroraSeriesTile.kt`
 
-> UI-Slot-Pack; Render-Pfad identisch zu `DefaultSeriesTile`, nur Rahmen = Card (Radius aus `tokens.cornerRadius`, Schatten statt Border auf LCD). Cover-Laden + E-Ink-Filter (`FilteredAsyncImage`) bleiben host-erzwungen. Verifikation über Emulator (Task 8).
+> UI slot pack; render path identical to `DefaultSeriesTile`, only the frame = card (radius from `tokens.cornerRadius`, shadow instead of border on LCD). Cover loading + E-Ink filter (`FilteredAsyncImage`) stay host-enforced. Verification via emulator (Task 8).
 
-- [ ] **Step 1: AuroraSeriesTile schreiben**
+- [ ] **Step 1: Write AuroraSeriesTile**
 
 ```kotlin
 package com.komgareader.app.ui.components
@@ -506,9 +506,9 @@ import com.komgareader.ui.slots.TileState
 import com.komgareader.ui.theme.LocalDesignTokens
 
 /**
- * Aurora-Card-Kachel (`tiles`-Slot): wie [DefaultSeriesTile], aber als erhabene Card — Eckradius aus
- * [LocalDesignTokens] (16dp), Tiefe über Schatten (`usesShadows`). Auf E-Ink würde dieser Slot nie
- * gewählt (nur Smartphone-Modus speist ihn ein), daher reiner LCD-Card-Look.
+ * Aurora card tile (`tiles` slot): like [DefaultSeriesTile], but as a raised card — corner radius from
+ * [LocalDesignTokens] (16dp), depth via shadows (`usesShadows`). On E-Ink this slot is never
+ * selected (only smartphone mode feeds it), hence pure LCD card look.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -555,9 +555,9 @@ fun AuroraSeriesTile(state: TileState, modifier: Modifier = Modifier) {
     }
 }
 ```
-(`import androidx.compose.ui.unit.dp` ergänzen.)
+(`import androidx.compose.ui.unit.dp` to add.)
 
-- [ ] **Step 2: Build verifizieren**
+- [ ] **Step 2: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -566,25 +566,25 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/AuroraSeriesTile.kt
-git commit -m "feat(tiles): AuroraSeriesTile — Card-Kachel fuer den Aurora-Look"
+git commit -m "feat(tiles): AuroraSeriesTile — card tile for the Aurora look"
 ```
 
 ---
 
-## Task 6: Aurora in den Host verdrahten (slotPack + Shell-Override)
+## Task 6: Wire Aurora into the host (slotPack + shell override)
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` (~Z. 137-147)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` (`HomeShellHost`, ~Z. 356-366)
+- Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` (~line 137-147)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` (`HomeShellHost`, ~line 356-366)
 
-> Wiring; verifiziert durch Emulator (Task 8). Keine neue Unit-Logik (die pure Auswahl ist Task 2/3).
+> Wiring; verified via emulator (Task 8). No new unit logic (the pure selection is Task 2/3).
 
-- [ ] **Step 1: MainActivity — Aurora-Tiles-Slot im Smartphone-Modus einspeisen**
+- [ ] **Step 1: MainActivity — feed the Aurora tiles slot in smartphone mode**
 
-In `MainActivity.kt` direkt vor dem `KomgaReaderTheme(...)`-Aufruf (displayMode ist Z.137 schon berechnet):
+In `MainActivity.kt`, right before the `KomgaReaderTheme(...)` call (displayMode is already computed at line 137):
 
 ```kotlin
-// Aurora-Card-Kacheln nur im Smartphone-Modus (LCD); E-Ink behält die Default-Kachel.
+// Aurora card tiles only in smartphone mode (LCD); E-Ink keeps the default tile.
 val slotPack = remember(displayMode) {
     if (displayMode == DisplayMode.SMARTPHONE) {
         UiSlotPack(tiles = { s, m -> AuroraSeriesTile(s, m) })
@@ -593,29 +593,29 @@ val slotPack = remember(displayMode) {
     }
 }
 ```
-Und den Aufruf erweitern:
+And extend the call:
 ```kotlin
 KomgaReaderTheme(themeMode = themeMode, slotPack = slotPack, tokenOverride = tokenOverride) {
 ```
-Imports ergänzen: `com.komgareader.app.ui.components.AuroraSeriesTile`, `com.komgareader.ui.slots.UiSlotPack`.
+Add imports: `com.komgareader.app.ui.components.AuroraSeriesTile`, `com.komgareader.ui.slots.UiSlotPack`.
 
-- [ ] **Step 2: HomeShellHost — Aurora-Shell-Override mit L2-Vorrang**
+- [ ] **Step 2: HomeShellHost — Aurora shell override with L2 precedence**
 
-In `HomeScreen.kt` den `displayMode` lesen (SettingsViewModel hat `displayMode`, vgl. MainActivity) und den Override kombinieren:
+In `HomeScreen.kt`, read `displayMode` (SettingsViewModel has `displayMode`, cf. MainActivity) and combine the override:
 
 ```kotlin
 val displayModeStr by settingsVm.displayMode.collectAsState()
 val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
-// L2-UI-Pack-Override schlägt den Aurora-Default; ohne beides → Form-Faktor-Default.
+// An L2 UI-pack override beats the Aurora default; with neither → form-factor default.
 val effectiveOverride = shellOverride ?: auroraShellOverride(displayMode)
 val pack = ShellPackRegistry.forFormFactor(
     resolveFormFactor(layoutMode, configuration.screenWidthDp),
     effectiveOverride,
 )
 ```
-Imports ergänzen: `com.komgareader.app.ui.shell.auroraShellOverride`, `com.komgareader.domain.model.DisplayMode`.
+Add imports: `com.komgareader.app.ui.shell.auroraShellOverride`, `com.komgareader.domain.model.DisplayMode`.
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -624,18 +624,18 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/MainActivity.kt app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt
-git commit -m "feat(ui-pack): Aurora im Host verdrahtet (Card-Tiles + FLOATING_NAV im Smartphone-Modus)"
+git commit -m "feat(ui-pack): Aurora wired into the host (card tiles + FLOATING_NAV in smartphone mode)"
 ```
 
 ---
 
-## Task 7: Debug-Previews (Swap-Beweise)
+## Task 7: Debug previews (swap proofs)
 
 **Files:**
 - Create: `app/src/debug/kotlin/com/komgareader/app/ui/theme/AuroraPackPreview.kt`
 - Create: `app/src/debug/kotlin/com/komgareader/app/ui/shell/FloatingNavShellPreview.kt`
 
-> `@Preview` (nur Debug, keine Nutzer-Einstellung) — beweist den Look in Android-Studio-Preview ohne Emulator. Muster: bestehende `*SlotPreview.kt`.
+> `@Preview` (debug only, no user setting) — proves the look in the Android Studio preview without an emulator. Pattern: existing `*SlotPreview.kt`.
 
 - [ ] **Step 1: AuroraPackPreview (dark + light)**
 
@@ -655,12 +655,12 @@ import androidx.compose.ui.unit.dp
 @Preview(name = "Aurora dark") @Preview(name = "Aurora light")
 @Composable
 private fun AuroraPackPreview() {
-    // Pack direkt anwenden (ohne Geräteklassen-Auflösung), beide Modi via systemDark-Preview.
+    // Apply the pack directly (without device-class resolution), both modes via systemDark preview.
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     MaterialTheme(colorScheme = AuroraPack.colorScheme(dark), shapes = AuroraPack.shapes, typography = AuroraPack.typography) {
         Surface(color = MaterialTheme.colorScheme.background) {
             Column(Modifier.padding(16.dp)) {
-                Text("Bibliothek", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+                Text("Library", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             }
         }
     }
@@ -689,9 +689,9 @@ private fun FloatingNavBarPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             FloatingNavBar(
                 items = listOf(
-                    BottomNavItem(AppIcons.Library, "Bibliothek"),
-                    BottomNavItem(AppIcons.Collections, "Sammlungen"),
-                    BottomNavItem(AppIcons.Settings, "Mehr"),
+                    BottomNavItem(AppIcons.Library, "Library"),
+                    BottomNavItem(AppIcons.Collections, "Collections"),
+                    BottomNavItem(AppIcons.Settings, "More"),
                 ),
                 selectedIndex = 0,
                 onSelect = {},
@@ -701,9 +701,9 @@ private fun FloatingNavBarPreview() {
     }
 }
 ```
-> Falls ein Icon-Name (`AppIcons.Collections`/`Library`) nicht existiert: per `grep "val " ui-api/src/main/kotlin/com/komgareader/ui/icons/AppIcons*.kt` einen vorhandenen IconKey wählen. Preview darf nicht den Build brechen.
+> If an icon name (`AppIcons.Collections`/`Library`) does not exist: pick an existing IconKey via `grep "val " ui-api/src/main/kotlin/com/komgareader/ui/icons/AppIcons*.kt`. The preview must not break the build.
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -712,70 +712,69 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/debug/kotlin/com/komgareader/app/ui/theme/AuroraPackPreview.kt app/src/debug/kotlin/com/komgareader/app/ui/shell/FloatingNavShellPreview.kt
-git commit -m "test(ui-pack): Aurora Theme- + FloatingNav-Previews (Swap-Beweis)"
+git commit -m "test(ui-pack): Aurora theme + floating nav previews (swap proof)"
 ```
 
 ---
 
-## Task 8: Volle Test-Suite + Emulator-E2E
+## Task 8: Full test suite + emulator E2E
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
-- [ ] **Step 1: Unit-Tests grün**
+- [ ] **Step 1: Unit tests green**
 
 Run: `./gradlew :ui-api:testDebugUnitTest :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, keine Fehler.
+Expected: BUILD SUCCESSFUL, no errors.
 
-- [ ] **Step 2: Debug-APK bauen**
+- [ ] **Step 2: Build the debug APK**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 3: Emulator — Smartphone-Modus, Look prüfen**
+- [ ] **Step 3: Emulator — smartphone mode, check the look**
 
-Auf einem Smartphone-AVD (z. B. Pixel, LCD) installieren, App öffnen, Einstellungen → Anzeige-Modus → **Smartphone**. Erwartet sichtbar:
-- Bibliothek: **Card-Kacheln** (runde Ecken 16dp, Schatten), Cover scharf.
-- Unten: **schwebende Pill-Bottom-Nav**, aktives Item als **Cobalt-Pille**.
-- Dark/Light umschalten (Theme-Modus): Dark = Slate `#15171C`, Light = Deeper-Grey `#CDD1D9` mit **dunklerem Nav-Dock**.
+Install on a smartphone AVD (e.g. pixels, LCD), open the app, Settings → Display mode → **Smartphone**. Expected, visible:
+- Library: **card tiles** (rounded 16dp corners, shadow), crisp covers.
+- Bottom: **floating pill bottom nav**, active item as a **cobalt pill**.
+- Switch dark/light (theme mode): Dark = slate `#15171C`, Light = deeper-grey `#CDD1D9` with a **darker nav dock**.
 
-Screenshot dark + light ablegen (Beleg „fertig").
+Save screenshots dark + light (proof of "done").
 
-- [ ] **Step 4: Regression — E-Ink unverändert**
+- [ ] **Step 4: Regression — E-Ink unchanged**
 
-Anzeige-Modus → **E-Ink**: Bibliothek zeigt wieder Default-Kachel (4dp-Border, kein Schatten), Bottom-Bar = `EinkBottomBar`, monochrom. Beweist: Aurora ist sauber auf den Smartphone-Modus begrenzt.
+Display mode → **E-Ink**: library shows the default tile again (4dp border, no shadow), bottom bar = `EinkBottomBar`, monochrome. Proves: Aurora is cleanly limited to smartphone mode.
 
-- [ ] **Step 5: Commit (nur falls Verifikation Fixes nötig machte)**
+- [ ] **Step 5: Commit (only if verification required fixes)**
 
 ```bash
-git add -A && git commit -m "fix(ui-pack): Aurora Emulator-Feinschliff"
+git add -A && git commit -m "fix(ui-pack): Aurora emulator fine-tuning"
 ```
 
 ---
 
-## Task 9: docs-match-code (Pflicht, gleicher Branch)
+## Task 9: docs-match-code (mandatory, same branch)
 
 **Files:**
-- Modify: `.claude/rules/architecture-seams.md` (Theme-Pack-Naht: vierter Built-in `AuroraPack`, LCD-Klasse → Aurora; Shell: `ShellNavStyle.FLOATING_NAV` + `FloatingNavShell`)
-- Modify: `.claude/rules/big-picture-and-goals.md` (Theme-Pack-Zeile: Aurora als LCD-Look; ui-modularity „gebaut"-Liste)
+- Modify: `.claude/rules/architecture-seams.md` (theme-pack seam: fourth built-in `AuroraPack`, LCD class → Aurora; shell: `ShellNavStyle.FLOATING_NAV` + `FloatingNavShell`)
+- Modify: `.claude/rules/big-picture-and-goals.md` (theme-pack line: Aurora as the LCD look; ui-modularity "built" list)
 
-- [ ] **Step 1: Regeln auf Ist-Stand ziehen** — je einen knappen Ist-Absatz ergänzen (Datum 2026-06-12): `AuroraPack` ist der vierte Theme-Built-in, `packFor(LCD)→Aurora` (Lcd Fallback), neue `FLOATING_NAV`-Shell, Card-Tiles via `tiles`-Slot im Smartphone-Modus; Reader unberührt. **Phase 2 (deklaratives `ui_pack.json`-Theme) bleibt Soll.** Keinen Typ als real behaupten, der nicht existiert.
+- [ ] **Step 1: Bring the rules up to actual state** — add one concise actual-state paragraph each (date 2026-06-12): `AuroraPack` is the fourth theme built-in, `packFor(LCD)→Aurora` (Lcd fallback), new `FLOATING_NAV` shell, card tiles via the `tiles` slot in smartphone mode; reader untouched. **Phase 2 (declarative `ui_pack.json` theme) stays a should.** Do not claim any type as real that does not exist.
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add .claude/rules/architecture-seams.md .claude/rules/big-picture-and-goals.md
-git commit -m "docs(ui-pack): docs-match-code — Aurora-Theme + FLOATING_NAV-Shell (Ist)"
+git commit -m "docs(ui-pack): docs-match-code — Aurora theme + FLOATING_NAV shell (actual)"
 ```
 
 ---
 
-## Self-Review (vom Plan-Autor ausgeführt)
+## Self-review (performed by the plan author)
 
-**Spec-Abdeckung:** §2 Tokens → Task 1. §3.1 AuroraPack → Task 1. §3.2 Auswahl (packFor/LcdPack-Fallback) → Task 2. §3.3 FLOATING_NAV-Shell → Task 3+4. §3.4 Card-Tiles → Task 5+6. §3.5 Reader nur Theme → kein Task (bewusst, keine Reader-Änderung). §6 Tests → Task 1-3 (pure) + 7 (Preview) + 8 (E2E). docs-match-code → Task 9. **Phase 2 (§4) bewusst NICHT in diesem Plan** (separater Plan nach Phase 1).
+**Spec coverage:** §2 tokens → Task 1. §3.1 AuroraPack → Task 1. §3.2 selection (packFor/LcdPack fallback) → Task 2. §3.3 FLOATING_NAV shell → Task 3+4. §3.4 card tiles → Task 5+6. §3.5 reader only theme → no task (deliberate, no reader change). §6 tests → Task 1-3 (pure) + 7 (preview) + 8 (E2E). docs-match-code → Task 9. **Phase 2 (§4) deliberately NOT in this plan** (separate plan after phase 1).
 
-**Platzhalter:** keine — jeder Code-Schritt trägt vollständigen Code.
+**Placeholders:** none — every code step carries complete code.
 
-**Typ-Konsistenz:** `AuroraPack`, `auroraShellOverride`, `ShellNavStyle.FLOATING_NAV`, `FloatingNavBar`, `FloatingNavShell`, `AuroraSeriesTile`, `UiSlotPack(tiles=…)`, `TileState` — durchgängig identisch verwendet. `BottomNavItem`-Vertrag aus `EinkBottomBar` wiederverwendet.
+**Type consistency:** `AuroraPack`, `auroraShellOverride`, `ShellNavStyle.FLOATING_NAV`, `FloatingNavBar`, `FloatingNavShell`, `AuroraSeriesTile`, `UiSlotPack(tiles=…)`, `TileState` — used identically throughout. `BottomNavItem` contract from `EinkBottomBar` reused.
 
-**Offene Verifikationspunkte (im Bau zu prüfen, nicht Plan-Lücke):** exakte IconKey-Namen in der Preview (Task 7 Step 2 Hinweis); `SettingsViewModel.displayMode` existiert (von MainActivity belegt); Light-Mode Nav-Dock-Kontrast am Emulator (Task 8).
-```
+**Open verification points (to check during the build, not a plan gap):** exact IconKey names in the preview (Task 7 Step 2 note); `SettingsViewModel.displayMode` exists (proven by MainActivity); light-mode nav-dock contrast on the emulator (Task 8).

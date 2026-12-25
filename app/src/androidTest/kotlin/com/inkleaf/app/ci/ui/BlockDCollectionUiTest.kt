@@ -11,22 +11,22 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §9 Block D — Sammlung über das UI anlegen (D14, nur Erstellen; Sync separat). */
+/** Spec §9 Block D — create a collection via the UI (D14, create only; sync separately). */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class BlockDCollectionUiTest : UiTestBase() {
 
-    @Test fun d14_sammlung_anlegen() {
+    @Test fun d14_create_collection() {
         inject(); seedServers(CiKomga.A); launch()
 
-        composeRule.onNodeWithText("Sammlungen").performClick()
-        composeRule.onNodeWithContentDescription("Neue Sammlung").performClick()
-        composeRule.onNodeWithText("Name der Sammlung").performTextInput("Meine Sammlung")
-        composeRule.onNodeWithText("Erstellen").performClick()
+        composeRule.onNodeWithText("Collections").performClick()
+        composeRule.onNodeWithContentDescription("New collection").performClick()
+        composeRule.onNodeWithText("Name").performTextInput("My collection")
+        composeRule.onNodeWithText("Create").performClick()
 
-        // Die neue Sammlung muss in der Liste erscheinen.
+        // The new collection must appear in the list.
         composeRule.waitUntil(10_000) {
-            composeRule.onAllNodesWithText("Meine Sammlung", substring = true).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("My collection", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

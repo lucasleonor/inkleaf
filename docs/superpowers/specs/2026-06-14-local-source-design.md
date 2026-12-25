@@ -89,7 +89,7 @@ container in V1). `StubSource` fallback still applies if the folder/permission i
 - Series `remoteId` = relative folder path under the root (e.g. `Berserk`).
 - Book `remoteId` = relative file path under the root (e.g. `Berserk/v01.cbz`).
 - Stable across rescans as long as the user does not rename/move files. No DB schema change —
-  the per-record `sourceId` mechanism already namespaces local works; losing the folder falls
+  the per-record `sourceId` mechanism already namespaces local works; losing the folder if
   back to `StubSource` like any other source.
 
 ## Folder Mapping (Komga convention)
@@ -234,7 +234,7 @@ shortcut — that would break agnosticism). Since the source has no renderer:
 - Pure unit tests green (parser, mapping, sort, page-count).
 - E2E green on the emulator (library listing, three readers, covers, progress across restart),
   mixed with a live Komga/OPDS source.
-- Docs nachgezogen: `architecture-seams.md` (Seam A — LocalSource now real),
+- Docs updated: `architecture-seams.md` (Seam A — LocalSource now real),
   `source-extensibility.md` (recipe B reference), CLAUDE.md module table — in the same commit
   as the feature (`docs-match-code`).
 

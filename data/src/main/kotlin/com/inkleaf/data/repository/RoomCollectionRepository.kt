@@ -106,7 +106,7 @@ class RoomCollectionRepository(private val dao: CollectionDao) : CollectionRepos
                 remoteCollectionId = link.remoteCollectionId,
                 status = link.status.name,
                 dirty = link.dirty,
-                updatedAt = link.updatedAt,  // Caller-Timestamp übernehmen (z.B. Server-Stand bei Pull)
+                updatedAt = link.updatedAt,  // take over the caller timestamp (e.g. server state on pull)
             ),
         )
     }
@@ -122,11 +122,11 @@ class RoomCollectionRepository(private val dao: CollectionDao) : CollectionRepos
     }
 
     override suspend fun removeSource(sourceId: Long) {
-        // Vor dem Löschen: welche Sammlungen berührt diese Quelle überhaupt?
+        // Before deleting: which collections does this source touch at all?
         val affected = (dao.collectionIdsWithMemberSource(sourceId) + dao.collectionIdsWithLinkSource(sourceId)).toSet()
         dao.clearMembersForSource(sourceId)
         dao.clearLinksForSource(sourceId)
-        // Nur die berührten Sammlungen, die jetzt komplett leer sind, ganz entfernen.
+        // Only fully remove the touched collections that are now completely empty.
         affected.forEach { id ->
             if (dao.memberCount(id) == 0 && dao.linkCount(id) == 0) {
                 dao.deleteCollection(id)

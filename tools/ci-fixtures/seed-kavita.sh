@@ -1,8 +1,8 @@
 #!/bin/bash
-# Seedet eine frische Kavita-Instanz: Admin registrieren (erster User = Admin), Library anlegen,
-# scannen. Gibt "KAVITA_URL=…" und "KAVITA_KEY=…" auf STDOUT aus. Idempotent: ein schon
-# registrierter Admin wird per Login wiederverwendet, eine vorhandene Library nicht doppelt angelegt.
-# API verifiziert gegen jvmilazz0/kavita:latest (siehe local-test-kavita). Usage: seed-kavita.sh <base-url>
+# Seeds a fresh Kavita instance: register admin (first user = admin), create a library,
+# scan. Prints "KAVITA_URL=…" and "KAVITA_KEY=…" to STDOUT. Idempotent: an already
+# registered admin is reused via login, an existing library is not created twice.
+# API verified against jvmilazz0/kavita:latest (see local-test-kavita). Usage: seed-kavita.sh <base-url>
 set -euo pipefail
 
 readonly ADMIN_USER="ci-admin"
@@ -17,10 +17,10 @@ wait_up() {
     fi
     sleep 2
   done
-  err "Kavita unter ${base} nicht erreichbar"; return 1
+  err "Kavita at ${base} not reachable"; return 1
 }
 
-# Registriert den Admin (erster User) oder loggt ein, falls schon vorhanden. Echo: JSON mit token+apiKey.
+# Registers the admin (first user) or logs in if already present. Echo: JSON with token+apiKey.
 auth() {
   local base="$1" resp
   resp="$(curl -fsS -m 15 -X POST "${base}/api/account/register" -H 'Content-Type: application/json' \
@@ -39,20 +39,20 @@ main() {
   auth_json="$(auth "${base}")"
   token="$(echo "${auth_json}" | jq -r '.token')"
   key="$(echo "${auth_json}" | jq -r '.apiKey')"
-  if [[ -z "${token}" || "${token}" == "null" ]]; then err "kein Token erhalten"; return 1; fi
+  if [[ -z "${token}" || "${token}" == "null" ]]; then err "no token received"; return 1; fi
 
   libs="$(curl -fsS -m 15 "${base}/api/library/libraries" -H "Authorization: Bearer ${token}" 2>/dev/null || echo '[]')"
   if [[ "$(echo "${libs}" | jq 'length')" -eq 0 ]]; then
     curl -fsS -m 15 -X POST "${base}/api/library/create" \
       -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
       -d '{"name":"CI Manga","type":0,"folders":["/manga"],"fileGroupTypes":[1,2,3,4],"excludePatterns":[]}' >/dev/null
-    err "Library 'CI Manga' angelegt"
+    err "Library 'CI Manga' created"
   else
-    err "Library existiert bereits"
+    err "Library already exists"
   fi
   curl -fsS -m 15 -X POST "${base}/api/library/scan?libraryId=1&force=true" \
     -H "Authorization: Bearer ${token}" >/dev/null 2>&1 || true
-  err "Scan angestoßen"
+  err "Scan triggered"
 
   echo "KAVITA_URL=${base}"
   echo "KAVITA_KEY=${key}"

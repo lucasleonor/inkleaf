@@ -14,7 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §9 Block C — deterministischer Reader-Dispatch auf echten Fixture-Metadaten. */
+/** Spec §9 Block C — deterministic reader dispatch on real fixture metadata. */
 @RunWith(AndroidJUnit4::class)
 class BlockCViewerDispatchTest {
 
@@ -27,52 +27,52 @@ class BlockCViewerDispatchTest {
     private suspend fun firstSeries(source: BrowsableSource, title: String) =
         source.browse(0, SourceFilter()).items.first { it.title == title }
 
-    /** C9: Manga (CBZ) mit Shelf-Tag MANGA → der für MANGA definierte Viewer (paged-Familie). */
-    @Test fun c9_manga_dispatcht_auf_manga_viewer() = runTest {
+    /** C9: Manga (CBZ) with shelf tag MANGA → the viewer defined for MANGA (paged family). */
+    @Test fun c9_manga_dispatches_to_manga_viewer() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val series = firstSeries(source, CiFixtures.MANGA_SERIES)
         val book = source.books(series.remoteId).first()
-        assertEquals("Manga-Buch ist ein Archiv (CBZ)", BookFormat.CBZ, book.format)
+        assertEquals("Manga book is an archive (CBZ)", BookFormat.CBZ, book.format)
 
         val viewer = resolve(series, book, fallback = ContentType.MANGA)
-        assertEquals("MANGA-Shelf → MANGA-Viewer", resolve.forContentType(ContentType.MANGA), viewer)
+        assertEquals("MANGA shelf → MANGA viewer", resolve.forContentType(ContentType.MANGA), viewer)
     }
 
-    /** C10: Webtoon (CBZ) mit Shelf-Tag WEBTOON → Webtoon-Viewer. */
-    @Test fun c10_webtoon_dispatcht_auf_webtoon_viewer() = runTest {
+    /** C10: Webtoon (CBZ) with shelf tag WEBTOON → webtoon viewer. */
+    @Test fun c10_webtoon_dispatches_to_webtoon_viewer() = runTest {
         stack.register(CiKomga.B)
         val source = stack.activeSource.all().first()
         val series = firstSeries(source, CiFixtures.WEBTOON_SERIES)
         val book = source.books(series.remoteId).first()
 
         val viewer = resolve(series, book, fallback = ContentType.WEBTOON)
-        assertEquals("WEBTOON-Shelf → WEBTOON-Viewer", ViewerType.WEBTOON, viewer)
+        assertEquals("WEBTOON shelf → WEBTOON viewer", ViewerType.WEBTOON, viewer)
     }
 
-    /** C11: Novel (EPUB) → NOVEL-Viewer, unabhängig vom Shelf-Tag (Format schlägt Fallback). */
-    @Test fun c11_novel_epub_dispatcht_auf_novel_viewer() = runTest {
+    /** C11: Novel (EPUB) → NOVEL viewer, regardless of the shelf tag (format beats fallback). */
+    @Test fun c11_novel_epub_dispatches_to_novel_viewer() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val series = firstSeries(source, CiFixtures.NOVELS_A.first()) // "Alpha-Novel"
         val book = source.books(series.remoteId).first()
-        assertEquals("Novel-Buch ist EPUB", BookFormat.EPUB, book.format)
+        assertEquals("Novel book is EPUB", BookFormat.EPUB, book.format)
 
-        // Selbst mit irreführendem Fallback MANGA muss EPUB → NOVEL gewinnen.
+        // Even with a misleading MANGA fallback, EPUB → NOVEL must win.
         val viewer = resolve(series, book, fallback = ContentType.MANGA)
-        assertEquals("EPUB → NOVEL (Format schlägt Shelf-Fallback)", ViewerType.NOVEL, viewer)
+        assertEquals("EPUB → NOVEL (format beats shelf fallback)", ViewerType.NOVEL, viewer)
     }
 
-    /** C12: contentTypeOverride schlägt den Shelf-Fallback (kein Auto-Erkennen). */
-    @Test fun c12_override_schlaegt_shelf_fallback() = runTest {
+    /** C12: contentTypeOverride beats the shelf fallback (no auto-detection). */
+    @Test fun c12_override_beats_shelf_fallback() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val series = firstSeries(source, CiFixtures.MANGA_SERIES)
         val book = source.books(series.remoteId).first()
 
-        // Manga-Serie künstlich auf NOVEL übersteuert → Override gewinnt gegen MANGA-Fallback.
+        // Artificially override the manga series to NOVEL → override wins against the MANGA fallback.
         val overridden = series.copy(contentTypeOverride = ContentType.NOVEL)
         val viewer = resolve(overridden, book, fallback = ContentType.MANGA)
-        assertEquals("Override NOVEL schlägt Fallback MANGA", ViewerType.NOVEL, viewer)
+        assertEquals("Override NOVEL beats fallback MANGA", ViewerType.NOVEL, viewer)
     }
 }

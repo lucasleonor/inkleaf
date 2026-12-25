@@ -12,7 +12,7 @@ class KomgaFormatTest {
     }
 
     @Test
-    fun `rar in allen Varianten ergibt CBR`() {
+    fun `rar in all variants yields CBR`() {
         assertEquals(BookFormat.CBR, mediaTypeToFormat("application/x-rar-compressed"))
         assertEquals(BookFormat.CBR, mediaTypeToFormat("application/x-rar-compressed; version=5"))
     }
@@ -28,7 +28,7 @@ class KomgaFormatTest {
     }
 
     @Test
-    fun `unbekannter Typ fällt auf CBZ zurück`() {
+    fun `unknown type falls back to CBZ`() {
         assertEquals(BookFormat.CBZ, mediaTypeToFormat("application/octet-stream"))
     }
 }

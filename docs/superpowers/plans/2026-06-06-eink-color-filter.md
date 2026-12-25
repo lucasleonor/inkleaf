@@ -1,48 +1,48 @@
-# E-Ink-Farbfilter Implementation Plan
+# E-Ink-color filter Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Alle in der App angezeigten Bilder (Cover + Reader-Seiten) zentral über ein wählbares
-ColorMatrix-Profil filtern, damit Farben auf dem Kaleido-3-E-Ink-Display originalgetreuer wirken.
+**Goal:** Filter all images shown in the app (covers + reader pages) centrally via a selectable
+ColorMatrix profile, so colors look more true-to-original on the Kaleido-3 E-ink display.
 
-**Architecture:** Eine Compose-`colorFilter`-Naht: ein `CompositionLocal<ColorFilter?>` aus dem
-aktiven `ColorProfile`, gelesen von zwei dünnen Wrappern (`FilteredAsyncImage`/`FilteredImage`),
-durch die alle Bild-Aufrufstellen fließen. Profile in einer neuen Room-Tabelle (CRUD), Aktiv-Pointer
-in der bestehenden Settings-KV-Tabelle. Pure Matrix-Mathematik im `domain`-Modul (TDD).
+**Architecture:** A Compose `colorFilter` seam: a `CompositionLocal<ColorFilter?>` from the
+active `ColorProfile`, read by two thin wrappers (`FilteredAsyncImage`/`FilteredImage`),
+through which all image call sites flow. Profiles in a new Room table (CRUD), active pointer
+in the existing settings KV table. Pure matrix math in the `domain` module (test-driven).
 
-**Tech Stack:** Kotlin, Jetpack Compose, Coil, Room, Hilt, kotlin.test (JUnit5) für Domain-Unit-Tests,
-androidTest (instrumentiert) für Room/Migration.
+**Tech Stack:** Kotlin, Jetpack Compose, Coil, Room, Hilt, kotlin.test (JUnit5) for domain unit tests,
+androidTest (instrumented) for Room/migration.
 
 **Spec:** `docs/superpowers/specs/2026-06-06-eink-color-filter-design.md`
 
-**Konventionen (verbindlich):**
-- Echte Umlaute/ß überall (Code-Kommentare, Strings, Commits). Nie ae/oe/ue/ss.
-- E-Ink-Designsprache: flach, Hairline/strongBorder statt Schatten, keine Animation, monochrom.
-- Bash-Befehle als Oneliner ohne Newlines.
-- Commit-Footer: `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`.
-- Sichtbarer Text nur über `i18n` (DE+EN, beide Objekte + Interface pflegen).
+**Conventions (binding):**
+- Real umlaut characters everywhere (code comments, strings, commits). Never ae/oe/ue/ss.
+- E-ink design language: flat, hairline/strongBorder instead of shadows, no animation, monochrome.
+- Bash commands as one-liners without newlines.
+- commit footer: `Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`.
+- Visible text only via `i18n` (DE+EN, maintain both objects + interface).
 
 ---
 
-### Task 1: Baseline verifizieren
+### Task 1: Verify baseline
 
-**Files:** keine Änderung.
+**Files:** no change.
 
-- [ ] **Step 1: Build + Domain-Tests grün als Ausgangsbasis**
+- [ ] **Step 1: Build + domain tests green as the starting point**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :domain:test :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Falls nicht: STOPP, Baseline-Bruch melden, nicht weiterarbeiten.
+Expected: BUILD SUCCESSFUL. If not: STOP, report baseline breakage, do not continue.
 
 ---
 
-### Task 2: Domain — `ColorProfile` + `buildColorMatrix` (pure, TDD)
+### Task 2: Domain — `ColorProfile` + `buildColorMatrix` (pure, test-driven)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ColorProfile.kt`
 - Create: `domain/src/main/kotlin/com/komgareader/domain/color/ColorFilterMatrix.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/color/ColorFilterMatrixTest.kt`
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 `domain/src/test/kotlin/com/komgareader/domain/color/ColorFilterMatrixTest.kt`:
 ```kotlin
@@ -56,7 +56,7 @@ class ColorFilterMatrixTest {
     private val tol = 1e-4f
 
     @Test
-    fun `neutrale Werte ergeben die Identitaetsmatrix`() {
+    fun `neutral values yield the identity matrix`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 1f, brightness = 0f)
         val expected = floatArrayOf(
             1f, 0f, 0f, 0f, 0f,
@@ -68,9 +68,9 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Saettigung 0 mappt jeden Kanal auf die Rec709-Luminanz`() {
+    fun `saturation 0 maps every channel to the Rec709 luma`() {
         val m = buildColorMatrix(saturation = 0f, contrast = 1f, brightness = 0f)
-        // R-Zeile == G-Zeile == B-Zeile == Luminanzgewichte
+        // R row == G row == B row == luminance weights
         listOf(0, 5, 10).forEach { row ->
             assertEquals(0.213f, m[row + 0], tol)
             assertEquals(0.715f, m[row + 1], tol)
@@ -79,14 +79,14 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Kontrast 0_5 halbiert die Diagonale und versetzt um den Pivot`() {
+    fun `contrast 0_5 halves the diagonal and offsets by the pivot`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 0.5f, brightness = 0f)
         assertEquals(0.5f, m[0], tol)                 // R-Diagonale = c
         assertEquals(0.5f * 127.5f, m[4], tol)        // Offset = (1-c)*127.5 = 63.75
     }
 
     @Test
-    fun `Helligkeit addiert einen linearen Offset`() {
+    fun `brightness adds a linear offset`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 1f, brightness = 0.5f)
         assertEquals(0.5f * 255f, m[4], tol)          // Offset = brightness*255 = 127.5
         assertEquals(0.5f * 255f, m[9], tol)
@@ -94,7 +94,7 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Alpha-Zeile bleibt unveraendert`() {
+    fun `alpha row stays unchanged`() {
         val m = buildColorMatrix(saturation = 1.4f, contrast = 1.2f, brightness = 0.1f)
         assertEquals(0f, m[15], tol); assertEquals(0f, m[16], tol)
         assertEquals(0f, m[17], tol); assertEquals(1f, m[18], tol); assertEquals(0f, m[19], tol)
@@ -102,25 +102,25 @@ class ColorFilterMatrixTest {
 }
 ```
 
-- [ ] **Step 2: Test ausführen, Fehlschlag verifizieren**
+- [ ] **Step 2: Run test, verify failure**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :domain:test --tests "com.komgareader.domain.color.ColorFilterMatrixTest"`
-Expected: FAIL — `buildColorMatrix` ungelöst (Compile-Fehler).
+Expected: FAIL — `buildColorMatrix` unresolved (compile error).
 
-- [ ] **Step 3: `ColorProfile`-Modell anlegen**
+- [ ] **Step 3: Create the `ColorProfile` model**
 
 `domain/src/main/kotlin/com/komgareader/domain/model/ColorProfile.kt`:
 ```kotlin
 package com.komgareader.domain.model
 
 /**
- * Ein benanntes E-Ink-Farbfilter-Profil. Quellen-/geräteneutral: nur Zahlen, die zu einer
- * ColorMatrix werden (siehe [com.komgareader.domain.color.buildColorMatrix]).
+ * A named E-ink color-filter profile. Source/device-neutral: only numbers that map to a
+ * map to a ColorMatrix (see [com.komgareader.domain.color.buildColorMatrix]).
  *
- * @param saturation 1.0 = neutral, 0.0 = Graustufen, >1 = kräftiger (Kaleido-Ausgleich).
- * @param contrast   1.0 = neutral; skaliert um den Mittelwert.
- * @param brightness 0.0 = neutral; linearer Offset.
- * @param builtIn    mitgeliefert → nicht editier-/löschbar (nur duplizierbar).
+ * @param saturation 1.0 = neutral, 0.0 = grayscale, >1 = more vivid (Kaleido compensation).
+ * @param contrast   1.0 = neutral; scales around the mean.
+ * @param brightness 0.0 = neutral; linear offset.
+ * @param builtIn    shipped → not editable/deletable (only duplicable).
  */
 data class ColorProfile(
     val id: Long,
@@ -130,33 +130,33 @@ data class ColorProfile(
     val brightness: Float,
     val builtIn: Boolean,
 ) {
-    /** True, wenn das Profil nichts verändert (kein Filter nötig). */
+     /** True when the profile changes nothing (no filter needed). */
     val isNeutral: Boolean get() = saturation == 1f && contrast == 1f && brightness == 0f
 
     companion object {
-        /** Fallback, wenn kein aktives Profil existiert: kein Filter. */
+        /** Fallback when no profile is active: no filter. */
         val OFF = ColorProfile(id = 1L, name = "Aus", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true)
     }
 }
 ```
 
-- [ ] **Step 4: `buildColorMatrix` implementieren**
+- [ ] **Step 4: `buildColorMatrix` implement**
 
 `domain/src/main/kotlin/com/komgareader/domain/color/ColorFilterMatrix.kt`:
 ```kotlin
 package com.komgareader.domain.color
 
 /**
- * Baut eine row-major 4x5-ColorMatrix (FloatArray, länge 20) im 0..255-Wertebereich,
- * kompatibel mit androidx.compose.ui.graphics.ColorMatrix.
+ * Builds a row-major 4x5 ColorMatrix (FloatArray, length 20) in the 0..255 value range,
+ * compatible with androidx.compose.ui.graphics.ColorMatrix.
  *
- * Reihenfolge der Wirkung: Sättigung (Rec.709-Luminanz) → Kontrast (Pivot 127.5) →
- * lineare Helligkeit. Da Kontrast/Helligkeit reine Skalierung+Offset sind, lässt sich
- * die Verkettung analytisch zusammenfassen: out = c * (Sat·in) + ((1-c)*127.5 + b*255).
+ * Order of effect: saturation (Rec.709 luminance) → contrast (pivot 127.5) →
+ * linear brightness. Since contrast/brightness are pure scaling+offset, they can be
+ * the chaining can be summarized analytically: out = c * (Sat·in) + ((1-c)*127.5 + b*255).
  *
  * @param saturation 1.0 = neutral, 0.0 = Graustufen.
  * @param contrast   1.0 = neutral.
- * @param brightness 0.0 = neutral; 1.0 entspricht +255.
+ * @param brightness 0.0 = neutral; 1.0 corresponds +255.
  */
 fun buildColorMatrix(saturation: Float, contrast: Float, brightness: Float): FloatArray {
     val lr = 0.213f
@@ -178,29 +178,29 @@ fun buildColorMatrix(saturation: Float, contrast: Float, brightness: Float): Flo
 }
 ```
 
-- [ ] **Step 5: Test ausführen, grün verifizieren**
+- [ ] **Step 5: Run test, verify green**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :domain:test --tests "com.komgareader.domain.color.ColorFilterMatrixTest"`
-Expected: PASS (5 Tests grün).
+Expected: PASS (5 tests green).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/ColorProfile.kt domain/src/main/kotlin/com/komgareader/domain/color/ColorFilterMatrix.kt domain/src/test/kotlin/com/komgareader/domain/color/ColorFilterMatrixTest.kt
-git commit -m "feat(domain): ColorProfile + buildColorMatrix (Sättigung/Kontrast/Helligkeit)
+git commit -m "feat(domain): ColorProfile + buildColorMatrix (saturation/contrast/brightness)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 3: Domain — `ColorProfileRepository`-Interface + Settings-Aktiv-Pointer
+### Task 3: Domain — `ColorProfileRepository` interface + settings active pointer
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/repository/ColorProfileRepository.kt`
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt`
 
-- [ ] **Step 1: `ColorProfileRepository`-Interface anlegen**
+- [ ] **Step 1: `ColorProfileRepository`-Interface create**
 
 `domain/src/main/kotlin/com/komgareader/domain/repository/ColorProfileRepository.kt`:
 ```kotlin
@@ -209,48 +209,48 @@ package com.komgareader.domain.repository
 import com.komgareader.domain.model.ColorProfile
 import kotlinx.coroutines.flow.Flow
 
-/** Verwaltung der E-Ink-Farbfilter-Profile. Quellen-/geräteneutral. */
+/** Management of the E-ink color-filter profiles. Source/device-neutral. */
 interface ColorProfileRepository {
-    /** Alle Profile (Built-ins zuerst), reaktiv. */
+    /** All profiles (built-ins first), reactive. */
     fun observeAll(): Flow<List<ColorProfile>>
 
-    /** Das aktive Profil; fällt auf [ColorProfile.OFF] zurück, nie leer. */
+     /** The active profile; falls back to [ColorProfile.OFF], never empty. */
     fun observeActive(): Flow<ColorProfile>
 
-    /** Legt an oder aktualisiert; gibt die id zurück. Built-ins dürfen nicht aktualisiert werden. */
+     /** Creates or updates; returns the id. Built-ins must not be updated. */
     suspend fun upsert(profile: ColorProfile): Long
 
-    /** Löscht ein Custom-Profil. Built-ins werden ignoriert. */
+     /** Deletes a custom profile. Built-ins are ignored. */
     suspend fun delete(id: Long)
 
-    /** Markiert das Profil [id] als aktiv. */
+    /** Marks profile [id] as active. */
     suspend fun setActive(id: Long)
 }
 ```
 
-- [ ] **Step 2: `SettingsRepository` um Aktiv-Pointer erweitern**
+- [ ] **Step 2: Extend `SettingsRepository` with the active pointer**
 
-In `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt` innerhalb des
-`interface Strings`-… nein, des `interface SettingsRepository`-Blocks ergänzen — neue Zeilen
-nach `val downloadDir`:
+In `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt` within the
+`interface Strings`-… no, add to the `interface SettingsRepository` block — new lines
+after `val downloadDir`:
 ```kotlin
-    val activeColorProfileId: Flow<Long?>  // id des aktiven Farbfilter-Profils, null = noch keines gesetzt
+    val activeColorProfileId: Flow<Long?>  // id of the active color-filter profile, null = none set yet
 ```
-und nach `suspend fun setDownloadDir(uri: String?)`:
+and after `suspend fun setDownloadDir(uri: String?)`:
 ```kotlin
     suspend fun setActiveColorProfileId(id: Long)
 ```
 
-- [ ] **Step 3: Compile verifizieren**
+- [ ] **Step 3: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :domain:compileKotlin`
-Expected: BUILD SUCCESSFUL (RoomSettingsRepository wird in Task 5 angepasst; `:domain` allein hat keine Impl).
+Expected: BUILD SUCCESSFUL (`RoomSettingsRepository` is adapted in Task 5; `:domain` alone has no impl).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/repository/ColorProfileRepository.kt domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt
-git commit -m "feat(domain): ColorProfileRepository-Interface + Settings-Aktiv-Pointer
+git commit -m "feat(domain): ColorProfileRepository interface + settings active pointer
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -263,11 +263,11 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/Entities.kt`
 - Create: `data/src/main/kotlin/com/komgareader/data/db/ColorProfileDao.kt`
 
-- [ ] **Step 1: Entity ergänzen**
+- [ ] **Step 1: Add entity**
 
-Ans Ende von `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` anhängen:
+Append to the end of `data/src/main/kotlin/com/komgareader/data/db/Entities.kt`:
 ```kotlin
-/** Persistiertes E-Ink-Farbfilter-Profil. */
+/** Persisted E-Ink color-filter profile. */
 @Entity(tableName = "color_profiles")
 data class ColorProfileEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -279,7 +279,7 @@ data class ColorProfileEntity(
 )
 ```
 
-- [ ] **Step 2: DAO anlegen**
+- [ ] **Step 2: DAO create**
 
 `data/src/main/kotlin/com/komgareader/data/db/ColorProfileDao.kt`:
 ```kotlin
@@ -294,7 +294,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ColorProfileDao {
-    /** Built-ins zuerst, dann alphabetisch. */
+    /** Built-ins first, then alphabetical. */
     @Query("SELECT * FROM color_profiles ORDER BY builtIn DESC, name ASC")
     fun observeAll(): Flow<List<ColorProfileEntity>>
 
@@ -309,7 +309,7 @@ interface ColorProfileDao {
 }
 ```
 
-- [ ] **Step 3: Compile verifizieren (Entity noch nicht in @Database — kommt Task 6)**
+- [ ] **Step 3: Verify compile (entity not yet in @Database — comes in Task 6)**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :data:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -325,14 +325,14 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ---
 
-### Task 5: Data — `RoomColorProfileRepository` + Settings-Impl (TDD: Fallback-Logik)
+### Task 5: Data — `RoomColorProfileRepository` + Settings-Impl (test-driven: fallback logic)
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/repository/RoomColorProfileRepository.kt`
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomColorProfileRepositoryTest.kt`
 
-- [ ] **Step 1: Failing test (Fake-DAO, JVM) schreiben**
+- [ ] **Step 1: Failing test (Fake-DAO, JVM) write**
 
 `data/src/test/kotlin/com/komgareader/data/repository/RoomColorProfileRepositoryTest.kt`:
 ```kotlin
@@ -349,7 +349,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** In-Memory-Fake des DAO — testet die Mapping-/Fallback-Logik ohne echtes Room. */
+/** In-memory fake of the DAO — tests the mapping/fallback logic without real Room. */
 private class FakeColorProfileDao : ColorProfileDao {
     val rows = MutableStateFlow<List<ColorProfileEntity>>(emptyList())
     override fun observeAll(): Flow<List<ColorProfileEntity>> = rows
@@ -365,7 +365,7 @@ private class FakeColorProfileDao : ColorProfileDao {
     }
 }
 
-/** Fake der Aktiv-Pointer-Quelle. */
+/** Fake of the active-pointer source. */
 private class FakeActivePointer {
     val flow = MutableStateFlow<Long?>(null)
 }
@@ -376,7 +376,7 @@ class RoomColorProfileRepositoryTest {
         RoomColorProfileRepository(dao, pointer.flow) { pointer.flow.value = it }
 
     @Test
-    fun `observeActive faellt auf OFF zurueck wenn kein Pointer gesetzt`() = runTest {
+    fun `observeActive falls back to OFF when no pointer is set`() = runTest {
         val dao = FakeColorProfileDao()
         dao.rows.value = listOf(ColorProfileEntity(1, "Aus", 1f, 1f, 0f, true))
         val active = repo(dao, FakeActivePointer()).observeActive().first()
@@ -384,7 +384,7 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `observeActive liefert das Profil zum Pointer`() = runTest {
+    fun `observeActive returns the profile for the pointer`() = runTest {
         val dao = FakeColorProfileDao()
         dao.rows.value = listOf(
             ColorProfileEntity(1, "Aus", 1f, 1f, 0f, true),
@@ -397,7 +397,7 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `observeAll mappt Entities zu Domain-Profilen`() = runTest {
+    fun `observeAll maps entities to domain profiles`() = runTest {
         val dao = FakeColorProfileDao()
         dao.rows.value = listOf(ColorProfileEntity(2, "Custom", 1.2f, 1.1f, 0f, false))
         val all = repo(dao, FakeActivePointer()).observeAll().first()
@@ -407,23 +407,23 @@ class RoomColorProfileRepositoryTest {
     }
 
     @Test
-    fun `upsert eines Built-ins wird abgelehnt`() = runTest {
+    fun `upsert of a built-in is rejected`() = runTest {
         val dao = FakeColorProfileDao()
         val r = repo(dao, FakeActivePointer())
         try {
             r.upsert(ColorProfile(id = 1, name = "x", saturation = 1f, contrast = 1f, brightness = 0f, builtIn = true))
-            kotlin.test.fail("erwartete IllegalArgumentException")
-        } catch (_: IllegalArgumentException) { /* erwartet */ }
+            kotlin.test.fail("expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) { /* expected */ }
     }
 }
 ```
 
-- [ ] **Step 2: Test ausführen, Fehlschlag verifizieren**
+- [ ] **Step 2: Run test, verify failure**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomColorProfileRepositoryTest"`
-Expected: FAIL — `RoomColorProfileRepository` ungelöst.
+Expected: FAIL — `RoomColorProfileRepository` unresolved.
 
-- [ ] **Step 3: `RoomColorProfileRepository` implementieren**
+- [ ] **Step 3: `RoomColorProfileRepository` implement**
 
 `data/src/main/kotlin/com/komgareader/data/repository/RoomColorProfileRepository.kt`:
 ```kotlin
@@ -438,9 +438,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /**
- * Room-gestützte Profilverwaltung. Der Aktiv-Pointer lebt in der Settings-KV-Tabelle und
- * wird hier als Flow + Setter hereingereicht (von [RoomSettingsRepository] verdrahtet via DI),
- * damit dieses Repo nur eine Verantwortung hat.
+ * Room-backed profile management. The active pointer lives in the settings KV table and
+ * is passed in here as a flow + setter (wired by [RoomSettingsRepository] via DI),
+ * so that this repo has only one responsibility.
  */
 class RoomColorProfileRepository(
     private val dao: ColorProfileDao,
@@ -457,7 +457,7 @@ class RoomColorProfileRepository(
         }
 
     override suspend fun upsert(profile: ColorProfile): Long {
-        require(!profile.builtIn) { "Built-in-Profile dürfen nicht verändert werden" }
+         require(!profile.builtIn) { "Built-in profiles must not be modified" }
         return dao.upsert(profile.toEntity())
     }
 
@@ -473,43 +473,43 @@ private fun ColorProfile.toEntity() =
     ColorProfileEntity(id, name, saturation, contrast, brightness, builtIn)
 ```
 
-- [ ] **Step 4: `RoomSettingsRepository` um Aktiv-Pointer erweitern**
+- [ ] **Step 4: Extend `RoomSettingsRepository` with the active pointer**
 
 In `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt`:
 
-Import ergänzen (oben):
+Add import (at the top):
 ```kotlin
 import kotlinx.coroutines.flow.Flow
 ```
-(bereits vorhanden — sicherstellen.)
+(already present — make sure.)
 
-Nach `override val downloadDir` ergänzen:
+After `override val downloadDir` add:
 ```kotlin
     override val activeColorProfileId: Flow<Long?> =
         dao.observe(KEY_ACTIVE_COLOR_PROFILE).map { it?.toLongOrNull() }
 ```
-Nach `setDownloadDir` ergänzen:
+After `setDownloadDir` add:
 ```kotlin
     override suspend fun setActiveColorProfileId(id: Long) =
         dao.put(SettingEntity(KEY_ACTIVE_COLOR_PROFILE, id.toString()))
 ```
-Im `companion object` ergänzen:
+In the `companion object` add:
 ```kotlin
         const val KEY_ACTIVE_COLOR_PROFILE = "active_color_profile_id"
 ```
-**Wichtig:** das `private companion object` auf `companion object` lockern, damit DI den Key-Default
-nicht braucht — nein, bleibt `private`. Der Key wird nur intern genutzt. Belassen als `private companion object`.
+**Important:** loosen the `private companion object` to `companion object` so DI does not need the key default
+— no, it stays `private`. The key is only used internally. Leave it as `private companion object`.
 
-- [ ] **Step 5: Test ausführen, grün verifizieren**
+- [ ] **Step 5: Run test, verify green**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomColorProfileRepositoryTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/repository/RoomColorProfileRepository.kt data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt data/src/test/kotlin/com/komgareader/data/repository/RoomColorProfileRepositoryTest.kt
-git commit -m "feat(data): RoomColorProfileRepository + Settings-Aktiv-Pointer (Fallback getestet)
+git commit -m "feat(data): RoomColorProfileRepository + settings active pointer (fallback tested)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -523,10 +523,10 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`
 - Test: `data/src/androidTest/kotlin/com/komgareader/data/ColorProfileMigrationTest.kt`
 
-- [ ] **Step 1: `@Database` + Migration ergänzen**
+- [ ] **Step 1: Add `@Database` + migration**
 
-In `AppDatabase.kt`: `entities`-Liste um `ColorProfileEntity::class` erweitern, `version = 6` → `version = 7`,
-DAO-Getter ergänzen:
+In `AppDatabase.kt`: extend the `entities` list with `ColorProfileEntity::class`, `version = 6` → `version = 7`,
+add DAO getter:
 ```kotlin
 @Database(
     entities = [
@@ -545,11 +545,11 @@ abstract class AppDatabase : RoomDatabase() {
 }
 ```
 
-Ans Ende von `AppDatabase.kt` anhängen:
+Append to the end of `AppDatabase.kt`:
 ```kotlin
 /**
- * v6 → v7: color_profiles-Tabelle für E-Ink-Farbfilter-Profile. Seedet zwei Built-ins
- * (Aus = neutral, Boox Go Color 7 Gen2 = Kaleido-getunt) und setzt das Go-7-Profil aktiv.
+ * v6 → v7: color_profiles table for E-ink color-filter profiles. Seeds two built-ins
+ * (Aus = neutral, Boox Go Color 7 Gen2 = Kaleido-tuned) and sets the Go-7 profile active.
  */
 val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -571,7 +571,7 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
             "INSERT INTO `color_profiles` (`id`,`name`,`saturation`,`contrast`,`brightness`,`builtIn`) " +
                 "VALUES (2,'Boox Go Color 7 Gen2',1.4,1.15,0.05,1)",
         )
-        // Aktiv-Pointer = Go-7-Profil (Zielgerät). Settings-KV-Tabelle.
+         // Active pointer = Go-7 profile (target device). Settings KV table.
         db.execSQL(
             "INSERT OR REPLACE INTO `settings` (`key`,`value`) VALUES ('active_color_profile_id','2')",
         )
@@ -579,9 +579,9 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
 }
 ```
 
-- [ ] **Step 2: Migration registrieren + DAO/Repo in DI bereitstellen**
+- [ ] **Step 2: Register migration + provide DAO/Repo in DI**
 
-In `DataModule.kt`: Import `MIGRATION_6_7` ergänzen und in `addMigrations(...)` anhängen:
+In `DataModule.kt`: add import `MIGRATION_6_7` and append in `addMigrations(...)`:
 ```kotlin
 import com.komgareader.data.db.MIGRATION_6_7
 ```
@@ -589,8 +589,8 @@ import com.komgareader.data.db.MIGRATION_6_7
             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 ```
 
-Provider ergänzen (im `object DataModule`), Imports `ColorProfileRepository`, `RoomColorProfileRepository`,
-`SettingsRepository`-Impl-Zugriff für den Pointer:
+Add provider (in the `object DataModule`), imports `ColorProfileRepository`, `RoomColorProfileRepository`,
+`SettingsRepository` impl access for the pointer:
 ```kotlin
     @Provides @Singleton
     fun colorProfileRepository(
@@ -603,13 +603,13 @@ Provider ergänzen (im `object DataModule`), Imports `ColorProfileRepository`, `
             setActivePointer = { settings.setActiveColorProfileId(it) },
         )
 ```
-Imports oben in `DataModule.kt` ergänzen:
+Add imports at the top of `DataModule.kt`:
 ```kotlin
 import com.komgareader.data.repository.RoomColorProfileRepository
 import com.komgareader.domain.repository.ColorProfileRepository
 ```
 
-- [ ] **Step 3: Instrumentierten Migrationstest schreiben**
+- [ ] **Step 3: write an instrumented migration test**
 
 `data/src/androidTest/kotlin/com/komgareader/data/ColorProfileMigrationTest.kt`:
 ```kotlin
@@ -641,7 +641,7 @@ class ColorProfileMigrationTest {
     @Test
     fun migration6To7_seedsBuiltInsAndSetsActive() {
         val name = "migration-test.db"
-        // v6 anlegen (leer reicht; Schema kommt aus den Bundled-Schemas nicht — daher manuell minimal).
+        // create v6 (empty is enough; the schema does not come from the bundled schemas — hence manually minimal).
         helper.createDatabase(name, 6).apply {
             execSQL("CREATE TABLE IF NOT EXISTS `settings` (`key` TEXT NOT NULL PRIMARY KEY, `value` TEXT NOT NULL)")
             close()
@@ -657,25 +657,25 @@ class ColorProfileMigrationTest {
     }
 }
 ```
-> Hinweis Executor: `exportSchema = false` → kein Bundled-Schema. Der Test legt nur die für die
-> Migration nötigen v6-Tabellen (`settings`) manuell an und validiert die v7-Migration isoliert.
-> Falls `runMigrationsAndValidate` wegen fehlendem Gesamt-Schema fehlschlägt, stattdessen
-> `validateDroppedTables=false` bzw. nur die Migration-Effekte prüfen (Tabelle + Seeds), ohne
-> Voll-Schema-Validierung. Sollte `androidx.room:room-testing` in `data/build.gradle.kts`
-> (`androidTestImplementation`) fehlen, ergänzen.
+> Note executor: `exportSchema = false` → no bundled schema. The test only creates the
+> v6 tables needed for the migration (`settings`) manually and validates the v7 migration in isolation.
+> If `runMigrationsAndValidate` fails due to a missing overall schema, instead
+> use `validateDroppedTables=false` or only check the migration effects (table + seeds), without
+> full-schema validation. If `androidx.room:room-testing` is missing in `data/build.gradle.kts`
+> (`androidTestImplementation`), add it.
 
-- [ ] **Step 4: Compile + (falls Emulator verfügbar) Migrationstest ausführen**
+- [ ] **Step 4: Compile + (if emulator available) run migration test**
 
 Run (Compile): `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :data:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
-Run (instrumentiert, Emulator `eink_test` läuft): `./gradlew :data:connectedDebugAndroidTest --tests "com.komgareader.data.ColorProfileMigrationTest"`
-Expected: PASS. Falls kein Gerät: überspringen und in Task 14 zusammen verifizieren.
+Run (instrumented, emulator `eink_test` running): `./gradlew :data:connectedDebugAndroidTest --tests "com.komgareader.data.ColorProfileMigrationTest"`
+Expected: PASS. If no device: skip and verify together in Task 14.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt data/src/main/kotlin/com/komgareader/data/di/DataModule.kt data/src/androidTest/kotlin/com/komgareader/data/ColorProfileMigrationTest.kt
-git commit -m "feat(data): DB v6→v7 Migration + Built-in-Profile geseedet, ColorProfileRepository in DI
+git commit -m "feat(data): DB v6→v7 Migration + built-in profile seeded, ColorProfileRepository in DI
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -687,7 +687,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/FilteredImage.kt`
 
-- [ ] **Step 1: CompositionLocal + Wrapper + Profil→ColorFilter-Mapping anlegen**
+- [ ] **Step 1: Set up CompositionLocal + wrapper + profile→ColorFilter mapping**
 
 `app/src/main/kotlin/com/komgareader/app/ui/components/FilteredImage.kt`:
 ```kotlin
@@ -707,20 +707,20 @@ import com.komgareader.domain.color.buildColorMatrix
 import com.komgareader.domain.model.ColorProfile
 
 /**
- * App-weiter Farbfilter aus dem aktiven [ColorProfile]. `null` = kein Filter.
- * Wird in MainActivity aus dem aktiven Profil bereitgestellt; alle Bild-Wrapper lesen ihn.
+ * App-wide color filter from the active [ColorProfile]. `null` = no filter.
+ * Provided in MainActivity from the active profile; all image wrappers read it.
  */
 val LocalImageFilter = staticCompositionLocalOf<ColorFilter?> { null }
 
-/** Wandelt ein Profil in einen ColorFilter — oder `null`, wenn es nichts verändert. */
+/** Converts a profile to a ColorFilter — or `null` when it changes nothing. */
 fun ColorProfile.toColorFilterOrNull(): ColorFilter? =
     if (isNeutral) null
     else ColorFilter.colorMatrix(ColorMatrix(buildColorMatrix(saturation, contrast, brightness)))
 
 /**
- * Coil-`AsyncImage` mit zentralem E-Ink-Farbfilter. Drop-in-Ersatz für `AsyncImage`
- * an allen Cover-/Seiten-Stellen. `colorFilterOverride` übersteuert den globalen Filter
- * (für die Live-Vorschau im Profil-Editor).
+ * Coil `AsyncImage` with central E-ink color filter. Drop-in replacement for `AsyncImage`
+ * at all cover/page call sites. `colorFilterOverride` overrides the global filter
+ * (for the live preview in the profile editor).
  */
 @Composable
 fun FilteredAsyncImage(
@@ -740,7 +740,7 @@ fun FilteredAsyncImage(
     )
 }
 
-/** Compose-`Image` (MuPDF-Bitmap) mit zentralem E-Ink-Farbfilter. */
+/** Compose `Image` (MuPDF bitmap) with central E-Ink color filter. */
 @Composable
 fun FilteredImage(
     bitmap: ImageBitmap,
@@ -758,7 +758,7 @@ fun FilteredImage(
 }
 ```
 
-- [ ] **Step 2: Compile verifizieren**
+- [ ] **Step 2: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -774,7 +774,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ---
 
-### Task 8: App — Bild-Aufrufstellen auf Wrapper umstellen + Filter am Root bereitstellen
+### Task 8: App — switch image call sites to wrappers + provide filter at root
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt`
@@ -786,15 +786,15 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-- [ ] **Step 1: `SettingsViewModel` um aktives Profil erweitern**
+- [ ] **Step 1: Extend `SettingsViewModel` with the active profile**
 
-In `SettingsViewModel.kt`: Konstruktor-Parameter ergänzen und Flow exponieren.
-Import ergänzen:
+In `SettingsViewModel.kt`: add constructor parameter and expose flow.
+Add import:
 ```kotlin
 import com.komgareader.domain.model.ColorProfile
 import com.komgareader.domain.repository.ColorProfileRepository
 ```
-Konstruktor:
+constructor:
 ```kotlin
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
@@ -802,24 +802,24 @@ class SettingsViewModel @Inject constructor(
     private val colorProfiles: ColorProfileRepository,
 ) : ViewModel() {
 ```
-Property ergänzen (nach `val server`):
+Add property (after `val server`):
 ```kotlin
     val activeColorProfile = colorProfiles.observeActive()
         .stateIn(viewModelScope, SharingStarted.Eagerly, ColorProfile.OFF)
 ```
 
-- [ ] **Step 2: Filter am NavHost-Root bereitstellen**
+- [ ] **Step 2: Filter at the NavHost-Root provide**
 
-In `MainActivity.kt`: Imports ergänzen:
+In `MainActivity.kt`: add imports:
 ```kotlin
 import com.komgareader.app.ui.components.LocalImageFilter
 import com.komgareader.app.ui.components.toColorFilterOrNull
 ```
-Im `setContent`, nach den bestehenden `collectAsState()`-Zeilen:
+In `setContent`, after the existing `collectAsState()` lines:
 ```kotlin
             val activeColorProfile by settingsViewModel.activeColorProfile.collectAsState()
 ```
-Den `CompositionLocalProvider` um den Filter erweitern:
+Extend the `CompositionLocalProvider` with the filter:
 ```kotlin
             CompositionLocalProvider(
                 LocalStrings provides stringsFor(language),
@@ -828,14 +828,14 @@ Den `CompositionLocalProvider` um den Filter erweitern:
             ) {
 ```
 
-- [ ] **Step 3: `LibraryScreen` `SeriesCover` umstellen**
+- [ ] **Step 3: `LibraryScreen` `SeriesCover` switch over**
 
-In `LibraryScreen.kt`: Import `coil.compose.AsyncImage` durch Wrapper-Import ersetzen:
+In `LibraryScreen.kt`: replace import `coil.compose.AsyncImage` with the wrapper import:
 ```kotlin
 import com.komgareader.app.ui.components.FilteredAsyncImage
 ```
-(`import coil.compose.AsyncImage` entfernen.)
-Den `AsyncImage(...)`-Block (Zeilen ~173-178) ersetzen durch:
+(remove `import coil.compose.AsyncImage`.)
+Replace the `AsyncImage(...)` block (lines ~173-178) with:
 ```kotlin
         FilteredAsyncImage(
             model = request,
@@ -845,70 +845,70 @@ Den `AsyncImage(...)`-Block (Zeilen ~173-178) ersetzen durch:
         )
 ```
 
-- [ ] **Step 4: `GroupBrowseRoute` umstellen**
+- [ ] **Step 4: `GroupBrowseRoute` switch over**
 
-In `GroupBrowseRoute.kt`: `import coil.compose.AsyncImage` durch
-`import com.komgareader.app.ui.components.FilteredAsyncImage` ersetzen. Den `AsyncImage(...)`-Aufruf
-(ab Zeile ~147) zu `FilteredAsyncImage(...)` umbenennen — Parameter `model`, `contentDescription`,
-`contentScale`, `modifier` bleiben identisch. Falls weitere Parameter (z. B. `crossfade` ist im
-Request, nicht am Composable) gesetzt sind: nur die im Wrapper vorhandenen übernehmen.
+In `GroupBrowseRoute.kt`: replace `import coil.compose.AsyncImage` with
+`import com.komgareader.app.ui.components.FilteredAsyncImage` replace. Den `AsyncImage(...)`-Aufruf
+(from line ~147) rename to `FilteredAsyncImage(...)` — parameters `model`, `contentDescription`,
+`contentScale`, `modifier` stay identical. If there are further parameters (e.g. `crossfade` is in the
+request, not the composable) are set: only take over those present in the wrapper.
 
-- [ ] **Step 5: `SeriesDetailScreen` umstellen**
+- [ ] **Step 5: `SeriesDetailScreen` switch over**
 
-In `SeriesDetailScreen.kt`: `import coil.compose.AsyncImage` durch
-`import com.komgareader.app.ui.components.FilteredAsyncImage` ersetzen. Den `AsyncImage(...)`-Aufruf
-(ab Zeile ~269) zu `FilteredAsyncImage(...)`. Parameter beibehalten (`model`, `contentDescription`,
+In `SeriesDetailScreen.kt`: replace `import coil.compose.AsyncImage` with
+`import com.komgareader.app.ui.components.FilteredAsyncImage` replace. Den `AsyncImage(...)`-Aufruf
+(from line ~269) to `FilteredAsyncImage(...)`. Keep parameters (`model`, `contentDescription`,
 `contentScale`, `modifier`).
 
-- [ ] **Step 6: `PagedReaderScreen` + `WebtoonReaderScreen` umstellen**
+- [ ] **Step 6: `PagedReaderScreen` + `WebtoonReaderScreen` switch over**
 
-In beiden: `import coil.compose.AsyncImage` durch
-`import com.komgareader.app.ui.components.FilteredAsyncImage` ersetzen, `AsyncImage(...)` →
-`FilteredAsyncImage(...)`. PagedReader: `contentScale = ContentScale.Fit` bleibt. Webtoon:
-`contentScale = ContentScale.FillWidth` bleibt.
+In both: replace `import coil.compose.AsyncImage` with
+`import com.komgareader.app.ui.components.FilteredAsyncImage` replace, `AsyncImage(...)` →
+`FilteredAsyncImage(...)`. PagedReader: `contentScale = ContentScale.Fit` stays. Webtoon:
+`contentScale = ContentScale.FillWidth` stays.
 
-- [ ] **Step 7: `EpubReaderScreen` umstellen (`Image` → `FilteredImage`)**
+- [ ] **Step 7: `EpubReaderScreen` switch over (`Image` → `FilteredImage`)**
 
-In `EpubReaderScreen.kt`: `import androidx.compose.foundation.Image` entfernen,
-`import com.komgareader.app.ui.components.FilteredImage` ergänzen. Den `Image(bitmap = ...)`-Block
-(Zeilen ~70-75) ersetzen:
+In `EpubReaderScreen.kt`: remove `import androidx.compose.foundation.Image`,
+add `import com.komgareader.app.ui.components.FilteredImage`. Replace the `Image(bitmap = ...)` block
+(lines ~70-75):
 ```kotlin
                     FilteredImage(
                         bitmap = bmp!!.asImageBitmap(),
-                        contentDescription = "Seite ${pageIndex + 1}",
+                        contentDescription = "Page ${pageIndex + 1}",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
 ```
 
-- [ ] **Step 8: Compile verifizieren**
+- [ ] **Step 8: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Bei „unused import coil.compose.AsyncImage": entfernen.
+Expected: BUILD SUCCESSFUL. On "unused import coil.compose.AsyncImage": remove it.
 
 - [ ] **Step 9: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/
-git commit -m "feat(app): alle Bild-Stellen über Filter-Wrapper, aktiver Filter am Root bereitgestellt
+git commit -m "feat(app): all image call sites via filter wrappers, active filter provided at root
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 9: App — `StepperRow`-Komponente (E-Ink-Regler)
+### Task 9: App — `StepperRow`-component (E-Ink-Regler)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/EinkComponents.kt`
 
-- [ ] **Step 1: `StepperRow` anlegen**
+- [ ] **Step 1: `StepperRow` create**
 
-Ans Ende von `EinkComponents.kt` anhängen (Imports `IconButton`, `Icons.Outlined.Add`/`Remove` ergänzen):
+Append to the end of `EinkComponents.kt` (add imports `IconButton`, `Icons.Outlined.Add`/`Remove`):
 ```kotlin
 /**
- * Diskrete ±-Regelzeile (kein kontinuierlicher Slider — ruckelt auf E-Ink). Label links,
- * aktueller Wert mittig, − / + Buttons rechts. [enabled] sperrt z. B. bei Built-in-Profilen.
+ * Discrete ± control row (no continuous slider — judders on E-Ink). Label on the left,
+ * current value in the middle, − / + buttons on the right. [enabled] locks e.g. for built-in profiles.
  */
 @Composable
 fun StepperRow(
@@ -939,13 +939,13 @@ fun StepperRow(
     }
 }
 ```
-Imports oben in `EinkComponents.kt` ergänzen:
+Add imports at the top of `EinkComponents.kt`:
 ```kotlin
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Remove
 ```
 
-- [ ] **Step 2: Compile verifizieren**
+- [ ] **Step 2: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -954,19 +954,19 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/EinkComponents.kt
-git commit -m "feat(app): StepperRow (diskrete ±-Regelzeile für E-Ink)
+git commit -m "feat(app): StepperRow (discrete ± stepper row for E-ink)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 10: App — `ColorFilterViewModel` (CRUD-State + Vorschau-Cover)
+### Task 10: App — `ColorFilterViewModel` (CRUD-State + preview cover)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt`
 
-- [ ] **Step 1: ViewModel anlegen**
+- [ ] **Step 1: ViewModel create**
 
 `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt`:
 ```kotlin
@@ -989,10 +989,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Vorschau-Bildquelle: ein zufälliges Cover + die zugehörigen Auth-Header. */
+/** Preview image source: a random cover + the associated auth headers. */
 data class PreviewCover(val url: String, val headers: Map<String, String>)
 
-/** Editor-Werte (live, noch nicht persistiert). */
+/** Editor values (live, not yet persisted). */
 data class EditState(
     val baseProfileId: Long,
     val name: String,
@@ -1035,7 +1035,7 @@ class ColorFilterViewModel @Inject constructor(
 
     fun setActive(id: Long) = viewModelScope.launch { colorProfiles.setActive(id) }
 
-    /** Editor mit den Werten von [profile] öffnen. */
+    /** Open the editor with the values of [profile]. */
     fun beginEdit(profile: ColorProfile) {
         _edit.value = EditState(
             baseProfileId = profile.id, name = profile.name,
@@ -1050,17 +1050,17 @@ class ColorFilterViewModel @Inject constructor(
     fun updateContrast(delta: Float) = mutate { it.copy(contrast = clamp(it.contrast + delta, 0.5f, 2f)) }
     fun updateBrightness(delta: Float) = mutate { it.copy(brightness = clamp(it.brightness + delta, -0.5f, 0.5f)) }
 
-    /** Aktuelle Editor-Werte als neues Custom-Profil speichern und aktiv setzen. */
+    /** Save current editor values as a new custom profile and set it active. */
     fun saveAsNew(name: String) = viewModelScope.launch {
         val e = _edit.value ?: return@launch
         val id = colorProfiles.upsert(
-            ColorProfile(0, name.ifBlank { "Profil" }, e.saturation, e.contrast, e.brightness, builtIn = false),
+            ColorProfile(0, name.ifBlank { "profiles" }, e.saturation, e.contrast, e.brightness, builtIn = false),
         )
         colorProfiles.setActive(id)
         _edit.value = null
     }
 
-    /** Bestehendes Custom-Profil aktualisieren. */
+    /** Update an existing custom profile. */
     fun updateExisting() = viewModelScope.launch {
         val e = _edit.value ?: return@launch
         if (e.builtIn) return@launch
@@ -1074,10 +1074,10 @@ class ColorFilterViewModel @Inject constructor(
     private fun clamp(v: Float, lo: Float, hi: Float) = v.coerceIn(lo, hi)
 }
 ```
-> Hinweis Executor: `KomgaSourceProvider` ist dasselbe DI-Objekt, das `LibraryViewModel` injiziert
-> (`com.komgareader.app.data.KomgaSourceProvider`). `Series.coverUrl` ist nullbar → `mapNotNull`.
+> Note executor: `KomgaSourceProvider` is the same DI object that `LibraryViewModel` injects
+> (`com.komgareader.app.data.KomgaSourceProvider`). `Series.coverUrl` is nullable → `mapNotNull`.
 
-- [ ] **Step 2: Compile verifizieren**
+- [ ] **Step 2: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -1086,23 +1086,23 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt
-git commit -m "feat(app): ColorFilterViewModel (Profil-CRUD-State + Vorschau-Cover)
+git commit -m "feat(app): ColorFilterViewModel (profile CRUD state + preview cover)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 11: App — `ColorFilterSettingsScreen` (Auswahl + Vorschau + Editor)
+### Task 11: App — `ColorFilterSettingsScreen` (selection + preview + Editor)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsScreen.kt`
 
-> Dieser Screen nutzt die i18n-Keys aus Task 13. Reihenfolge im Subagent-Lauf: erst Task 13
-> (Strings) ODER die Keys provisorisch via `s.<key>` referenzieren und Task 13 direkt danach.
-> Empfehlung: **Task 13 vor Task 11 ausführen.**
+> This screen uses the i18n keys from Task 13. Order in the subagent run: Task 13 first
+> (Strings) OR reference the keys provisionally via `s.<key>` and do Task 13 right after.
+> Recommendation: **run Task 13 before Task 11.**
 
-- [ ] **Step 1: Screen anlegen**
+- [ ] **Step 1: Screen create**
 
 `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsScreen.kt`:
 ```kotlin
@@ -1159,7 +1159,7 @@ fun ColorFilterSettingsScreen(
     var newName by remember { mutableStateOf("") }
 
     SubPageScaffold(title = s.settingsColorFilter, onBack = onBack) {
-        // Vorschau: zufälliges Cover, gefiltert mit den Editor-Werten (oder dem aktiven Profil).
+        // Preview: random cover, filtered with the editor values (or the active profile).
         val previewProfile = edit?.let {
             ColorProfile(it.baseProfileId, it.name, it.saturation, it.contrast, it.brightness, it.builtIn)
         } ?: active
@@ -1195,7 +1195,7 @@ fun ColorFilterSettingsScreen(
             }
         }
 
-        // Editor erscheint, sobald ein Profil angetippt wurde.
+        // Editor appears as soon as a profile is tapped.
         edit?.let { e ->
             SectionHeader(s.colorFilterAdjust)
             StepperRow(
@@ -1221,7 +1221,7 @@ fun ColorFilterSettingsScreen(
             )
 
             Column(Modifier.padding(top = 8.dp)) {
-                // Built-in: nur „Duplizieren“ (= als neues speichern). Custom: aktualisieren + löschen.
+                // Built-in: only "Duplicate" (= save as new). Custom: update + delete.
                 ChoiceRow(label = s.colorFilterSaveAsNew, selected = false) {
                     newName = if (e.builtIn) "${e.name} (Kopie)" else e.name
                     showSaveDialog = true
@@ -1255,39 +1255,39 @@ fun ColorFilterSettingsScreen(
 
 private fun format(v: Float): String = ((v * 100).toInt() / 100f).toString()
 ```
-> Hinweis Executor: `s.save` / `s.cancel` müssen in `Strings` existieren. Falls nicht vorhanden,
-> in Task 13 mit ergänzen (prüfen: evtl. bereits als `s.connect`/anderer Bestätigungs-Text da —
-> NICHT wiederverwenden, eigene generische `save`/`cancel`-Keys anlegen).
+> Note executor: `s.save` / `s.cancel` must exist in `Strings`. If not present,
+> add them in Task 13 (check: maybe already there as `s.connect`/other confirmation text —
+> do NOT reuse, own generic `save`/`cancel` keys create).
 
-- [ ] **Step 2: Compile verifizieren**
+- [ ] **Step 2: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (setzt Task 13 voraus).
+Expected: BUILD SUCCESSFUL (requires task 13).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsScreen.kt
-git commit -m "feat(app): ColorFilterSettingsScreen (Auswahl, Live-Vorschau, Editor, Speichern-Dialog)
+git commit -m "feat(app): ColorFilterSettingsScreen (selection, live preview, editor, save dialog)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 12: App — Settings-Seite `COLOR_FILTER` verdrahten
+### Task 12: App — wire settings page `COLOR_FILTER`
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsLandingScreen.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-- [ ] **Step 1: Enum + Tile ergänzen**
+- [ ] **Step 1: Add enum + tile**
 
 In `SettingsLandingScreen.kt`:
 - `enum class SettingsPage { CONNECTION, APPEARANCE, READER, DOWNLOADS, LANGUAGE, ABOUT }` →
   `enum class SettingsPage { CONNECTION, APPEARANCE, COLOR_FILTER, READER, DOWNLOADS, LANGUAGE, ABOUT }`
-- Import-Icon ergänzen: `import androidx.compose.material.icons.outlined.Palette`
-- In `buildTiles(...)` nach dem APPEARANCE-Tile ergänzen:
+- Add import icon: `import androidx.compose.material.icons.outlined.Palette`
+- In `buildTiles(...)` add after the APPEARANCE tile:
 ```kotlin
     SettingsTileModel(
         SettingsPage.COLOR_FILTER, Icons.Outlined.Palette, s.settingsColorFilter, s.colorFilterSummary,
@@ -1295,22 +1295,22 @@ In `SettingsLandingScreen.kt`:
     ),
 ```
 
-- [ ] **Step 2: Nav-Route + Routing ergänzen**
+- [ ] **Step 2: Add nav route + routing**
 
 In `MainActivity.kt`:
 - Import: `import com.komgareader.app.ui.settings.ColorFilterSettingsScreen`
-- Im `NavHost` nach dem `settings/appearance`-Block:
+- In the `NavHost` after the `settings/appearance` block:
 ```kotlin
                         composable("settings/colorfilter") {
                             ColorFilterSettingsScreen(onBack = { nav.popBackStack() })
                         }
 ```
-- In `settingsRoute(page)` den Zweig ergänzen:
+- In `settingsRoute(page)` add the branch:
 ```kotlin
     SettingsPage.COLOR_FILTER -> "settings/colorfilter"
 ```
 
-- [ ] **Step 3: Compile verifizieren**
+- [ ] **Step 3: Verify compile**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -1319,7 +1319,7 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsLandingScreen.kt app/src/main/kotlin/com/komgareader/app/MainActivity.kt
-git commit -m "feat(app): Farbfilter-Kachel + Navigation in den Einstellungen
+git commit -m "feat(app): color-filter tile + navigation in settings
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -1331,11 +1331,11 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-> **Vor Task 11 + 12 ausführen** (beide referenzieren diese Keys).
+> **Run before Task 11 + 12** (both reference these keys).
 
-- [ ] **Step 1: Keys im `interface Strings` ergänzen**
+- [ ] **Step 1: Add keys in `interface Strings`**
 
-Im `interface Strings`-Block (nahe den anderen `settings*`-Keys) ergänzen:
+In the `interface Strings` block (near the other `settings*` keys) add:
 ```kotlin
     val settingsColorFilter: String
     val colorFilterSummary: String
@@ -1353,26 +1353,7 @@ Im `interface Strings`-Block (nahe den anderen `settings*`-Keys) ergänzen:
     val cancel: String
 ```
 
-- [ ] **Step 2: Deutsche Werte in `object StringsDe` ergänzen**
-
-```kotlin
-    override val settingsColorFilter = "Farbfilter"
-    override val colorFilterSummary = "Bilder fürs E-Ink-Display anpassen"
-    override val colorFilterProfiles = "Profile"
-    override val colorFilterAdjust = "Anpassen"
-    override val colorFilterSaturation = "Sättigung"
-    override val colorFilterContrast = "Kontrast"
-    override val colorFilterBrightness = "Helligkeit"
-    override val colorFilterSaveAsNew = "Als neues Profil speichern"
-    override val colorFilterUpdate = "Profil aktualisieren"
-    override val colorFilterDelete = "Profil löschen"
-    override val colorFilterProfileName = "Profilname"
-    override val colorFilterPreview = "Vorschau"
-    override val save = "Speichern"
-    override val cancel = "Abbrechen"
-```
-
-- [ ] **Step 3: Englische Werte in `object StringsEn` ergänzen**
+- [ ] **Step 2: Add German values in `object StringsDe`**
 
 ```kotlin
     override val settingsColorFilter = "Color Filter"
@@ -1385,71 +1366,90 @@ Im `interface Strings`-Block (nahe den anderen `settings*`-Keys) ergänzen:
     override val colorFilterSaveAsNew = "Save as new profile"
     override val colorFilterUpdate = "Update profile"
     override val colorFilterDelete = "Delete profile"
-    override val colorFilterProfileName = "Profile name"
+    override val colorFilterProfileName = "profiles name"
     override val colorFilterPreview = "Preview"
     override val save = "Save"
     override val cancel = "Cancel"
 ```
 
-- [ ] **Step 4: Compile verifizieren (Parität DE/EN)**
+- [ ] **Step 3: Add English values in `object StringsEn`**
+
+```kotlin
+    override val settingsColorFilter = "Color Filter"
+    override val colorFilterSummary = "Tune images for the e-ink display"
+    override val colorFilterProfiles = "Profiles"
+    override val colorFilterAdjust = "Adjust"
+    override val colorFilterSaturation = "Saturation"
+    override val colorFilterContrast = "Contrast"
+    override val colorFilterBrightness = "Brightness"
+    override val colorFilterSaveAsNew = "Save as new profile"
+    override val colorFilterUpdate = "Update profile"
+    override val colorFilterDelete = "Delete profile"
+    override val colorFilterProfileName = "profiles name"
+    override val colorFilterPreview = "Preview"
+    override val save = "Save"
+    override val cancel = "Cancel"
+```
+
+- [ ] **Step 4: Verify compile (DE/EN parity)**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Fehlt ein Override in einem der Objekte → Compile-Fehler (Parität erzwungen).
+Expected: BUILD SUCCESSFUL. If an override is missing in one of the objects → compile error (parity enforced).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "feat(i18n): Farbfilter-Strings (DE + EN)
+git commit -m "feat(i18n): color filter-Strings (DE + EN)
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
 
 ---
 
-### Task 14: Verifikation — Build, Tests, sichtbarer Beweis
+### Task 14: Verification — build, tests, visible proof
 
-**Files:** keine Änderung (reine Verifikation).
+**Files:** no change (pure verification).
 
-- [ ] **Step 1: Voller Build + alle Unit-Tests**
+- [ ] **Step 1: Full build + all unit tests**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :domain:test :data:testDebugUnitTest :app:assembleDebug`
-Expected: BUILD SUCCESSFUL, alle Tests grün.
+Expected: BUILD SUCCESSFUL, all tests green.
 
-- [ ] **Step 2: Migrationstest instrumentiert (Emulator `eink_test`)**
+- [ ] **Step 2: migration test instrumented (Emulator `eink_test`)**
 
-Emulator starten (siehe [[local-test-komga]]), dann:
+Start emulator (see [[local-test-komga]]), then:
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && ./gradlew :data:connectedDebugAndroidTest --tests "com.komgareader.data.ColorProfileMigrationTest"`
 Expected: PASS.
 
-- [ ] **Step 3: Sichtbarer E2E-Beweis**
+- [ ] **Step 3: Visible E2E proof**
 
-APK auf Emulator/Boox installieren, lokale Test-Komga verbinden. Verifizieren:
-1. Bibliothek zeigt Cover — Profil „Boox Go Color 7 Gen2" ist Default-aktiv (Cover wirken kräftiger).
-2. Einstellungen → Farbfilter: Vorschau-Cover sichtbar; „Aus" wählen → Vorschau + Bibliothek werden neutral.
-3. Built-in duplizieren → Sättigung per ± ändern → Vorschau ändert sich live → speichern → aktiv.
-4. Reader öffnen (Paged + EPUB) → Seiten sind gefiltert.
-5. Dark-Mode zusätzlich an → Filter + Invert kollidieren nicht (bekannte Interaktion, Spec).
+Install APK on emulator/Boox, connect local test Komga. Verify:
+1. Library shows covers — profile "Boox Go Color 7 Gen2" is default-active (covers look more vivid).
+2. Settings → Color filter: preview cover visible; select "Off" → preview + library become neutral.
+3. Duplicate built-in → change saturation via ± → preview changes live → save → activate.
+4. Open reader (Paged + EPUB) → pages are filtered.
+5. Additionally enable dark mode → filter + invert do not collide (known interaction, spec).
 
-Screenshot je Schritt 1–4 als Beweis ablegen.
+Save a screenshot of each step 1–4 as proof.
 
-- [ ] **Step 4: Abschluss-Commit (falls noch offen) + Branch-Status**
+- [ ] **Step 4: final commit (if still open) + branch status**
 
 Run: `cd ~/.config/superpowers/worktrees/komga-reader/feat-eink-color-filter && git status && git log --oneline -15`
-Expected: sauberer Tree, alle Tasks committet.
+Expected: clean tree, all tasks committed.
 
 ---
 
-## Selbst-Review (vom Plan-Autor)
+## Self-review (by the plan author)
 
-**Spec-Abdeckung:** zentraler Filter Cover+Viewer (Task 7/8) ✓ · Profil-Liste mit Built-ins +
-Custom-CRUD (Task 3–6, 10–11) ✓ · Default Go-7 aktiv (Task 6 Migration) ✓ · Live-Vorschau mit
-echtem Cover (Task 10–11) ✓ · StepperRow statt Slider (Task 9, 11) ✓ · Settings→Display→Farbfilter
-(Task 12) ✓ · i18n DE/EN (Task 13) ✓ · pure Matrix TDD (Task 2) ✓ · Repo-/Migrationstests (Task 5–6) ✓ ·
-Phase-2-Bereitschaft (ColorProfile erweiterbar, Wrapper-Naht) ✓ · Dark-Mode-Interaktion (Task 14) ✓.
+**Spec coverage:** central filter covers+viewer (Task 7/8) ✓ · profile list with built-ins +
+custom CRUD (Task 3–6, 10–11) ✓ · default Go-7 active (Task 6 migration) ✓ · live preview with
+real cover (Task 10–11) ✓ · StepperRow instead of Slider (Task 9, 11) ✓ · Settings→Display→Color Filter
+(Task 12) ✓ · i18n DE/EN (Task 13) ✓ · pure Matrix test-driven (Task 2) ✓ · Repo-/migration tests (Task 5–6) ✓ ·
+Phase-2 readiness (ColorProfile extensible, wrapper seam) ✓ · dark-mode interaction (Task 14) ✓.
 
-**Reihenfolge-Hinweis:** Task 13 (i18n) vor Task 11 + 12 ausführen.
+**Order note:** run Task 13 (i18n) before Task 11 + 12.
 
-**Typ-Konsistenz:** `ColorProfile`-Felder, `buildColorMatrix`-Signatur, `ColorProfileRepository`-Methoden,
+**Type consistency:** `ColorProfile` fields, `buildColorMatrix`-signature, `ColorProfileRepository`-methods,
 `toColorFilterOrNull()`, `LocalImageFilter`, `FilteredAsyncImage`/`FilteredImage`, `StepperRow`,
-`PreviewCover`/`EditState` durchgängig identisch verwendet.
+`PreviewCover`/`EditState` used consistently throughout.

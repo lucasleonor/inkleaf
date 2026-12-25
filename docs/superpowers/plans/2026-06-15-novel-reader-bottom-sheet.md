@@ -1,4 +1,4 @@
-# Novel Reader Bottom-Sheet (Typography + TOC) Implementation Plan
+# Novel Reader bottom sheet (Typography + TOC) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -43,18 +43,18 @@ In `ReaderScaffoldState.kt`, add the data class **above** `data class ReaderScaf
 
 ```kotlin
 /**
- * Optionale Bottom-Sheet-Fähigkeit des Reader-Chrome. Der **Host** besitzt die Öffnen-Mechanik
- * (Aufwärts-Wisch am unteren Rand, ein- und ausklappbarer Peek-Balken bei sichtbarem Chrome,
- * Scrim, Auf/Zu) und **erzwingt die E-Ink-Invarianten** (keine Bewegung auf E-Ink); der Reader
- * liefert nur [content] (beliebig — z. B. ein getabbtes Panel). `null` auf [ReaderScaffoldState]
- * = kein Bottom-Sheet für diesen Reader (Default; Paged/Comic/Webtoon/Epub).
+ * Optional bottom-sheet capability of the reader chrome. The **host** owns the open mechanics
+* (upward swipe at the bottom edge, collapsible/expandable peek bar when chrome is visible,
+* scrim, open/close) and **enforces the E-Ink invariants** (no motion on E-Ink); the reader
+* supplies only [content] (anything — e.g. a tabbed panel). `null` on [ReaderScaffoldState]
+* = no bottom sheet for this reader (default; Paged/Comic/Webtoon/Epub).
  */
 data class ReaderBottomSheet(
     val expanded: Boolean,
     val onExpandedChange: (Boolean) -> Unit,
-    /** Beschriftung des eingeklappten Peek-Balkens (nur sichtbar bei sichtbarem Chrome). */
+    /** Label of the collapsed peek bar (only visible when chrome is visible). */
     val peekLabel: String,
-    /** Reader-gelieferter Body (die Tabs leben hier — der Host kennt sie nicht). */
+    /** Reader-supplied body (the tabs live here — the host does not know them). */
     val content: @Composable () -> Unit,
 )
 ```
@@ -63,8 +63,8 @@ Then in `ReaderScaffoldState`, add right after the `showTapZoneHints` field:
 
 ```kotlin
     /**
-     * Optionales Bottom-Sheet (Inhalt reader-geliefert, Mechanik host-besessen). `null` = keins.
-     * Host-erzwungene E-Ink-Invarianten: instant auf E-Ink, animiert nur auf Phone.
+     * Optional bottom sheet (content reader-supplied, mechanics host-owned). `null` = none.
+* Host-enforced E-Ink invariants: instant on E-Ink, animated only on phone.
      */
     val bottomSheet: ReaderBottomSheet? = null,
 ```
@@ -133,19 +133,19 @@ import com.komgareader.ui.slots.ReaderBottomSheet
 import com.komgareader.ui.theme.EinkTokens
 
 /**
- * Host-Renderer der optionalen [ReaderBottomSheet]-Capability der `readerChrome`-Region. Liegt an
- * **einer** Stelle (wie die Tap-Zonen + Frontlight-Streifen), damit jeder Reader, der ein Sheet
- * will, dieselbe Mechanik bekommt (`shared-structure-before-variants`). Drei Teile:
+ * Host renderer of the optional [ReaderBottomSheet] capability of the `readerChrome` region. Lives in
+ * **one** place (like the tap zones + frontlight strips), so every reader that wants a sheet
+ * gets the same mechanics (`shared-structure-before-variants`). Three parts:
  *
- * 1. **Bottom-Edge-Swipe** (immer, auch immersiv): voller Bodenrand-Streifen, **nur** vertikaler
- *    Aufwärts-Drag öffnet → linke/mittlere/rechte Blätter-Taps bleiben durch (wie die Frontlight-
- *    Streifen nur horizontalen Drag konsumieren).
- * 2. **Peek-Balken** (nur bei sichtbarem Chrome, eingeklappt): schlanker Greifer + Label, Tap oder
- *    Aufwärts-Wisch klappt auf — die wischlose Alternative.
- * 3. **Expanded-Sheet + Scrim** (aufgeklappt): vollbreiter, unten verankerter, flacher Container.
- *
- * **E-Ink host-erzwungen** ([LocalEinkMode]): instant auf/zu auf E-Ink, `slide`+`fade` nur auf Phone
- * (`animation-gating`). Scrim deckend auf E-Ink via [readerOverlayScrim].
+ * 1. **Bottom-edge swipe** (always, even immersive): full bottom-edge strip, **only** vertical
+*    upward drag opens → left/center/right page-turn taps stay through (like the frontlight
+*    strips only consume horizontal drag).
+* 2. **Peek bar** (only when chrome is visible, collapsed): slim grabber + label, tap or
+*    upward swipe expands — the swipe-free alternative.
+* 3. **Expanded sheet + scrim** (expanded): full-width, bottom-anchored, flat container.
+*
+* **E-Ink host-enforced** ([LocalEinkMode]): instant open/close on E-Ink, `slide`+`fade` only on phone
+* (`animation-gating`). Scrim opaque on E-Ink via [readerOverlayScrim].
  */
 @Composable
 fun BoxScope.ReaderBottomSheetLayer(sheet: ReaderBottomSheet, chromeVisible: Boolean) {
@@ -309,8 +309,8 @@ Add it to the `ReaderScaffoldState(...)` construction (after `showTapZoneHints =
 In `DefaultReaderScaffold`, inside the root `Box`, add **after** the `state.footer` block and **before** the `ReaderStartHint(...)` line:
 
 ```kotlin
-        // Optionales Bottom-Sheet (host-besessen, Inhalt reader-geliefert). Liegt über Footer/
-        // Overlay; der Scrim + die Bewegung sind host-/E-Ink-erzwungen.
+        // Optional bottom sheet (host-owned, content reader-supplied). Sits above footer/
+        // overlay; the scrim + the motion are host-/E-Ink-enforced.
         val sheet = state.bottomSheet
         if (sheet != null) {
             ReaderBottomSheetLayer(sheet = sheet, chromeVisible = state.chromeVisible)
@@ -345,10 +345,10 @@ In `NovelTocPanel.kt`, delete the `import com.komgareader.app.ui.components.Eink
 
 ```kotlin
 /**
- * Roman-Inhaltsverzeichnis als **rahmenlose** Liste (für das Settings-Bottom-Sheet, TOC-Tab):
- * oberste Ebenen mit **faltbaren** Unterkapiteln (per Default alles zu). Ein Tap auf den Titel
- * springt zum Anker (über [onChapterSelected]); der Chevron links klappt nur auf/zu. Enge Zeilen,
- * **keine** Trennlinien. **Keine Animation** (`animation-gating`). Texte über [LocalStrings].
+ * Novel table of contents as a **borderless** list (for the settings bottom sheet, TOC tab):
+* top levels with **collapsible** sub-chapters (all collapsed by default). A tap on the title
+* jumps to the anchor (via [onChapterSelected]); the left chevron only expands/collapses. Tight rows,
+* **no** divider lines. **No animation** (`animation-gating`). Texts via [LocalStrings].
  */
 @Composable
 fun NovelTocList(
@@ -434,10 +434,10 @@ In `Strings.kt`, next to `val novelToc: String` (~line 365), add:
 
 - [ ] **Step 2: German value**
 
-In `Strings.kt`, in `GermanStrings`, next to `override val novelToc = "Inhaltsverzeichnis"` (~line 771), add:
+In `Strings.kt`, in `GermanStrings`, next to `override val novelToc = "Table of contents"` (~line 771), add:
 
 ```kotlin
-    override val novelSettings = "Einstellungen"
+    override val novelSettings = "Settings"
 ```
 
 - [ ] **Step 3: English value**
@@ -466,7 +466,7 @@ Expected: BUILD SUCCESSFUL (all `Strings` implementors now satisfy the interface
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt \
         app/src/main/kotlin/com/komgareader/app/i18n/MapBackedStrings.kt
-git commit -m "i18n: add novelSettings (DE Einstellungen / EN Settings)"
+git commit -m "i18n: add novelSettings (DE settings / EN Settings)"
 ```
 
 ---
@@ -476,7 +476,7 @@ git commit -m "i18n: add novelSettings (DE Einstellungen / EN Settings)"
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/reader/NovelSettingsSheet.kt`
 
-The sheet body: a flat two-segment tab row `[Typografie | TOC]` and the active tab below it. Typography reuses `NovelTypographyControls`; TOC reuses `NovelTocList`. The two private reverse-map helpers (`ReflowConfig.marginPreset()`, `ReflowConfig.hyphenationLang()`) move here from `NovelTypoPanel` (which Task 6 deletes).
+The sheet body: a flat two-segment tab row `[typography | TOC]` and the active tab below it. Typography reuses `NovelTypographyControls`; TOC reuses `NovelTocList`. The two private reverse-map helpers (`ReflowConfig.marginPreset()`, `ReflowConfig.hyphenationLang()`) move here from `NovelTypoPanel` (which Task 6 deletes).
 
 - [ ] **Step 1: Create the file**
 
@@ -510,14 +510,14 @@ import com.komgareader.ui.theme.EinkTokens
 import com.komgareader.ui.theme.LocalDesignTokens
 import java.io.File
 
-/** Welcher Tab im Settings-Bottom-Sheet aktiv ist. Novel-lokal; der Host kennt die Tabs nicht. */
+/** Which tab in the settings bottom sheet is active. Novel-local; the host does not know the tabs. */
 enum class NovelSheetTab { TYPOGRAPHY, TOC }
 
 /**
- * Inhalt des Novel-Settings-Bottom-Sheets: zwei Tabs [Typografie | TOC]. Stateless — Werte rein,
- * Callbacks raus; den `expanded`-Zustand + den Schließvorgang besitzt der Aufrufer (Screen). Beide
- * Tabs nutzen die bereits geteilten Bausteine ([NovelTypographyControls] / [NovelTocList]) — kein
- * Dialog-Rahmen mehr (`shared-structure-before-variants`). **Keine Animation** (`animation-gating`).
+ * Content of the novel settings bottom sheet: two tabs [Typography | TOC]. Stateless — values in,
+* callbacks out; the `expanded` state + the close action belong to the caller (screen). Both
+* tabs use the already shared components ([NovelTypographyControls] / [NovelTocList]) — no
+* dialog frame anymore (`shared-structure-before-variants`). **No animation** (`animation-gating`).
  */
 @Composable
 fun NovelSettingsSheet(
@@ -571,9 +571,9 @@ fun NovelSettingsSheet(
 }
 
 /**
- * Flache, monochrome Zwei-(oder mehr-)Segment-Tab-Leiste im Onyx-Look: ein Rahmen außen, der aktive
- * Tab füllt mit dem Mono-Akzent ([LocalDesignTokens]), die anderen sind transparent. **Keine
- * Animation** — sofortiger Wechsel.
+ * Flat, monochrome two-(or more-)segment tab bar in the Onyx look: one border around the outside, the active
+* tab filled with the mono accent ([LocalDesignTokens]), the others transparent. **No
+ * Animation** — immediate switch.
  */
 @Composable
 private fun SheetTabRow(
@@ -608,14 +608,14 @@ private fun SheetTabRow(
     }
 }
 
-/** Reverse-Map: konkrete [ReflowConfig]-Ränder → Preset-String, den die Controls erwarten. */
+/** Reverse map: concrete [ReflowConfig] margins → preset string the controls expect. */
 private fun ReflowConfig.marginPreset(): String = when (margin) {
     NovelSettings.marginFor(NovelSettings.MARGIN_NARROW) -> NovelSettings.MARGIN_NARROW
     NovelSettings.marginFor(NovelSettings.MARGIN_WIDE) -> NovelSettings.MARGIN_WIDE
     else -> NovelSettings.MARGIN_NORMAL
 }
 
-/** Reverse-Map: [Hyphenation] → Sprachcode-String ("" = aus), den die Controls erwarten. */
+/** Reverse map: [Hyphenation] → language-code string ("" = off) as expected by the controls. */
 private fun ReflowConfig.hyphenationLang(): String = when (val h = hyphenation) {
     is Hyphenation.Language -> h.lang
     Hyphenation.Off -> ""
@@ -687,7 +687,7 @@ Delete the `typoPanelOpen -> NovelTypoPanel(...)` branch (~100-112) and the `toc
 Immediately after the `when { ... }` block (and before the `renameId?.let { ... }` block), add:
 
 ```kotlin
-    // Hardware-Back schließt zuerst das Bottom-Sheet.
+    // Hardware back closes the bottom sheet first.
     BackHandler(sheetExpanded) { sheetExpanded = false }
 ```
 
@@ -770,9 +770,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.komgareader.ui.slots.ReaderBottomSheet
 
 /**
- * Swap-/Layout-Beweis der `readerChrome`-Bottom-Sheet-Capability: links der eingeklappte Peek-Balken
- * (Chrome sichtbar), rechts das aufgeklappte vollbreite Sheet. Nur Debug/Preview — keine
- * Nutzer-Einstellung. (Die echte Wisch-Geste ist gerätegebunden; hier nur die zwei Render-Zustände.)
+ * Swap/layout proof of the `readerChrome` bottom-sheet capability: on the left the collapsed peek bar
+* (chrome visible), on the right the expanded full-width sheet. Debug/preview only — no
+* user setting. (The real swipe gesture is device-bound; here only the two render states.)
  */
 @Preview(name = "Bottom sheet — collapsed peek", widthDp = 360, heightDp = 640)
 @Composable
@@ -781,8 +781,8 @@ private fun BottomSheetCollapsedPreview() {
         val sheet = ReaderBottomSheet(
             expanded = false,
             onExpandedChange = {},
-            peekLabel = "Einstellungen",
-            content = { Text("Inhalt") },
+            peekLabel = "Settings",
+            content = { Text("Content") },
         )
         ReaderBottomSheetLayer(sheet = sheet, chromeVisible = true)
     }
@@ -796,8 +796,8 @@ private fun BottomSheetExpandedPreview() {
         val sheet = ReaderBottomSheet(
             expanded = expanded,
             onExpandedChange = { expanded = it },
-            peekLabel = "Einstellungen",
-            content = { Text("Typografie / TOC Inhalt …") },
+            peekLabel = "Settings",
+            content = { Text("Typography / TOC content …") },
         )
         ReaderBottomSheetLayer(sheet = sheet, chromeVisible = true)
     }
@@ -826,7 +826,7 @@ git commit -m "test(reader): debug preview for the reader bottom-sheet (collapse
 
 - [ ] **Step 1: Update `architecture-seams.md`**
 
-In the `readerChrome` region paragraph (Naht B / UI-Slot-Naht section), append a sentence documenting the new optional capability (Ist, 2026-06-15): the `readerChrome` surface (`ReaderScaffoldState`) grew an optional `bottomSheet: ReaderBottomSheet?` — host (`DefaultReaderScaffold`) owns the bottom-edge swipe-up + peek bar + scrim + expand/collapse and enforces the E-Ink invariants (instant on E-Ink, slide on phone); the reader supplies only `content`. The **only** consumer is the novel reader (Typography + TOC as two tabs, replacing the two centered modals); paged/comic/webtoon/epub pass `null`. Keep Soll/Ist separation; only state what `grep` finds.
+In the `readerChrome` region paragraph (seam B / UI slot seam section), append a sentence documenting the new optional capability (actual, 2026-06-15): the `readerChrome` surface (`ReaderScaffoldState`) grew an optional `bottomSheet: ReaderBottomSheet?` — host (`DefaultReaderScaffold`) owns the bottom-edge swipe-up + peek bar + scrim + expand/collapse and enforces the E-Ink invariants (instant on E-Ink, slide on phone); the reader supplies only `content`. The **only** consumer is the novel reader (Typography + TOC as two tabs, replacing the two centered modals); paged/comic/webtoon/epub pass `null`. Keep target/actual separation; only state what `grep` finds.
 
 - [ ] **Step 2: Update `big-picture-and-goals.md`**
 
@@ -841,12 +841,12 @@ Expected: BUILD SUCCESSFUL.
 
 Boot the `arm_test` AVD (Boox Go 7 geometry, per memory `local-test-komga`/`crengine-emulator-arm-translation`), open a NOVEL book, and verify:
 1. Bottom swipe-up opens the sheet; peek bar (chrome visible) tap opens it; both land on the last-used tab.
-2. Switch Typografie↔TOC; change font size → live re-layout; tap a TOC chapter → jumps + closes.
+2. Switch typography↔TOC; change font size → live re-layout; tap a TOC chapter → jumps + closes.
 3. Close via scrim tap, hardware back, down-drag.
 4. Sheet is full width; E-Ink mode = instant (no slide).
 5. Page taps (left/right) still turn pages while the swipe strip is present; search + bookmark modals still work; bookmark-mode word-tap still works.
 
-Note any device-bound gaps (crengine `.so` is arm64; the ARM-translation emulator runs it — see memory). Record the outcome in the commit message / final report.
+Note any device-bound gaps (crengine `.so` is arm64; the ARM translation emulator runs it — see memory). Record the outcome in the commit message / final report.
 
 - [ ] **Step 5: Commit docs**
 
@@ -862,5 +862,5 @@ git commit -m "docs: record readerChrome bottomSheet capability (novel Typograph
 - **E-Ink first.** Never add an ungated animation. Every motion path checks `LocalEinkMode.current` and has an instant E-Ink branch (`animation-gating.md`).
 - **Mono, flat, 1.5px border.** No elevation, no ripple, no accent color beyond the mono token. Labels via i18n (DE+EN).
 - **Gesture coexistence.** The bottom swipe strip consumes only vertical upward drags; horizontal page taps and the bookmark-mode word-tap must keep working (mirror the frontlight strips' `change.consume()` discipline).
-- **Don't touch Naht B.** The sheet is chrome only; it never references the `Viewer`, refresh, or engine navigation.
+- **Don't touch seam B.** The sheet is chrome only; it never references the `Viewer`, refresh, or engine navigation.
 - **Search/Bookmarks untouched.** Leave their flags, branches, icons, and modals exactly as they are.

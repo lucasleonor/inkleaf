@@ -5,23 +5,23 @@ import com.inkleaf.domain.model.RemoteCollection
 import com.inkleaf.domain.model.UserCollection
 import com.inkleaf.domain.repository.CollectionSyncLink
 
-/** Eine am Server entdeckte, lokal noch fehlende Sammlung (Discovery / Pull). */
+/** A collection discovered on the server but missing locally (discovery / pull). */
 data class DiscoveredCollection(
     val sourceId: Long,
     val kind: CollectionKind,
     val remote: RemoteCollection,
 )
 
-/** Server gewinnt für genau diese (Sammlung, Quelle): deren Subset überschreibt lokal. */
+/** Server wins for exactly this (collection, source): its subset overwrites locally. */
 data class PullOverwrite(
     val collectionId: Long,
     val sourceId: Long,
     val serverMemberRemoteIds: List<String>,
-    val remoteId: String,        // gematchte Server-remoteId → in den Link zurückschreiben
-    val serverUpdatedAt: Long,   // Server-lastModified (UTC) → nach dem Pull in den Link schreiben
+    val remoteId: String,        // matched server remoteId → write back into the link
+    val serverUpdatedAt: Long,   // server lastModified (UTC) → write into the link after the pull
 )
 
-/** Lokal vorhanden, war schon synced, am Server jetzt weg → Nutzer-Bestätigung nötig. */
+/** Present locally, was already synced, now gone on the server → user confirmation needed. */
 data class VanishedCollection(
     val collectionId: Long,
     val name: String,
@@ -35,16 +35,16 @@ data class SyncPlan(
 )
 
 /**
- * Reiner Sync-Planer (Last-Write-Wins per UTC-Zeitstempel). Pro (Sammlung, Quelle)-Link:
- *  - beide vorhanden: Server `updatedAt` > lokaler `link.updatedAt` → pull, sonst push.
- *  - nur Server (kein lokaler Match per remoteId/Name): createLocal (Discovery).
- *  - nur lokal, nie synced: push (am Server anlegen).
- *  - nur lokal, war synced, am Server weg: vanished.
+ * Pure sync planner (last-write-wins per UTC timestamp). Per (collection, source) link:
+ *  - both present: server `updatedAt` > local `link.updatedAt` → pull, else push.
+ *  - only server (no local match by remoteId/name): createLocal (discovery).
+ *  - only local, never synced: push (create on the server).
+ *  - only local, was synced, gone on the server: vanished.
  *
- * @param remotePerSource pro Quelle die Server-Liste EINER kind-Familie. Die Shell ruft je kind
- *  getrennt auf.
- * @param kind die kind-Familie der übergebenen lokalen und Server-Listen; sie wird in jede
- *  [DiscoveredCollection] übernommen, damit der Aufrufer sie beim Anlegen nicht überschreiben muss.
+ * @param remotePerSource per source the server list of ONE kind family. The shell calls it
+ *  separately per kind.
+ * @param kind the kind family of the passed local and server lists; it is carried over into every
+ *  [DiscoveredCollection], so the caller does not have to overwrite it when creating.
  */
 fun planCollectionSync(
     local: List<UserCollection>,
@@ -57,19 +57,19 @@ fun planCollectionSync(
     val pullOverwrite = mutableListOf<PullOverwrite>()
     val vanished = mutableListOf<VanishedCollection>()
 
-    // Protokolliert welche Server-remoteIds pro Quelle bereits einem lokalen Match zugeordnet wurden,
-    // damit sie nicht zusätzlich als Discovery-Kandidaten auftauchen.
+    // Records which server remoteIds per source were already assigned to a local match,
+    // so they do not additionally appear as discovery candidates.
     val matchedRemoteIds = mutableMapOf<Long, MutableSet<String>>()
 
     for (collection in local) {
         val colLinks = links[collection.id].orEmpty()
-        // Alle Quellen, die für diese Collection relevant sind (aus Mitgliedern und vorhandenen Links)
+        // All sources relevant for this collection (from members and existing links)
         val sourceIds = (collection.members.map { it.sourceId } + colLinks.map { it.sourceId }).toSet()
         for (sourceId in sourceIds) {
             val remotes = remotePerSource[sourceId] ?: continue
             val link = colLinks.firstOrNull { it.sourceId == sourceId }
 
-            // Zuerst per bekannter remoteId matchen, sonst per Name (Erstverbindung ohne remoteId)
+            // Match first by known remoteId, otherwise by name (first connection without remoteId)
             val match = remotes.firstOrNull { it.remoteId == link?.remoteCollectionId }
                 ?: remotes.firstOrNull { it.name == collection.name }
 
@@ -77,7 +77,7 @@ fun planCollectionSync(
                 matchedRemoteIds.getOrPut(sourceId) { mutableSetOf() } += match.remoteId
                 val localUpdated = link?.updatedAt ?: Long.MIN_VALUE
                 if (match.updatedAt > localUpdated) {
-                    // Server ist neuer → pull
+                    // server is newer → pull
                     pullOverwrite += PullOverwrite(
                         collectionId = collection.id,
                         sourceId = sourceId,
@@ -86,22 +86,22 @@ fun planCollectionSync(
                         serverUpdatedAt = match.updatedAt,
                     )
                 } else {
-                    // Lokal ist neuer oder gleichwertig (Tie-Break: lokal gewinnt)
+                    // Local is newer or equal (tie-break: local wins)
                     pushLocal += collection.id
                 }
             } else {
                 if (link?.remoteCollectionId != null) {
-                    // War synced, am Server verschwunden → Nutzer muss entscheiden
+                    // was synced, gone on the server → user must decide
                     vanished += VanishedCollection(collection.id, collection.name)
                 } else {
-                    // Noch nie am Server angelegt → jetzt pushen
+                    // Never created on the server yet → push now
                     pushLocal += collection.id
                 }
             }
         }
     }
 
-    // Alle Server-Sammlungen ohne lokalen Match → neu lokal anlegen (Discovery)
+    // All server collections without a local match → create newly locally (discovery)
     for ((sourceId, remotes) in remotePerSource) {
         val matched = matchedRemoteIds[sourceId].orEmpty()
         for (remote in remotes) {

@@ -4,21 +4,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.inkleaf.ui.slots.HomeHeaderState
 
-/** Stabile, geräteunabhängige Identität einer Home-Destination. Die Reihenfolge in [AppShellState.destinations]
- *  bestimmt die Anzeige-Reihenfolge; ein Pack ordnet sie an, ändert die Menge aber nie. */
+/** Stable, device-independent identity of a home destination. The order in [AppShellState.destinations]
+ *  determines the display order; a pack arranges them but never changes the set. */
 enum class ShellDestinationId { LIBRARY, COLLECTIONS, GROUPS, PLUGINS, SETTINGS }
 
 /**
- * Eine Home-Destination als **benanntes, einzeln renderbares Stück**. `icon`/`label`/`id` sind reine
- * Nav-Daten (das Pack baut daraus sein Nav-Control — die Widget-Wahl IST die Variabilität). `header`
- * (schon gebaute Surface) und `content` (host-gebauter Screen mit voller Logik) werden vom Pack nur
- * platziert, nie nachgebaut. Vgl. `HomeHeaderState` — dieselbe Form eine Ebene höher.
+ * A home destination as a **named, individually renderable piece**. `icon`/`label`/`id` are pure
+ * nav data (the pack builds its nav control from them — the widget choice IS the variability). `header`
+ * (already built surface) and `content` (host-built screen with full logic) are only
+ * placed by the pack, never rebuilt. Cf. `HomeHeaderState` — the same shape one level up.
  */
 data class ShellDestination(
     val id: ShellDestinationId,
     val icon: ImageVector,
     val label: String,
-    /** null = diese Destination bringt eigene Bar / will keinen Shell-Header (z. B. Collections-Detail). */
+    /** null = this destination brings its own bar / wants no shell header (e.g. collections detail). */
     val header: HomeHeaderState?,
     /** true = small "dirty" dot on the nav icon (e.g. update available on the settings tab). The pack
      *  renders the dot; its meaning is host-determined (pure nav data). */
@@ -27,9 +27,9 @@ data class ShellDestination(
 )
 
 /**
- * Die Capability-Surface des Home-Skeletts. Der Host (Core) baut sie; ein [ShellPack] arrangiert sie.
- * **Satz benannter Stücke, kein opaker Blob** — das trägt den 1→3-Pfad (deklarativer Deskriptor später).
- * E-Ink-Invarianten (Bewegung/Akzent) sind NICHT Teil der Surface — host-erzwungen.
+ * The capability surface of the home skeleton. The host (core) builds it; a [ShellPack] arranges it.
+ * **Set of named pieces, not an opaque blob** — this carries the 1→3 path (declarative descriptor later).
+ * E-Ink invariants (motion/accent) are NOT part of the surface — host-enforced.
  */
 data class AppShellState(
     val destinations: List<ShellDestination>,
@@ -42,5 +42,5 @@ data class AppShellState(
 ) {
     val selected: ShellDestination
         get() = destinations.firstOrNull { it.id == selectedId }
-            ?: error("ShellDestination $selectedId nicht in destinations (${destinations.map { it.id }})")
+            ?: error("ShellDestination $selectedId not in destinations (${destinations.map { it.id }})")
 }

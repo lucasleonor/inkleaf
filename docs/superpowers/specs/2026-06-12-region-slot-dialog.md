@@ -1,25 +1,25 @@
-# Region-Slot R1: `dialog` (EinkModal) — Design-Spec
+# Region slot R1: `dialog` (EinkModal) — design spec
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Sub-Projekt R1** der
-Roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
+**Date:** 2026-06-12 · **Status:** Design (not yet built) · **Sub-project R1** of the
+roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
 
-> **Self-contained:** Diese Spec ist so geschrieben, dass eine **frische Session ohne diesen
-> Gesprächskontext** sie umsetzen kann. Vor dem Bauen lesen: den `komga-plugins`-Skill (Capability-
-> Rezept, Säule 3) und `architecture-seams.md` (UI-Slot-Naht). Vorbilder im Code: die schon gebauten
-> Regionen **header** + **homeHeader** in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`
-> — R1 ist exakt dasselbe Muster für eine dritte Region.
+> **Self-contained:** this spec is written so that a **fresh session without this
+> conversation context** can implement it. Before building, read: the `komga-plugins` skill (capability
+> recipe, pillar 3) and `architecture-seams.md` (UI slot seam). Models in code: the already built
+> **header** + **homeHeader** regions in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`
+> — R1 is exactly the same pattern for a third region.
 
-## 1. Ziel
+## 1. Goal
 
-Den **Dialog-Look** auswechselbar machen: der eine Onyx-Dialog-Rahmen (`EinkModal`) wird hinter eine
-benannte, adressierbare **`dialog`-Region** gelegt. Ein UI-Pack kann den Dialog anders rendern, ohne
-dass die ~9 Aufrufstellen sich ändern. Erste der vier übrigen Region-Slots (overlay/tiles/settings/
-**dialog**), bewusst die **isolierteste, risikoärmste** zuerst.
+Make the **dialog look** replaceable: the single Onyx dialog frame (`EinkModal`) is placed behind a
+named, addressable **`dialog` region**. A UI pack can render the dialog differently without the
+~9 call sites changing. First of the four remaining region slots (overlay/tiles/settings/
+**dialog**), deliberately the **most isolated, lowest-risk** one first.
 
-## 2. Ausgangslage (Ist)
+## 2. Starting point (as-is)
 
-- **`app/src/main/kotlin/com/komgareader/app/ui/components/EinkModal.kt`** — der eine Dialog-Baustein
-  (was `eink-design-language.md` konzeptionell „BaseDialog" nennt). Signatur **heute**:
+- **`app/src/main/kotlin/com/komgareader/app/ui/components/EinkModal.kt`** — the single dialog component
+  (what `eink-design-language.md` conceptually calls "BaseDialog"). Signature **today**:
   ```kotlin
   @Composable
   fun EinkModal(
@@ -34,26 +34,26 @@ dass die ~9 Aufrufstellen sich ändern. Erste der vier übrigen Region-Slots (ov
       content: @Composable ColumnScope.() -> Unit,
   )
   ```
-  Body: `Dialog { Surface(border=strongBorder, shape=large) { Column(padding=20) { Titel · Body
-  (scrollend) · Aktionen (Abbrechen links / Bestätigen rechts) } } }`. Keine Animation (host-erzwungen).
-  ~9 Aufrufstellen in `app/ui/**` rufen `EinkModal(...)` direkt.
-- **`app/.../ui/slots/UiSlots.kt`** — die Slot-Naht. Trägt heute `header` + `homeHeader`:
-  `UiSlotPack(header, homeHeader)`, `ResolvedSlots(header, homeHeader)`, `DefaultSlots` mit beiden
-  Default-Impls, der **pure** Resolver `UiSlots.resolve(pack)` (fehlende Region → `DefaultSlots`, nie
-  `null`), `LocalResolvedSlots` (im Host `KomgaReaderTheme` bereitgestellt).
-- **`app/src/test/.../ui/slots/SlotFallbackTest.kt`** — pure Tests des Resolvers (Fallback + Override)
-  über referenzielle Identität (`assertSame`).
+  Body: `Dialog { Surface(border=strongBorder, shape=large) { Column(padding=20) { title · body
+  (scrollable) · actions (cancel left / confirm right) } } }`. No animation (host-enforced).
+  ~9 call sites in `app/ui/**` call `EinkModal(...)` directly.
+- **`app/.../ui/slots/UiSlots.kt`** — the slot seam. Today carries `header` + `homeHeader`:
+  `UiSlotPack(header, homeHeader)`, `ResolvedSlots(header, homeHeader)`, `DefaultSlots` with both
+  default impls, the **pure** resolver `UiSlots.resolve(pack)` (missing region → `DefaultSlots`, never
+  `null`), `LocalResolvedSlots` (provided by the host `KomgaReaderTheme`).
+- **`app/src/test/.../ui/slots/SlotFallbackTest.kt`** — pure tests of the resolver (fallback + override)
+  via referential identity (`assertSame`).
 
 ## 3. Design
 
-### 3.1 Capability-Surface `DialogState`
+### 3.1 Capability surface `DialogState`
 
-Ein **benannter Satz** der Dialog-Fähigkeiten — spiegelt die echten `EinkModal`-Parameter, **kein**
-Funktionsverlust. Lebt in `EinkModal.kt` (wie `HomeHeaderState` in `HomeHeader.kt` lebt).
+A **named set** of the dialog capabilities — mirrors the real `EinkModal` parameters, **no**
+loss of function. Lives in `EinkModal.kt` (just as `HomeHeaderState` lives in `HomeHeader.kt`).
 
 ```kotlin
-/** Capability-Surface des Dialogs: benannte Stücke, die ein [DialogSlot]-Pack arrangiert. Spiegelt die
- *  EinkModal-Parameter 1:1 (kein Funktionsverlust). E-Ink-Invarianten host-erzwungen, nicht Teil hiervon. */
+/** Capability surface of the dialog: named pieces that a [DialogSlot] pack arranges. Mirrors the
+ *  EinkModal parameters 1:1 (no loss of function). E-Ink invariants host-enforced, not part of this. */
 data class DialogState(
     val title: String,
     val onDismiss: () -> Unit,
@@ -66,15 +66,15 @@ data class DialogState(
 )
 ```
 
-> **Scoped-Lambda-Gotcha (aus dem Rezept):** `content` ist `@Composable ColumnScope.() -> Unit`. Das
-> Default-Layout muss es mit **explizitem Receiver** aufrufen — `state.content(this)` aus einem `Column`,
-> **nicht** bloß `state.content()`.
+> **Scoped-lambda gotcha (from the recipe):** `content` is `@Composable ColumnScope.() -> Unit`. The
+> default layout must call it with an **explicit receiver** — `state.content(this)` from inside a `Column`,
+> **not** just `state.content()`.
 
-### 3.2 Host-Delegation — die ~9 Call-Sites bleiben unverändert
+### 3.2 Host delegation — the ~9 call sites stay unchanged
 
-`EinkModal(...)` wird zum **dünnen Host-Wrapper**: er baut `DialogState` aus seinen Parametern und ruft
-`LocalResolvedSlots.current.dialog(state)`. Der heutige Render-Body wandert **verbatim** in das Default-
-Slot-Composable. So ändert sich **keine** Aufrufstelle (DRY, wie `DefaultHomeHeader` zum `HomeHeaderState`).
+`EinkModal(...)` becomes a **thin host wrapper**: it builds `DialogState` from its parameters and calls
+`LocalResolvedSlots.current.dialog(state)`. Today's render body moves **verbatim** into the default
+slot composable. Thus **no** call site changes (DRY, like `DefaultHomeHeader` to `HomeHeaderState`).
 
 ```kotlin
 @Composable
@@ -83,73 +83,73 @@ fun EinkModal(
     dismissLabel: String, modifier: Modifier = Modifier, confirmEnabled: Boolean = true,
     headerAction: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    // Hinweis: das `modifier`-Argument war ein lokaler Layout-Parameter des Default-Modals. Es ist NICHT
-    // Teil der Capability-Surface (ein alternativer Pack legt sein eigenes Layout fest). Das Default-Slot-
-    // Composable behält es als optionalen Parameter mit dem heutigen Verhalten; der Host reicht es dorthin
-    // durch ODER (einfacher) der Default liest Local... — siehe Umsetzungs-Hinweis im Plan.
+    // Note: the `modifier` argument was a local layout parameter of the default modal. It is NOT
+    // part of the capability surface (an alternative pack decides its own layout). The default slot
+    // composable keeps it as an optional parameter with today's behavior; the host passes it through
+    // OR (simpler) the default reads Local... — see implementation note in the plan.
     val state = DialogState(title, onDismiss, confirmLabel, onConfirm, dismissLabel, confirmEnabled, headerAction, content)
     LocalResolvedSlots.current.dialog(state)
 }
 ```
 
-> **`modifier`-Entscheidung:** Der bisherige `modifier`-Parameter ist Layout-Detail des Default-Modals,
-> keine Capability. Pragmatik (Plan entscheidet konkret): entweder im `DefaultDialog` als optionaler
-> Parameter behalten und vom Host nur an den Default reichen, **oder** — falls keine Call-Site einen
-> nicht-trivialen `modifier` übergibt — ersatzlos in den Default ziehen. Per `grep` prüfen, welche
-> Call-Sites `modifier =` an `EinkModal` übergeben; die Surface bleibt davon unberührt.
+> **`modifier` decision:** the previous `modifier` parameter is a layout detail of the default modal,
+> not a capability. Pragmatics (the plan decides concretely): either keep it in `DefaultDialog` as an
+> optional parameter and have the host pass it only to the default, **or** — if no call site passes a
+> non-trivial `modifier` — move it into the default without replacement. Check via `grep` which
+> call sites pass `modifier =` to an `EinkModal`; the surface is unaffected by this.
 
-### 3.3 Slot-Vertrag in `UiSlots.kt`
+### 3.3 Slot contract in `UiSlots.kt`
 
 ```kotlin
-/** Vertrag der Dialog-Region. Ein Pack rendert den Dialog aus der [DialogState]-Surface. */
+/** Contract of the dialog region. A pack renders the dialog from the [DialogState] surface. */
 typealias DialogSlot = @Composable (state: DialogState) -> Unit
 ```
 
-Additiv erweitern (bestehende Felder unberührt):
+Extend additively (existing fields untouched):
 - `UiSlotPack(header, homeHeader, dialog: DialogSlot? = null)`
 - `ResolvedSlots(header, homeHeader, dialog: DialogSlot)`
 - `UiSlots.resolve`: `dialog = pack.dialog ?: DefaultSlots.dialog`
-- `DefaultSlots.dialog: DialogSlot = { state -> DefaultDialog(state) }` — wobei `DefaultDialog` der
-  **verbatim** aus dem heutigen `EinkModal`-Body extrahierte Onyx-Renderer ist (in `EinkModal.kt`).
-- `LocalResolvedSlots`-Default (`UiSlots.resolve(UiSlotPack())`) deckt die neue Region automatisch.
+- `DefaultSlots.dialog: DialogSlot = { state -> DefaultDialog(state) }` — where `DefaultDialog` is the
+  **verbatim** Onyx renderer extracted from today's `EinkModal` body (in `EinkModal.kt`).
+- `LocalResolvedSlots` default (`UiSlots.resolve(UiSlotPack())`) covers the new region automatically.
 
-### 3.4 E-Ink-Invarianten (host-erzwungen)
+### 3.4 E-Ink invariants (host-enforced)
 
-Keine Animation (das `Dialog` erscheint instant — heutiges Verhalten beibehalten). Akzent/Bewegung über
-`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`, **nie** im Pack. Der Slot liefert nur
-Inhalt/Struktur. „Genau ein Modal gleichzeitig" bleibt eine Host-/Aufruf-Eigenschaft, nicht Pack-Sache.
+No animation (the `Dialog` appears instantly — keep today's behavior). Accent/motion via
+`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`, **never** in the pack. The slot supplies only
+content/structure. "Exactly one modal at a time" remains a host/call-site property, not a pack concern.
 
-### 3.5 Swap-Beweis (Debug-Preview, keine Nutzer-Einstellung)
+### 3.5 Swap proof (debug preview, no user setting)
 
-`app/src/debug/kotlin/com/komgareader/app/ui/components/DialogSlotPreview.kt`: ein `AlternativeDialog`
-(`DialogSlot`) mit **anderer Anordnung** (z. B. Titel zentriert, Aktionen vertikal gestapelt) + ein
-`@Preview`, das `LocalResolvedSlots provides UiSlots.resolve(UiSlotPack(dialog = AlternativeDialog))`
-über einen `EinkModal`-Aufruf zeigt. Beweist: dieselbe Surface, anderer Dialog, Call-Site unverändert.
-Analog `HomeHeaderSlotPreview.kt`/`HeaderSlotPreview.kt`.
+`app/src/debug/kotlin/com/komgareader/app/ui/components/DialogSlotPreview.kt`: an `AlternativeDialog`
+(`DialogSlot`) with a **different arrangement** (e.g. title centered, actions stacked vertically) + a
+`@Preview` that shows `LocalResolvedSlots provides UiSlots.resolve(UiSlotPack(dialog = AlternativeDialog))`
+via an `EinkModal` call. Proves: same surface, different dialog, call site unchanged.
+Analogous to `HomeHeaderSlotPreview.kt`/`HeaderSlotPreview.kt`.
 
 ## 4. Tests
 
-- **Pure (`SlotFallbackTest.kt` erweitern):** zwei Tests analog header/homeHeader — fehlender `dialog`-Slot
-  fällt auf `DefaultSlots.dialog` zurück (`assertSame`); gelieferter Slot überschreibt. Compose-frei.
-- **E2E (Emulator `eink_test`):** eine bestehende Dialog-Aufrufstelle öffnen (z. B. „neue Sammlung"/
-  „neue Bibliothek" `+`-Dialog) → der Default-Onyx-Dialog erscheint **unverändert** (schwarzer Rand,
-  Titel/Body/Aktionen, Bestätigen/Abbrechen funktionieren). Verhaltens-/pixelgleich zu vorher.
+- **Pure (`SlotFallbackTest.kt` extended):** two tests analogous to header/homeHeader — a missing
+  `dialog` slot falls back to `DefaultSlots.dialog` (`assertSame`); a supplied slot overrides. Compose-free.
+- **E2E (emulator `eink_test`):** open an existing dialog call site (e.g. "new collection"/
+  "new library" `+` dialog) → the default Onyx dialog appears **unchanged** (black border,
+  title/body/actions, confirm/cancel work). Behavior/pixel-identical to before.
 
-## 5. Akzeptanz
+## 5. Acceptance
 
-- `EinkModal` rendert über `LocalResolvedSlots.current.dialog(...)`; **keine** der ~9 Call-Sites geändert.
-- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` tragen die `dialog`-Region additiv.
-- Default-Dialog verhaltens-/pixelgleich (E2E gezeigt). Pure Fallback-Tests grün. Swap-Preview kompiliert.
-- `architecture-seams.md` (UI-Slot-Naht: „drei Regionen gebaut") + `big-picture` Roadmap im selben Commit
-  nachgezogen (docs-match-code). Memory-Pointer optional.
+- `EinkModal` renders via `LocalResolvedSlots.current.dialog(...)`; **none** of the ~9 call sites changed.
+- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` carry the `dialog` region additively.
+- Default dialog behavior/pixel-identical (shown in E2E). Pure fallback tests green. Swap preview compiles.
+- `architecture-seams.md` (UI slot seam: "three regions built") + `big-picture` roadmap updated in the same commit
+  (docs-match-code). Memory pointer optional.
 
-## 6. Nicht in R1 (YAGNI)
+## 6. Not in R1 (YAGNI)
 
-Kein User-Dialog-Override, kein `ui-api`-Modul (Vertrag bleibt in-tree), keine Touch an overlay/tiles/
-settings — die sind eigene Sub-Projekte (R2–R4). Nur die `dialog`-Region.
+No user dialog override, no `ui-api` module (contract stays in-tree), no touching overlay/tiles/
+settings — those are their own sub-projects (R2–R4). Only the `dialog` region.
 
-## Bezug
+## References
 
-Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI-Slot-Naht) ·
-`komga-plugins`-Skill (Capability-Rezept Säule 3) · `eink-design-language.md` (BaseDialog/EinkModal) ·
-Vorbild-Bauten `2026-06-12-modular-home-header` + `2026-06-12-modular-ui-shell-pack`.
+Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI slot seam) ·
+`komga-plugins` skill (capability recipe pillar 3) · `eink-design-language.md` (BaseDialog/EinkModal) ·
+model builds `2026-06-12-modular-home-header` + `2026-06-12-modular-ui-shell-pack`.

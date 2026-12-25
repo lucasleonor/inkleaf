@@ -30,9 +30,9 @@ import androidx.compose.ui.window.PopupProperties
 import com.inkleaf.ui.icons.AppIcons
 
 /**
- * Positioniert ein Popup an einem absoluten Fenster-Anker. [alignEnd] = true richtet die
- * rechte Kante am Anker aus (Dropdown nach links, z.B. unter einem Icon oben rechts);
- * sonst die linke Kante (Kontextmenü genau am Druckpunkt). Stets im Fenster geklemmt.
+ * Positioned a Popup an a absolute Fenster-Anker. [alignEnd] = true aligns the
+ * right edge at the anchor (Dropdown after links, e.g. under a Icon top right);
+ * otherwise the left Edge (Context exactly at the touch). Always pinned in the window.
  */
 private class AnchorPositionProvider(
     private val anchor: IntOffset,
@@ -51,7 +51,7 @@ private class AnchorPositionProvider(
     }
 }
 
-/** Bordered E-Ink-Popup-Container am [anchor]; flach, kein Material-Dropdown. */
+/** Bordered E-Ink-Popup-Container am [anchor]; flat, no Material-Dropdown. */
 @Composable
 fun AnchoredMenuPopup(
     anchor: IntOffset,
@@ -76,8 +76,8 @@ fun AnchoredMenuPopup(
     }
 }
 
-/** Eine Filter-Menü-Zeile: Label links + Häkchen rechts wenn aktiv (E-Ink-ruhig, kein Radio).
- *  Geteilt von [TypeFilterMenu] und [PluginFilterMenu]. */
+/** A Filter-Menu-Row: Label links + Checkmark right if active (E-Ink-calm, no Radio).
+ *  Shared from [TypeFilterMenu] and [PluginFilterMenu]. */
 @Composable
 fun FilterRow(label: String, checked: Boolean, onClick: () -> Unit) {
     Row(

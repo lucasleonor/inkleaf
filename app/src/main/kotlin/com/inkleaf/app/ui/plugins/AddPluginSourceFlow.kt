@@ -8,13 +8,13 @@ import androidx.compose.runtime.setValue
 import com.inkleaf.plugin.host.DiscoveredPlugin
 
 /**
- * Geteilter TOFU→Config→Persist-Ablauf für das Hinzufügen einer Quellen-Plugin-Verbindung.
- * Hält den 2-Stufen-Modal-Zustand intern und ruft [onAdd] mit dem gewählten Plugin +
- * Config-Werten. Wiederverwendet von Plugins-Tab ([PluginsScreen]) und „Server hinzufügen"
- * ([AddConnectionModal]) — `shared-structure-before-variants`.
+ * Shared TOFU→Config→Persist-Flow for the Add a Sources-Plugin-Connection.
+ * Holds the 2-Levels-Modal-State intern and calls [onAdd] with the selected Plugin +
+ * Config-Values. Reused from Plugins-Tab ([PluginsScreen]) and "Server add"
+ * ([AddConnectionModal])  -  `shared-structure-before-variants`.
  *
- * [trigger] = das aktuell gewählte Plugin (von außen gesetzt); `null` = kein Flow offen.
- * E-Ink-Invariante: genau ein Modal gleichzeitig (TOFU → dann Config, nie beide).
+ * [trigger] = the current selected Plugin (from outside set); `null` = no Flow offen.
+ * E-Ink-Invariant: exact a Modal simultaneously (TOFU → then Config, never both).
  */
 @Composable
 fun AddPluginSourceModals(

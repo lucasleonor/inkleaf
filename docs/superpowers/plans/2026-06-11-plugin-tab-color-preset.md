@@ -1,17 +1,17 @@
-# Plugin-Tab + Color-Preset-Plugin (Typ c, data-only) + Import-UI raus — Implementation Plan
+# Plugin tab + color-preset plugin (type c, data-only) + import UI removed — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Farbfilter-Presets werden zu **data-only Plugin-APKs** (JSON-Asset, kein Code/TOFU/Multidex); der bestehende **Plugins-Tab** verwaltet alle installierten Plugin-APKs (Quellen + Presets) mit ⚙ Konfigurieren und 🗑 Deinstallieren; die bespoke Farbfilter-Import-UI entfällt; ein Beispiel-Preset-Plugin beweist die Kette.
+**Goal:** Color-filter presets become **data-only plugin APKs** (JSON asset, no code/TOFU/multidex); the existing **Plugins tab** manages all installed plugin APKs (sources + presets) with ⚙ Configure and 🗑 Uninstall; the bespoke color-filter import UI is removed; an example preset plugin proves the chain.
 
-**Architecture:** Host liest das JSON-Asset eines Fremd-APK via `createPackageContext(pkg, 0).assets` (Flags 0 = nur Ressourcen, **kein** Classloader) — damit entfallen Multidex/Signatur/TOFU der Code-Plugins vollständig; ABI-Gate greift trotzdem. Der Plugin-Quellen-Add-Flow (TOFU + Config-Form, Subsystem 1) wird aus den Settings in den Plugins-Tab verschoben (geteilte Composables, nicht dupliziert). `color_profiles` bekommt eine nullable Spalte `pluginPackage` (nicht-destruktive Migration). Uninstall liefert kein verlässliches Callback → Cleanup über Re-Scan beim Tab-`onResume` (rein-getesteter Prune-Planer).
+**Architecture:** The host reads the JSON asset of a third-party APK via `createPackageContext(pkg, 0).assets` (flags 0 = resources only, **no** classloader) — this fully eliminates multidex/signature/TOFU of the code plugins; the ABI gate still applies. The plugin source add flow (TOFU + config form, subsystem 1) moves from Settings into the Plugins tab (shared composables, not duplicated). `color_profiles` gets a nullable column `pluginPackage` (non-destructive migration). Uninstall delivers no reliable callback → cleanup via re-scan on tab `onResume` (purely unit-tested prune planner).
 
 **Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room, `org.json` (Preset-Parsing), JUnit5 + MockK (Unit), AndroidJUnit4 (Migrations-/E2E-Instrumented).
 
-**Invarianten (Pflicht, vor jedem Commit prüfen):**
-- **Naht A:** Konkrete Plugin-/Quellen-Typen (`DiscoveredPlugin`, `PluginHost`, `SourceRegistration`) leben nur in `app`-Wiring + `plugin-host` — nie in `domain`. `ColorProfile` bleibt quellen-/geräteneutral (nur Zahlen + nullable `pluginPackage`-Tag).
-- **E-Ink-Designsprache:** flach, 1.5px-Border (`EinkTokens.hairline`/`strongBorder`), Lucide via `AppIcons`, **keine Animation**, `EinkModal`/`EinkInfoDialog`. Sichtbarer Text **immer** über `LocalStrings` (DE+EN-Parität, echte Umlaute/ß).
-- **Seeding-Gotcha (`komga-eink-color-filter`):** `seedColorProfiles` bleibt unberührt — neue Migration fügt nur die Spalte hinzu, keine neuen Built-ins. `@Database(version=…)` bumpen **und** Migration registrieren.
+**Invariants (mandatory, check before every commit):**
+- **Seam A:** Concrete plugin/source types (`DiscoveredPlugin`, `PluginHost`, `SourceRegistration`) live only in `app` wiring + `plugin-host` — never in `domain`. `ColorProfile` stays source/device-neutral (numbers only + nullable `pluginPackage` tag).
+- **E-ink design language:** flat, 1.5px border (`EinkTokens.hairline`/`strongBorder`), Lucide via `AppIcons`, **no animation**, `EinkModal`/`EinkInfoDialog`. Visible text **always** via `LocalStrings` (DE+EN parity, real umlaut characters).
+- **Seeding gotcha (`komga-eink-color-filter`):** `seedColorProfiles` stays untouched — the new migration only adds the column, no new built-ins. Bump `@Database(version=…)` **and** register the migration.
 
 ---
 
@@ -20,36 +20,36 @@
 **`plugin-host`** (Asset-Discovery, data-only):
 - Modify `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt` — `COLOR_PRESETS`-Key.
 - Create `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPresetPlugin.kt` — Datenklasse.
-- Create `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PresetSpecParser.kt` — pures `parsePresetSpecs(json, abi)`.
+- Create `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PresetSpecParser.kt` — pure `parsePresetSpecs(json, abi)`.
 - Modify `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` — `discoverColorPresetPlugins()`.
-- Modify `plugin-host/build.gradle.kts` — `testImplementation("org.json:json:20231013")` (echtes org.json statt Android-Stub im Unit-Test).
+- Modify `plugin-host/build.gradle.kts` — `testImplementation("org.json:json:20231013")` (real org.json instead of Android stub in the unit test).
 - Create `plugin-host/src/test/kotlin/com/komgareader/plugin/host/PresetSpecParserTest.kt`.
 
-**`domain`** (neutrales Tag + Repo-Vertrag):
+**`domain`** (neutral tag + repo contract):
 - Modify `domain/src/main/kotlin/com/komgareader/domain/model/ColorProfile.kt` — `pluginPackage: String? = null`.
 - Modify `domain/src/main/kotlin/com/komgareader/domain/repository/ColorProfileRepository.kt` — `deleteByPluginPackage(pkg)`.
 
-**`data`** (Persistenz + Migration):
+**`data`** (persistence + Migration):
 - Modify `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` — `ColorProfileEntity.pluginPackage: String? = null`.
 - Modify `data/src/main/kotlin/com/komgareader/data/db/ColorProfileDao.kt` — `deleteByPluginPackage`.
 - Modify `data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt` — `version=16` + `MIGRATION_15_16`.
-- Modify `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt` — Migration registrieren.
+- Modify `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt` — register the migration.
 - Modify `data/src/main/kotlin/com/komgareader/data/repository/RoomColorProfileRepository.kt` — Mapping + `deleteByPluginPackage`.
 - Create `data/src/androidTest/kotlin/com/komgareader/data/db/Migration15To16Test.kt`.
 
-**`app`** (Tab, Flow-Verschiebung, Import-UI raus):
+**`app`** (tab, flow shift, import UI out):
 - Create `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginPrune.kt` — purer Prune-Planer.
 - Create `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt`.
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` — echte UI.
-- Create `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginSourceFlow.kt` — `PluginTofuModal`/`PluginConfigModal`/`PluginInfoRow` (aus `SettingsContent` extrahiert).
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` — Plugin-Auswahl/Modals raus, ruft geteilten Flow nicht mehr.
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt` — Plugin-Members raus.
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt` — Import-Logik raus.
-- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsContent.kt` — Import-UI raus.
-- Modify `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` — neue Keys, Import-Keys raus.
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` — actual UI.
+- Create `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginSourceFlow.kt` — `PluginTofuModal`/`PluginConfigModal`/`PluginInfoRow` (aus `SettingsContent` extracted).
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` — remove plugin picker/modals, no longer calls the shared flow.
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt` — plugin members out.
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt` — import logic out.
+- Modify `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsContent.kt` — import UI out.
+- Modify `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` — new keys, remove import keys.
 - Create `app/src/test/kotlin/com/komgareader/app/ui/plugins/PluginPruneTest.kt`.
 
-**`plugin/komga-eink-preset-kindle/`** (Beispiel, eigenes Git-Repo, gitignored): Minimal-APK, reine Daten.
+**`plugin/komga-eink-preset-kindle/`** (example, own git repo, gitignored): minimal APK, pure data.
 
 ---
 
@@ -61,9 +61,9 @@
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PresetSpecParser.kt`
 - Test: `plugin-host/src/test/kotlin/com/komgareader/plugin/host/PresetSpecParserTest.kt`
 
-- [ ] **Step 1: Echtes org.json auf den Unit-Test-Classpath legen**
+- [ ] **Step 1: Put the real org.json on the unit-test classpath**
 
-Android-Unit-Tests stuben `org.json` (jede Methode wirft „not mocked"). Damit `parsePresetSpecs` rein auf der JVM testbar ist, das echte Artefakt als `testImplementation` ergänzen. In `plugin-host/build.gradle.kts` den `dependencies`-Block erweitern:
+Android unit tests stub `org.json` (every method throws "not mocked"). To make `parsePresetSpecs` testable purely on the JVM, add the real artifact as `testImplementation`. Extend the `dependencies` block in `plugin-host/build.gradle.kts`:
 
 ```kotlin
 dependencies {
@@ -76,28 +76,28 @@ dependencies {
 }
 ```
 
-- [ ] **Step 2: `COLOR_PRESETS`-Manifest-Key ergänzen**
+- [ ] **Step 2: Add the `COLOR_PRESETS` manifest key**
 
-`PluginManifestKeys.kt` — der Schlüssel, unter dem ein Preset-Plugin den Asset-Dateinamen deklariert:
+`PluginManifestKeys.kt` — the key under which a preset plugin declares the asset file name:
 
 ```kotlin
 package com.komgareader.plugin.host
 
-/** Manifest-Metadata-Schlüssel, die ein Plugin-APK deklariert. */
+/** Manifest metadata keys that a plugin APK declares. */
 object PluginManifestKeys {
     const val ENTRY_CLASS = "com.komgareader.plugin.SOURCE"
     const val ABI_VERSION = "com.komgareader.plugin.ABI_VERSION"
 
     /**
-     * Data-only Color-Preset-Plugin (Typ c): Wert = Asset-Dateiname (relativ zu `assets/`)
-     * einer JSON-Liste von ColorPresetSpec. Anwesenheit dieses Keys → Preset-Plugin, nicht
-     * Quellen-Plugin (das nennt [ENTRY_CLASS]). Der Host liest das Asset OHNE Plugin-Code.
+     * Data-only color-preset plugin (type c): value = asset file name (relative to `assets/`)
+     * of a JSON list of ColorPresetSpec. Presence of this key → preset plugin, not
+     * a source plugin (that one is named by [ENTRY_CLASS]). The host reads the asset WITHOUT plugin code.
      */
     const val COLOR_PRESETS = "com.komgareader.plugin.COLOR_PRESETS"
 }
 ```
 
-- [ ] **Step 3: Failing test schreiben**
+- [ ] **Step 3: write a failing test**
 
 `PresetSpecParserTest.kt`:
 
@@ -134,7 +134,7 @@ class PresetSpecParserTest {
 
     @Test
     fun usesDiscoveredAbiWhenEntryOmitsIt() {
-        // Ein Eintrag ohne eigenes abiVersion-Feld erbt die im Manifest deklarierte ABI.
+        // An entry without its own abiVersion field inherits the ABI declared in the manifest.
         val specs = parsePresetSpecs("""[{"name":"X","saturation":1.0,"contrast":1.0,"brightness":0.0}]""", abi)
         assertEquals(1, specs!!.single().abiVersion)
     }
@@ -152,7 +152,7 @@ class PresetSpecParserTest {
 
     @Test
     fun entryMissingRequiredFieldIsSkipped() {
-        // Ein kaputter Eintrag (fehlendes name) wird übersprungen, gültige bleiben.
+        // A broken entry (missing name) is skipped, valid ones remain.
         val json = """[{"saturation":1.0,"contrast":1.0,"brightness":0.0},{"name":"Ok","saturation":1.0,"contrast":1.0,"brightness":0.0}]"""
         val specs = parsePresetSpecs(json, abi)
         assertTrue(specs!!.single().name == "Ok")
@@ -163,9 +163,9 @@ class PresetSpecParserTest {
 - [ ] **Step 4: Run test to verify it fails**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "com.komgareader.plugin.host.PresetSpecParserTest"`
-Expected: FAIL — `parsePresetSpecs` ist nicht definiert (unresolved reference).
+Expected: FAIL — `parsePresetSpecs` is not defined (unresolved reference).
 
-- [ ] **Step 5: `parsePresetSpecs` implementieren**
+- [ ] **Step 5: `parsePresetSpecs` implement**
 
 `PresetSpecParser.kt`:
 
@@ -176,14 +176,14 @@ import com.komgareader.plugin.ColorPresetSpec
 import org.json.JSONArray
 
 /**
- * Parst ein JSON-Array von Color-Preset-Einträgen (data-only Plugin-Typ c) in [ColorPresetSpec].
- * Rein — kein Android, kein I/O, kein Classloader; das JSON kommt vom Host als bereits gelesener
- * String. Gibt null zurück, wenn der Top-Level kein Array ist oder das JSON kaputt ist.
- * Einzelne kaputte Einträge (fehlendes Pflichtfeld) werden übersprungen, gültige bleiben.
+ * Parses a JSON array of color-preset entries (data-only plugin type c) into [ColorPresetSpec].
+ * Pure — no Android, no I/O, no classloader; the JSON comes from the host as an already-read
+ * String. Returns null if the top level is not an array or the JSON is broken.
+ * Individual broken entries (missing required field) are skipped, valid ones remain.
  *
- * Fehlt einem Eintrag das `abiVersion`-Feld, erbt er die im Manifest deklarierte [manifestAbi].
- * Wert-Validierung (Clamp, ABI-Range, Endlichkeit) macht NICHT dieser Parser, sondern
- * `ColorPresetImporter.toProfileOrNull` beim Import.
+ * If an entry lacks the `abiVersion` field, it inherits [manifestAbi] as declared in the manifest.
+ * Value validation (clamp, ABI range, finiteness) is NOT done by this parser, but by
+ * `ColorPresetImporter.toProfileOrNull` on import.
  */
 fun parsePresetSpecs(json: String, manifestAbi: Int): List<ColorPresetSpec>? {
     val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
@@ -208,7 +208,7 @@ fun parsePresetSpecs(json: String, manifestAbi: Int): List<ColorPresetSpec>? {
 - [ ] **Step 6: Run test to verify it passes**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "com.komgareader.plugin.host.PresetSpecParserTest"`
-Expected: PASS (5 Tests grün).
+Expected: PASS (5 tests green).
 
 - [ ] **Step 7: Commit**
 
@@ -221,13 +221,13 @@ git commit -m "feat(plugin-host): COLOR_PRESETS key + pure parsePresetSpecs (dat
 
 ## Task 2: plugin-host — `DiscoveredPresetPlugin` + `discoverColorPresetPlugins()`
 
-Asset-Read aus dem Fremd-APK ohne Code (Flags 0). Nicht unit-testbar (braucht echten PackageManager) → Implementierung + Build-grün; verifiziert wird über das E2E in Task 11.
+Asset read from the third-party APK without code (flags 0). Not unit-testable (needs a real PackageManager) → implementation + green build; verified via the E2E in Task 11.
 
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPresetPlugin.kt`
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt`
 
-- [ ] **Step 1: `DiscoveredPresetPlugin` anlegen**
+- [ ] **Step 1: `DiscoveredPresetPlugin` create**
 
 `DiscoveredPresetPlugin.kt`:
 
@@ -237,8 +237,8 @@ package com.komgareader.plugin.host
 import com.komgareader.plugin.ColorPresetSpec
 
 /**
- * Ein installiertes, ABI-kompatibles **data-only** Color-Preset-Plugin (Typ c). Trägt die bereits
- * aus dem Asset geparsten Specs — es wird KEIN Plugin-Code geladen (kein Classloader, kein TOFU).
+ * An installed, ABI-compatible **data-only** color-preset plugin (type c). Carries the already
+ * parsed from the asset — NO plugin code is loaded (no classloader, no TOFU).
  */
 data class DiscoveredPresetPlugin(
     val packageName: String,
@@ -248,17 +248,17 @@ data class DiscoveredPresetPlugin(
 )
 ```
 
-- [ ] **Step 2: `discoverColorPresetPlugins()` in `PluginHost` ergänzen**
+- [ ] **Step 2: Add `discoverColorPresetPlugins()` in `PluginHost`**
 
-In `PluginHost.kt` nach `discoverPlugins()` (vor `sourceFor`) einfügen. Nutzt `readAbiVersion` (privat, bereits vorhanden) und `AbiGate`. `displayName` aus dem App-Label des Pakets (Preset-Plugins haben keine `PluginMetadata`):
+In `PluginHost.kt` after `discoverPlugins()` (before `sourceFor`), insert. Uses `readAbiVersion` (private, already present) and `AbiGate`. `displayName` from the package's app label (preset plugins have no `PluginMetadata`):
 
 ```kotlin
     /**
-     * Alle installierten, ABI-kompatiblen **data-only** Color-Preset-Plugins (Typ c). Liest pro Paket
-     * das im Manifest unter [PluginManifestKeys.COLOR_PRESETS] deklarierte Asset über
-     * `createPackageContext(pkg, 0)` — **Flags 0 = nur Ressourcen, KEIN Code**: kein PathClassLoader,
-     * keine Signatur-Prüfung, kein Multidex-Thema. Es wird ausschließlich eine Datei gelesen und
-     * geparst, niemals Plugin-Code ausgeführt. Paket-Sicht via app-Manifest-`QUERY_ALL_PACKAGES`.
+     * All installed, ABI-compatible **data-only** color-preset plugins (type c). Reads per package
+     * the asset declared in the manifest under [PluginManifestKeys.COLOR_PRESETS] via
+     * `createPackageContext(pkg, 0)` — **flags 0 = resources only, NO code**: no PathClassLoader,
+     * no signature check, no multidex issue. Only a single file is read and
+     * parsed, plugin code is never executed. Package visibility via app manifest `QUERY_ALL_PACKAGES`.
      */
     fun discoverColorPresetPlugins(): List<DiscoveredPresetPlugin> {
         val pm = context.packageManager
@@ -280,10 +280,10 @@ In `PluginHost.kt` nach `discoverPlugins()` (vor `sourceFor`) einfügen. Nutzt `
     }
 ```
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :plugin-host:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (keine unresolved references; `PackageManager`/`createPackageContext` sind bereits importiert bzw. via `context`).
+Expected: BUILD SUCCESSFUL (no unresolved references; `PackageManager`/`createPackageContext` are already imported or available via `context`).
 
 - [ ] **Step 4: Commit**
 
@@ -294,51 +294,51 @@ git commit -m "feat(plugin-host): discoverColorPresetPlugins reads JSON asset wi
 
 ---
 
-## Task 3: domain — `ColorProfile.pluginPackage` + Repo-Vertrag
+## Task 3: domain — `ColorProfile.pluginPackage` + Repo-contract
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/model/ColorProfile.kt`
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/ColorProfileRepository.kt`
 
-- [ ] **Step 1: Feld am Modell ergänzen**
+- [ ] **Step 1: Add the field to the model**
 
-In `ColorProfile.kt` — neues nullable Feld **nach** `builtIn` (Default `null` hält alle bestehenden Konstruktoraufrufe gültig). KDoc-Zeile ergänzen und das Datenklassen-Feld:
+In `ColorProfile.kt` — new nullable field **after** `builtIn` (default `null` keeps all existing constructor calls valid). Add the KDoc line and the data-class field:
 
-KDoc (im `@param`-Block nach `@param builtIn`):
+KDoc (in the `@param` block after `@param builtIn`):
 ```kotlin
- * @param pluginPackage Paketname des Preset-Plugins, das dieses Profil geliefert hat (null = Built-in
- *   oder vom Nutzer angelegt). Getaggte Profile werden gesperrt behandelt und beim Uninstall des
- *   Plugins automatisch entfernt. Quellen-/geräteneutral: nur ein Paket-Tag, kein Quellen-Wissen.
+ * @param pluginPackage Package name of the preset plugin that delivered this profile (null = built-in
+ *   or created by the user). Tagged profiles are treated as locked and on uninstall of the
+ *   Plugins removed automatically. Source/device-neutral: only a package tag, no source knowledge.
 ```
 
-Feld:
+Field:
 ```kotlin
     val builtIn: Boolean,
     val pluginPackage: String? = null,
 ) {
 ```
 
-`ColorProfile.OFF` bleibt unverändert (kein `pluginPackage` → null).
+`ColorProfile.OFF` remains unchanged (no `pluginPackage` → null).
 
-- [ ] **Step 2: Repo-Methode ergänzen**
+- [ ] **Step 2: Add the repository method**
 
-In `ColorProfileRepository.kt` vor `setActive`:
+In `ColorProfileRepository.kt` before `setActive`:
 
 ```kotlin
     /**
-     * Löscht ALLE Profile, die von [pkg] (einem deinstallierten Preset-Plugin) stammen.
-     * Built-ins/Custom-Profile (pluginPackage = null) bleiben unberührt. Zeigt der aktive Pointer
-     * danach ins Leere, fällt [observeActive] automatisch auf [ColorProfile.OFF] zurück.
+     * Deletes ALL profiles that originate from [pkg] (an uninstalled preset plugin).
+     * Built-ins/custom profiles (pluginPackage = null) remain untouched. If the active pointer
+     * afterwards points nowhere, [observeActive] automatically falls back to [ColorProfile.OFF].
      */
     suspend fun deleteByPluginPackage(pkg: String)
 ```
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
 
-> Hinweis: `:data` (`RoomColorProfileRepository`) implementiert das Interface und compiliert jetzt NICHT mehr (fehlende `deleteByPluginPackage` + fehlendes Mapping). Das wird in Task 4 behoben — `:domain` allein baut grün.
+> Note: `:data` (`RoomColorProfileRepository`) implements the interface and no longer compiles now (missing `deleteByPluginPackage` + missing mapping). This is fixed in Task 4 — `:domain` alone builds green.
 
 - [ ] **Step 4: Commit**
 
@@ -359,9 +359,9 @@ git commit -m "feat(domain): ColorProfile.pluginPackage tag + deleteByPluginPack
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomColorProfileRepository.kt`
 - Test: `data/src/androidTest/kotlin/com/komgareader/data/db/Migration15To16Test.kt`
 
-- [ ] **Step 1: Entity-Spalte ergänzen**
+- [ ] **Step 1: Add the entity column**
 
-In `Entities.kt`, `ColorProfileEntity` — neue **nullable** Spalte **ohne** `@ColumnInfo(defaultValue=…)` (passt exakt zum `ALTER ADD COLUMN … TEXT` ohne Default in Step 3):
+In `Entities.kt`, `ColorProfileEntity` — new **nullable** column **without** `@ColumnInfo(defaultValue=…)` (matches exactly the `ALTER ADD COLUMN … TEXT` without default in Step 3):
 
 ```kotlin
     val ditherLevels: Int = 16,
@@ -370,9 +370,9 @@ In `Entities.kt`, `ColorProfileEntity` — neue **nullable** Spalte **ohne** `@C
 )
 ```
 
-- [ ] **Step 2: Dao-Query ergänzen**
+- [ ] **Step 2: Add the DAO query**
 
-In `ColorProfileDao.kt` nach `deleteCustom`:
+In `ColorProfileDao.kt` after `deleteCustom`:
 
 ```kotlin
     @Query("DELETE FROM color_profiles WHERE pluginPackage = :pkg")
@@ -381,15 +381,15 @@ In `ColorProfileDao.kt` nach `deleteCustom`:
 
 - [ ] **Step 3: Migration + Version-Bump**
 
-In `AppDatabase.kt` `version = 15` → `version = 16` ändern und nach `MIGRATION_14_15` die neue Migration ergänzen:
+In `AppDatabase.kt` change `version = 15` → `version = 16` and add the new migration after `MIGRATION_14_15`:
 
 ```kotlin
 /**
- * v15 → v16: Spalte `pluginPackage` an `color_profiles` (Preset-Plugin-Herkunft, Typ c).
- * **Additiv & nicht-destruktiv** — nullable `ALTER ADD COLUMN` ohne Default, exakt passend zu
- * `ColorProfileEntity.pluginPackage: String? = null` (kein `@ColumnInfo(defaultValue=…)`), damit
- * Rooms Schema-Validierung sauber durchläuft und `fallbackToDestructiveMigration` NICHT greift.
- * Bestandsprofile (Built-ins/Custom) behalten NULL. `seedColorProfiles` bleibt unberührt.
+ * v15 → v16: column `pluginPackage` on `color_profiles` (preset-plugin origin, type c).
+ * **Additive & non-destructive** — nullable `ALTER ADD COLUMN` without default, exactly matching
+ * `ColorProfileEntity.pluginPackage: String? = null` (no `@ColumnInfo(defaultValue=…)`), so that
+ * Room's schema validation passes cleanly and `fallbackToDestructiveMigration` does NOT kick in.
+ * Existing profiles (built-ins/custom) keep NULL. `seedColorProfiles` stays untouched.
  */
 val MIGRATION_15_16 = object : Migration(15, 16) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -398,9 +398,9 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
 }
 ```
 
-- [ ] **Step 4: Migration in DI registrieren**
+- [ ] **Step 4: Register migration in DI**
 
-In `DataModule.kt`: Import `import com.komgareader.data.db.MIGRATION_15_16` (nach `MIGRATION_14_15`) und im `addMigrations(...)`-Aufruf `MIGRATION_15_16` ans Ende der Liste hängen:
+In `DataModule.kt`: import `import com.komgareader.data.db.MIGRATION_15_16` (after `MIGRATION_14_15`) and append `MIGRATION_15_16` to the end of the `addMigrations(...)` call list:
 
 ```kotlin
                 MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
@@ -408,30 +408,30 @@ In `DataModule.kt`: Import `import com.komgareader.data.db.MIGRATION_15_16` (nac
             )
 ```
 
-- [ ] **Step 5: Repo-Mapping + Methode**
+- [ ] **Step 5: repo mapping + method**
 
-In `RoomColorProfileRepository.kt`: `deleteByPluginPackage` implementieren und beide Mapper um `pluginPackage` erweitern.
+In `RoomColorProfileRepository.kt`: implement `deleteByPluginPackage` and extend both mappers with `pluginPackage`.
 
-Methode (nach `delete`):
+Method (after `delete`):
 ```kotlin
     override suspend fun deleteByPluginPackage(pkg: String) = dao.deleteByPluginPackage(pkg)
 ```
 
-`toDomain()` — letzte Zeile ergänzen:
+`toDomain()` — add last line:
 ```kotlin
     ditherLevels = ditherLevels, builtIn = builtIn, pluginPackage = pluginPackage,
 )
 ```
 
-`toEntity()` — letzte Zeile ergänzen:
+`toEntity()` — add last line:
 ```kotlin
     ditherMode = ditherMode.name, ditherLevels = ditherLevels, builtIn = builtIn, pluginPackage = pluginPackage,
 )
 ```
 
-- [ ] **Step 6: Migrations-Instrumented-Test schreiben**
+- [ ] **Step 6: write an instrumented migration test**
 
-`Migration15To16Test.kt` (Muster aus `Migration14To15Test`: rohe v15-DB erzeugen, mit Room+Migration auf 16 öffnen, Bestand prüfen + neue Spalte NULL). Das volle v15-Schema ist nötig, weil Room beim Öffnen alle Tabellen validiert.
+`Migration15To16Test.kt` (pattern from `Migration14To15Test`: create raw v15 DB, open with Room+migration to 16, check existing data + new column NULL). The full v15 schema is needed because Room validates ALL tables when opening.
 
 ```kotlin
 package com.komgareader.data.db
@@ -450,9 +450,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist, dass MIGRATION_15_16 nicht-destruktiv ist: Eine v15-DB mit einem Bestands-Profil in
- * `color_profiles` wird über die echte Migration auf v16 geöffnet. Danach muss (a) das alte Profil
- * unversehrt vorhanden sein (kein Wipe) und (b) die neue Spalte `pluginPackage` mit NULL existieren.
+ * Proves that MIGRATION_15_16 is non-destructive: a v15 DB with an existing profile in
+ * `color_profiles` is opened at v16 via the real migration. Afterwards (a) the old profile must
+ * still be present (no wipe) and (b) the new column `pluginPackage` must exist with NULL.
  */
 @RunWith(AndroidJUnit4::class)
 class Migration15To16Test {
@@ -475,16 +475,16 @@ class Migration15To16Test {
         val cursor = db.openHelper.readableDatabase.query(
             "SELECT `name`, `pluginPackage` FROM `color_profiles` WHERE `id` = 99",
         )
-        assertTrue("Profil muss nach der Migration noch vorhanden sein", cursor.moveToFirst())
+        assertTrue("profiles must still be present after the migration", cursor.moveToFirst())
         assertEquals("Bestand", cursor.getString(0))
-        assertTrue("pluginPackage muss NULL für Altbestand sein", cursor.isNull(1))
+         assertTrue("pluginPackage must be NULL for existing data", cursor.isNull(1))
         cursor.close()
         db.close()
     }
 
     /**
-     * Erzeugt eine vollständige v15-Datenbank (alle Tabellen exakt im v15-Schema) plus ein
-     * Bestands-Profil. Room validiert beim Öffnen ALLE Tabellen — eine Teil-DB würde scheitern.
+     * Creates a complete v15 database (all tables exactly in the v15 schema) plus an
+     * existing profile. Room validates ALL tables when opening — a partial DB would fail.
      */
     private fun createV15DatabaseWithColorProfile() {
         val config = SupportSQLiteOpenHelper.Configuration.builder(ctx)
@@ -513,15 +513,15 @@ class Migration15To16Test {
 }
 ```
 
-- [ ] **Step 6b: Run migration test (Emulator/Boox läuft)**
+- [ ] **Step 6b: Run migration test (emulator/Boox running)**
 
 Run: `./gradlew :data:connectedDebugAndroidTest --tests "com.komgareader.data.db.Migration15To16Test"`
-Expected: PASS — Bestandsprofil überlebt, `pluginPackage` NULL.
+Expected: PASS — existing profile survives, `pluginPackage` NULL.
 
-- [ ] **Step 7: Volle data-Unit-Tests grün**
+- [ ] **Step 7: Full data unit tests green**
 
 Run: `./gradlew :data:testDebugUnitTest`
-Expected: PASS (Mapping-Erweiterung bricht nichts; `ColorPresetImporterTest` weiter grün).
+Expected: PASS (mapping extension breaks nothing; `ColorPresetImporterTest` stays green).
 
 - [ ] **Step 8: Commit**
 
@@ -532,15 +532,15 @@ git commit -m "feat(data): color_profiles.pluginPackage column (migration 15->16
 
 ---
 
-## Task 5: app — purer Prune-Planer (TDD)
+## Task 5: app — purer Prune-Planer (test-driven)
 
-Beim Tab-Re-Scan: welche getaggten Preset-Pakete und welche Plugin-Quellen-Verbindungen sind nicht mehr installiert? Reine Funktion → unit-getestet (functional core).
+On tab re-scan: which tagged preset packages and which plugin source connections are no longer installed? Pure function → unit-tested (functional core).
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginPrune.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/plugins/PluginPruneTest.kt`
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 `PluginPruneTest.kt`:
 
@@ -607,9 +607,9 @@ class PluginPruneTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.plugins.PluginPruneTest"`
-Expected: FAIL — `planPluginPrune` / `PrunePlan` nicht definiert.
+Expected: FAIL — `planPluginPrune` / `PrunePlan` not defined.
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 `PluginPrune.kt`:
 
@@ -619,17 +619,17 @@ package com.komgareader.app.ui.plugins
 import com.komgareader.domain.model.SourceKind
 import com.komgareader.domain.repository.ServerConfig
 
-/** Was beim Re-Scan aufgeräumt werden muss, weil das zugehörige Plugin-APK deinstalliert wurde. */
+/** What must be cleaned up on re-scan because the associated plugin APK was uninstalled. */
 data class PrunePlan(
     val presetPackagesToDrop: List<String>,
     val sourceConfigIdsToRemove: List<Long>,
 )
 
 /**
- * Reiner Cleanup-Planer für deinstallierte Plugin-APKs (Uninstall liefert kein verlässliches
- * Callback → Re-Scan beim Tab-`onResume`). [installedPackages] = aktuell installierte, ABI-
- * kompatible Plugin-Pakete (Quellen ∪ Presets). Alles, was in der DB getaggt/konfiguriert ist,
- * aber nicht mehr installiert, wird zum Aufräumen markiert.
+ * Pure cleanup planner for uninstalled plugin APKs (uninstall delivers no reliable
+ * callback → re-scan on tab `onResume`). [installedPackages] = currently installed, ABI-
+ * compatible plugin packages (sources ∪ presets). Everything that is tagged/configured in the DB,
+ * but is no longer installed, it is marked for cleanup.
  */
 fun planPluginPrune(
     installedPackages: Set<String>,
@@ -648,7 +648,7 @@ fun planPluginPrune(
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.plugins.PluginPruneTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 5: Commit**
 
@@ -659,17 +659,17 @@ git commit -m "feat(app): pure planPluginPrune for uninstalled-plugin cleanup"
 
 ---
 
-## Task 6: app — Plugin-Quellen-Flow-Composables aus Settings extrahieren
+## Task 6: app — Extract plugin source flow composables from Settings
 
-Vor der zweiten Variante (Plugins-Tab) das Geteilte zentralisieren (`shared-structure-before-variants`): `PluginTofuModal`, `PluginConfigModal`, `PluginInfoRow` aus `SettingsContent.kt` in eine eigene Datei verschieben — verhaltenserhaltend, beide Aufrufer nutzen dieselben Composables.
+Before the second variant (Plugins tab), centralize the shared parts (`shared-structure-before-variants`): move `PluginTofuModal`, `PluginConfigModal`, `PluginInfoRow` from `SettingsContent.kt` into their own file — behavior-preserving, both callers use the same composables.
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginSourceFlow.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt`
 
-- [ ] **Step 1: Flow-Composables in neue Datei verschieben**
+- [ ] **Step 1: Move flow composables to a new file**
 
-Schneide aus `SettingsContent.kt` die drei privaten Composables **`PluginTofuModal`**, **`PluginConfigModal`** und **`PluginInfoRow`** vollständig heraus (inkl. ihrer KDoc) und füge sie in `PluginSourceFlow.kt` ein — dort als **`internal`** (paketübergreifend nutzbar: `com.komgareader.app.ui.plugins`). Datei-Kopf:
+Cut the three private composables **`PluginTofuModal`**, **`PluginConfigModal`** and **`PluginInfoRow`** completely out of `SettingsContent.kt` (incl. their KDoc) and insert them into `PluginSourceFlow.kt` — there as **`internal`** (usable across packages: `com.komgareader.app.ui.plugins`). File header:
 
 ```kotlin
 package com.komgareader.app.ui.plugins
@@ -690,24 +690,24 @@ import com.komgareader.app.ui.settings.rememberPluginFormState
 import com.komgareader.plugin.host.DiscoveredPlugin
 ```
 
-Die drei Composables erhalten Sichtbarkeit `internal` statt `private`. Inhalt/Logik bleiben **unverändert** (verhaltenserhaltend). Sollten weitere Imports nötig sein (z.B. `androidx.compose.foundation.layout.padding`, `dp`), aus den Original-Importen von `SettingsContent.kt` übernehmen.
+The three composables get visibility `internal` instead of `private`. Content/logic remain **unchanged** (behavior-preserving). If further imports are needed (e.g. `androidx.compose.foundation.layout.padding`, `dp`), take them from the original imports of `SettingsContent.kt`.
 
-> `PluginConfigForm`/`rememberPluginFormState` bleiben in `app/ui/settings/PluginConfigForm.kt` (public) — der neue Flow importiert sie von dort. Nicht verschieben.
+> `PluginConfigForm`/`rememberPluginFormState` stay in `app/ui/settings/PluginConfigForm.kt` (public) — the new flow imports them from there. Do not move.
 
-- [ ] **Step 2: In `SettingsContent.kt` die verschobenen Composables entfernen**
+- [ ] **Step 2: Remove the moved composables from `SettingsContent.kt`**
 
-Lösche die nun in Schritt 1 verschobenen `PluginTofuModal`/`PluginConfigModal`/`PluginInfoRow`-Definitionen aus `SettingsContent.kt`. (Die `ConnectionModal.PluginTofu/PluginConfig`-Zweige werden in Task 8 entfernt — in diesem Task baut `SettingsContent` noch dagegen, deshalb hier die Composables als `internal` aus `ui.plugins` importieren, damit es kompiliert:)
+Delete the `PluginTofuModal`/`PluginConfigModal`/`PluginInfoRow` definitions moved in step 1 from `SettingsContent.kt`. (The `ConnectionModal.PluginTofu/PluginConfig` branches are removed in Task 8 — in this task `SettingsContent` still builds against them, so here import the composables as `internal` from `ui.plugins` so it compiles:)
 
-Import in `SettingsContent.kt` ergänzen:
+Add import in `SettingsContent.kt`:
 ```kotlin
 import com.komgareader.app.ui.plugins.PluginTofuModal
 import com.komgareader.app.ui.plugins.PluginConfigModal
 ```
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL — reiner Move, keine Verhaltensänderung.
+Expected: BUILD SUCCESSFUL — pure move, no behavior change.
 
 - [ ] **Step 4: Commit**
 
@@ -720,12 +720,12 @@ git commit -m "refactor(app): extract plugin-source TOFU/config modals to shared
 
 ## Task 7: app — `PluginsViewModel`
 
-Beherbergt Discovery (Quellen + Presets), den verschobenen Source-Add (`addPluginSource`), Preset-Import/-Entfernen und den Re-Scan-Prune. Verschiebt diese Verantwortung aus `SettingsViewModel`.
+Hosts discovery (sources + presets), the moved source add (`addPluginSource`), preset import/removal and the re-scan prune. Moves this responsibility out of `SettingsViewModel`.
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt`
 
-- [ ] **Step 1: ViewModel schreiben**
+- [ ] **Step 1: write the ViewModel**
 
 ```kotlin
 package com.komgareader.app.ui.plugins
@@ -771,13 +771,13 @@ class PluginsViewModel @Inject constructor(
     private val _presetPlugins = MutableStateFlow<List<DiscoveredPresetPlugin>>(emptyList())
     val presetPlugins: StateFlow<List<DiscoveredPresetPlugin>> = _presetPlugins.asStateFlow()
 
-    /** Alle Profile (für „bereits importiert?"-Abgleich pro Preset-Plugin nach (pkg, name)). */
+    /** All profiles (for the "already imported?" comparison per preset plugin by (pkg, name)). */
     val profiles = colorProfiles.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
-     * Re-Scan beim Tab-Öffnen/`onResume`: Quellen + Presets neu entdecken, danach aufräumen,
-     * was zu deinstallierten Plugin-APKs gehört (Uninstall hat kein verlässliches Callback).
+     * Re-scan when the tab opens/`onResume`: rediscover sources + presets, then clean up
+     * what belongs to uninstalled plugin APKs (uninstall has no reliable callback).
      */
     fun refresh() = viewModelScope.launch {
         val srcs = runCatching { pluginHost.discoverPlugins() }.getOrDefault(emptyList())
@@ -798,9 +798,9 @@ class PluginsViewModel @Inject constructor(
     }.let {}
 
     /**
-     * Persistiert eine bestätigte Plugin-Quelle als [ServerConfig] (kind = PLUGIN). Extras tragen
-     * neben den Nutzerwerten die reservierten Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin).
-     * Verschoben aus SettingsViewModel — der Add-Flow lebt jetzt im Plugin-Tab.
+     * Persists a confirmed plugin source as [ServerConfig] (kind = PLUGIN). Extras carry
+     * besides the user values, the reserved wiring keys `__pkg`/`__entry`/`__sig` (TOFU pin).
+     * Moved from SettingsViewModel — the add flow now lives in the plugin tab.
      */
     fun addPluginSource(plugin: DiscoveredPlugin, values: Map<String, String>) = viewModelScope.launch {
         servers.save(
@@ -818,30 +818,30 @@ class PluginsViewModel @Inject constructor(
         runCatching { sync.pullOnlySync() }
     }.let {}
 
-    /** True, wenn aus [pkg] bereits ein Profil mit [name] importiert wurde (Abgleich nach Tag+Name). */
+    /** True if a profile with [name] was already imported from [pkg] (matched by tag+name). */
     fun isImported(pkg: String, name: String): Boolean =
         profiles.value.any { it.pluginPackage == pkg && it.name == name }
 
     /**
-     * Importiert ein Preset eines Plugins als getaggtes, gesperrtes Profil (builtIn bleibt false,
-     * aber `pluginPackage` markiert es als Plugin-eigen → in der UI nicht editierbar). Inkompatible/
-     * fehlerhafte Specs werden still verworfen (ABI-/Wert-Validierung in ColorPresetImporter).
+     * Imports a preset of a plugin as a tagged, locked profile (builtIn stays false,
+     * but `pluginPackage` marks it as plugin-owned → not editable in the UI). Incompatible/
+     * broken specs are silently discarded (ABI/value validation in ColorPresetImporter).
      */
     fun importPreset(pkg: String, spec: ColorPresetSpec) = viewModelScope.launch {
         val profile = ColorPresetImporter.toProfileOrNull(spec) ?: return@launch
         colorProfiles.upsert(profile.copy(pluginPackage = pkg))
     }.let {}
 
-    /** Entfernt ein einzeln importiertes Plugin-Profil wieder (per id). */
+    /** Removes an individually imported plugin profile again (by id). */
     fun removeImportedProfile(profile: ColorProfile) = viewModelScope.launch {
         colorProfiles.delete(profile.id)
     }.let {}
 }
 ```
 
-> Hinweis Naht/Importer: `RoomColorProfileRepository.upsert` verlangt `!builtIn` — Plugin-Profile sind `builtIn = false` (✓). Die „Sperre" (kein Editieren) ist eine reine UI-Eigenschaft über `pluginPackage != null`.
+> Note seam/importer: `RoomColorProfileRepository.upsert` requires `!builtIn` — plugin profiles are `builtIn = false` (✓). The "lock" (no editing) is a pure UI property via `pluginPackage != null`.
 
-- [ ] **Step 2: Build verifizieren**
+- [ ] **Step 2: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -855,36 +855,36 @@ git commit -m "feat(app): PluginsViewModel (discover sources+presets, add source
 
 ---
 
-## Task 8: app — `SettingsViewModel` + `SettingsContent` von Plugins befreien
+## Task 8: app — free `SettingsViewModel` + `SettingsContent` from plugins
 
-„Server hinzufügen" bietet nur noch Komga/OPDS; der Plugin-Flow lebt im Tab.
+"Add server" now only offers Komga/OPDS; the plugin flow lives in the tab.
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt`
 
-- [ ] **Step 1: Plugin-Members aus `SettingsViewModel` entfernen**
+- [ ] **Step 1: Remove plugin members from `SettingsViewModel`**
 
-Lösche: den `pluginHost: PluginHost`-Konstruktorparameter, `_discoveredPlugins`/`discoveredPlugins`, `refreshDiscoveredPlugins()`, `addPluginSource(...)` und die Imports `com.komgareader.plugin.host.DiscoveredPlugin` + `com.komgareader.plugin.host.PluginHost`. `removeServer` (nutzt `registration`/`collections`) **bleibt** — es räumt auch Plugin-Quellen auf, die vom Settings-Server-Listen-Pfad entfernt werden.
+Delete: the `pluginHost: PluginHost` constructor parameter, `_discoveredPlugins`/`discoveredPlugins`, `refreshDiscoveredPlugins()`, `addPluginSource(...)` and the imports `com.komgareader.plugin.host.DiscoveredPlugin` + `com.komgareader.plugin.host.PluginHost`. `removeServer` (uses `registration`/`collections`) **stays** — it also cleans up plugin sources removed via the Settings server-list path.
 
-- [ ] **Step 2: `SettingsContent` — Plugin-Auswahl + Plugin-Modal-Zweige entfernen**
+- [ ] **Step 2: `SettingsContent` — remove plugin picker + plugin modal branches**
 
 In `ConnectionSettingsContent`:
 - Entferne `val discoveredPlugins by viewModel.discoveredPlugins.collectAsState()`.
-- Im `+`-`onClick` (Zeile ~110) den `viewModel.refreshDiscoveredPlugins()`-Aufruf entfernen; nur `modal = ConnectionModal.Add` bleibt.
-- Im `when (val mode = modal)`: die Zweige `is ConnectionModal.PluginTofu` und `is ConnectionModal.PluginConfig` **löschen**.
-- `AddConnectionModal`-Aufruf: Parameter `discoveredPlugins = …` und `onPickPlugin = …` entfernen.
+- In the `+` `onClick` (line ~110) remove the `viewModel.refreshDiscoveredPlugins()` call; only `modal = ConnectionModal.Add` remains.
+- In the `when (val mode = modal)`: **delete** the branches `is ConnectionModal.PluginTofu` and `is ConnectionModal.PluginConfig`.
+- `AddConnectionModal` call: remove the parameters `discoveredPlugins = …` and `onPickPlugin = …`.
 
-In `ConnectionModal` (sealed interface): die Fälle `PluginTofu` und `PluginConfig` **löschen**.
+In `ConnectionModal` (sealed interface): **delete** the cases `PluginTofu` and `PluginConfig`.
 
-In `AddConnectionModal`: die Parameter `discoveredPlugins: List<DiscoveredPlugin>` und `onPickPlugin: (DiscoveredPlugin) -> Unit` aus der Signatur entfernen **und** den ganzen `if (discoveredPlugins.isNotEmpty()) { … }`-Block (die Plugin-Auswahlliste, Zeile ~276–288) löschen.
+In `AddConnectionModal`: remove the parameters `discoveredPlugins: List<DiscoveredPlugin>` and `onPickPlugin: (DiscoveredPlugin) -> Unit` from the signature **and** delete the whole `if (discoveredPlugins.isNotEmpty()) { … }` block (the plugin picker list, lines ~276–288).
 
-Entferne nun ungenutzte Imports in `SettingsContent.kt`: `com.komgareader.plugin.host.DiscoveredPlugin`, `com.komgareader.app.ui.plugins.PluginTofuModal`, `com.komgareader.app.ui.plugins.PluginConfigModal` (aus Task 6 Step 2 — werden hier wieder entfernt, da Settings sie nicht mehr aufruft).
+Remove now-unused imports in `SettingsContent.kt`: `com.komgareader.plugin.host.DiscoveredPlugin`, `com.komgareader.app.ui.plugins.PluginTofuModal`, `com.komgareader.app.ui.plugins.PluginConfigModal` (from Task 6 Step 2 — removed again here because Settings no longer calls them).
 
-- [ ] **Step 3: Build + bestehende Settings-Unit-Tests verifizieren**
+- [ ] **Step 3: Verify build + existing Settings unit tests**
 
 Run: `./gradlew :app:compileDebugKotlin && ./gradlew :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL; bestehende Tests grün (kein Test prüft die entfernten Plugin-Members; falls doch ein Test `addPluginSource`/`discoveredPlugins` auf `SettingsViewModel` referenziert, ihn auf `PluginsViewModel` umziehen).
+Expected: BUILD SUCCESSFUL; existing tests green (no test checks the removed plugin members; if a test references `addPluginSource`/`discoveredPlugins` on `SettingsViewModel`, move it to `PluginsViewModel`).
 
 - [ ] **Step 4: Commit**
 
@@ -895,52 +895,52 @@ git commit -m "refactor(app): move plugin-source add-flow out of Settings (Komga
 
 ---
 
-## Task 9: app — i18n-Keys (neu + Import-Keys raus)
+## Task 9: app — i18n keys (new + remove import keys)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: Neue Keys im Interface deklarieren + Import-Keys entfernen**
+- [ ] **Step 1: Declare new keys in the interface + remove import keys**
 
 Im `interface Strings`:
-- **Entfernen:** `val pluginsComingSoon`, `val colorFilterImportPreset`, `val colorFilterImportError`.
-- **Hinzufügen** (bei den übrigen Plugin-Keys, nach `pluginTrustConfirm`):
+- **Remove:** `val pluginsComingSoon`, `val colorFilterImportPreset`, `val colorFilterImportError`.
+- **Add** (with the other plugin keys, after `pluginTrustConfirm`):
 
 ```kotlin
-    val pluginTabSourceLabel: String      // Typ-Label „Quelle"
-    val pluginTabPresetLabel: String      // Typ-Label „Farbprofile"
-    val pluginTabEmpty: String            // Liste leer
-    val pluginTabReposHint: String        // „+" / Repo-Browser folgt (P2)
+    val pluginTabSourceLabel: String      // type label "Source"
+    val pluginTabPresetLabel: String      // type label "Color profiles"
+    val pluginTabEmpty: String            // list empty
+    val pluginTabReposHint: String        // "+" / repo browser follows (P2)
     val pluginConfigure: String           // ⚙ contentDescription
     val pluginUninstall: String           // 🗑 contentDescription
-    val pluginPresetsTitle: String        // Titel des Preset-Detail-Modals
-    val pluginPresetImport: String        // „Importieren"
-    val pluginPresetRemove: String        // „Entfernen"
-    val pluginPresetImported: String      // Status „Importiert"
+    val pluginPresetsTitle: String        // title of the preset detail modal
+    val pluginPresetImport: String        // "Import"
+    val pluginPresetRemove: String        // "Remove"
+    val pluginPresetImported: String      // status "Imported"
 ```
 
-- [ ] **Step 2: DE-Implementierung (`object De`) anpassen**
+- [ ] **Step 2: DE-Implementierung (`object De`) adapt**
 
-- **Entfernen:** `override val pluginsComingSoon`, `override val colorFilterImportPreset`, `override val colorFilterImportError`.
-- **Hinzufügen:**
+- **Remove:** `override val pluginsComingSoon`, `override val colorFilterImportPreset`, `override val colorFilterImportError`.
+- **Add:**
 
 ```kotlin
-    override val pluginTabSourceLabel = "Quelle"
-    override val pluginTabPresetLabel = "Farbprofile"
-    override val pluginTabEmpty = "Keine Plugins installiert."
-    override val pluginTabReposHint = "Plugin-Repositories zum Suchen und Installieren folgen in einem späteren Update."
-    override val pluginConfigure = "Konfigurieren"
-    override val pluginUninstall = "Entfernen"
-    override val pluginPresetsTitle = "Farbprofile"
-    override val pluginPresetImport = "Importieren"
-    override val pluginPresetRemove = "Entfernen"
-    override val pluginPresetImported = "Importiert"
+    override val pluginTabSourceLabel = "Source"
+    override val pluginTabPresetLabel = "Color profiles"
+    override val pluginTabEmpty = "No plugins installed."
+    override val pluginTabReposHint = "Plugin repositories for searching and installing will follow in a later update."
+    override val pluginConfigure = "Configure"
+    override val pluginUninstall = "Remove"
+    override val pluginPresetsTitle = "Color profiles"
+    override val pluginPresetImport = "Import"
+    override val pluginPresetRemove = "Remove"
+    override val pluginPresetImported = "Imported"
 ```
 
-- [ ] **Step 3: EN-Implementierung (`object En`) anpassen**
+- [ ] **Step 3: EN-Implementierung (`object En`) adapt**
 
-- **Entfernen:** die drei `override`s wie in DE.
-- **Hinzufügen:**
+- **Remove:** the three `override`s as in DE.
+- **Add:**
 
 ```kotlin
     override val pluginTabSourceLabel = "Source"
@@ -955,12 +955,12 @@ Im `interface Strings`:
     override val pluginPresetImported = "Imported"
 ```
 
-- [ ] **Step 4: Build verifizieren (Compile-Zeit-Parität)**
+- [ ] **Step 4: Verify build (compile-time parity)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL — beide `object`s implementieren das Interface vollständig (fehlende/zuviele Keys = Compile-Fehler).
+Expected: BUILD SUCCESSFUL — both `object`s fully implement the interface (missing/extra keys = compile error).
 
-> `pluginsComingSoon`/`colorFilterImportPreset`/`colorFilterImportError` werden jetzt von keiner Datei mehr referenziert (PluginsScreen wird in Task 10 neu, ColorFilter-Import in Task 11 entfernt). Falls dieser Schritt vor Task 10/11 ausgeführt wird, kommt es zu „unresolved reference" in `PluginsScreen.kt`/`ColorFilterSettingsContent.kt` — die Reihenfolge ist Task 9 → 10 → 11 in EINEM zusammenhängenden Lauf; committe Task 9 erst nach grünem `:app:compileDebugKotlin` am Ende von Task 11, ODER führe Task 10+11 unmittelbar danach aus. Für saubere Commits: Task 9 zuletzt mergen ist nicht nötig — der Build muss nur am Ende der Sequenz grün sein.
+> `pluginsComingSoon`/`colorFilterImportPreset`/`colorFilterImportError` are no longer referenced by any file (PluginsScreen is rewritten in Task 10, the color-filter import is removed in Task 11). If this step runs before Task 10/11, you get "unresolved reference" in `PluginsScreen.kt`/`ColorFilterSettingsContent.kt` — the order is Task 9 → 10 → 11 in ONE continuous run; only commit Task 9 after a green `:app:compileDebugKotlin` at the end of Task 11, OR run Task 10+11 immediately after. For clean commits: merging Task 9 last is not required — the build only needs to be green at the end of the sequence.
 
 - [ ] **Step 5: Commit**
 
@@ -971,14 +971,14 @@ git commit -m "i18n: plugin-tab strings; drop color-filter import-UI keys"
 
 ---
 
-## Task 10: app — `PluginsScreen` (echte UI)
+## Task 10: app — `PluginsScreen` (actual UI)
 
-Liste installierter Plugins (Quellen + Presets), je Zeile ⚙ + 🗑; Quellen-⚙ startet den geteilten TOFU→Config-Flow; Preset-⚙ öffnet ein Preset-Detail-Modal (Import/Entfernen); 🗑 deinstalliert via OS-Intent; Re-Scan beim `onResume`.
+List of installed plugins (sources + presets), each row ⚙ + 🗑; source ⚙ starts the shared TOFU→Config flow; preset ⚙ opens a preset detail modal (import/remove); 🗑 uninstalls via OS intent; re-scan on `onResume`.
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt`
 
-- [ ] **Step 1: PluginsScreen neu schreiben**
+- [ ] **Step 1: Rewrite PluginsScreen**
 
 ```kotlin
 package com.komgareader.app.ui.plugins
@@ -1024,10 +1024,10 @@ import com.komgareader.plugin.host.DiscoveredPlugin
 import com.komgareader.plugin.host.DiscoveredPresetPlugin
 
 /**
- * Plugins-Tab (`HomeScreen` TAB_PLUGINS, content-only — TopBar liefert HomeScreen). Listet INSTALLIERTE
- * Plugin-APKs (Quellen + data-only Color-Presets). E-Ink: flach, 1.5px-Border, Lucide via AppIcons,
- * keine Animation. ⚙ konfiguriert (Quelle: TOFU→Config-Flow; Preset: Import-Detail), 🗑 deinstalliert
- * via OS-Intent. Cleanup deinstallierter Plugins läuft über Re-Scan beim `onResume` (kein Intent-Callback).
+ * Plugins tab (`HomeScreen` TAB_PLUGINS, content-only — TopBar provides HomeScreen). Lists INSTALLED
+ * Plugin-APKs (sources + data-only color presets). E-ink: flat, 1.5px border, Lucide via AppIcons,
+ * no animation. ⚙ configures (source: TOFU→config flow; preset: import detail), 🗑 uninstalls
+ * via OS intent. Cleanup of uninstalled plugins runs via re-scan on `onResume` (no intent callback).
  */
 @Composable
 fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = hiltViewModel()) {
@@ -1036,7 +1036,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
     val sources by viewModel.sources.collectAsState()
     val presets by viewModel.presetPlugins.collectAsState()
 
-    // Re-Scan beim Tab-Sichtbarwerden (ON_RESUME) — entdeckt Neuinstallationen + prunt Deinstalliertes.
+    // Re-scan when the tab becomes visible (ON_RESUME) — detects new installations + prunes uninstalled ones.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1046,7 +1046,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Flow-Zustand: ausgewählte Quelle (TOFU→Config) bzw. Preset-Plugin (Detail). Genau eines offen.
+    // Flow state: selected source (TOFU→Config) or preset plugin (detail). Exactly one open.
     var tofuFor by remember { mutableStateOf<DiscoveredPlugin?>(null) }
     var configFor by remember { mutableStateOf<DiscoveredPlugin?>(null) }
     var presetDetailFor by remember { mutableStateOf<DiscoveredPresetPlugin?>(null) }
@@ -1091,7 +1091,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
                 onUninstall = { uninstall(p.packageName) },
             )
         }
-        // P2-Hinweis (Repo-Browser + Suche + Install folgt) — kein Repo-Code in P1.
+        // P2 note (repo browser + search + install to follow) — no repo code in P1.
         Text(
             s.pluginTabReposHint,
             style = MaterialTheme.typography.bodySmall,
@@ -1100,7 +1100,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
         )
     }
 
-    // Quellen-Flow: TOFU-Bestätigung → Config-Form → addPluginSource. Genau ein Modal gleichzeitig.
+    // Source flow: TOFU confirmation → config form → addPluginSource. Exactly one modal at a time.
     tofuFor?.let { plugin ->
         PluginTofuModal(
             plugin = plugin,
@@ -1116,7 +1116,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
         )
     }
 
-    // Preset-Detail: Presets dieses Plugins importieren/entfernen (gesperrt = read-only, wie Built-in).
+    // Preset detail: import/remove presets of this plugin (locked = read-only, like built-in).
     presetDetailFor?.let { p ->
         EinkInfoDialog(title = s.pluginPresetsTitle, onDismiss = { presetDetailFor = null }, closeLabel = s.close) {
             p.presets.forEach { spec ->
@@ -1138,7 +1138,7 @@ fun PluginsScreen(modifier: Modifier = Modifier, viewModel: PluginsViewModel = h
     }
 }
 
-/** Eine Plugin-Zeile: Name + Typ-Label + ABI links, ⚙ + 🗑 rechts. Flach, 1.5px-Border, keine Animation. */
+/** A plugin row: name + type label + ABI on the left, ⚙ + 🗑 on the right. Flat, 1.5px border, no animation. */
 @Composable
 private fun PluginRow(
     title: String,
@@ -1173,7 +1173,7 @@ private fun PluginRow(
     }
 }
 
-/** Ein Preset im Detail-Modal: Name links, Import-/Entfernen-Aktion rechts. */
+/** A preset in the detail modal: name on the left, import/remove action on the right. */
 @Composable
 private fun PresetImportRow(
     spec: ColorPresetSpec,
@@ -1205,12 +1205,12 @@ private fun PresetImportRow(
 }
 ```
 
-> `PluginTofuModal`/`PluginConfigModal` sind die in Task 6 nach `ui.plugins` extrahierten `internal`-Composables (gleiches Paket → kein Import nötig). `s.close` existiert bereits.
+> `PluginTofuModal`/`PluginConfigModal` are the `internal` composables extracted to `ui.plugins` in Task 6 (same package → no import needed). `s.close` already exists.
 
-- [ ] **Step 2: Build verifizieren**
+- [ ] **Step 2: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. (`PluginsScreen()` wird in `HomeScreen` ohne Argumente aufgerufen — der `viewModel`-Default via `hiltViewModel()` deckt das ab; `HomeScreen`-Aufrufstelle bleibt unverändert.)
+Expected: BUILD SUCCESSFUL. (`PluginsScreen()` is called in `HomeScreen` without arguments — the `viewModel` default via `hiltViewModel()` covers that; the `HomeScreen` call site remains unchanged.)
 
 - [ ] **Step 3: Commit**
 
@@ -1221,33 +1221,33 @@ git commit -m "feat(app): real Plugins tab — list installed source/preset plug
 
 ---
 
-## Task 11: app — bespoke Farbfilter-Import-UI entfernen
+## Task 11: app — remove bespoke color-filter import UI
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterViewModel.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/ColorFilterSettingsContent.kt`
 
-- [ ] **Step 1: `ColorFilterViewModel` — Import-Logik raus**
+- [ ] **Step 1: `ColorFilterViewModel` — import logic out**
 
-Entferne: `_importError`/`importError`/`dismissImportError`, die ganze `importPresetJson(json)`-Funktion und die nun ungenutzten Imports `com.komgareader.data.plugin.ColorPresetImporter` und `com.komgareader.plugin.ColorPresetSpec`. Der Rest des ViewModels (Profile/Editor/Preview) bleibt unverändert.
+Remove: `_importError`/`importError`/`dismissImportError`, the whole `importPresetJson(json)` function and the now-unused imports `com.komgareader.data.plugin.ColorPresetImporter` and `com.komgareader.plugin.ColorPresetSpec`. The rest of the ViewModel (profiles/editor/preview) remains unchanged.
 
-- [ ] **Step 2: `ColorFilterSettingsContent` — Import-UI raus**
+- [ ] **Step 2: `ColorFilterSettingsContent` — import UI out**
 
 Entferne:
-- `val importError by viewModel.importError.collectAsState()` (Zeile ~90).
-- den `importLauncher`-Block (`rememberLauncherForActivityResult(OpenDocument())`, Zeile ~100–108).
-- den „Preset importieren"-`EinkOutlinedButton`-Block am Ende von `SettingsGroup(s.colorFilterProfiles, …)` (Zeile ~241–247).
-- den Import-Fehler-Dialog `if (importError) { EinkInfoDialog(… s.colorFilterImportError …) }` (Zeile ~377–381).
-- nun ungenutzte Imports: `androidx.activity.compose.rememberLauncherForActivityResult`, `androidx.activity.result.contract.ActivityResultContracts`, `com.komgareader.app.ui.components.EinkOutlinedButton` (nur falls nirgends sonst in der Datei verwendet — prüfen; wird in der Editor-Aktionszeile noch genutzt → **behalten**). `LocalContext`/`ctx` wird weiterhin für das Preview-`ImageRequest.Builder(ctx)` gebraucht → **behalten**.
+- `val importError by viewModel.importError.collectAsState()` (line ~90).
+- the `importLauncher` block (`rememberLauncherForActivityResult(OpenDocument())`, lines ~100–108).
+- the "Import preset" `EinkOutlinedButton` block at the end of `SettingsGroup(s.colorFilterProfiles, …)` (lines ~241–247).
+- the import-error dialog `if (importError) { EinkInfoDialog(… s.colorFilterImportError …) }` (lines ~377–381).
+- now-unused imports: `androidx.activity.compose.rememberLauncherForActivityResult`, `androidx.activity.result.contract.ActivityResultContracts`, `com.komgareader.app.ui.components.EinkOutlinedButton` (only if unused elsewhere in the file — check; still used in the editor action row → **keep**). `LocalContext`/`ctx` is still needed for the preview `ImageRequest.Builder(ctx)` → **keep**.
 
-> Achtung: `EinkOutlinedButton` und `ctx`/`LocalContext` bleiben (anderweitig genutzt). Nur `rememberLauncherForActivityResult` + `ActivityResultContracts` werden ungenutzt → entfernen.
+> Note: `EinkOutlinedButton` and `ctx`/`LocalContext` stay (used elsewhere). Only `rememberLauncherForActivityResult` + `ActivityResultContracts` become unused → remove.
 
-- [ ] **Step 3: Build verifizieren**
+- [ ] **Step 3: Verify build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL — keine Referenz mehr auf `colorFilterImportPreset`/`colorFilterImportError`/`importPresetJson`.
+Expected: BUILD SUCCESSFUL — no more references to `colorFilterImportPreset`/`colorFilterImportError`/`importPresetJson`.
 
-- [ ] **Step 4: Volle app-Unit-Tests + Lint-Gate**
+- [ ] **Step 4: Full app unit tests + lint gate**
 
 Run: `./gradlew :app:testDebugUnitTest`
 Expected: PASS.
@@ -1261,16 +1261,16 @@ git commit -m "refactor(app): remove bespoke color-filter JSON import UI (preset
 
 ---
 
-## Task 12: Beispiel-Preset-Plugin (`plugin/komga-eink-preset-kindle/`)
+## Task 12: Example preset plugin (`plugin/komga-eink-preset-kindle/`)**
 
-Eigenes Git-Repo unter `plugin/` (gitignored). Minimal-APK, **reine Daten** — Manifest + Asset, **kein** Code, **keine** Abhängigkeit (auch nicht `plugin-sdk`).
+Own git repo under `plugin/` (gitignored). Minimal APK, **pure data** — manifest + asset, **no** code, **no** dependency (not even `plugin-sdk`).
 
-**Files (im separaten Repo `plugin/komga-eink-preset-kindle/`):**
-- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle/` (Wrapper kopiert), `app/build.gradle.kts`
+**Files (in the separate Repo `plugin/komga-eink-preset-kindle/`):**
+- Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle/` (wrapper copied), `app/build.gradle.kts`
 - Create: `app/src/main/AndroidManifest.xml`
 - Create: `app/src/main/assets/color_presets.json`
 
-- [ ] **Step 1: Repo + Gradle-Gerüst**
+- [ ] **Step 1: Repo + Gradle scaffold**
 
 ```bash
 mkdir -p plugin/komga-eink-preset-kindle/app/src/main/assets
@@ -1279,7 +1279,7 @@ cp -r ../komga-kavita-source/gradle ./gradle 2>/dev/null || cp -r ../../gradle .
 cp ../../gradlew ../../gradlew.bat ./ 2>/dev/null || true
 ```
 
-> Falls kein vorhandenes Plugin-Repo zum Kopieren da ist: `gradle wrapper` im neuen Repo ausführen.
+> If no existing plugin repo is available to copy: run `gradle wrapper` in the new repo.
 
 `settings.gradle.kts`:
 ```kotlin
@@ -1300,7 +1300,7 @@ plugins {
 }
 ```
 
-`app/build.gradle.kts` (data-only — keine Kotlin-/Compose-/SDK-Abhängigkeit nötig):
+`app/build.gradle.kts` (data-only — no Kotlin/Compose/SDK dependency needed):
 ```kotlin
 plugins { id("com.android.application") }
 
@@ -1321,9 +1321,9 @@ android {
 }
 ```
 
-- [ ] **Step 2: Manifest mit Metadata-Keys**
+- [ ] **Step 2: Manifest with metadata keys**
 
-`app/src/main/AndroidManifest.xml` — deklariert das Asset + ABI; **keine** Activity, **kein** Code:
+`app/src/main/AndroidManifest.xml` — declares the asset + ABI; **no** activity, **no** code:
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
@@ -1339,11 +1339,11 @@ android {
 </manifest>
 ```
 
-> `android:hasCode="false"` — data-only-APK, kein DEX. Der Host liest nur das Asset (Flags 0).
+> `android:hasCode="false"` — data-only APK, no DEX. The host only reads the asset (flags 0).
 
 - [ ] **Step 3: Preset-Asset**
 
-`app/src/main/assets/color_presets.json` (zwei Presets für ein anderes E-Ink — gedämpftere Sättigung als Go-7):
+`app/src/main/assets/color_presets.json` (two presets for a different E-ink — more muted saturation than Go-7):
 
 ```json
 [
@@ -1352,65 +1352,65 @@ android {
 ]
 ```
 
-- [ ] **Step 4: Debug-APK bauen + installieren**
+- [ ] **Step 4: build + install the debug APK**
 
-Run (im Plugin-Repo): `./gradlew :app:assembleDebug`
+Run (in the Plugin-Repo): `./gradlew :app:assembleDebug`
 Expected: BUILD SUCCESSFUL → `app/build/outputs/apk/debug/app-debug.apk`.
 
 Run: `adb install -r plugin/komga-eink-preset-kindle/app/build/outputs/apk/debug/app-debug.apk`
 Expected: `Success`.
 
-- [ ] **Step 5: Commit (im Plugin-Repo)**
+- [ ] **Step 5: Commit (in the Plugin-Repo)**
 
 ```bash
 cd plugin/komga-eink-preset-kindle && git add -A && git commit -m "feat: data-only Kindle E-Ink color-preset plugin (ABI 1)"
 ```
 
-> Das Haupt-Repo committet hier **nichts** (`plugin/` ist gitignored).
+> The main repo commits **nothing** here (`plugin/` is gitignored).
 
 ---
 
-## Task 13: E2E auf dem Emulator/Boox
+## Task 13: E2E on emulator/Boox
 
-Beweist die ganze Kette manuell (Compose-UI; kein automatisierter Instrumented-Test für den Tab in P1).
+Proves the whole chain manually (Compose UI; no automated instrumented test for the tab in P1).
 
-- [ ] **Step 1: App bauen + installieren, Beispiel-APK installiert**
+- [ ] **Step 1: Build + install app, example APK installed**
 
 Run: `./gradlew :app:installDebug`
-Sicherstellen: Beispiel-Preset-APK aus Task 12 ist installiert (`adb shell pm list packages | grep preset.kindle`).
+Make sure: the example preset APK from Task 12 is installed (`adb shell pm list packages | grep preset.kindle`).
 
-- [ ] **Step 2: Plugin-Tab zeigt das Preset-Plugin**
+- [ ] **Step 2: Plugin-Tab shows the preset plugin**
 
-App öffnen → Tab „Plugins". Erwartet: Zeile „Kindle E-Ink Presets · Farbprofile · ABI 1" mit ⚙ und 🗑. Screenshot.
+Open app → "Plugins" tab. Expected: row "Kindle E-Ink Presets · Color profiles · ABI 1" with ⚙ and 🗑. Screenshot.
 
-- [ ] **Step 3: Presets importieren**
+- [ ] **Step 3: Import presets**
 
-⚙ auf der Preset-Zeile → Modal „Farbprofile" listet „Kindle Warm" + „Kindle Mono" mit Import-Icon. „Kindle Warm" importieren → Status wechselt auf „Importiert". Modal schließen.
+⚙ on the preset row → "Color profiles" modal lists "Kindle Warm" + "Kindle Mono" with import icon. Import "Kindle Warm" → status switches to "Imported". Close modal.
 
-- [ ] **Step 4: Profil im Farbfilter sichtbar + aktivierbar + Bild gefiltert**
+- [ ] **Step 4: profiles visible in color filter + activatable + image filtered**
 
-Settings → Farbfilter → Profil-Dropdown enthält „Kindle Warm". Auswählen → Vorschau-Cover wird sichtbar wärmer/entsättigt gefiltert. Screenshot.
+Settings → Color filter → profile dropdown contains "Kindle Warm". Select → preview cover becomes visibly warmer/desaturated filtered. Screenshot.
 
 - [ ] **Step 5: Uninstall → Cascade-Prune**
 
-Zurück zum Plugin-Tab → 🗑 auf der Preset-Zeile → OS-Deinstallations-Dialog bestätigen → zurück in die App (Tab wird `ON_RESUME` → `refresh()`). Erwartet: Zeile verschwindet. Settings → Farbfilter: „Kindle Warm" ist weg (Re-Scan-Prune via `deleteByPluginPackage`); war es aktiv, steht der Filter jetzt auf „Aus" (Fallback `OFF`). Screenshot.
+Back to the plugin tab → 🗑 on the preset row → confirm OS uninstall dialog → back in the app (tab becomes `ON_RESUME` → `refresh()`). Expected: row disappears. Settings → Color filter: "Kindle Warm" is gone (re-scan prune via `deleteByPluginPackage`); if it was active, the filter now shows "Off" (fallback `OFF`). Screenshot.
 
-- [ ] **Step 6: Settings „Server hinzufügen" zeigt keine Plugin-Auswahl mehr**
+- [ ] **Step 6: Settings "Add server" no longer shows a plugin picker**
 
-Settings → Verbindungen → „+": nur Komga/OPDS-Formular, keine Plugin-Liste. Screenshot.
+Settings → Connections → "+": only Komga/OPDS form, no plugin list. Screenshot.
 
-- [ ] **Step 7: Voller Build + alle Unit-Tests grün**
+- [ ] **Step 7: Full build + all unit tests green**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest :domain:test :data:testDebugUnitTest :app:testDebugUnitTest`
-Expected: PASS überall.
+Expected: PASS everywhere.
 
 ---
 
-## Task 14: Memory + docs-match-code nachziehen
+## Task 14: Memory + docs-match-code update
 
-- [ ] **Step 1: Memory aktualisieren**
+- [ ] **Step 1: Update memory**
 
-In `plugin-host-kavita.md` den „Subsystem 2 (Slice P1)"-Block von „in Arbeit" auf „gebaut/E2E-grün" umschreiben (was real ist: data-only Preset-Discovery, Plugin-Tab, Import-UI raus, Beispiel-Plugin, Migration 15→16). `MEMORY.md`-Pointer-Zeile entsprechend anpassen. Slice P2 (Repo-Browser) als nächster Schritt notieren.
+In `plugin-host-kavita.md`, rewrite the "Subsystem 2 (Slice P1)" block from "in progress" to "built/E2E-green" (what is real: data-only preset discovery, plugin tab, import UI removed, example plugin, migration 15→16). Adjust the `MEMORY.md` pointer line accordingly. Note slice P2 (repo browser) as the next step.
 
 - [ ] **Step 2: Commit**
 
@@ -1419,26 +1419,26 @@ git add docs/superpowers/plans/2026-06-11-plugin-tab-color-preset.md
 git commit -m "docs(plan): plugin-tab + color-preset-plugin (P1) implementation plan"
 ```
 
-(Memory-Dateien liegen außerhalb des Repos → kein Repo-Commit.)
+(Memory files live outside the repo → no repo commit.)
 
 ---
 
 ## Self-Review
 
-**Spec-Abdeckung:**
-- Color-Preset als data-only Plugin (JSON-Asset, kein Code) → Task 1+2. ✓
-- Plugin-Tab für installierte Plugins (Quellen + Presets), ⚙ + 🗑 → Task 7+10. ✓
-- ⚙ Quelle = bestehender TOFU→Config-Flow → Task 6 (Extraktion) + 10. ✓
-- ⚙ Preset = Import-Detail, getaggt+gesperrt, „bereits importiert → entfernen" → Task 7 (`importPreset`/`isImported`/`removeImportedProfile`) + 10. ✓
-- 🗑 = APK-Uninstall via OS-Intent + Re-Scan-Prune → Task 5 (purer Planer) + 10 (Intent + `onResume`). ✓
-- Bespoke Import-UI raus → Task 11. ✓
-- Settings „Server hinzufügen" nur Komga/OPDS → Task 8. ✓
-- `color_profiles.pluginPackage` + nicht-destruktive Migration + Version-Bump → Task 4. ✓
-- Beispiel-Preset-Plugin → Task 12. ✓
-- `+` = P2-Platzhalter/Hinweis → Task 10 (`pluginTabReposHint`). ✓
+**spec coverage:**
+- color preset as a data-only plugin (JSON asset, no code) → Task 1+2. ✓
+- Plugin tab for installed plugins (sources + presets), ⚙ + 🗑 → Task 7+10. ✓
+- ⚙ source = existing TOFU→Config flow → Task 6 (extraction) + 10. ✓
+- ⚙ preset = import detail, tagged+locked, "already imported → remove" → Task 7 (`importPreset`/`isImported`/`removeImportedProfile`) + 10. ✓
+- 🗑 = APK-Uninstall via OS-Intent + re-scan prune → Task 5 (purer Planer) + 10 (Intent + `onResume`). ✓
+- Bespoke import UI out → Task 11. ✓
+- Settings "Add server" Komga/OPDS only → Task 8. ✓
+- `color_profiles.pluginPackage` + non-destructive migration + version bump → Task 4. ✓
+- Example preset plugin → Task 12. ✓
+- `+` = P2 placeholder/hint → Task 10 (`pluginTabReposHint`). ✓
 - Tests (parsePresetSpecs pur, Migration androidTest, E2E) → Task 1, 4, 13. ✓
-- Repo-Browser bewusst NICHT in P1 → nur Hinweis. ✓
+- Repo browser deliberately NOT in P1 → hint only. ✓
 
-**Typkonsistenz:** `DiscoveredPresetPlugin(packageName, displayName, abiVersion, presets)` einheitlich in Task 2/7/10. `planPluginPrune`/`PrunePlan` mit Feldern `presetPackagesToDrop`/`sourceConfigIdsToRemove` in Task 5/7. `deleteByPluginPackage(pkg)` in domain/data/VM einheitlich. `PluginManifestKeys.COLOR_PRESETS` in Task 1/2/12. `ColorProfile.pluginPackage` in domain/data/VM/UI einheitlich.
+**Type consistency:** `DiscoveredPresetPlugin(packageName, displayName, abiVersion, presets)` used consistently in Task 2/7/10. `planPluginPrune`/`PrunePlan` with fields `presetPackagesToDrop`/`sourceConfigIdsToRemove` in Task 5/7. `deleteByPluginPackage(pkg)` consistent across domain/data/VM. `PluginManifestKeys.COLOR_PRESETS` in Task 1/2/12. `ColorProfile.pluginPackage` consistent across domain/data/VM/UI.
 
-**Platzhalter-Scan:** Keine „TODO/TBD/handle edge cases" — alle Code-Schritte zeigen vollständigen Code; alle Commands haben erwartete Ausgabe.
+**Placeholder scan:** No "TODO/TBD/handle edge cases" — all code steps show complete code; all commands have expected output.

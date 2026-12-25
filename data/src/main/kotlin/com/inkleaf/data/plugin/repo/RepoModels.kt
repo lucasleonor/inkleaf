@@ -2,21 +2,21 @@ package com.inkleaf.data.plugin.repo
 
 import kotlinx.serialization.Serializable
 
-/** Plugin-Typ im Repo-Index (nur für Label/Filter — Install ist für beide gleich). */
+/** Plugin type in the repo index (only for label/filter — install is the same for both). */
 enum class PluginKind { SOURCE, PRESET, LANGUAGE, READER_PRESET, UI_PACK, PANEL_MODEL, FONT }
 
-/** Installations-Zustand eines Index-Eintrags relativ zum installierten Paket. */
+/** Install state of an index entry relative to the installed package. */
 enum class InstallState { NOT_INSTALLED, INSTALLED, UPDATE_AVAILABLE }
 
-/** Ein `repo.json`-Index. Unbekannte Felder werden beim Parsen ignoriert (vorwärtskompatibel). */
+/** A `repo.json` index. Unknown fields are ignored when parsing (forward-compatible). */
 @Serializable
 data class RepoIndex(
     val name: String = "",
     val plugins: List<RepoPluginEntry> = emptyList(),
 )
 
-/** Ein einzelner Plugin-Eintrag im Index. Defaults erlauben tolerantes Parsen; Pflichtfelder
- *  werden in [parseRepoIndex] geprüft (leere → Eintrag verworfen). */
+/** A single plugin entry in the index. Defaults allow tolerant parsing; mandatory fields
+ *  are checked in [parseRepoIndex] (empty → entry discarded). */
 @Serializable
 data class RepoPluginEntry(
     val packageName: String = "",
@@ -36,7 +36,7 @@ data class RepoPluginEntry(
     val license: String = "",
 )
 
-/** Ein gemergter, anzeigefertiger Eintrag mit Repo-Herkunft. */
+/** A merged, display-ready entry with repo origin. */
 data class BrowsableEntry(
     val entry: RepoPluginEntry,
     val repoName: String,

@@ -33,11 +33,11 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
 import com.inkleaf.ui.slots.TileState
 
 /**
- * Bibliotheks-Kachel für eine Serie: Cover (quellen-agnostisch über [SourceCover]/Coil-Fetcher),
- * Lokal/Cloud-Badge oben rechts, Titel-Band unten. **Adressierbarer Chrome-Baustein** — der Aufruf
- * läuft über die `tiles`-Region der UI-Slot-Naht ([LocalResolvedSlots]), damit ein UI-Pack genau
- * diese Kachel ersetzen kann statt jeden Grid-Aufrufer (Ziel modulare UI, `big-picture-and-goals.md`).
- * Die Signatur bleibt unverändert; beide Call-Sites (Bibliothek, Gruppen) sind unberührt.
+ * Library-Tile for a Series: Cover (sources-agnostic over [SourceCover]/Coil-Fetcher),
+ * Local/Cloud-Badge top right, Title-Band bottom. **Addressable Chrome-Building**  -  the Call
+ * runs over the `tiles`-Region the UI-Slot-Seam ([LocalResolvedSlots]), so a UI-Pack exact
+ * this Tile replace can instead every Grid-Caller (Target modular UI, `big-picture-and-goals.md`).
+ * The Signature remains unchanged; both Call-Sites (Library, Groups) are untouched.
  */
 @Composable
 fun SeriesTile(
@@ -51,9 +51,9 @@ fun SeriesTile(
 }
 
 /**
- * Der mitgelieferte Onyx-Renderer der Kachel (Default des `tiles`-Slots), verbatim aus der bisherigen
- * [SeriesTile] extrahiert. Cover-dominiert → der Rahmen bleibt geräteübergreifend ein Border (frasst
- * das Bild ein); Farbe trägt der Akzent im restlichen Chrome, nicht die Kachel.
+ * The bundled Onyx-Renderer the Tile (Default the `tiles`-Slots), verbatim out the previous
+ * [SeriesTile] extracted. Cover-dominates → the Frame remains cross-device a Border (consumes
+ * the Picture a); Color carries the Accent in remaining Chrome, not the Tile.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -70,10 +70,10 @@ fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Der **invariant geteilte** Inhalt jeder Serien-Kachel: Cover (quellen-agnostisch über [SourceCover],
- * E-Ink-Filter über [FilteredAsyncImage]), Lokal/Cloud-Badge oben rechts, [TileTitleBand] unten. Nur der
- * **Rahmen** (Border vs. Card-Schatten) unterscheidet [DefaultSeriesTile] und [AuroraSeriesTile] — der
- * Inhalt lebt an EINER Stelle (`shared-structure-before-variants`). Füllt seinen Box-Slot (`fillMaxSize`).
+ * The **invariant shared** Content every Series-Tile: Cover (sources-agnostic over [SourceCover],
+ * E-Ink-Filter over [FilteredAsyncImage]), Local/Cloud-Badge top right, [TileTitleBand] bottom. Only the
+ * **Frame** (Border vs. Card-Shadow) distinguishes [DefaultSeriesTile] and [AuroraSeriesTile]  -  the
+ * Content lives in one place (`shared-structure-before-variants`). Fills its Box-Slot (`fillMaxSize`).
  */
 @Composable
 internal fun TileCoverContent(state: TileState) {
@@ -91,7 +91,7 @@ internal fun TileCoverContent(state: TileState) {
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Lokal/Cloud-Badge mit opaquem Hintergrund (auf jedem Cover sichtbar).
+        // Local/Cloud-Badge with opaque Background (on each Cover visible).
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -113,13 +113,13 @@ internal fun TileCoverContent(state: TileState) {
     }
 }
 
-/** Scrim hinter dem Titelband — dunkel genug, dass weißer Text auf jedem Cover lesbar bleibt. */
+/** Scrim behind the Title  -  dark enough, that whiter Text on each Cover readable remains. */
 private val TileScrim = Color.Black.copy(alpha = 0.7f)
 
 /**
- * Geteiltes Titelband am unteren Rand einer Cover-Kachel (Serie **und** Gruppe): dunkler Scrim,
- * weißer Text, eine Stelle für den Look — kein 2× hartes `Color.Black`/`10.sp` über die Grids
- * verstreut (Konsistenz + ein künftiges UI-Pack tauscht genau hier).
+ * Shared Title at the lower Edge of a Cover-Tile (Series **and** Group): darker Scrim,
+ * whiter Text, one place for the Look  -  no 2× hard `Color.Black`/`10.sp` over the Grids
+ * scattered (Consistency + a future UI-Pack swaps exact here).
  */
 @Composable
 fun TileTitleBand(text: String, modifier: Modifier = Modifier) {

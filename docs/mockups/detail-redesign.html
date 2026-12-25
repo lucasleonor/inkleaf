@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Detail-Screen Redesign — Visual Companion</title>
+<title>Detail Screen Redesign — Visual Companion</title>
 <style>
   :root{
     --bg:#ffffff; --fg:#000000; --variant:#E8E8E8; --onvariant:#222222;
@@ -75,13 +75,13 @@
 </style>
 </head>
 <body>
-  <h1>Detail-Screen — Redesign (E-Ink, flach, Border statt Schatten)</h1>
-  <p class="sub">Links: aktuell — kleine Cover/Titel-Karte über einem größeren Block mit Kapitel-Detailinfos (Format, Größe, Datei, Daten). Rechts: fusioniert — eine ausgewogene Hero-Karte, größeres Cover, Serien-Beschreibung wenn vorhanden, granulare Kapitel-Meta entfernt. Kapitelliste bleibt darunter.</p>
+  <h1>Detail screen — redesign (E-Ink, flat, border instead of shadow)</h1>
+  <p class="sub">Left: current — small cover/title card above a larger block with chapter detail info (format, size, file, dates). Right: merged — one balanced hero card, larger cover, series description when available, granular chapter meta removed. Chapter list stays below.</p>
 
   <div class="stage">
     <!-- OLD -->
     <div class="col">
-      <div class="label">Vorher <span class="tag bad">unausgewogen</span></div>
+      <div class="label">Before <span class="tag bad">unbalanced</span></div>
       <div class="device">
         <div class="topbar"><span class="arrow">←</span> Berserk</div>
         <div class="body">
@@ -90,37 +90,37 @@
               <div class="cover-sm">Cover<br>72dp</div>
               <div>
                 <div class="title-lg">Berserk</div>
-                <div class="meta">41 Kapitel</div>
+                <div class="meta">41 chapters</div>
               </div>
             </div>
           </div>
           <div class="card">
-            <div class="title-md">Band 1</div>
-            <div class="meta" style="font-size:12px">292 S.</div>
+            <div class="title-md">Volume 1</div>
+            <div class="meta" style="font-size:12px">292 p.</div>
             <div class="metatable">
               <div><span class="k">Format</span><span>CBZ</span></div>
-              <div><span class="k">Größe</span><span>148 MB</span></div>
-              <div><span class="k">Datei</span><span>Berserk v01.cbz</span></div>
-              <div><span class="k">Erstellt</span><span>2021-04-12</span></div>
-              <div><span class="k">Geändert</span><span>2021-04-12</span></div>
+              <div><span class="k">Size</span><span>148 MB</span></div>
+              <div><span class="k">File</span><span>Berserk v01.cbz</span></div>
+              <div><span class="k">Created</span><span>2021-04-12</span></div>
+              <div><span class="k">Modified</span><span>2021-04-12</span></div>
             </div>
             <div class="actions">
-              <div class="btn primary">Lesen</div>
-              <div class="btn ghost">⤓ Laden</div>
+              <div class="btn primary">Read</div>
+              <div class="btn ghost">⤓ Download</div>
             </div>
           </div>
-          <div class="secthead">Kapitel (41) <span class="exp">▴</span></div>
-          <div class="chapter sel">Band 1 <span class="pp">292 S.</span><span class="ic">⤓</span></div>
-          <div class="chapter">Band 2 <span class="pp">230 S.</span><span class="ic">⤓</span></div>
-          <div class="chapter">Band 3 <span class="pp">228 S.</span><span class="ic">⤓</span></div>
+          <div class="secthead">Chapters (41) <span class="exp">▴</span></div>
+          <div class="chapter sel">Volume 1 <span class="pp">292 p.</span><span class="ic">⤓</span></div>
+          <div class="chapter">Volume 2 <span class="pp">230 p.</span><span class="ic">⤓</span></div>
+          <div class="chapter">Volume 3 <span class="pp">228 p.</span><span class="ic">⤓</span></div>
         </div>
       </div>
-      <div class="note">Cover-Karte wirkt leer · Detailblock dominiert · keine Beschreibung · Format/Datei/Datum visuell laut, kaum genutzt.</div>
+      <div class="note">Cover card looks empty · detail block dominates · no description · format/file/date visually loud, barely used.</div>
     </div>
 
     <!-- NEW -->
     <div class="col">
-      <div class="label">Nachher <span class="tag good">fusioniert + Beschreibung</span></div>
+      <div class="label">After <span class="tag good">merged + description</span></div>
       <div class="device">
         <div class="topbar"><span class="arrow">←</span> Berserk</div>
         <div class="body">
@@ -129,45 +129,45 @@
               <div class="cover-lg">Cover<br>118dp</div>
               <div style="flex:1">
                 <div class="title-lg">Berserk</div>
-                <div class="meta">41 Kapitel · Laufend</div>
+                <div class="meta">41 chapters · Ongoing</div>
                 <div class="chips">
                   <span class="chip">Dark Fantasy</span>
                   <span class="chip">Seinen</span>
                 </div>
               </div>
             </div>
-            <div class="desc">Der Schwarze Schwert­kämpfer Guts zieht durch eine von Dämonen heimgesuchte Welt, getrieben von Rache an seinem einstigen Gefährten Griffith. Eine düstere Saga über Schicksal, Freundschaft und Verdammnis …</div>
+            <div class="desc">The Black Swordsman Guts wanders through a world haunted by demons, driven by revenge on his former companion Griffith. A dark saga about fate, friendship and damnation …</div>
             <div class="actions">
-              <div class="btn primary">Lesen</div>
-              <div class="btn ghost">⤓ Laden</div>
+              <div class="btn primary">Read</div>
+              <div class="btn ghost">⤓ Download</div>
             </div>
           </div>
-          <div class="secthead">Kapitel (41) <span class="exp">▴</span></div>
-          <div class="chapter sel">Band 1 <span class="pp">292 S.</span><span class="ic">⤓</span></div>
-          <div class="chapter">Band 2 <span class="pp">230 S.</span><span class="ic">⤓</span></div>
-          <div class="chapter">Band 3 <span class="pp">228 S.</span><span class="ic">⤓</span></div>
+          <div class="secthead">Chapters (41) <span class="exp">▴</span></div>
+          <div class="chapter sel">Volume 1 <span class="pp">292 p.</span><span class="ic">⤓</span></div>
+          <div class="chapter">Volume 2 <span class="pp">230 p.</span><span class="ic">⤓</span></div>
+          <div class="chapter">Volume 3 <span class="pp">228 p.</span><span class="ic">⤓</span></div>
         </div>
       </div>
-      <div class="note" style="color:#2a7">Eine Karte, ausgewogen · großes Cover trägt Titel · Status + Genre-Chips · Beschreibung (Serie, Fallback Buch) · Lesen/Laden bleiben · Format/Größe/Datei/Datum gestrichen.</div>
+      <div class="note" style="color:#2a7">One card, balanced · large cover carries the title · status + genre chips · description (series, book fallback) · Read/Download remain · format/size/file/date removed.</div>
     </div>
   </div>
 
   <div class="arch">
-    <h2>Architektur — erweitert über die Naht-A-Schnittstelle (nicht Komga-spezifisch)</h2>
+    <h2>Architecture — extended via the Seam-A interface (not Komga-specific)</h2>
     <ul>
-      <li><code>Series</code> (domain) bekommt <code>summary</code>, <code>status</code>, <code>genres</code> — generische Metadaten, die jede Quelle füllen kann.</li>
-      <li><code>Book</code> (domain) bekommt <code>summary</code>, <code>number</code> (für Fallback-Beschreibung + Kapitelnummer).</li>
-      <li><code>BrowsableSource</code> erhält <code>suspend fun seriesDetail(remoteId): Series?</code> — jede Quelle implementiert: Komga (<code>GET series/{id}</code>), OPDS (aus Feed bzw. null).</li>
-      <li>Komga: DTOs um <code>summary/genres/publisher</code> erweitert, Mapper mappt, neuer Endpoint. Andere Server hängen sich rein über das Interface ein — kein Kern-Umbau.</li>
+      <li><code>Series</code> (domain) gets <code>summary</code>, <code>status</code>, <code>genres</code> — generic metadata that any source can fill.</li>
+      <li><code>Book</code> (domain) gets <code>summary</code>, <code>number</code> (for fallback description + chapter number).</li>
+      <li><code>BrowsableSource</code> gains <code>suspend fun seriesDetail(remoteId): Series?</code> — every source implements it: Komga (<code>GET series/{id}</code>), OPDS (from feed or null).</li>
+      <li>Komga: DTOs extended with <code>summary/genres/publisher</code>, mapper maps, new endpoint. Other servers plug in via the interface — no core rewrite.</li>
     </ul>
     <div class="flow">UI (SeriesDetailScreen)
   └─ ViewModel ── source.seriesDetail(id) ─┐   source.books(id) ─┐
                                             ▼                     ▼
         domain.Series{ title, summary, status, genres }   List&lt;Book&gt;
-                    ▲ Naht A (BrowsableSource)
+                    ▲ Seam A (BrowsableSource)
    ┌────────────────┼─────────────────┐
 KomgaSource     OpdsSource        [Kavita/Plugin…]
-GET series/{id} aus Atom-Feed     neue Impl, kein Kern-Umbau</div>
+GET series/{id} from Atom feed     new impl, no core rewrite</div>
   </div>
 </body>
 </html>

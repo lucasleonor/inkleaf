@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicLong
 
-/** Spec §9 Block F — Download mit Fortschritt → offline gespeichert, lesbar, löschbar (F21). */
+/** Spec §9 Block F — download with progress → stored offline, readable, deletable (F21). */
 @RunWith(AndroidJUnit4::class)
 class BlockFDownloadTest {
 
@@ -42,35 +42,35 @@ class BlockFDownloadTest {
 
     @After fun tearDown() { db.close(); stack.close() }
 
-    /** F21: downloadFile meldet Fortschritt → store → readBytes nicht leer → MuPDF rendert → delete. */
-    @Test fun f21_download_dann_offline_lesbar() = runTest {
+    /** F21: downloadFile reports progress → store → readBytes non-empty → MuPDF renders → delete. */
+    @Test fun f21_download_then_offline_readable() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val series = source.browse(0, SourceFilter()).items.first { it.title == CiFixtures.MANGA_SERIES }
         val book = source.books(series.remoteId).first()
 
-        // Download über die Naht, mit Fortschritts-Callback.
+        // Download via the seam, with progress callback.
         val lastRead = AtomicLong(0)
         val bytes = source.downloadFile(book.remoteId) { read, _ -> lastRead.set(read) }
-        assertTrue("Heruntergeladene Bytes > 1 KiB", bytes.size > 1024)
-        assertTrue("onProgress muss mind. einmal mit read>0 gefeuert haben", lastRead.get() > 0)
+        assertTrue("Downloaded bytes > 1 KiB", bytes.size > 1024)
+        assertTrue("onProgress must have fired at least once with read>0", lastRead.get() > 0)
 
-        // Offline speichern und zurücklesen.
+        // Store offline and read back.
         downloads.store(
             bookRemoteId = book.remoteId, sourceId = source.id, seriesRemoteId = series.remoteId,
             title = book.title, format = "cbz", totalPages = book.pageCount,
         ) { out -> out.write(bytes) }
         val entity = db.downloadDao().get(book.remoteId)
-        assertNotNull("Download-Eintrag muss persistiert sein", entity)
+        assertNotNull("Download entry must be persisted", entity)
         val localBytes = downloads.readBytes(entity!!.localPath)
-        assertTrue("Lokale Bytes nicht leer", localBytes.isNotEmpty())
+        assertTrue("Local bytes not empty", localBytes.isNotEmpty())
 
-        // Offline rendern (MuPDF) — beweist „lesbar ohne Netz".
+        // Render offline (MuPDF) — proves "readable without network".
         val doc = MupdfDocumentFactory().open(localBytes, ".cbz")
-        assertTrue("Mind. eine Seite renderbar", doc.pageCount() >= 1)
+        assertTrue("At least one page renderable", doc.pageCount() >= 1)
 
-        // Aufräumen → Eintrag + Datei weg.
+        // Clean up → entry + file gone.
         downloads.delete(book.remoteId)
-        assertNull("Nach delete kein Eintrag mehr", db.downloadDao().get(book.remoteId))
+        assertNull("After delete no entry remains", db.downloadDao().get(book.remoteId))
     }
 }

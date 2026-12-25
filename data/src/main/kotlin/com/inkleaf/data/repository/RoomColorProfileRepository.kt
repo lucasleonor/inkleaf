@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /**
- * Room-gestützte Profilverwaltung. Der Aktiv-Pointer lebt in der Settings-KV-Tabelle und
- * wird hier als Flow + Setter hereingereicht (von der DI verdrahtet), damit dieses Repo
- * nur eine Verantwortung hat.
+ * Room-backed profile management. The active pointer lives in the settings KV table and
+ * is passed in here as a flow + setter (wired by DI), so this repo
+ * has only one responsibility.
  */
 class RoomColorProfileRepository(
     private val dao: ColorProfileDao,
@@ -29,7 +29,7 @@ class RoomColorProfileRepository(
         }
 
     override suspend fun upsert(profile: ColorProfile): Long {
-        require(!profile.builtIn) { "Built-in-Profile dürfen nicht verändert werden" }
+        require(!profile.builtIn) { "Built-in profiles must not be modified" }
         return dao.upsert(profile.toEntity())
     }
 

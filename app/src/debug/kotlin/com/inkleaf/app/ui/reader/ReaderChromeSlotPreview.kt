@@ -18,26 +18,26 @@ import com.inkleaf.ui.slots.ReaderScaffoldState
 import com.inkleaf.ui.slots.UiSlotPack
 
 /**
- * Swap-Beweis: ein **minimales** alternatives Reader-Gerüst — nur Inhalt + die Chrome-Menüleiste über
- * die `overlay`-Region, ohne Status-Fuß, Tap-Zonen-Hints und Start-Hinweis — dieselbe
- * [ReaderScaffoldState]-Surface anders (knapper) angeordnet, ohne das [ReaderScaffold] (den
- * Host-Wrapper) oder die Reader anzufassen. Belegt, dass ein UI-Pack das ganze Lese-Chrome über die
- * `readerChrome`-Region neu arrangieren (und Stücke weglassen) kann, während der Scaffold-Aufruf in den
- * fünf Readern unverändert bleibt. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: a **minimal** alternative reader scaffold — only content + the chrome menu bar via
+ * the `overlay` region, without status footer, tap-zone hints and start hint — the same
+ * [ReaderScaffoldState] surface arranged differently (more compactly), without touching the
+ * [ReaderScaffold] (the host wrapper) or the readers. Demonstrates that a UI pack can rearrange
+ * the whole reading chrome via the `readerChrome` region (and omit pieces), while the scaffold
+ * call in the five readers stays unchanged. ONLY debug/preview, not a user setting.
  *
- * Bewusst **weggelassen** in diesem Swap-Beweis: [ReaderScaffoldState.footer] (der `ReaderStatusBar`
- * richtet sich selbst `BottomCenter` aus — ein Pack, das ihn anders platzieren will, liefert seinen
- * eigenen Footer), die Tap-Zonen-Hints und der Start-Hinweis; produktive Packs sollten diese platzieren.
- * Die Tap-Zonen-Navigation ([ReaderScaffoldState.onPrev]/[onNext]/[onToggleChrome] bzw. [ReaderScaffoldState.tapZones])
- * und der E-Ink-Scrim der Menüleiste bleiben über die `overlay`-Region bzw. den Host erzwungen;
- * Refresh/Engine-Navigation (Naht B) sind gar nicht Teil der Surface.
+ * Deliberately **omitted** in this swap proof: [ReaderScaffoldState.footer] (the `ReaderStatusBar`
+ * aligns itself `BottomCenter` — a pack that wants it placed differently supplies its own footer),
+ * the tap-zone hints and the start hint; production packs should place these.
+ * Tap-zone navigation ([ReaderScaffoldState.onPrev]/[onNext]/[onToggleChrome] or
+ * [ReaderScaffoldState.tapZones]) and the E-Ink scrim of the menu bar remain enforced via the
+ * `overlay` region or the host; refresh/engine navigation (seam B) are not part of the surface at all.
  */
 @Composable
 fun AlternativeReaderChrome(state: ReaderScaffoldState) {
     Box(Modifier.fillMaxSize().background(state.background)) {
         state.content()
 
-        // Chrome-Menüleiste über die overlay-Region (BoxScope-Extension → expliziter Receiver).
+        // Chrome menu bar via the overlay region (BoxScope extension → explicit receiver).
         if (state.chromeVisible) {
             val overlay = LocalResolvedSlots.current.overlay
             with(this) {
@@ -56,8 +56,8 @@ fun AlternativeReaderChrome(state: ReaderScaffoldState) {
 }
 
 /**
- * Zeigt, dass derselbe Scaffold-Pfad über ein Pack mit alternativem `readerChrome`-Slot die
- * [AlternativeReaderChrome] rendert — gleiche Surface, anderes Gerüst, Call-Site unverändert.
+ * Shows that the same scaffold path, via a pack with an alternative `readerChrome` slot, renders
+ * the [AlternativeReaderChrome] — same surface, different scaffold, call site unchanged.
  */
 @Preview(widthDp = 360, heightDp = 480)
 @Composable
@@ -66,7 +66,7 @@ private fun AlternativeReaderChromePreview() {
     val state = ReaderScaffoldState(
         chromeVisible = true,
         onToggleChrome = {},
-        title = "Beispiel-Titel",
+        title = "Sample title",
         onBack = {},
         onHome = {},
         onSettings = {},
@@ -74,7 +74,7 @@ private fun AlternativeReaderChromePreview() {
         onNext = {},
         content = {
             Box(Modifier.fillMaxSize().background(Color.DarkGray), contentAlignment = Alignment.Center) {
-                Text("Seiteninhalt", color = Color.White)
+                Text("Page content", color = Color.White)
             }
         },
     )

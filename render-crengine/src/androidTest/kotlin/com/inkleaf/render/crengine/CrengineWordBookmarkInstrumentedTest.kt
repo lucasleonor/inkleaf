@@ -11,22 +11,22 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Beweis für die Wort-Lesezeichen-Naht (Naht B) über crengine-ng:
- *  1. [CrengineDocument.wordAt] liefert für einen Punkt mitten im Textkörper
- *     ein nicht-leeres WordHit (xpointer + Wort + Rect).
- *  2. [CrengineDocument.rectsFor] findet genau diesen xpointer auf der aktuellen
- *     Seite wieder (Round-Trip Punkt -> xpointer -> Rect).
- *  3. Koordinaten-Contract: das Rect, das [CrengineDocument.wordAt] beim Setzen misst,
- *     ist identisch mit dem, das [CrengineDocument.rectsFor] beim Zeichnen liefert, und
- *     liegt im Viewport. Bewacht genau die Klasse der drei Koordinaten-Raum-Bugs, die
- *     nur auf dem Gerät auffielen ("gespeichert aber kein/versetzter Marker").
+ * Proof for the word-bookmark seam (seam B) over crengine-ng:
+ *  1. [CrengineDocument.wordAt] returns a non-empty WordHit (xpointer + word + rect)
+ *     for a point in the middle of the text body.
+ *  2. [CrengineDocument.rectsFor] finds exactly this xpointer on the current
+ *     page again (round-trip point -> xpointer -> rect).
+ *  3. Coordinate contract: the rect that [CrengineDocument.wordAt] measures when setting
+ *     is identical to the one [CrengineDocument.rectsFor] returns when drawing, and
+ *     lies inside the viewport. Guards exactly the class of three coordinate-space bugs
+ *     that only surfaced on-device ("saved but no/shifted marker").
  *
- * Die `cr3bridge`-`.so` ist arm64-only; der Test läuft daher auf einer echten Boox
- * **und** auf dem `arm_test`-AVD (api-30 x86_64 Google-APIs mit ARM-Translation lädt
- * die arm64-`.so`) — nicht auf reinem x86_64.
+ * The `cr3bridge` `.so` is arm64-only; the test therefore runs on a real Boox
+ * **and** on the `arm_test` AVD (api-30 x86_64 Google APIs with ARM translation loads
+ * the arm64 `.so`) — not on pure x86_64.
  *
- * Voraussetzung: die gebündelten Lese-Fonts und die `*.pattern`-Trennmuster
- * liegen in den Test-Assets (`fonts/`, `hyph/`), plus `sample.epub`.
+ * Prerequisite: the bundled reading fonts and the `*.pattern` hyphenation patterns
+ * are in the test assets (`fonts/`, `hyph/`), plus `sample.epub`.
  */
 @RunWith(AndroidJUnit4::class)
 class CrengineWordBookmarkInstrumentedTest {
@@ -54,7 +54,7 @@ class CrengineWordBookmarkInstrumentedTest {
 
     private val hyphPatterns = listOf("hyph-de-1996.pattern", "hyph-en-us.pattern")
 
-    /** Entpackt die Trennmuster in ein Verzeichnis und liefert dessen Pfad mit Trailing-Slash. */
+    /** Extracts the hyphenation patterns into a directory and returns its path with a trailing slash. */
     private fun extractHyphDir(): String {
         val dir = File(context.cacheDir, "hyph").apply { mkdirs() }
         for (p in hyphPatterns) {
@@ -68,7 +68,7 @@ class CrengineWordBookmarkInstrumentedTest {
     private fun initFontManager() {
         val fontPaths = bundledFonts.map { copyAssetToFile(it).absolutePath }.toTypedArray()
         assertTrue(
-            "Font-Manager init + Fonts + Trennmuster registriert",
+            "font manager init + fonts + hyphenation patterns registered",
             CrengineNative.nativeInit(fontPaths, extractHyphDir()),
         )
     }
@@ -77,39 +77,39 @@ class CrengineWordBookmarkInstrumentedTest {
         CrengineDocument(assetBytes("sample.epub"), "sample.epub", viewportW, viewportH)
 
     @Test
-    fun word_at_und_rects_for_machen_einen_punkt_xpointer_rect_round_trip() {
+    fun word_at_and_rects_for_do_a_point_xpointer_rect_round_trip() {
         initFontManager()
         openDocument().use { doc ->
             doc.applyLayout(ReflowConfig(hyphenation = Hyphenation.Language("de")))
 
-            // Ein Punkt im oberen Viertel, horizontal mittig auf Seite 0 — sollte im
-            // Textkörper der ersten Seite liegen.
+            // A point in the upper quarter, horizontally centered on page 0 — should lie in
+            // the text body of the first page.
             val hit = doc.wordAt(0, viewportW / 2, viewportH / 4)
-            assertTrue("wordAt liefert ein WordHit, war null", hit != null)
+            assertTrue("wordAt returns a WordHit, was null", hit != null)
             val word = hit!!
             assertTrue(
-                "WordHit hat einen xpointer, war '${word.xpointer}'",
+                "WordHit has an xpointer, was '${word.xpointer}'",
                 word.xpointer.isNotBlank(),
             )
 
-            // Round-Trip: der gefundene xpointer muss auf Seite 0 ein Rect liefern.
+            // Round-trip: the found xpointer must yield a rect on page 0.
             val rects = doc.rectsFor(0, listOf(word.xpointer))
             assertTrue(
-                "rectsFor enthält den xpointer des Treffers, vorhanden: ${rects.keys}",
+                "rectsFor contains the xpointer of the hit, present: ${rects.keys}",
                 rects.containsKey(word.xpointer),
             )
 
-            // Koordinaten-Contract: das beim Setzen (wordAt) gemessene Rect und das beim
-            // Zeichnen (rectsFor) gelieferte müssen für DENSELBEN xpointer identisch sein —
-            // sonst zeichnet der Marker versetzt oder gar nicht (die drei Gerätebugs).
+            // Coordinate contract: the rect measured when setting (wordAt) and the one
+            // returned when drawing (rectsFor) must be identical for the SAME xpointer —
+            // otherwise the marker draws shifted or not at all (the three device bugs).
             val drawnRect = rects.getValue(word.xpointer)
-            assertEquals("wordAt-Rect == rectsFor-Rect (kein Koordinaten-Raum-Versatz)", word.rect, drawnRect)
+            assertEquals("wordAt rect == rectsFor rect (no coordinate-space offset)", word.rect, drawnRect)
 
-            // Und es liegt im sichtbaren Viewport (nicht negativ, nicht jenseits der Seite;
-            // nicht-degeneriert). Ein doppelt gezählter Seiten-Offset fiele hier durch.
+            // And it lies in the visible viewport (not negative, not beyond the page;
+            // not degenerate). A double-counted page offset would be caught here.
             val r = word.rect
             assertTrue(
-                "Wort-Rect im Viewport + nicht-degeneriert, war $r",
+                "word rect inside the viewport + non-degenerate, was $r",
                 r.left in 0..viewportW && r.right in (r.left + 1)..viewportW &&
                     r.top in 0..viewportH && r.bottom in (r.top + 1)..viewportH,
             )

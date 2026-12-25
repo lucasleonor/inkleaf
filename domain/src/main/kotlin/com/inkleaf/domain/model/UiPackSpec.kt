@@ -1,22 +1,22 @@
 package com.inkleaf.domain.model
 
 /**
- * Ein extern installierbarer **UI-Pack** (data-only Plugin-Kategorie UI_PACK): ein deklarativer
- * Deskriptor, der Teile der Oberfläche ersetzt. **Reine Primitive** (wie [ReaderPreset]) — keine
- * ui-api-/Compose-Typen, damit `domain`/`data` rein bleiben. Die Konvertierung in ui-api/Compose-Typen
- * (IconPack, ShellDescriptor, Token-Override) passiert **nur** in `:app`.
+ * An externally installable **UI pack** (data-only plugin category UI_PACK): a declarative
+ * Descriptor that replaces parts of the UI. **Pure primitives** (like [ReaderPreset]) — no
+ * ui-api/Compose types, so `domain`/`data` stay pure. Conversion into ui-api/Compose types
+ * (IconPack, ShellDescriptor, token override) happens **only** in `:app`.
  *
- * Jede Sektion ist optional (Subset-Packs: nur Icons, nur Shell, nur Theme oder Kombinationen) —
+ * Every section is optional (subset packs: only icons, only shell, only theme, or combinations) —
  * fehlend = Host-Default.
  *
- * @property navStyle "BOTTOM_BAR" | "DRAWER" | null — überschreibt den Form-Faktor-Default des Shells.
- * @property iconRemap IconKey-Name → IconKey-Name (Remap unter den bestehenden Lucide-Glyphen).
- * @property accentHex Akzentfarbe (`#RRGGBB`) — host-erzwungen NUR angewandt, wenn die Geräteklasse
+ * @property navStyle "BOTTOM_BAR" | "DRAWER" | null — overrides the shell's form-factor default.
+ * @property iconRemap IconKey name → IconKey name (remap among the existing Lucide glyphs).
+ * @property accentHex accent color (`#RRGGBB`) — host-enforced ONLY applied when the device class
  *   Akzentfarbe erlaubt (mono E-Ink ignoriert).
- * @property cornerRadiusDp Eckenradius in dp (invariant-neutral, gilt immer).
+ * @property cornerRadiusDp corner radius in dp (invariant-neutral, always applies).
  * @property theme Voller deklarativer Theme-Deskriptor (Phase 2): Farb-Rollen, Eckenradius, Elevation,
- *   Typo — alle Sektionen optional. Ersetzt `accentHex`/`cornerRadiusDp` nicht (bleiben für Packs,
- *   die nur diese Felder setzen).
+ *   typo — all sections optional. Does not replace `accentHex`/`cornerRadiusDp` (remain for packs
+ *   that only set these fields).
  */
 data class UiPackSpec(
     val packageName: String,
@@ -28,7 +28,7 @@ data class UiPackSpec(
     val cornerRadiusDp: Int? = null,
     val theme: ThemeSpec? = null,
 ) {
-    /** true, wenn der Pack mindestens eine Sektion liefert (sonst ist er wirkungslos). */
+    /** true when the pack supplies at least one section (otherwise it has no effect). */
     val hasAnyOverride: Boolean
         get() = navStyle != null || iconRemap.isNotEmpty() || accentHex != null || cornerRadiusDp != null || theme != null
 }

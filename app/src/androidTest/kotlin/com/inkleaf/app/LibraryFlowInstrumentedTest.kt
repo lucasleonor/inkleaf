@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LibraryFlowInstrumentedTest {
 
-    @Test fun laedt_echte_serien_von_lokaler_komga() = runTest {
+    @Test fun loads_real_series_from_local_komga() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
         val store = KeystoreCredentialStore("test-cred-key-${System.nanoTime()}")
@@ -26,8 +26,8 @@ class LibraryFlowInstrumentedTest {
         val source = KomgaSourceProvider().from(repo.config.first())!!
         val page = source.browse(0, SourceFilter())
         val titles = page.items.map { it.title }
-        assertTrue("Serien geladen: $titles", titles.any { it.contains("Berserk") })
-        assertTrue("Serien geladen: $titles", titles.any { it.contains("Saga") })
+        assertTrue("series loaded: $titles", titles.any { it.contains("Berserk") })
+        assertTrue("series loaded: $titles", titles.any { it.contains("Saga") })
         db.close()
     }
 }

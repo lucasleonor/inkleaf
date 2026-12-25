@@ -10,10 +10,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * E2E des data-only Color-Preset-Plugins: PluginHost entdeckt das installierte Preset-APK und parst
- * dessen ColorPresetSpec(s) aus dem Asset. Server-los — nur PackageManager + Asset-Lesen.
- * Voraussetzung: das Kindle-Preset-APK ist installiert (Plan 6 Task 1). Ist es NICHT installiert
- * (z.B. CI ohne APK-Provisioning), wird der Test übersprungen statt rot — Präkondition, kein Fehler.
+ * E2E of the data-only color preset plugin: PluginHost discovers the installed preset APK and parses
+ * its ColorPresetSpec(s) from the asset. Server-less — only PackageManager + asset reading.
+ * Prerequisite: the Kindle preset APK is installed (plan 6 task 1). If it is NOT installed
+ * (e.g. CI without APK provisioning), the test is skipped instead of failing — precondition, not an error.
  */
 @RunWith(AndroidJUnit4::class)
 class PluginColorPresetTest {
@@ -25,16 +25,16 @@ class PluginColorPresetTest {
     private fun installed(pkg: String): Boolean =
         runCatching { ctx.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
 
-    @Test fun preset_plugin_entdeckt_und_specs_geparst() {
-        assumeTrue("Preset-APK '$presetPkg' nicht installiert — übersprungen (Plan 6 Task 1 / CI-APK-Provisioning)", installed(presetPkg))
+    @Test fun preset_plugin_discovered_and_specs_parsed() {
+        assumeTrue("Preset APK '$presetPkg' not installed — skipped (plan 6 task 1 / CI APK provisioning)", installed(presetPkg))
 
         val presetPlugins = host.discoverColorPresetPlugins()
-        assertTrue("Kein Color-Preset-Plugin entdeckt (Preset-APK installiert?)", presetPlugins.isNotEmpty())
+        assertTrue("No color preset plugin discovered (preset APK installed?)", presetPlugins.isNotEmpty())
 
         val pkg = presetPlugins.first()
-        assertTrue("Entdecktes Preset-Plugin muss ABI 1 haben", pkg.abiVersion == 1)
-        assertTrue("Preset-Plugin muss mind. ein ColorPresetSpec liefern, war: ${pkg.presets.size}", pkg.presets.isNotEmpty())
+        assertTrue("Discovered preset plugin must have ABI 1", pkg.abiVersion == 1)
+        assertTrue("Preset plugin must deliver at least one ColorPresetSpec, was: ${pkg.presets.size}", pkg.presets.isNotEmpty())
         val spec = pkg.presets.first()
-        assertTrue("ColorPresetSpec-Name darf nicht leer sein", spec.name.isNotBlank())
+        assertTrue("ColorPresetSpec name must not be empty", spec.name.isNotBlank())
     }
 }

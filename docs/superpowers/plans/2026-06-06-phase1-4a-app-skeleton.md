@@ -1,29 +1,29 @@
-# Phase 1 · Plan 4a/… — Android App-Skeleton
+# Phase 1 · Plan 4a/… — Android app skeleton
 
 > **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development / executing-plans. Checkbox steps.
 
-**Goal:** Eine bootfähige Android-App (Compose): zwei Top-Level-Screens **Bibliothek** (Home, leerer Zustand) und **Einstellungen**, navigierbar; E-Ink-Theme (hell/dunkel, hoher Kontrast, Border statt Schatten); typsichere i18n DE+EN mit Laufzeit-Umschaltung; Material-Icons. Auf dem Emulator installierbar und startet ohne Crash.
+**Goal:** A bootable Android app (Compose): two top-level screens **Library** (home, empty state) and **Settings**, navigable; E-Ink theme (light/dark, high contrast, border instead of shadow); type-safe i18n DE+EN with runtime switching; Material icons. Installable on the emulator and starts without crashing.
 
-**Architecture:** Neues Android-Modul `:app` (`com.android.application`) mit Jetpack Compose + Navigation. Kein Hilt/Room hier (kommen mit 1.4c). i18n als reine Kotlin-Lösung: ein `Strings`-Interface mit `de`/`en`-Implementierungen, bereitgestellt über ein `CompositionLocal`, Sprache als `mutableStateOf`. Theme als zentrale Token (Farben/Spacing/Radius/Typo).
+**Architecture:** New Android module `:app` (`com.android.application`) with Jetpack Compose + Navigation. No Hilt/Room here (they come in 1.4c). i18n as a pure Kotlin solution: a `Strings` interface with `de`/`en` implementations, provided via a `CompositionLocal`, language as `mutableStateOf`. Theme as central tokens (colors/spacing/radius/typography).
 
-**Tech Stack:** AGP 8.7.2 · Kotlin 2.0.21 · Compose Compiler Plugin · Compose BOM 2024.10.01 · Material3 · Navigation-Compose · material-icons-extended · minSdk 28 / target+compileSdk 34.
+**Tech stack:** AGP 8.7.2 · Kotlin 2.0.21 · Compose Compiler Plugin · Compose BOM 2024.10.01 · Material3 · Navigation-Compose · material-icons-extended · minSdk 28 / target+compileSdk 34.
 
-**Hinweis Versionen:** Sollte eine exakte Version nicht auflösen/inkompatibel sein, die nächste passende wählen und als Abweichung berichten. Die App MUSS am Ende auf dem Emulator booten — das ist das Abnahmekriterium, nicht eine bestimmte Versionsnummer.
+**Version note:** If an exact version does not resolve/is incompatible, pick the next suitable one and report it as a deviation. The app MUST boot on the emulator at the end — that is the acceptance criterion, not a specific version number.
 
 ## Emulator
-Eine AVD `eink_test` (Android 14) existiert. Prüfen ob online: `adb devices` zeigt `emulator-5554  device`. Falls „offline"/leer: `adb wait-for-device` und bis `getprop sys.boot_completed`==1 warten. SDK unter `~/Android/Sdk`, `adb` unter `/usr/bin/adb`.
+An AVD `eink_test` (Android 14) exists. Check if online: `adb devices` shows `emulator-5554  device`. If "offline"/empty: `adb wait-for-device` and wait until `getprop sys.boot_completed`==1. SDK under `~/Android/Sdk`, `adb` under `/usr/bin/adb`.
 
 ---
 
-### Task 0: `:app`-Modul + Gradle/AGP-Setup
+### Task 0: `:app` module + Gradle/AGP setup
 
 **Files:**
 - Modify: `settings.gradle.kts`, `gradle/libs.versions.toml`, `build.gradle.kts`
 - Create: `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `gradle.properties`
 
-- [ ] **Step 1: Version-Catalog erweitern**
+- [ ] **Step 1: Extend the version catalog**
 
-In `gradle/libs.versions.toml` unter `[versions]` ergänzen:
+In `gradle/libs.versions.toml` under `[versions]`, add:
 ```toml
 agp = "8.7.2"
 composeBom = "2024.10.01"
@@ -32,7 +32,7 @@ navigationCompose = "2.8.4"
 coreKtx = "1.13.1"
 lifecycle = "2.8.7"
 ```
-unter `[libraries]`:
+under `[libraries]`:
 ```toml
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
@@ -45,16 +45,16 @@ compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 ```
-unter `[plugins]`:
+under `[plugins]`:
 ```toml
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ```
 
-- [ ] **Step 2: Root-Build + gradle.properties**
+- [ ] **Step 2: Root build + gradle.properties**
 
-In `build.gradle.kts` (Root) die Plugins ergänzen (apply false):
+In `build.gradle.kts` (root), add the plugins (apply false):
 ```kotlin
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
@@ -63,7 +63,7 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
 }
 ```
-Create `gradle.properties` (falls nicht vorhanden) mit:
+Create `gradle.properties` (if not present) with:
 ```properties
 org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
 android.useAndroidX=true
@@ -71,9 +71,9 @@ kotlin.code.style=official
 org.gradle.caching=true
 ```
 
-- [ ] **Step 3: Modul registrieren + build.gradle.kts**
+- [ ] **Step 3: Register module + build.gradle.kts**
 
-In `settings.gradle.kts` ergänzen: `include(":app")`.
+In `settings.gradle.kts`, add: `include(":app")`.
 
 Create `app/build.gradle.kts`:
 ```kotlin
@@ -142,32 +142,32 @@ Create `app/src/main/AndroidManifest.xml`:
 </manifest>
 ```
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify build**
 
 Run: `./gradlew :app:assembleDebug`
-Expected: BUILD SUCCESSFUL, APK unter `app/build/outputs/apk/debug/app-debug.apk`. (Erster Build lädt AGP/Compose — dauert.)
+Expected: BUILD SUCCESSFUL, APK under `app/build/outputs/apk/debug/app-debug.apk`. (First build downloads AGP/Compose — takes a while.)
 
 - [ ] **Step 5: Commit**
 ```bash
 git add settings.gradle.kts build.gradle.kts gradle.properties gradle/libs.versions.toml app/build.gradle.kts app/src/main/AndroidManifest.xml
-git commit -m "build: Android :app-Modul (Compose, AGP 8.7.2)"
+git commit -m "build: Android :app module (Compose, AGP 8.7.2)"
 ```
 
 ---
 
-### Task 1: i18n — typsichere Strings DE+EN
+### Task 1: i18n — type-safe strings DE+EN
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 - Create: `app/src/main/kotlin/com/komgareader/app/i18n/Localization.kt`
 
-- [ ] **Step 1: Strings-Interface + Übersetzungen**
+- [ ] **Step 1: Strings interface + translations**
 
 Create `Strings.kt`:
 ```kotlin
 package com.komgareader.app.i18n
 
-/** Alle sichtbaren UI-Texte als typsichere Keys. Jede Sprache implementiert dies. */
+/** All visible UI texts as type-safe keys. Every language implements this. */
 interface Strings {
     val appName: String
     val libraryTitle: String
@@ -180,20 +180,21 @@ interface Strings {
     val themeSystem: String
 }
 
+// StringsDe holds the German language pack (sanctioned; lives in Strings.kt).
 object StringsDe : Strings {
-    override val appName = "Komga Reader"
-    override val libraryTitle = "Bibliothek"
-    override val libraryEmpty = "Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."
-    override val settingsTitle = "Einstellungen"
-    override val settingsLanguage = "Sprache"
-    override val settingsTheme = "Erscheinungsbild"
-    override val themeLight = "Hell"
-    override val themeDark = "Dunkel"
+    override val appName = "InkLeaf"
+    override val libraryTitle = "Library"
+    override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
+    override val settingsTitle = "Settings"
+    override val settingsLanguage = "Language"
+    override val settingsTheme = "Appearance"
+    override val themeLight = "Light"
+    override val themeDark = "Dark"
     override val themeSystem = "System"
 }
 
 object StringsEn : Strings {
-    override val appName = "Komga Reader"
+    override val appName = "InkLeaf"
     override val libraryTitle = "Library"
     override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
     override val settingsTitle = "Settings"
@@ -220,25 +221,25 @@ package com.komgareader.app.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** Liefert die aktuell aktiven [Strings] an jede Composable. Default Deutsch. */
+/** Provides the currently active [Strings] to every composable. Default German. */
 val LocalStrings = staticCompositionLocalOf<Strings> { StringsDe }
 ```
 
-- [ ] **Step 3: Kompilieren + Commit**
+- [ ] **Step 3: Compile + commit**
 Run: `./gradlew :app:compileDebugKotlin` → SUCCESSFUL.
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/
-git commit -m "feat(app): typsichere i18n DE+EN + LocalStrings"
+git commit -m "feat(app): type-safe i18n DE+EN + LocalStrings"
 ```
 
 ---
 
-### Task 2: Theme — E-Ink-Tokens (hell/dunkel)
+### Task 2: Theme — E-Ink tokens (light/dark)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/theme/Theme.kt`
 
-- [ ] **Step 1: Theme anlegen**
+- [ ] **Step 1: Create theme**
 
 Create `Theme.kt`:
 ```kotlin
@@ -255,9 +256,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * E-Ink-Theme: maximaler Kontrast, nur Schwarz/Weiß/zwei Graustufen, keine
- * Akzentfarbe (Akzent = solides Schwarz bzw. invertiert Weiß). Tiefe entsteht im
- * UI über 1.5px-Border statt Schatten/Verläufe (Ghosting-arm).
+ * E-Ink theme: maximum contrast, only black/white/two gray levels, no
+ * accent color (accent = solid black resp. inverted white). Depth in the
+ * UI comes from 1.5px borders instead of shadows/gradients (ghosting-safe).
  */
 private val LightEink = lightColorScheme(
     primary = Color.Black,
@@ -306,23 +307,23 @@ fun KomgaReaderTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, content: @Composab
 }
 ```
 
-- [ ] **Step 2: Kompilieren + Commit**
+- [ ] **Step 2: Compile + commit**
 Run: `./gradlew :app:compileDebugKotlin` → SUCCESSFUL.
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/theme/
-git commit -m "feat(app): E-Ink-Theme (hell/dunkel, Border statt Schatten)"
+git commit -m "feat(app): E-Ink theme (light/dark, border instead of shadow)"
 ```
 
 ---
 
-### Task 3: Screens (Bibliothek + Einstellungen) + Navigation + MainActivity
+### Task 3: Screens (Library + Settings) + navigation + MainActivity
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt`
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsScreen.kt`
 - Create: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-- [ ] **Step 1: LibraryScreen (leerer Zustand)**
+- [ ] **Step 1: LibraryScreen (empty state)**
 
 Create `LibraryScreen.kt`:
 ```kotlin
@@ -368,9 +369,9 @@ fun LibraryScreen(onOpenSettings: () -> Unit) {
     }
 }
 ```
-(Import `androidx.compose.ui.unit.dp` ergänzen.)
+(Add the import `androidx.compose.ui.unit.dp`.)
 
-- [ ] **Step 2: SettingsScreen (Theme- + Sprach-Auswahl, funktional)**
+- [ ] **Step 2: SettingsScreen (theme + language selection, functional)**
 
 Create `SettingsScreen.kt`:
 ```kotlin
@@ -450,7 +451,7 @@ private fun OptionRow(label: String, selected: Boolean, onSelect: () -> Unit) {
 }
 ```
 
-- [ ] **Step 3: MainActivity (NavHost + Theme/Sprach-State)**
+- [ ] **Step 3: MainActivity (NavHost + theme/language state)**
 
 Create `MainActivity.kt`:
 ```kotlin
@@ -506,25 +507,25 @@ class MainActivity : ComponentActivity() {
 }
 ```
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify build**
 Run: `./gradlew :app:assembleDebug` → BUILD SUCCESSFUL.
 
 - [ ] **Step 5: Commit**
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/
-git commit -m "feat(app): Bibliothek + Einstellungen + Navigation (Skeleton)"
+git commit -m "feat(app): library + settings + navigation (skeleton)"
 ```
 
 ---
 
-### Task 4: E2E — Emulator-Smoke-Test
+### Task 4: E2E — emulator smoke test
 
 **Files:**
 - Create: `tools/e2e/app_smoke.sh`
 
-- [ ] **Step 1: Smoke-Test-Script**
+- [ ] **Step 1: Smoke-test script**
 
-Create `tools/e2e/app_smoke.sh` (Oneliner-Befehle, keine Newlines in einzelnen Kommandos):
+Create `tools/e2e/app_smoke.sh` (one-liner commands, no newlines in individual commands):
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
@@ -532,43 +533,43 @@ ADB=/usr/bin/adb
 APK=app/build/outputs/apk/debug/app-debug.apk
 PKG=com.komgareader.app
 
-echo "[1/5] Warte auf Emulator..."
+echo "[1/5] Waiting for emulator..."
 "$ADB" wait-for-device
 until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do sleep 2; done
-echo "[2/5] Boot abgeschlossen."
+echo "[2/5] Boot completed."
 
-echo "[3/5] Installiere APK..."
+echo "[3/5] Installing APK..."
 "$ADB" install -r -t "$APK"
 
-echo "[4/5] Starte App + leere Logcat..."
+echo "[4/5] Starting app + clearing logcat..."
 "$ADB" logcat -c
-"$ADB" shell am start -W -n "$PKG/.MainActivity"
+"$ADB" shell at the start -W -n "$PKG/.MainActivity"
 sleep 4
 
-echo "[5/5] Pruefe auf Crash..."
+echo "[5/5] Checking for crash..."
 if "$ADB" logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime.*$PKG" | grep -q .; then
-  echo "FAIL: Crash im Logcat"; "$ADB" logcat -d | grep -A20 "FATAL EXCEPTION" | head -30; exit 1
+  echo "FAIL: crash in logcat"; "$ADB" logcat -d | grep -A20 "FATAL EXCEPTION" | head -30; exit 1
 fi
 PID="$("$ADB" shell pidof "$PKG" | tr -d '\r' || true)"
-if [ -z "$PID" ]; then echo "FAIL: Prozess laeuft nicht"; exit 1; fi
+if [ -z "$PID" ]; then echo "FAIL: process not running"; exit 1; fi
 "$ADB" exec-out screencap -p > /tmp/app_smoke.png || true
-echo "PASS: App laeuft (PID $PID), Screenshot /tmp/app_smoke.png"
+echo "PASS: app running (PID $PID), screenshot /tmp/app_smoke.png"
 ```
 `chmod +x tools/e2e/app_smoke.sh`.
 
-- [ ] **Step 2: Smoke-Test ausführen**
+- [ ] **Step 2: Run the smoke test**
 Run: `bash tools/e2e/app_smoke.sh`
-Expected: endet mit `PASS: App laeuft ...`. Falls der Emulator noch nicht da ist, wartet das Script. Falls Crash → Logcat-Ausschnitt analysieren und beheben (Stepdown: erst MainActivity/Theme/Compose-Fehler).
+Expected: ends with `PASS: app running ...`. If the emulator is not there yet, the script waits. On crash → analyze the logcat excerpt and fix (stepdown: first MainActivity/theme/Compose errors).
 
 - [ ] **Step 3: Commit**
 ```bash
 git add tools/e2e/app_smoke.sh
-git commit -m "test(app): Emulator-Smoke-Test (Install + Start + Crash-Check)"
+git commit -m "test(app): emulator smoke test (install + start + crash check)"
 ```
 
 ---
 
-## Self-Review-Notiz (Autor)
-- **Spec-Abdeckung:** §8 UI (ein Home-Tab Bibliothek + Settings, Theme hell/dunkel/system, E-Ink-Designsprache) → Tasks 2,3; §9 i18n (typsicher DE+EN, Laufzeit-Umschaltung) → Task 1. Material-Icons via `material-icons-extended` (Compose-Äquivalent zu Material Symbols).
-- **Bewusst verschoben:** Hilt/Room (1.4c), echte Bibliotheks-Inhalte/KomgaSource-Anbindung (1.4d), Reader (1.4e), persistierte Settings (aktuell nur In-Memory-State — Persistenz mit DataStore/Room in 1.4c/d), Custom-Controls statt Material3-RadioButton (Politur später).
-- **Abnahme:** `./gradlew :app:assembleDebug` grün UND `tools/e2e/app_smoke.sh` endet mit PASS (App bootet crashfrei auf dem Emulator).
+## Self-Review note (author)
+- **Spec coverage:** §8 UI (one home tab Library + Settings, theme light/dark/system, E-Ink design language) → tasks 2,3; §9 i18n (type-safe DE+EN, runtime switching) → task 1. Material icons via `material-icons-extended` (Compose equivalent of Material Symbols).
+- **Deliberately deferred:** Hilt/Room (1.4c), real library content/KomgaSource binding (1.4d), reader (1.4e), persisted settings (currently in-memory state only — persistence with DataStore/Room in 1.4c/d), custom controls instead of Material3 RadioButton (polish later).
+- **Acceptance:** `./gradlew :app:assembleDebug` green AND `tools/e2e/app_smoke.sh` ends with PASS (app boots crash-free on the emulator).

@@ -1,74 +1,74 @@
-# Plugin-Fundament + Kavita-Quellen-Plugin Implementation Plan
+# Plugin foundation + Kavita source plugin implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Einen Runtime-Plugin-Loader (`plugin-host`) + erweiterten ABI-Vertrag (`plugin-api`) bauen und als ersten echten Konsumenten ein Kavita-Quellen-Plugin als separates APK, das über die bestehende Naht A (`SourceManager`/`BrowsableSource`) gleichzeitig mit Komga läuft.
+**Goal:** Build a runtime plugin loader (`plugin-host`) + extended ABI contract (`plugin-api`) and, as the first real consumer, a Kavita source plugin as a separate APK running alongside Komga via the existing seam A (`SourceManager`/`BrowsableSource`).
 
-**Architecture:** `plugin-api` (pure JVM) re-exportiert die Naht-Typen via `api(project(":source-api"))` und deklariert `SourcePlugin`/`ConfigSchema`. `plugin-host` (Android-Lib) entdeckt Plugin-APKs per `PackageManager`, prüft das 2-Int-ABI-Gate, lädt sie via `createPackageContext`-Classloader (Parent = Host) und instanziiert `SourcePlugin`. Der Host speichert Plugin-Config in `ServerConfig.extras` (Keystore-verschlüsselt) und verdrahtet den `SourceKind.PLUGIN`-Zweig in `SourceRegistration`. Das Kavita-APK linkt `plugin-api` compileOnly und implementiert `BrowsableSource` + `SyncingSource`.
+**Architecture:** `plugin-api` (pure JVM) re-exports the seam types via `api(project(":source-api"))` and declares `SourcePlugin`/`ConfigSchema`. `plugin-host` (Android lib) discovers plugin APKs via `PackageManager`, checks the 2-int ABI gate, loads them via a `createPackageContext` classloader (parent = host) and instantiates `SourcePlugin`. The host stores plugin config in `ServerConfig.extras` (keystore-encrypted) and wires the `SourceKind.PLUGIN` branch in `SourceRegistration`. The Kavita APK links `plugin-api` compileOnly and implements `BrowsableSource` + `SyncingSource`.
 
-**Tech Stack:** Kotlin, Gradle (multi-module), Android (`plugin-host`/Kavita-APK), Room (`extras`-Spalten), Retrofit/OkHttp + kotlinx.serialization (Kavita), JUnit5 + MockWebServer (Unit/Vertrag), Compose (Config-Form), Docker (Kavita-E2E).
+**Tech Stack:** Kotlin, Gradle (multi-module), Android (`plugin-host`/Kavita APK), Room (`extras` columns), Retrofit/OkHttp + kotlinx.serialization (Kavita), JUnit5 + MockWebServer (unit/contract), Compose (config form), Docker (Kavita E2E).
 
 ---
 
-## Dateien-Struktur (Decomposition)
+## File structure (decomposition)
 
-**`plugin-api` (pure JVM, erweitern):**
+**`plugin-api` (pure JVM, extend):**
 - Modify: `plugin-api/build.gradle.kts` — `api(project(":source-api"))`, Maven-Publish.
 - Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/SourcePlugin.kt` — `SourcePlugin`, `PluginMetadata`.
 - Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/ConfigSchema.kt` — `ConfigSchema`, `ConfigField`, `FieldType`.
 
-**`plugin-host` (neues Android-Lib-Modul):**
+**`plugin-host` (new Android lib module):**
 - Create: `plugin-host/build.gradle.kts`
 - Create: `plugin-host/src/main/AndroidManifest.xml`
-- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt` — Metadata-Schlüssel-Konstanten.
-- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/AbiGate.kt` — reines ABI-Gate (pur testbar).
+- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt` — metadata key constants.
+- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/AbiGate.kt` — pure ABI-Gate (pur testable).
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginConfigHash.kt` — `configHash` (pur).
-- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPlugin.kt` — Daten-Holder.
+- Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPlugin.kt` — data holder.
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` — Discovery/Load/Instantiate (Android).
 - Create: `plugin-host/src/test/kotlin/com/komgareader/plugin/host/AbiGateTest.kt`
 - Create: `plugin-host/src/test/kotlin/com/komgareader/plugin/host/PluginConfigHashTest.kt`
 
-**`domain` (Modell):**
+**`domain` (model):**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/ServerRepository.kt` — `extras: Map<String,String>` in `ServerConfig`.
 
-**`data` (Persistenz):**
+**`data` (persistence):**
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` — `ServerEntity` + `extrasCiphertext`/`extrasIv`.
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt` — `version = 15` + `MIGRATION_14_15`.
-- Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomServerRepository.kt` — extras ent-/verschlüsseln.
-- Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt` — Migration registrieren.
+- Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomServerRepository.kt` — encrypt/decrypt extras.
+- Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt` — register the migration.
 - Create: `data/src/androidTest/kotlin/com/komgareader/data/db/Migration14To15Test.kt`
 
 **`app` (Shell):**
-- Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt` — generische Form aus `ConfigSchema`.
-- Modify: `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt` — `SourceKind.PLUGIN`-Zweig.
-- Modify: Settings-„Server hinzufügen"-Flow (`SettingsViewModel` + Screen) — Plugin-Auswahl + Form.
-- Modify: `app/build.gradle.kts` + `settings.gradle.kts` — `plugin-host`-Abhängigkeit/Include.
-- Create/Modify: DI-Modul für `PluginHost` (Context-Injection).
+- Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt` — generic Form aus `ConfigSchema`.
+- Modify: `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt` — `SourceKind.PLUGIN`-branch.
+- Modify: Settings "Add server" flow (`SettingsViewModel` + screen) — plugin picker + form.
+- Modify: `app/build.gradle.kts` + `settings.gradle.kts` — `plugin-host` dependency/include.
+- Create/Modify: DI module for `PluginHost` (context injection).
 
-**Kavita-Plugin (`plugin/komga-kavita-source/`, eigenes Git-Repo, gitignored):**
-- Eigenes Gradle-Projekt, Android-App-APK. Details in Phase 6.
+**Kavita plugin (`plugin/komga-kavita-source/`, own git repo, gitignored):**
+- Own Gradle project, Android-App-APK. Details in Phase 6.
 
 ---
 
-## Phase 1 — `plugin-api` erweitern + publizieren
+## Phase 1 — `plugin-api` extend + publish
 
-### Task 1: `ConfigSchema`-Typen
+### Task 1: `ConfigSchema`-types
 
 **Files:**
 - Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/ConfigSchema.kt`
 
-- [ ] **Step 1: Implementieren** (reine Daten, kein Test nötig — Data-Classes ohne Logik)
+- [ ] **Step 1: Implement** (pure data, no test needed — data classes without logic)
 
 ```kotlin
 package com.komgareader.plugin
 
-/** Generisches Config-Schema, das ein Plugin dem Host deklariert (Plugin-Plan: Settings-per-Plugin-Keim). */
+/** Generic config schema that a plugin declares to the host (plugin plan: settings-per-plugin seed). */
 data class ConfigSchema(val fields: List<ConfigField>)
 
 data class ConfigField(
-    /** Speicher-Schlüssel in ServerConfig.extras. */
+    /** Storage key in ServerConfig.extras. */
     val key: String,
-    /** Vom Plugin geliefertes (bereits lokalisiertes) Label. */
+    /** Label supplied by the plugin (already localized). */
     val label: String,
     val type: FieldType,
     val required: Boolean = true,
@@ -78,7 +78,7 @@ data class ConfigField(
 enum class FieldType { TEXT, SECRET, URL, BOOL }
 ```
 
-- [ ] **Step 2: Build prüfen**
+- [ ] **Step 2: Check build**
 
 Run: `./gradlew :plugin-api:compileKotlin`
 Expected: BUILD SUCCESSFUL
@@ -87,10 +87,10 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add plugin-api/src/main/kotlin/com/komgareader/plugin/ConfigSchema.kt
-git commit -m "feat(plugin-api): generisches ConfigSchema/ConfigField"
+git commit -m "feat(plugin-api): generic ConfigSchema/ConfigField"
 ```
 
-### Task 2: `SourcePlugin`-Vertrag + `api(source-api)`
+### Task 2: `SourcePlugin`-contract + `api(source-api)`
 
 **Files:**
 - Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/SourcePlugin.kt`
@@ -98,18 +98,18 @@ git commit -m "feat(plugin-api): generisches ConfigSchema/ConfigField"
 
 - [ ] **Step 1: build.gradle.kts — source-api re-exportieren**
 
-In `plugin-api/build.gradle.kts` die `dependencies`-Block-Zeile `implementation(project(":domain"))` ersetzen durch:
+In `plugin-api/build.gradle.kts` replace the `dependencies` block line `implementation(project(":domain"))` with:
 
 ```kotlin
 dependencies {
-    // api(): re-exportiert die Naht-Typen (BrowsableSource & die berührten domain-Modelle)
-    // an Plugin-Konsumenten. domain kommt transitiv über source-api.
+    // api(): re-exports the seam types (BrowsableSource & the touched domain models)
+    // to plugin consumers. domain comes transitively via source-api.
     api(project(":source-api"))
     testImplementation(kotlin("test"))
 }
 ```
 
-- [ ] **Step 2: SourcePlugin implementieren**
+- [ ] **Step 2: SourcePlugin implement**
 
 ```kotlin
 package com.komgareader.plugin
@@ -118,16 +118,16 @@ import com.komgareader.domain.model.SourceKind
 import com.komgareader.domain.source.BrowsableSource
 
 /**
- * Entry-Point eines Quellen-Plugin-APKs (Plugin-Typ a). Der Host instanziiert die im
- * Manifest deklarierte Klasse und ruft [create] mit den vom Nutzer eingegebenen Config-Werten.
+ * Entry point of a source plugin APK (plugin type a). The host instantiates the class declared in the
+ * manifest and calls [create] with the config values entered by the user.
  *
- * Classloader-Regel: Das Plugin linkt plugin-api COMPILE-ONLY — diese Klassen kommen zur
- * Laufzeit vom Host-Classloader (Parent), nie aus dem APK (sonst ClassCastException).
+ * Classloader rule: the plugin links plugin-api COMPILE-ONLY — these classes come at
+ * runtime from the host classloader (parent), never from the APK (else ClassCastException).
  */
 interface SourcePlugin {
     val metadata: PluginMetadata
     fun configSchema(): ConfigSchema
-    /** Erzeugt die laufende Quelle. Implementierungen dürfen zusätzlich SyncingSource implementieren. */
+    /** Creates the running source. Implementations may additionally implement SyncingSource. */
     fun create(config: Map<String, String>): BrowsableSource
 }
 
@@ -137,26 +137,26 @@ data class PluginMetadata(
 )
 ```
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :plugin-api:compileKotlin`
-Expected: BUILD SUCCESSFUL (BrowsableSource aus source-api auflösbar)
+Expected: BUILD SUCCESSFUL (BrowsableSource resolvable from source-api)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add plugin-api/src/main/kotlin/com/komgareader/plugin/SourcePlugin.kt plugin-api/build.gradle.kts
-git commit -m "feat(plugin-api): SourcePlugin-Vertrag, re-exportiert Naht-Typen via api(source-api)"
+git commit -m "feat(plugin-api): SourcePlugin contract, re-exports seam types via api(source-api)"
 ```
 
-### Task 3: `plugin-api` nach mavenLocal publizieren
+### Task 3: Publish `plugin-api` to mavenLocal
 
 **Files:**
 - Modify: `plugin-api/build.gradle.kts`
 
-- [ ] **Step 1: maven-publish-Plugin + Koordinaten**
+- [ ] **Step 1: maven-publish-Plugin + coordinates**
 
-In `plugin-api/build.gradle.kts` oben den `plugins`-Block erweitern und unten einen `publishing`-Block ergänzen:
+In `plugin-api/build.gradle.kts` extend the `plugins` block at the top and add a `publishing` block at the bottom:
 
 ```kotlin
 plugins {
@@ -178,10 +178,10 @@ publishing {
 }
 ```
 
-- [ ] **Step 2: Publizieren + verifizieren**
+- [ ] **Step 2: Publish + verify**
 
 Run: `./gradlew :plugin-api:publishToMavenLocal && ls ~/.m2/repository/com/komgareader/plugin-api/0.1.0/`
-Expected: `plugin-api-0.1.0.jar` vorhanden
+Expected: `plugin-api-0.1.0.jar` present
 
 - [ ] **Step 3: Commit**
 
@@ -194,7 +194,7 @@ git commit -m "build(plugin-api): publishToMavenLocal (com.komgareader:plugin-ap
 
 ## Phase 2 — `plugin-host` Loader + ABI-Gate
 
-### Task 4: ABI-Gate (pur, TDD)
+### Task 4: ABI-Gate (pur, test-driven)
 
 **Files:**
 - Create: `plugin-host/build.gradle.kts`
@@ -202,9 +202,9 @@ git commit -m "build(plugin-api): publishToMavenLocal (com.komgareader:plugin-ap
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/AbiGate.kt`
 - Test: `plugin-host/src/test/kotlin/com/komgareader/plugin/host/AbiGateTest.kt`
 
-- [ ] **Step 1: Modul anlegen (build + manifest + settings include)**
+- [ ] **Step 1: module create (build + manifest + settings include)**
 
-`plugin-host/build.gradle.kts` — Android-Lib, Muster wie `eink-onyx`/`render-core` (Android-Lib-Module im Projekt; deren `build.gradle.kts` als Vorlage lesen). Mindestens:
+`plugin-host/build.gradle.kts` — Android lib, pattern like `eink-onyx`/`render-core` (Android lib modules in the project; read their `build.gradle.kts` as template). At least:
 
 ```kotlin
 plugins {
@@ -238,9 +238,9 @@ tasks.withType<Test> { useJUnitPlatform() }
 <manifest />
 ```
 
-In `settings.gradle.kts` ergänzen: `include(":plugin-host")`
+In `settings.gradle.kts` add: `include(":plugin-host")`
 
-- [ ] **Step 2: Failing Test schreiben**
+- [ ] **Step 2: write a failing test**
 
 ```kotlin
 package com.komgareader.plugin.host
@@ -251,40 +251,40 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class AbiGateTest {
-    @Test fun `aktuelle ABI ist kompatibel`() =
+    @Test fun `current ABI is compatible`() =
         assertTrue(AbiGate.isCompatible(PluginAbi.VERSION))
 
-    @Test fun `min unterstuetzte ABI ist kompatibel`() =
+    @Test fun `min supported ABI is compatible`() =
         assertTrue(AbiGate.isCompatible(PluginAbi.MIN_SUPPORTED))
 
-    @Test fun `zu alt ist inkompatibel`() =
+    @Test fun `too old is incompatible`() =
         assertFalse(AbiGate.isCompatible(PluginAbi.MIN_SUPPORTED - 1))
 
-    @Test fun `zu neu ist inkompatibel`() =
+    @Test fun `too new is incompatible`() =
         assertFalse(AbiGate.isCompatible(PluginAbi.VERSION + 1))
 }
 ```
 
-- [ ] **Step 3: Test ausführen (muss fehlschlagen)**
+- [ ] **Step 3: Run test (must fail)**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "*AbiGateTest"`
-Expected: FAIL — `AbiGate` nicht definiert
+Expected: FAIL — `AbiGate` not defined
 
-- [ ] **Step 4: AbiGate implementieren**
+- [ ] **Step 4: AbiGate implement**
 
 ```kotlin
 package com.komgareader.plugin.host
 
 import com.komgareader.plugin.PluginAbi
 
-/** Reines 2-Int-ABI-Gate (Plugin-Plan-Entscheidung 2). */
+/** Pure 2-int ABI gate (plugin plan decision 2). */
 object AbiGate {
     fun isCompatible(abiVersion: Int): Boolean =
         abiVersion in PluginAbi.MIN_SUPPORTED..PluginAbi.VERSION
 }
 ```
 
-- [ ] **Step 5: Test ausführen (muss grün sein)**
+- [ ] **Step 5: Run test (must be green)**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "*AbiGateTest"`
 Expected: PASS
@@ -293,10 +293,10 @@ Expected: PASS
 
 ```bash
 git add plugin-host settings.gradle.kts
-git commit -m "feat(plugin-host): Modul + ABI-Gate (TDD)"
+git commit -m "feat(plugin-host): module + ABI-Gate (test-driven)"
 ```
 
-### Task 5: `PluginConfigHash` (pur, TDD)
+### Task 5: `PluginConfigHash` (pur, test-driven)
 
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginConfigHash.kt`
@@ -312,37 +312,37 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class PluginConfigHashTest {
-    @Test fun `gleiche werte unabhaengig der reihenfolge gleicher hash`() {
+    @Test fun `same values yield the same hash regardless of order`() {
         val a = PluginConfigHash.of(mapOf("url" to "x", "apiKey" to "y"))
         val b = PluginConfigHash.of(mapOf("apiKey" to "y", "url" to "x"))
         assertEquals(a, b)
     }
 
-    @Test fun `unterschiedliche werte unterschiedlicher hash`() {
+    @Test fun `different values different hash`() {
         assertNotEquals(
             PluginConfigHash.of(mapOf("url" to "a")),
             PluginConfigHash.of(mapOf("url" to "b")),
         )
     }
 
-    @Test fun `leere config liefert stabilen hash`() =
+    @Test fun `empty config yields stable hash`() =
         assertEquals(PluginConfigHash.of(emptyMap()), PluginConfigHash.of(emptyMap()))
 }
 ```
 
-- [ ] **Step 2: Test ausführen (muss fehlschlagen)**
+- [ ] **Step 2: Run test (must fail)**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "*PluginConfigHashTest"`
-Expected: FAIL — `PluginConfigHash` nicht definiert
+Expected: FAIL — `PluginConfigHash` not defined
 
-- [ ] **Step 3: Implementieren**
+- [ ] **Step 3: implement**
 
 ```kotlin
 package com.komgareader.plugin.host
 
 import java.security.MessageDigest
 
-/** Deterministischer, reihenfolge-unabhängiger Hash der Config-Werte (für SourceId-Namespace). */
+/** Deterministic, order-independent hash of the config values (for the sourceId namespace). */
 object PluginConfigHash {
     fun of(config: Map<String, String>): String {
         val canonical = config.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }
@@ -352,7 +352,7 @@ object PluginConfigHash {
 }
 ```
 
-- [ ] **Step 4: Test ausführen (grün)**
+- [ ] **Step 4: Run test (green)**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "*PluginConfigHashTest"`
 Expected: PASS
@@ -361,25 +361,25 @@ Expected: PASS
 
 ```bash
 git add plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginConfigHash.kt plugin-host/src/test/kotlin/com/komgareader/plugin/host/PluginConfigHashTest.kt
-git commit -m "feat(plugin-host): deterministischer PluginConfigHash (TDD)"
+git commit -m "feat(plugin-host): deterministic PluginConfigHash (test-driven)"
 ```
 
-### Task 6: Manifest-Schlüssel + `DiscoveredPlugin`
+### Task 6: Manifest keys + `DiscoveredPlugin`
 
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt`
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPlugin.kt`
 
-- [ ] **Step 1: Implementieren**
+- [ ] **Step 1: implement**
 
 ```kotlin
 // PluginManifestKeys.kt
 package com.komgareader.plugin.host
 
-/** Manifest-Metadata-Schlüssel, die ein Quellen-Plugin-APK deklariert. */
+/** Manifest metadata keys that a source plugin APK declares. */
 object PluginManifestKeys {
-    const val ENTRY_CLASS = "com.komgareader.plugin.SOURCE"   // Wert: vollqualifizierter SourcePlugin-Class-Name
-    const val ABI_VERSION = "com.komgareader.plugin.ABI_VERSION" // Wert: Int
+    const val ENTRY_CLASS = "com.komgareader.plugin.SOURCE"   // value: fully qualified SourcePlugin class name
+    const val ABI_VERSION = "com.komgareader.plugin.ABI_VERSION" // value: Int
 }
 ```
 
@@ -390,7 +390,7 @@ package com.komgareader.plugin.host
 import com.komgareader.plugin.ConfigSchema
 import com.komgareader.plugin.PluginMetadata
 
-/** Ein installiertes, ABI-kompatibles Quellen-Plugin (für die Settings-Auswahlliste). */
+/** An installed, ABI-compatible source plugin (for the settings picker list). */
 data class DiscoveredPlugin(
     val packageName: String,
     val abiVersion: Int,
@@ -408,7 +408,7 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredPlugin.kt
-git commit -m "feat(plugin-host): Manifest-Schlüssel + DiscoveredPlugin-Holder"
+git commit -m "feat(plugin-host): manifest keys + DiscoveredPlugin holder"
 ```
 
 ### Task 7: `PluginHost` — Discovery/Load/Instantiate (Android)
@@ -416,9 +416,9 @@ git commit -m "feat(plugin-host): Manifest-Schlüssel + DiscoveredPlugin-Holder"
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt`
 
-> Android-Framework-Klassen (`PackageManager`, `createPackageContext`) → kein reiner JUnit-Test. Verifikation per Build + E2E (Phase 7). Logik klein halten; pures Gate/Hash sind separat getestet (Task 4/5).
+> Android framework classes (`PackageManager`, `createPackageContext`) → no pure JUnit test. Verify via build + E2E (phase 7). Keep the logic small; the pure gate/hash are tested separately (Task 4/5).
 
-- [ ] **Step 1: Implementieren**
+- [ ] **Step 1: implement**
 
 ```kotlin
 package com.komgareader.plugin.host
@@ -433,13 +433,13 @@ import com.komgareader.plugin.PluginMetadata
 import com.komgareader.plugin.SourcePlugin
 
 /**
- * Entdeckt, prüft und lädt Quellen-Plugin-APKs (Plugin-Plan-Entscheidungen 3–5).
- * Lädt via createPackageContext-Classloader mit Host als Parent — keine DexClassLoader,
- * keine heruntergeladenen .dex (OS macht Signatur/Integrität beim Install).
+ * Discovers, checks and loads source plugin APKs (plugin plan decisions 3–5).
+ * Loads via a createPackageContext classloader with the host as parent — no DexClassLoader,
+ * no downloaded .dex (the OS does signature/integrity at install time).
  */
 class PluginHost(private val context: Context) {
 
-    /** Alle installierten, ABI-kompatiblen Quellen-Plugins. */
+    /** All installed, ABI-compatible source plugins. */
     fun discoverPlugins(): List<DiscoveredPlugin> {
         val pm = context.packageManager
         val packages = pm.getInstalledPackages(PackageManager.GET_META_DATA)
@@ -453,20 +453,20 @@ class PluginHost(private val context: Context) {
         }
     }
 
-    /** Erzeugt die laufende BrowsableSource für eine konfigurierte Plugin-Quelle. */
+    /** Creates the running BrowsableSource for a configured plugin source. */
     fun sourceFor(packageName: String, entryClass: String, config: Map<String, String>): BrowsableSource? {
         val plugin = instantiate(packageName, entryClass) ?: return null
         return plugin.create(config)
     }
 
-    /** Stabile sourceId für eine Plugin-Quelle (packageName + configHash als Namespace). */
+    /** Stable sourceId for a plugin source (packageName + configHash as namespace). */
     fun sourceId(packageName: String, displayName: String, config: Map<String, String>): Long =
         SourceId.of(displayName, SourceKind.PLUGIN, "$packageName/${PluginConfigHash.of(config)}")
 
     private fun instantiate(packageName: String, entryClass: String): SourcePlugin? = runCatching {
         val flags = Context.CONTEXT_INCLUDE_CODE or Context.CONTEXT_IGNORE_SECURITY
         val pluginContext = context.createPackageContext(packageName, flags)
-        // Parent = Host-Classloader → Vertrags-Interfaces sind dieselben Klassen (kein ClassCastException).
+        // Parent = host classloader → contract interfaces are the same classes (no ClassCastException).
         val clazz = pluginContext.classLoader.loadClass(entryClass)
         clazz.getDeclaredConstructor().newInstance() as SourcePlugin
     }.getOrNull()
@@ -489,25 +489,25 @@ git commit -m "feat(plugin-host): PluginHost Discovery/Load/Instantiate (createP
 
 ## Phase 3 — `ServerConfig.extras` + Migration
 
-### Task 8: `ServerConfig.extras` im Domain-Modell
+### Task 8: `ServerConfig.extras` in the domain model
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/ServerRepository.kt:12-25`
 
-- [ ] **Step 1: Feld ergänzen**
+- [ ] **Step 1: Add field**
 
-In `data class ServerConfig(...)` nach `val kind: SourceKind = SourceKind.KOMGA,` ergänzen:
+In `data class ServerConfig(...)` after `val kind: SourceKind = SourceKind.KOMGA,` add:
 
 ```kotlin
     /**
-     * Plugin-spezifische Config-Werte (key→value aus dem ConfigSchema des Plugins).
-     * Leer für eingebaute Quellen (Komga/OPDS). SECRET-Felder werden in :data
-     * Keystore-verschlüsselt persistiert (wie apiKey).
+     * Plugin-specific config values (key→value from the plugin's ConfigSchema).
+     * Empty for built-in sources (Komga/OPDS). SECRET fields are persisted
+     * keystore-encrypted in :data (like apiKey).
      */
     val extras: Map<String, String> = emptyMap(),
 ```
 
-(Das bestehende `val id: Long = 0` bleibt das letzte Feld.)
+(The existing `val id: Long = 0` stays the last field.)
 
 - [ ] **Step 2: Build**
 
@@ -518,10 +518,10 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/repository/ServerRepository.kt
-git commit -m "feat(domain): ServerConfig.extras für Plugin-Config"
+git commit -m "feat(domain): ServerConfig.extras for plugin config"
 ```
 
-### Task 9: Room-Migration 14→15 (nullable `extras`-Spalten, ALTER ADD COLUMN)
+### Task 9: Room migration 14→15 (nullable `extras` columns, ALTER ADD COLUMN)
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/Entities.kt` (ServerEntity)
@@ -529,18 +529,18 @@ git commit -m "feat(domain): ServerConfig.extras für Plugin-Config"
 - Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`
 - Test: `data/src/androidTest/kotlin/com/komgareader/data/db/Migration14To15Test.kt`
 
-> **Migrations-Begründung:** Die `extras`-Spalten sind **nullable TEXT ohne DEFAULT** (verschlüsselter JSON-Blob). Für diesen Fall ist `ALTER TABLE ADD COLUMN` korrekt und nicht-destruktiv — exakt das Muster von `MIGRATION_4_5` (nullable Credential-Spalten). Die Memory-Falle `room-migration-destructive-pitfall` betrifft nur **NON-NULL + DEFAULT** ohne passendes `@ColumnInfo`; das trifft hier nicht zu. Kein Recreate-Table nötig.
+> **Migration rationale:** The `extras` columns are **nullable TEXT without DEFAULT** (encrypted JSON blob). For this case `ALTER TABLE ADD COLUMN` is correct and non-destructive — exactly the pattern of `MIGRATION_4_5` (nullable credential columns). The memory pitfall `room-migration-destructive-pitfall` only concerns **NON-NULL + DEFAULT** without a matching `@ColumnInfo`; that does not apply here. No recreate-table needed.
 
-- [ ] **Step 1: ServerEntity erweitern**
+- [ ] **Step 1: ServerEntity extend**
 
-In `Entities.kt`, `ServerEntity` zwei nullable Spalten ergänzen (Muster wie `apiKeyCiphertext`):
+In `Entities.kt`, add two nullable columns to `ServerEntity` (pattern like `apiKeyCiphertext`):
 
 ```kotlin
     val extrasCiphertext: String? = null,
     val extrasIv: String? = null,
 ```
 
-- [ ] **Step 2: Migrations-Test schreiben (failing)**
+- [ ] **Step 2: write a migration test (failing)**
 
 ```kotlin
 package com.komgareader.data.db
@@ -569,32 +569,32 @@ class Migration14To15Test {
     @Test
     fun migrate14To15_behaeltServerZeile_undFuegtExtrasSpaltenHinzu() {
         helper.createDatabase(dbName, 14).apply {
-            execSQL("INSERT INTO server (id, name, baseUrl, kind) VALUES (1, 'Heim', 'http://h', 'KOMGA')")
+            execSQL("INSERT INTO server (id, name, baseUrl, kind) VALUES (1, 'Home', 'http://h', 'KOMGA')")
             close()
         }
         val db = helper.runMigrationsAndValidate(dbName, 15, true, MIGRATION_14_15)
         db.query("SELECT name, extrasCiphertext FROM server WHERE id = 1").use { c ->
             c.moveToFirst()
-            assertEquals("Heim", c.getString(0))
-            assertEquals(true, c.isNull(1)) // neue Spalte, NULL für Altbestand
+            assertEquals("Home", c.getString(0))
+            assertEquals(true, c.isNull(1)) // new column, NULL for existing data
         }
     }
 }
 ```
 
-> Hinweis: Die exakten Spalten der v14-`server`-Tabelle aus dem aktuellen `ServerEntity` ableiten (der INSERT muss zu v14 passen — ggf. weitere NOT-NULL-Spalten mit Werten füllen). `ServerEntity` vor dem Schreiben lesen.
+> Note: derive the exact columns of the v14 `server` table from the current `ServerEntity` (the INSERT must match v14 — fill any further NOT-NULL columns with values if needed). Read `ServerEntity` before writing.
 
-- [ ] **Step 3: Test ausführen (fehlschlägt — Migration fehlt)**
+- [ ] **Step 3: Run test (fails — migration missing)**
 
 Run: `./gradlew :data:connectedDebugAndroidTest --tests "*Migration14To15Test"`
-Expected: FAIL (MIGRATION_14_15 nicht definiert / Schema-Mismatch)
+Expected: FAIL (MIGRATION_14_15 not defined / schema mismatch)
 
 - [ ] **Step 4: Migration + Version**
 
-In `AppDatabase.kt`: `version = 14` → `version = 15`. Nach `MIGRATION_4_5` (bzw. am Ende der Migrations) ergänzen:
+In `AppDatabase.kt`: `version = 14` → `version = 15`. After `MIGRATION_4_5` (or at the end of the migrations) add:
 
 ```kotlin
-/** v14 → v15: extras-Spalten (Keystore-verschlüsselter JSON-Blob) für Plugin-Quellen-Config. */
+/** v14 → v15: extras columns (keystore-encrypted JSON blob) for plugin source config. */
 val MIGRATION_14_15 = object : Migration(14, 15) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `server` ADD COLUMN `extrasCiphertext` TEXT")
@@ -603,9 +603,9 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
 }
 ```
 
-In `DataModule.kt` die `MIGRATION_14_15` in der `.addMigrations(...)`-Liste des Room-Builders registrieren (bestehende Liste lesen + ergänzen).
+In `DataModule.kt` register `MIGRATION_14_15` in the `.addMigrations(...)` list of the Room builder (read the existing list + extend).
 
-- [ ] **Step 5: Test ausführen (grün)**
+- [ ] **Step 5: Run test (green)**
 
 Run: `./gradlew :data:connectedDebugAndroidTest --tests "*Migration14To15Test"`
 Expected: PASS
@@ -614,47 +614,47 @@ Expected: PASS
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/db/ data/src/main/kotlin/com/komgareader/data/di/DataModule.kt data/src/androidTest/kotlin/com/komgareader/data/db/Migration14To15Test.kt
-git commit -m "feat(data): Room 14→15 extras-Spalten für Plugin-Config (ALTER ADD, nullable)"
+git commit -m "feat(data): Room 14→15 extras columns for plugin config (ALTER ADD, nullable)"
 ```
 
-### Task 10: extras in `RoomServerRepository` ent-/verschlüsseln
+### Task 10: Encrypt/decrypt extras in `RoomServerRepository`
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomServerRepository.kt`
 
-> `RoomServerRepository` vor dem Schreiben lesen: es kapselt bereits die Keystore-Verschlüsselung für `apiKey`/`password` (cipher/iv). Denselben Helper für den `extras`-JSON-Blob nutzen.
+> Read `RoomServerRepository` before writing: it already encapsulates the keystore encryption for `apiKey`/`password` (cipher/iv). Use the same helper for the `extras` JSON blob.
 
-- [ ] **Step 1: Mapping ergänzen**
+- [ ] **Step 1: Add mapping**
 
-- ServerEntity→ServerConfig (Lesen): `extrasCiphertext`/`extrasIv` mit dem bestehenden Keystore-Decrypt-Helper entschlüsseln → JSON-String → `Map<String,String>` (kotlinx.serialization `Json.decodeFromString<Map<String,String>>`). NULL/leer → `emptyMap()`.
-- ServerConfig→ServerEntity (Schreiben): `extras.isEmpty()` → beide Spalten `null`; sonst `Json.encodeToString(extras)` → mit bestehendem Keystore-Encrypt-Helper verschlüsseln → cipher/iv setzen.
+- ServerEntity→ServerConfig (read): decrypt `extrasCiphertext`/`extrasIv` with the existing keystore decrypt helper → JSON string → `Map<String,String>` (kotlinx.serialization `Json.decodeFromString<Map<String,String>>`). NULL/empty → `emptyMap()`.
+- ServerConfig→ServerEntity (write): `extras.isEmpty()` → both columns `null`; otherwise `Json.encodeToString(extras)` → encrypt with the existing keystore encrypt helper → set cipher/iv.
 
-Konkrete Helper-Namen/Signaturen aus der Datei übernehmen (dieselben wie für `apiKey`). `kotlinx.serialization.json.Json` ist in `:data` bereits verfügbar (sonst Dependency prüfen).
+Take the concrete helper names/signatures from the file (the same as for `apiKey`). `kotlinx.serialization.json.Json` is already available in `:data` (otherwise check the dependency).
 
-- [ ] **Step 2: Build + bestehende data-Tests**
+- [ ] **Step 2: Build + existing data tests**
 
 Run: `./gradlew :data:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, bestehende Tests grün
+Expected: BUILD SUCCESSFUL, existing tests green
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/repository/RoomServerRepository.kt
-git commit -m "feat(data): extras Keystore-verschlüsselt persistieren (wie apiKey)"
+git commit -m "feat(data): persist extras keystore-encrypted (like apiKey)"
 ```
 
 ---
 
-## Phase 4 — Generische Config-Form (`app`)
+## Phase 4 — generic Config-Form (`app`)
 
 ### Task 11: `PluginConfigForm` Composable
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt`
 
-> E-Ink-Designsprache + `animation-gating` beachten: flach, 1.5px-Border, keine Animation, `i18n` für Rahmen/Buttons (Feld-Labels liefert das Plugin). Bestehende Settings-Form-Composables als Stil-Vorlage lesen (z.B. der „Server hinzufügen"-Dialog).
+> Observe the E-ink design language + `animation-gating`: flat, 1.5px border, no animation, `i18n` for frame/buttons (the plugin supplies the field labels). Read the existing settings form composables as a style template (e.g. the "Add server" dialog).
 
-- [ ] **Step 1: Implementieren**
+- [ ] **Step 1: implement**
 
 ```kotlin
 package com.komgareader.app.ui.settings
@@ -668,8 +668,8 @@ import com.komgareader.plugin.ConfigSchema
 import com.komgareader.plugin.FieldType
 
 /**
- * Rendert eine Eingabe-Form generisch aus dem [schema] eines Plugins — KEIN quellen-
- * spezifischer Code. [onSubmit] erhält die Werte als key→value-Map (= ServerConfig.extras).
+ * Renders an input form generically from a plugin's [schema] — NO source-
+ * specific code. [onSubmit] receives the values as a key→value map (= ServerConfig.extras).
  */
 @Composable
 fun PluginConfigForm(
@@ -677,15 +677,15 @@ fun PluginConfigForm(
     onSubmit: (Map<String, String>) -> Unit,
 ) {
     val values = remember { mutableStateMapOf<String, String>() }
-    // Pro ConfigField ein Control je FieldType:
-    //   TEXT/URL → Textfeld, SECRET → maskiertes Textfeld, BOOL → Toggle (Wert "true"/"false").
-    //   Defaults aus field.default vorbelegen. required-Felder leer → Submit deaktiviert.
-    // Bestehende E-Ink-Textfeld-/Toggle-Komponenten + BaseDialog-Footer-Buttons verwenden.
-    // … (Compose-UI nach Projekt-Komponenten; values füllen; Submit → onSubmit(values.toMap()))
+    // per ConfigField one control per FieldType:
+    //   TEXT/URL → text field, SECRET → masked text field, BOOL → toggle (value "true"/"false").
+    //   Pre-fill defaults from field.default. required fields empty → submit disabled.
+    // Existing use E-Ink text-field/toggle components + BaseDialog footer buttons.
+    // … (Compose UI per project components; fill values; submit → onSubmit(values.toMap()))
 }
 ```
 
-> Dieser Step ist UI-Layout (visuell). Konkrete Compose-Controls aus dem Projekt-Komponentenkatalog (`komga-eink-ui-polish`-Skill / bestehende Settings-Dialoge) übernehmen — nicht neu erfinden. Validierung: alle `required && type!=BOOL` nicht-leer → Submit aktiv.
+> This step is UI layout (visual). Take the concrete Compose controls from the project component catalog (`komga-eink-ui-polish` skill / existing settings dialogs) — do not reinvent them. Validation: all `required && type!=BOOL` non-empty → submit active.
 
 - [ ] **Step 2: Build**
 
@@ -696,20 +696,20 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/PluginConfigForm.kt
-git commit -m "feat(app): generische PluginConfigForm aus ConfigSchema (E-Ink)"
+git commit -m "feat(app): generic PluginConfigForm aus ConfigSchema (E-Ink)"
 ```
 
-### Task 12: Plugin-Auswahl im „Server hinzufügen"-Flow
+### Task 12: Plugin picker in the "Add server" flow
 
 **Files:**
-- Modify: Settings-ViewModel + „Server hinzufügen"-Screen/Dialog (vorher `grep -rn "Server hinzu\|addServer\|server_add" app/src` lesen).
+- Modify: Settings ViewModel + "Add server" screen/dialog (beforehand `grep -rn "Add server\|addServer\|server_add" app/src` read).
 
 - [ ] **Step 1: Discovery in Settings einbinden**
 
-- `PluginHost.discoverPlugins()` im SettingsViewModel aufrufen (über DI), Ergebnis als Liste anbieten: „Komga", „OPDS", + je entdecktes Plugin (`metadata.displayName`).
-- Wählt der Nutzer ein Plugin → **TOFU-Bestätigung:** den `DiscoveredPlugin.signatureSha256` (Cert-Digest) in einem `BaseDialog` zeigen + bestätigen lassen (einmalig, „Diesem Plugin vertrauen?"). Erst danach `PluginConfigForm(plugin.configSchema)` zeigen.
-- Submit → `ServerConfig(name=displayName, kind=SourceKind.PLUGIN, extras=values + wiringKeys, baseUrl=values["url"] ?: "")` speichern (über bestehenden addServer-Pfad). `baseUrl` best-effort aus einem URL-Feld, sonst leer (SourceId nutzt configHash, nicht baseUrl).
-- **Reservierte Wiring-Keys in `extras`** ablegen, damit `SourceRegistration` sie wiederfindet: `__pkg` = packageName, `__entry` = entryClass, **`__sig` = der bestätigte `signatureSha256` (Pin)**. Alle `__`-Keys werden vor `plugin.create(...)` herausgefiltert (nicht ans Plugin durchgereicht).
+- Call `PluginHost.discoverPlugins()` in the SettingsViewModel (via DI), offer the result as a list: "Komga", "OPDS", + per discovered plugin (`metadata.displayName`).
+- If the user picks a plugin → **TOFU confirmation:** show the `DiscoveredPlugin.signatureSha256` (cert digest) in a `BaseDialog` + let them confirm (once, "Trust this plugin?"). Only then show `PluginConfigForm(plugin.configSchema)`.
+- Submit → persist `ServerConfig(name=displayName, kind=SourceKind.PLUGIN, extras=values + wiringKeys, baseUrl=values["url"] ?: "")` (via the existing addServer path). `baseUrl` best-effort from a URL field, otherwise empty (sourceId uses configHash, not baseUrl).
+- **Reserved wiring keys in `extras`** so `SourceRegistration` finds them again: `__pkg` = packageName, `__entry` = entryClass, **`__sig` = the confirmed `signatureSha256` (pin)**. All `__` keys are filtered out before `plugin.create(...)` (not passed to the plugin).
 
 - [ ] **Step 2: Build**
 
@@ -720,23 +720,23 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/
-git commit -m "feat(app): Plugin in 'Server hinzufügen' wählbar + generische Config-Form"
+git commit -m "feat(app): plugin selectable in 'Add server' + generic config form"
 ```
 
 ---
 
-## Phase 5 — `SourceRegistration` PLUGIN-Zweig + DI
+## Phase 5 — `SourceRegistration` PLUGIN-branch + DI
 
-### Task 13: `PluginHost` per DI bereitstellen
+### Task 13: `PluginHost` per DI provide
 
 **Files:**
-- Modify: app-DI-Modul (vorher `grep -rn "@Provides\|@Module" app/src/main/kotlin/com/komgareader/app/data` + `di`-Ordner lesen).
+- Modify: app DI module (beforehand `grep -rn "@Provides\|@Module" app/src/main/kotlin/com/komgareader/app/data` + read the `di` folder).
 - Modify: `app/build.gradle.kts` (+ `implementation(project(":plugin-host"))`).
 
-- [ ] **Step 1: Abhängigkeit + Provider**
+- [ ] **Step 1: Dependency + provider**
 
 - `app/build.gradle.kts`: `implementation(project(":plugin-host"))`.
-- Hilt-Provider: `@Provides @Singleton fun providePluginHost(@ApplicationContext ctx: Context) = PluginHost(ctx)`.
+- Hilt provider: `@Provides @Singleton fun providePluginHost(@ApplicationContext ctx: Context) = PluginHost(ctx)`.
 
 - [ ] **Step 2: Build**
 
@@ -747,35 +747,35 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add app/build.gradle.kts app/src/main/kotlin/com/komgareader/app/
-git commit -m "build(app): plugin-host-Abhängigkeit + PluginHost-DI-Provider"
+git commit -m "build(app): plugin-host dependency + PluginHost DI provider"
 ```
 
-### Task 14: PLUGIN-Zweig in `SourceRegistration.build`
+### Task 14: PLUGIN-branch in `SourceRegistration.build`
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt`
 
-- [ ] **Step 1: PluginHost injizieren + Zweig**
+- [ ] **Step 1: PluginHost inject + branch**
 
-`SourceRegistration`-Konstruktor um `private val pluginHost: PluginHost` erweitern. In `build(config)` den `when (config.kind)`:
+Extend the `SourceRegistration` constructor with `private val pluginHost: PluginHost`. In `build(config)` the `when (config.kind)`:
 
 ```kotlin
         SourceKind.PLUGIN -> {
             val pkg = config.extras["__pkg"] ?: return null
             val entry = config.extras["__entry"] ?: return null
-            val sig = config.extras["__sig"] ?: return null   // ohne Pin nicht laden (TOFU)
-            // reservierte Wiring-Keys nicht ans Plugin durchreichen
+            val sig = config.extras["__sig"] ?: return null   // without pin do not load (TOFU)
+            // do not pass reserved wiring keys on to the plugin
             val pluginConfig = config.extras.filterKeys { !it.startsWith("__") }
-            // sourceFor verifiziert die aktuelle Signatur gegen den Pin und lädt nur bei Match.
+            // sourceFor verifies the current signature against the pin and only loads on match.
             pluginHost.sourceFor(pkg, entry, sig, pluginConfig)
         }
 ```
 
-(Vor `else -> komgaProvider.from(config)` einfügen.)
+(Insert before `else -> komgaProvider.from(config)`.)
 
-- [ ] **Step 2: Bestehenden SourceRegistrationTest anpassen + Build**
+- [ ] **Step 2: Bestehenden SourceRegistrationTest adapt + Build**
 
-`SourceRegistration`-Konstruktor-Aufrufe in Tests/DI um den `pluginHost`-Parameter ergänzen (Test darf einen `PluginHost`-Fake/Mock übergeben).
+Extend `SourceRegistration` constructor calls in tests/DI with the `pluginHost` parameter (the test may pass a `PluginHost` fake/mock).
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*SourceRegistrationTest" && ./gradlew :app:compileDebugKotlin`
 Expected: PASS + BUILD SUCCESSFUL
@@ -784,32 +784,32 @@ Expected: PASS + BUILD SUCCESSFUL
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/SourceRegistration.kt app/src/test/
-git commit -m "feat(app): SourceRegistration PLUGIN-Zweig über PluginHost (Naht gewahrt)"
+git commit -m "feat(app): SourceRegistration PLUGIN branch via PluginHost (seam preserved)"
 ```
 
 ---
 
-## Phase 6 — Kavita-Plugin-APK (eigenes Repo)
+## Phase 6 — Kavita plugin APK (own repo)
 
-### Task 15: Kavita-Plugin-Projekt anlegen
+### Task 15: Kavita plugin project create
 
-**Files (außerhalb Host-Git, in `plugin/komga-kavita-source/`):**
-- Create: Gradle-Android-App-Projekt + eigenes `git init`.
+**Files (outside the host git, in `plugin/komga-kavita-source/`):**
+- Create: Gradle-Android-App-project + own `git init`.
 
-- [ ] **Step 1: Projekt + Git**
+- [ ] **Step 1: project + Git**
 
 ```bash
 mkdir -p plugin/komga-kavita-source && cd plugin/komga-kavita-source && git init
 ```
 
-Minimales Android-App-Gradle-Projekt (eigenes `settings.gradle.kts`, `build.gradle.kts`, `app`-Modul oder single-module). Schlüssel:
+Minimal Android app Gradle project (own `settings.gradle.kts`, `build.gradle.kts`, `app` module or single-module). Key points:
 - `compileOnly("com.komgareader:plugin-api:0.1.0")` aus `mavenLocal()` (in `repositories { mavenLocal(); google(); mavenCentral() }`).
-- Eigene Deps (gepackt): Retrofit, OkHttp, kotlinx.serialization, coroutines.
+- Eigene Deps (packed): Retrofit, OkHttp, kotlinx.serialization, coroutines.
 - `minSdk = 26`, JVM 21.
 
-- [ ] **Step 2: Manifest-Metadata**
+- [ ] **Step 2: manifest metadata**
 
-`AndroidManifest.xml` im `<application>`:
+`AndroidManifest.xml` in the `<application>`:
 
 ```xml
 <meta-data android:name="com.komgareader.plugin.SOURCE"
@@ -818,76 +818,76 @@ Minimales Android-App-Gradle-Projekt (eigenes `settings.gradle.kts`, `build.grad
     android:value="1" />
 ```
 
-- [ ] **Step 3: Commit (im Plugin-Repo)**
+- [ ] **Step 3: Commit (in the Plugin-Repo)**
 
 ```bash
-git add -A && git commit -m "chore: Kavita-Quellen-Plugin Projekt-Gerüst (plugin-api compileOnly)"
+git add -A && git commit -m "chore: Kavita source plugin project scaffold (plugin-api compileOnly)"
 ```
 
-### Task 16: Kavita-Auth + Retrofit-Client (TDD MockWebServer)
+### Task 16: Kavita-Auth + Retrofit-Client (test-driven MockWebServer)
 
 **Files (Plugin-Repo):**
-- Create: `.../kavita/KavitaApi.kt`, `.../kavita/KavitaAuth.kt` + Test mit MockWebServer.
+- Create: `.../kavita/KavitaApi.kt`, `.../kavita/KavitaAuth.kt` + test with MockWebServer.
 
 - [ ] **Step 1: Failing Auth-Test (MockWebServer)**
 
-Test: API-Key `x-api-key` → `POST /api/Plugin/authenticate` → Antwort `{"token":"jwt..."}` → Client setzt `Authorization: Bearer jwt...` auf Folge-Requests. (Exakte Pfade/Felder gegen `https://raw.githubusercontent.com/Kareadita/Kavita/develop/openapi.json` pinnen.)
+Test: API key `x-api-key` → `POST /api/Plugin/authenticate` → response `{"token":"jwt..."}` → client sets `Authorization: Bearer jwt...` on follow-up requests. (Pin exact paths/fields against `https://raw.githubusercontent.com/Kareadita/Kavita/develop/openapi.json`.)
 
-- [ ] **Step 2: Test fehlschlägt** → `./gradlew test` (Plugin-Repo) Expected: FAIL
-- [ ] **Step 3: Auth + Client implementieren** (OkHttp-Interceptor hängt Bearer-Token an; Token bei 401 erneuern).
-- [ ] **Step 4: Test grün** → `./gradlew test` Expected: PASS
-- [ ] **Step 5: Commit** im Plugin-Repo.
+- [ ] **Step 2: Test fails** → `./gradlew test` (plugin repo) Expected: FAIL
+- [ ] **Step 3: Implement auth + client** (OkHttp interceptor attaches the bearer token; renew token on 401).
+- [ ] **Step 4: Test green** → `./gradlew test` Expected: PASS
+- [ ] **Step 5: Commit** in the Plugin-Repo.
 
-### Task 17: `BrowsableSource` + `SyncingSource` + Mapper (TDD)
+### Task 17: `BrowsableSource` + `SyncingSource` + Mapper (test-driven)
 
 **Files (Plugin-Repo):**
 - Create: `.../kavita/KavitaSource.kt`, `.../kavita/KavitaMapper.kt`, `.../kavita/KavitaSourcePlugin.kt` + Tests.
 
-- [ ] **Step 1: Mapper-Test (gesetzt + leer/null)**
+- [ ] **Step 1: Mapper test (set + empty/null)**
 
-Kavita-DTO→domain: Series/Volume/Chapter→`Series`/`Book`, Seiten→`PageRef`, Progress→`ReadProgress`. Tests für vorhandene **und** fehlende Felder (`ifBlank { null }` etc.).
+Kavita DTO→domain: Series/Volume/Chapter→`Series`/`Book`, pages→`PageRef`, progress→`ReadProgress`. Tests for present **and** missing fields (`ifBlank { null }` etc.).
 
-- [ ] **Step 2: Vertragstests (MockWebServer)** für `browse`/`search`/`books`/`seriesDetail`/`pages`/`openPage`/`coverBytes`/`downloadFile` + `pushProgress`/`pullProgress`/`setRead`.
-- [ ] **Step 3: Implementieren** `KavitaSource : BrowsableSource, SyncingSource` mit deterministischer `id` (aus `name`/PLUGIN/config). `KavitaSourcePlugin : SourcePlugin` mit `configSchema = { url(URL), apiKey(SECRET) }` und `create(config)` → `KavitaSource`.
-- [ ] **Step 4: Tests grün** → `./gradlew test` Expected: PASS
-- [ ] **Step 5: APK bauen** → `./gradlew assembleDebug` Expected: APK in `build/outputs/apk/`.
-- [ ] **Step 6: Commit** im Plugin-Repo.
+- [ ] **Step 2: Contract tests (MockWebServer)** for `browse`/`search`/`books`/`seriesDetail`/`pages`/`openPage`/`coverBytes`/`downloadFile` + `pushProgress`/`pullProgress`/`setRead`.
+- [ ] **Step 3: Implement** `KavitaSource : BrowsableSource, SyncingSource` with deterministic `id` (from `name`/PLUGIN/config). `KavitaSourcePlugin : SourcePlugin` with `configSchema = { url(URL), apiKey(SECRET) }` and `create(config)` → `KavitaSource`.
+- [ ] **Step 4: Tests green** → `./gradlew test` Expected: PASS
+- [ ] **Step 5: build the APK** → `./gradlew assembleDebug` Expected: APK in `build/outputs/apk/`.
+- [ ] **Step 6: Commit** in the Plugin-Repo.
 
-- [ ] **Step 7: APK-Hygiene prüfen (Classloader-Falle)**
+- [ ] **Step 7: Check APK hygiene (classloader pitfall)**
 
-Verifizieren, dass die `plugin-api`/`source-api`/`domain`-Klassen NICHT im APK sind (compileOnly):
+Verify that the `plugin-api`/`source-api`/`domain`-classes NOT in the APK (compileOnly):
 
-Run: `unzip -l build/outputs/apk/debug/*.apk | grep -i "com/komgareader/domain\|com/komgareader/plugin/SourcePlugin" || echo "OK: Vertragsklassen nicht im APK"`
-Expected: `OK: Vertragsklassen nicht im APK`
+Run: `unzip -l build/outputs/apk/debug/*.apk | grep -i "com/komgareader/domain\|com/komgareader/plugin/SourcePlugin" || echo "OK: contract classes not in APK"`
+Expected: `OK: contract classes not in APK`
 
 ---
 
 ## Phase 7 — Docker-Kavita + E2E
 
-### Task 18: Docker-Kavita hochfahren + seeden
+### Task 18: Docker-Kavita boot + seed
 
-- [ ] **Step 1: Container starten**
+- [ ] **Step 1: Container start**
 
-Kavita-Docker (`jvmilazz0/kavita` o.ä. offizielles Image) mit gemapptem Daten-/Manga-Verzeichnis starten. Test-Inhalt ablegen, **der nicht in der Test-Komga existiert** (eigene Serie(n) → beweist unterscheidbaren Content). Erst-Setup (Admin-Account) + Library anlegen + API-Key generieren.
+Start the Kavita Docker image (`jvmilazz0/kavita` or similar official image) with a mapped data/manga directory. Place test content **that does not exist in the test Komga** (own series → proves distinguishable content). First-time setup (admin account) + create a library + generate an API key.
 
-- [ ] **Step 2: API-Key + URL notieren** für den E2E-Test.
+- [ ] **Step 2: Note API key + URL** for the E2E test.
 
-- [ ] **Step 3: Memory dokumentieren** (`local-test-kavita.md` analog `local-test-komga`): URL, API-Key, Seed-Inhalt, Docker-Befehl. MEMORY.md-Zeile ergänzen.
+- [ ] **Step 3: Document memory** (`local-test-kavita.md` analogous to `local-test-komga`): URL, API key, seed content, Docker command. Add a MEMORY.md line.
 
 ### Task 19: E2E mixed-source (Emulator)
 
 **Files:**
-- Modify/Create: `app/src/androidTest/.../MixedSourcesLiveTest.kt` (bestehenden erweitern).
+- Modify/Create: `app/src/androidTest/.../MixedSourcesLiveTest.kt` (extend the existing one).
 
-- [ ] **Step 1: Kavita-Plugin-APK auf Emulator installieren**
+- [ ] **Step 1: Install the Kavita plugin APK on the emulator**
 
 Run: `adb install plugin/komga-kavita-source/.../debug/*.apk`
 
 - [ ] **Step 2: E2E-Test**
 
-Komga + Kavita-Plugin gleichzeitig registriert (Kavita über `PluginHost`/`ServerConfig.extras`). Assert: `ActiveSource.all()` liefert beide Quellen; eine Kavita-Serie (Seed-only) ist sichtbar; eine Seite/Datei der Kavita-Serie wird über die Naht (`openPage`/`downloadFile`) geladen. Beweist gemischte Quellen mit unterscheidbarem Content.
+Komga + Kavita plugin registered at the same time (Kavita via `PluginHost`/`ServerConfig.extras`). Assert: `ActiveSource.all()` returns both sources; a Kavita series (seed-only) is visible; a page/file of the Kavita series is loaded via the seam (`openPage`/`downloadFile`). Proves mixed sources with distinguishable content.
 
-- [ ] **Step 3: Ausführen**
+- [ ] **Step 3: Run**
 
 Run: `./gradlew :app:connectedDebugAndroidTest --tests "*MixedSourcesLiveTest"`
 Expected: PASS
@@ -896,30 +896,30 @@ Expected: PASS
 
 ```bash
 git add app/src/androidTest/
-git commit -m "test(e2e): Komga + Kavita-Plugin gemischt live verifiziert"
+git commit -m "test(e2e): Komga + Kavita plugin mixed live verified"
 ```
 
 ---
 
-## Phase 8 — Doku nachziehen (docs-match-code)
+## Phase 8 — update docs (docs-match-code)
 
-### Task 20: Regeln + Memory aktualisieren
+### Task 20: Update rules + memory
 
-- [ ] **Step 1: `architecture-seams.md`** — neuen Ist-Stand „Plugin-Loader (plugin-host) + Source-Plugin-ABI gebaut, Kavita als erstes APK" ergänzen (Naht A, Plugin-Bereitschaft).
-- [ ] **Step 2: `big-picture-and-goals.md`** — Plugin-Plan (a) Quellen von „Soll/designter Pfad" auf „erstes APK live" aktualisieren; `plugin-host` als real markieren.
-- [ ] **Step 3: Memory** `project-komga-eink-reader` + neue `local-test-kavita` verlinken.
+- [ ] **Step 1: `architecture-seams.md`** — add a new actual state "Plugin loader (plugin-host) + source plugin ABI built, Kavita as first APK" (seam A, plugin readiness).
+- [ ] **Step 2: `big-picture-and-goals.md`** — update the plugin plan (a) sources from "TODO/designed path" to "first APK live"; mark `plugin-host` as real.
+- [ ] **Step 3: Memory** `project-komga-eink-reader` + link new `local-test-kavita`.
 - [ ] **Step 4: Commit**
 
 ```bash
 git add .claude/rules/ docs/
-git commit -m "docs: Plugin-Loader + Kavita-Quelle Ist-Stand (docs-match-code)"
+git commit -m "docs: plugin loader + Kavita source current state (docs-match-code)"
 ```
 
 ---
 
-## Self-Review-Notiz
+## Self-review note
 
-- **Spec-Abdeckung:** ABI-Vertrag (T1–2), publish (T3), Loader/Gate (T4–7), extras+Migration (T8–10), Config-Form (T11–12), Wiring (T13–14), Kavita-APK (T15–17), Docker+E2E (T18–19), docs-match-code (T20). Alle Spec-Abschnitte abgedeckt.
-- **Migration-Reconciliation:** Spec sagte „Recreate-Table"; Plan nutzt `ALTER ADD COLUMN` für nullable Spalten (proven `MIGRATION_4_5`-Muster). Spec-Note wird angeglichen (separat).
-- **Typ-Konsistenz:** `SourcePlugin.create(Map)`, `ConfigField{key,label,type,required,default}`, `PluginHost.sourceFor(pkg,entry,config)`/`sourceId(...)`, `extras`-reservierte Keys `__pkg`/`__entry` durchgängig.
-- **Offene Reads (kein Phantom):** ServerEntity v14-Spalten (T9-Test-INSERT), Keystore-Helper-Signaturen (T10), Settings-addServer-Pfad (T12), app-DI-Modul (T13), bestehende Compose-Controls (T11) — jeweils „vor dem Schreiben lesen" markiert.
+- **Spec coverage:** ABI contract (T1–2), publish (T3), Loader/Gate (T4–7), extras+Migration (T8–10), Config-Form (T11–12), Wiring (T13–14), Kavita-APK (T15–17), Docker+E2E (T18–19), docs-match-code (T20). All spec sections covered.
+- **Migration reconciliation:** the spec said "recreate table"; the plan uses `ALTER ADD COLUMN` for nullable columns (proven `MIGRATION_4_5` pattern). The spec note is adjusted (separately).
+- **Type consistency:** `SourcePlugin.create(Map)`, `ConfigField{key,label,type,required,default}`, `PluginHost.sourceFor(pkg,entry,config)`/`sourceId(...)`, `extras` reserved keys `__pkg`/`__entry` used consistently.
+- **Open reads (no phantom):** ServerEntity v14 columns (T9 test INSERT), keystore helper signatures (T10), Settings addServer path (T12), app DI module (T13), existing Compose controls (T11) — each marked "read before writing".

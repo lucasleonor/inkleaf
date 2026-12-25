@@ -3,9 +3,9 @@ plugins {
     `java-library`
 }
 
-// Naht-A-Quellen-Vertrag (MediaSource, BrowsableSource, SyncingSource, SourceId, PageRefs …).
-// Re-exportiert :domain über api(project(":domain")).
-// Für externe Plugin-Autoren gebündelt im geshadeten :plugin-sdk (kein direktes Publish mehr).
+// Seam-A source contract (MediaSource, BrowsableSource, SyncingSource, SourceId, PageRefs …).
+// Re-exports :domain via api(project(":domain")).
+// Bundled for external plugin authors in the shaded :plugin-sdk (no direct publishing anymore).
 dependencies {
     api(project(":domain"))
     implementation(libs.kotlinx.coroutines.core)

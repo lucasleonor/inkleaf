@@ -11,27 +11,27 @@ class ResolveProgressConflictTest {
         ReadProgress(bookId = 1, page = page, totalPages = 100, dirty = dirty, updatedAt = updatedAt)
 
     @Test
-    fun `jüngster Stand gewinnt — lokal neuer`() {
+    fun `newest state wins — local newer`() {
         val local = progress(page = 50, updatedAt = 2000)
         val remote = progress(page = 30, updatedAt = 1000)
         assertSame(local, resolve(local, remote))
     }
 
     @Test
-    fun `jüngster Stand gewinnt — remote neuer`() {
+    fun `newest state wins — remote newer`() {
         val local = progress(page = 50, updatedAt = 1000)
         val remote = progress(page = 70, updatedAt = 3000)
         assertSame(remote, resolve(local, remote))
     }
 
     @Test
-    fun `fehlender Remote-Stand — lokal gewinnt`() {
+    fun `missing remote state — local wins`() {
         val local = progress(page = 50, updatedAt = 1000)
         assertSame(local, resolve(local, null))
     }
 
     @Test
-    fun `gleicher Zeitstempel — lokaler Stand gewinnt`() {
+    fun `same timestamp — local state wins`() {
         val local = progress(page = 50, updatedAt = 1000, dirty = true)
         val remote = progress(page = 40, updatedAt = 1000)
         assertSame(local, resolve(local, remote))

@@ -17,11 +17,11 @@ import javax.inject.Singleton
  * Caches the cover bytes of every collection member while online, so the collections-tab collage and
  * the collection-detail grid still show covers offline. Collection members are series that need not be
  * downloaded, so their server cover is blank without network and [LocalCoverStore] (downloaded files
- * only) can't help — this fills the gap. Mirrors [DownloadCoverPrewarmer], but persists the source's
+ * only) can't help  -  this fills the gap. Mirrors [DownloadCoverPrewarmer], but persists the source's
  * own [com.inkleaf.domain.source.BrowsableSource.coverBytes] (Seam A) keyed by the member.
  *
  * Source-agnostic: resolves each member's source via [ActiveSource] (no Komga knowledge). Non-blocking
- * (launched on [ApplicationScope]); idempotent — already-cached covers are skipped, only cold ones fetch.
+ * (launched on [ApplicationScope]); idempotent  -  already-cached covers are skipped, only cold ones fetch.
  * Prunes covers of members no longer in any collection.
  */
 @Singleton

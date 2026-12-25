@@ -1,8 +1,8 @@
 package com.inkleaf.domain.model
 
 /**
- * Lese-Fortschritt eines Buchs. [dirty] markiert lokal geänderten, noch nicht
- * zum Server gepushten Stand. [locator] hält EPUB-Position bzw. Comic-Seitenindex.
+ * Reading progress of a book. [dirty] marks a locally changed, not yet
+ * pushed-to-server state. [locator] holds the EPUB position or comic page index.
  */
 data class ReadProgress(
     val bookId: Long,

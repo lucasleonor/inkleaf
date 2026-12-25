@@ -20,16 +20,16 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.domain.render.SearchHit
 import kotlinx.coroutines.launch
 
-/** Ziel des „Springe zu"-Feldes: eine 1-basierte interne Seite oder ein Prozentwert. */
+/** Target the "Jump to"-Field: a 1-based internal Page or a Percentage. */
 internal sealed interface GoTarget {
     data class Page(val page: Int) : GoTarget
     data class Percent(val percent: Int) : GoTarget
 }
 
 /**
- * Parst die „Springe zu"-Eingabe: endet sie auf `%`, ist es ein Prozentwert (0–100),
- * sonst eine **interne** Seitenzahl (1..[pageCount], geclamped). Ungültig → `null`.
- * Reine Funktion (unit-testbar).
+ * Parses the "Jump to"-Input: ends they on `%`, is it a Percentage (0-100),
+ * otherwise a **internal** Page (1..[pageCount], clamped). Invalid → `null`.
+ * Pure Function (unit-testable).
  */
 internal fun parseGoTo(input: String, pageCount: Int): GoTarget? {
     val text = input.trim()
@@ -43,13 +43,13 @@ internal fun parseGoTo(input: String, pageCount: Int): GoTarget? {
 }
 
 /**
- * Roman-Volltextsuche + „Springe zu" ([EinkInfoDialog]). **Suchleiste ganz oben**;
- * darunter ein kompaktes Feld, in das man eine **interne Seitenzahl oder einen Prozentwert**
- * tippt (springt auf die formatierten Reflow-Seiten, nicht die Komga-Rohseiten). Kein
- * „Suchbegriff eingeben"-Hinweis und kein überdimensionierter Button — beide Eingaben sind
- * gleich große Pillen mit kompaktem Bestätigen-Icon.
+ * Roman-Full-text + "Jump to" ([EinkInfoDialog]). **Search quite top**;
+ * below a compact Feld, in the man a **internal Page or a Percentage**
+ * taps (jumps on the formatted Reflow-Pages, not the Komga-Raw). No
+ * "Search enter"-Hint and no oversized Button  -  both Inputs are
+ * same big Pills with compact Confirm-Icon.
  *
- * **Keine Animation** (`animation-gating`); Texte über [LocalStrings] (DE+EN).
+ * **No Animation** (`animation-gating`); Texts over [LocalStrings] (DE+EN).
  */
 @Composable
 fun NovelSearchPanel(
@@ -127,7 +127,7 @@ private fun SearchResults(
 ) {
     val strings = LocalStrings.current
     when {
-        // Vor der ersten Suche: nichts anzeigen (kein „Suchbegriff eingeben"-Fülltext).
+        // Before the first Search: nothing display (no "Search enter"-Fill).
         results == null -> Unit
         results.isEmpty() -> Text(
             strings.novelSearchNoResults,

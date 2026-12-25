@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Minimum time a sync flag stays true so the spinning icon shows at least one visible turn — long
+ * Minimum time a sync flag stays true so the spinning icon shows at least one visible turn  -  long
  * enough to outlast the E-Ink turn cycle ([com.inkleaf.app.ui.components.iconAnimationPlan]).
  */
 const val MIN_SYNC_SPIN_MS = 700L

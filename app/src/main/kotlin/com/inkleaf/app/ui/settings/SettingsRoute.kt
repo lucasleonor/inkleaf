@@ -10,21 +10,21 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
 import com.inkleaf.ui.slots.header
 
 /**
- * Settings als **volle Seite über dem Reader** — derselbe [SettingsScreen] wie im
- * Bibliotheks-Tab (DRY, kein Duplikat), nur in einem [Scaffold] mit Header-Bar, deren
- * Zurück-Pfeil ([onBack]) an **erster Position links** in den darunter liegenden Reader
- * zurückführt.
+ * Settings as **full Page over the Reader**  -  same [SettingsScreen] how in
+ * Library-Tab (DRY, no Duplicate), only in a [Scaffold] with Header-Bar, whose
+ * Back-Arrow ([onBack]) an **first Position links** in the below underlying Reader
+ * leads.
  *
- * Session-Skopierung kommt automatisch aus dem Compose-Back-Stack: Die `settings`-Route
- * wird **über** der konkreten Reader-Route gepusht, also landet `popBackStack()` exakt im
- * Reader, aus dem sie geöffnet wurde. Wird ein anderes Werk geöffnet, entsteht eine neue
- * Reader-Route; die alte Settings/Reader-Paarung ist längst gepoppt → kein veralteter
- * Zurück-Link. Der Settings-**Tab** in `HomeScreen` bleibt unberührt (kein Zurück-zum-Reader).
+ * Session-Copy comes automatic out the Compose-Back-Stack: The `settings`-Route
+ * becomes **over** the concrete Reader-Route pushed, also lands `popBackStack()` exact in
+ * Reader, out the they opened was. Becomes a other Work opened, arises a new
+ * Reader-Route; the old Settings/Reader-Pairing have long been popped → no obsolete
+ * Back-Link. The Settings-**Tab** in `HomeScreen` remains untouched (no Back-to-Reader).
  *
- * Die Header-Bar läuft über die Slot-Naht ([LocalResolvedSlots]) wie alle Unterseiten —
- * ein UI-Pack ersetzt sie konsistent. Suche bleibt der Einfachheit halber dem Tab
- * vorbehalten (statischer Titel hier); der Reader-Einstieg ist ein Shortcut, kein
- * Such-Einstieg.
+ * The Header-Bar runs over the Slot-Seam ([LocalResolvedSlots]) how all Subpages  - 
+ * a UI-Pack replaces they consistent. Search remains the Simplicity half the Tab
+ * reserved (static title here); the reader entry is a shortcut, no
+ * Such-Entry.
  */
 @Composable
 fun SettingsRoute(

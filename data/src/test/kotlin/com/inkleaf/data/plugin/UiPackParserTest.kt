@@ -9,10 +9,10 @@ import kotlin.test.assertTrue
 
 class UiPackParserTest {
     private val pkg = "com.example.uipack"
-    private val name = "Beispiel-Pack"
+    private val name = "Example Pack"
     private val abi = 2
 
-    @Test fun parstVollenPack() {
+    @Test fun parsesFullPack() {
         val json = """
             {"abiVersion":2,
              "shell":{"navStyle":"DRAWER"},
@@ -29,7 +29,7 @@ class UiPackParserTest {
         assertTrue(spec.hasAnyOverride)
     }
 
-    @Test fun nurIconsSektion() {
+    @Test fun iconsSectionOnly() {
         val spec = parseUiPackSpec("""{"icons":{"Home":"Library"}}""", pkg, name, abi)!!
         assertEquals(mapOf("Home" to "Library"), spec.iconRemap)
         assertNull(spec.navStyle)
@@ -38,44 +38,44 @@ class UiPackParserTest {
         assertTrue(spec.hasAnyOverride)
     }
 
-    @Test fun nurShellSektion() {
+    @Test fun shellSectionOnly() {
         val spec = parseUiPackSpec("""{"shell":{"navStyle":"BOTTOM_BAR"}}""", pkg, name, abi)!!
         assertEquals("BOTTOM_BAR", spec.navStyle)
         assertTrue(spec.iconRemap.isEmpty())
         assertTrue(spec.hasAnyOverride)
     }
 
-    @Test fun nurThemeSektion() {
+    @Test fun themeSectionOnly() {
         val spec = parseUiPackSpec("""{"theme":{"cornerRadius":8}}""", pkg, name, abi)!!
         assertEquals(8, spec.cornerRadiusDp)
         assertNull(spec.accentHex)
         assertTrue(spec.hasAnyOverride)
     }
 
-    @Test fun leererPackOhneUeberschreibung() {
+    @Test fun emptyPackWithoutOverride() {
         val spec = parseUiPackSpec("{}", pkg, name, abi)!!
         assertFalse(spec.hasAnyOverride)
     }
 
-    @Test fun kaputtesJsonGibtNull() {
-        assertNull(parseUiPackSpec("nicht json", pkg, name, abi))
+    @Test fun brokenJsonYieldsNull() {
+        assertNull(parseUiPackSpec("not json", pkg, name, abi))
         assertNull(parseUiPackSpec("[1,2,3]", pkg, name, abi))
     }
 
-    @Test fun abiAusserhalbDerSpanneGibtNull() {
-        // Eine ABI über [PluginAbi.VERSION] wird (noch) nicht unterstützt — bump-robust.
+    @Test fun abiOutsideRangeYieldsNull() {
+        // An ABI above [PluginAbi.VERSION] is (not yet) supported — bump-robust.
         val tooHigh = PluginAbi.VERSION + 1
         assertNull(parseUiPackSpec("""{"abiVersion":$tooHigh,"shell":{"navStyle":"DRAWER"}}""", pkg, name, abi))
-        // ABI 0 liegt unter MIN_SUPPORTED.
+        // ABI 0 is below MIN_SUPPORTED.
         assertNull(parseUiPackSpec("""{"abiVersion":0,"icons":{"Home":"Library"}}""", pkg, name, abi))
     }
 
-    @Test fun fehlendesAbiErbtManifestWert() {
+    @Test fun missingAbiInheritsManifestValue() {
         val spec = parseUiPackSpec("""{"shell":{"navStyle":"DRAWER"}}""", pkg, name, manifestAbi = 1)!!
         assertEquals(1, spec.abiVersion)
     }
 
-    @Test fun nichtStringIconWerteWerdenUebersprungen() {
+    @Test fun nonStringIconValuesAreSkipped() {
         val spec = parseUiPackSpec(
             """{"icons":{"Home":"Library","Bad":42,"Empty":""}}""",
             pkg,
@@ -85,15 +85,15 @@ class UiPackParserTest {
         assertEquals(mapOf("Home" to "Library"), spec.iconRemap)
     }
 
-    @Test fun unparsebarerCornerRadiusGibtKeinenOverride() {
-        // "vier" ist kein Int → kein stiller 0-Eckradius (sonst eckige Ecken ohne Nutzerabsicht).
-        val spec = parseUiPackSpec("""{"theme":{"cornerRadius":"vier"}}""", pkg, name, abi)!!
+    @Test fun unparseableCornerRadiusYieldsNoOverride() {
+        // "four" is not an Int → no silent 0 corner radius (otherwise square corners without user intent).
+        val spec = parseUiPackSpec("""{"theme":{"cornerRadius":"four"}}""", pkg, name, abi)!!
         assertNull(spec.cornerRadiusDp)
         assertFalse(spec.hasAnyOverride)
     }
 
-    @Test fun echterCornerRadiusNullWirdUebernommen() {
-        // Eine echte 0 (knappste Ecken) ist ein gültiger Override, kein „fehlt".
+    @Test fun realCornerRadiusZeroIsAdopted() {
+        // A real 0 (tightest corners) is a valid override, not a "missing".
         val spec = parseUiPackSpec("""{"theme":{"cornerRadius":0}}""", pkg, name, abi)!!
         assertEquals(0, spec.cornerRadiusDp)
         assertTrue(spec.hasAnyOverride)

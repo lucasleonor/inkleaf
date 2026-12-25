@@ -1,20 +1,20 @@
-# Animationen: immer über die E-Ink-Einstellung gaten
+# Animations: always gate via the E-Ink setting
 
-Das Zielgerät ist E-Ink (Onyx Boox): jede Bewegung erzeugt Ghosting und einen sichtbar
-ruckelnden Teil-Refresh. Deshalb gilt **ausnahmslos**: **jede** Animation wird über den
-Anzeige-Modus gegatet und hat eine **sofortige E-Ink-Alternative**. Eine ungegatete
-Animation ist ein Bug, kein Stilfehler.
+The target device is E-Ink (Onyx Boox): every movement causes ghosting and a visibly
+jerky partial refresh. Therefore, **without exception**: **every** animation is gated via the
+display mode and has an **immediate E-Ink alternative**. An ungated
+animation is a bug, not a style mistake.
 
-## Die Regel
+## The rule
 
-- **Single Source of Truth:** `LocalEinkMode.current` (`app/ui/components/LoadingIndicator.kt`,
-  in `MainActivity` aus der Display-Mode-Einstellung gesetzt; Default `true` = E-Ink).
-- **E-Ink (`true`):** **keine** Bewegung — sofortiger Zustandswechsel. Kein Fade, kein Slide,
-  kein Scale, kein Spinner, kein animiertes Auf-/Zuklappen.
-- **Smartphone (`false`):** Animation erlaubt, aber dezent (siehe `eink-design-language`).
-- **Es gibt keine Animation ohne diese Verzweigung.** Wer animiert, liefert beide Pfade.
+- **Single source of truth:** `LocalEinkMode.current` (`app/ui/components/LoadingIndicator.kt`,
+  set in `MainActivity` from the display-mode setting; default `true` = E-Ink).
+- **E-Ink (`true`):** **no** motion — immediate state change. No fade, no slide,
+  no scale, no spinner, no animated expand/collapse.
+- **Smartphone (`false`):** animation allowed, but subtle (see `eink-design-language`).
+- **There is no animation without this branch.** Whoever animates delivers both paths.
 
-## Muster
+## Patterns
 
 ```kotlin
 val eink = LocalEinkMode.current
@@ -25,23 +25,23 @@ AnimatedVisibility(
 ) { /* … */ }
 ```
 
-- **Auf-/Zuklappen:** `expandVertically`/`shrinkVertically` (nur Höhe, vertikal von oben) —
-  **nie** das Default-`expandIn`/`shrinkOut`, das diagonal in die Ecke schrumpft.
-- **Lade-Anzeige:** immer `LoadingIndicator` nutzen (E-Ink: statischer „Lädt…"-Text,
-  Smartphone: Spinner) — nie direkt `CircularProgressIndicator`.
-- **Icon-Animationen:** immer über **`AnimatedAppIcon(imageVector, animation, running)`**
-  (`app/ui/components/AnimatedAppIcon.kt`) — die **eine** gegatete Heimat für animierte Icons
-  (Ist, 2026-06-15). LCD: kontinuierlich solange `running`; E-Ink: **eine** begrenzte Umdrehung/ein
-  Bob beim Start, dann statisch (kein Dauer-Ghosting); nichts animiert bei `running == false`.
-  Bewegung wird hier zentral über `LocalEinkMode` entschieden — **nie** ein Icon mit rohem,
-  ungegatetem `animate*`/`rotate` direkt animieren. `IconAnimation` ist das additive Vokabular
-  (`SpinClockwise`, `BobVertical`); neue Animation = neue Variante + Branch in `iconAnimationPlan`.
-  (Verwendet im „Über"-Update-Bereich: Refresh dreht bei `Checking`, Download bobbt bei `installing`.)
-- **`animate*AsState` / `Animatable`:** Dauer auf `0` setzen bzw. den Zielwert direkt
-  schreiben, wenn `eink` — oder ganz überspringen.
-- **`Crossfade`, `AnimatedContent`:** im E-Ink-Pfad durch direktes `if`/`when`-Rendern ersetzen.
+- **Expand/collapse:** `expandVertically`/`shrinkVertically` (height only, vertically from the top) —
+  **never** the default `expandIn`/`shrinkOut`, which shrinks diagonally into the corner.
+- **Loading indicator:** always use `LoadingIndicator` (E-Ink: static "Loading…" text,
+  smartphone: spinner) — never `CircularProgressIndicator` directly.
+- **Icon animations:** always via **`AnimatedAppIcon(imageVector, animation, running)`**
+  (`app/ui/components/AnimatedAppIcon.kt`) — the **one** gated home for animated icons
+  (current, 2026-06-15). LCD: continuous while `running`; E-Ink: **one** limited rotation/a
+  bob on start, then static (no permanent ghosting); nothing animates when `running == false`.
+  Motion is decided centrally here via `LocalEinkMode` — **never** animate an icon with raw,
+  ungated `animate*`/`rotate` directly. `IconAnimation` is the additive vocabulary
+  (`SpinClockwise`, `BobVertical`); new animation = new variant + branch in `iconAnimationPlan`.
+  (Used in the "About" update section: refresh spins while `Checking`, download bobs while `installing`.)
+- **`animate*AsState` / `Animatable`:** set duration to `0` or write the target value directly
+  when `eink` — or skip entirely.
+- **`Crossfade`, `AnimatedContent`:** replace with direct `if`/`when` rendering in the E-Ink path.
 
-## Bezug
+## See also
 
-Konkretisiert „Keine Animationen" aus `eink-design-language.md` (verbindlich) und das
-Teil-Update-Anti-Pattern aus dem `komga-eink-ui-polish`-Skill. Gehört zu [[project-komga-eink-reader]].
+Concretizes "No animations" from `eink-design-language.md` (binding) and the
+partial-update anti-pattern from the `komga-eink-ui-polish` skill. Belongs to [[project-komga-eink-reader]].

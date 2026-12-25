@@ -11,7 +11,7 @@ import com.inkleaf.ui.slots.SettingsSectionId
 
 /**
  * Builds the section list (order = UI order). [searchTerms] are localised strings
- * (title + row labels + helpers) — basis for filter + "why found".
+ * (title + row labels + helpers)  -  basis for filter + "why found".
  *
  * The "E-Ink Dynamics" section is only included when the device advertises at least one
  * refresh mode (i.e. on Onyx Boox hardware). On non-Boox devices the section is absent.
@@ -96,7 +96,7 @@ fun buildSettingsSections(
                         s.einkContextHome, s.einkContextPaged, s.einkContextWebtoon,
                         s.einkContextComic, s.einkContextNovel,
                         s.einkModeDeviceDefault,
-                        "eink", "refresh", "farbe", "modus", "color", "mode",
+                        "eink", "refresh", "color", "mode", "color", "mode",
                     ),
                     content = { EinkDynamicsSettingsContent(viewModel) },
                 ),

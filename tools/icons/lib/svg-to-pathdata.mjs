@@ -1,5 +1,5 @@
-// Pure SVG-Primitive → Path-`d`. Lucide nutzt nur path/line/polyline/polygon/rect/circle.
-// Stroke-Stil ist über alle Kinder gleich → ein konkatenierter d-String pro Icon genügt.
+// Pure SVG primitive → path `d`. Lucide only uses path/line/polyline/polygon/rect/circle.
+// Stroke style is the same across all children → one concatenated d-string per icon suffices.
 import svgpath from "svgpath";
 
 const num = (v, d = 0) => (v === undefined ? d : parseFloat(v));
@@ -9,7 +9,7 @@ export function lineToPath(a) {
 }
 
 export function polyToPath(a, closed) {
-  // Lucide-Punkte sind flach (space- oder komma-getrennt): "x y x y" bzw. "x,y x,y".
+  // Lucide points are flat (space- or comma-separated): "x y x y" or "x,y x,y".
   const flat = a.points.trim().split(/[\s,]+/).map(Number);
   const pts = [];
   for (let i = 0; i + 1 < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
@@ -60,8 +60,8 @@ export function svgToPathData(svg) {
   )) {
     const tag = m[1];
     const a = parseAttrs(m[2]);
-    // path-d zu ABSOLUT normalisieren: beim Verketten mehrerer Subpfade darf ein
-    // relatives Start-m nicht relativ ans Ende des Vorgänger-Subpfads laufen.
+    // Normalize path d to ABSOLUTE: when concatenating several subpaths, a
+    // relative start m must not run relative to the end of the predecessor subpath.
     if (tag === "path") parts.push(svgpath(a.d.trim()).abs().toString());
     else if (tag === "line") parts.push(lineToPath(a));
     else if (tag === "polyline") parts.push(polyToPath(a, false));

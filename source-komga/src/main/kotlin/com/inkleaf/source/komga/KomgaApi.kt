@@ -23,7 +23,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
 
-/** Komga-REST-Endpunkte (v1). Pfade ohne führenden Slash → relativ zur baseUrl `.../api/v1/`. */
+/** Komga REST endpoints (v1). Paths without a leading slash → relative to the baseUrl `.../api/v1/`. */
 interface KomgaApi {
 
     @GET("series")
@@ -80,7 +80,7 @@ interface KomgaApi {
     @DELETE("books/{id}/read-progress")
     suspend fun deleteProgress(@Path("id") bookId: String)
 
-    // Absoluter Pfad: users/me liegt in Komga unter v2 (nicht v1, baseUrl endet auf /api/v1/).
+    // Absolute path: users/me lives under v2 in Komga (not v1; the baseUrl ends with /api/v1/).
     @GET("/api/v2/users/me")
     suspend fun getMe(): KomgaUserDto
 

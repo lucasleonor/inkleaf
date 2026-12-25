@@ -1,13 +1,13 @@
 # Novel Word Bookmarks — Design
 
 Date: 2026-06-15
-Status: Implemented (Ist 2026-06-15) — built, compile- + unit-verified, full `:app:assembleDebug` green.
+Status: Implemented (actual 2026-06-15) — built, compile- + unit-verified, full `:app:assembleDebug` green.
 Runtime word-tap / marker behaviour is **device-verification pending** (the crengine `.so` is
 arm64-only and absent on the x86_64 emulator, so the JNI `wordAt`/`rectsFor` path can only be
 exercised on a real arm64 Boox).
 Scope: one implementation plan.
 
-## Ist (2026-06-15)
+## Actual (2026-06-15)
 
 Built across the three additive seam homes as designed:
 - **Seam B / render:** `ReflowableDocument.wordAt(x, y): WordHit?` + `rectsFor(xpointers): Map<String, IntRect>`
@@ -64,7 +64,7 @@ touch the paged/webtoon/comic readers.
 
 The feature splits across three existing seams; no new aggregate class.
 
-### 1. Render seam (Naht B, crengine) — two new JNI + engine-neutral domain types
+### 1. Render seam (seam B, crengine) — two new JNI + engine-neutral domain types
 
 New native functions in `cr3_bridge.cpp`, serialized in the existing
 record/field format (`0x1E` record separator, `0x1F` field separator):
@@ -139,7 +139,7 @@ data class NovelBookmark(
 - Markers are monochrome black; no accent colour.
 - Panel uses the `BaseDialog` / dialog-slot path like the other novel panels.
 
-## TDD plan
+## test-driven plan
 
 Pure units first (`domain`, JVM):
 

@@ -12,7 +12,7 @@ import com.inkleaf.data.render.RenderedPageStore
 /**
  * Coil-2 [Fetcher] that resolves a [RenderedPageImage] by rendering the page through the shared
  * [RenderedPageStore] (MuPDF, whole-file documents). Returns the already-decoded bitmap as a
- * [DrawableResult] — no re-encode round-trip — so both the comic panel detector
+ * [DrawableResult]  -  no re-encode round-trip  -  so both the comic panel detector
  * ([ComicPageLoader]) and the on-screen `AsyncImage` consume it the same way as a streamed page.
  */
 class RenderedPageFetcher(

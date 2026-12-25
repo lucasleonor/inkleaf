@@ -1,31 +1,31 @@
-# crengine Lizenz-Scan — Phase-0-Gate
+# crengine license scan — phase-0 gate
 
 **Datum:** 2026-06-07
-**Gescannte Quelle:** KOReader crengine-Fork — https://github.com/koreader/crengine.git
+**Scanned source:** KOReader crengine fork — https://github.com/koreader/crengine.git
 **Commit:** `e32ab969d293dabe5b68dddbede7b60c5ca772a2`
-**Scan-Skript:** `tools/crengine/scan-license.sh`
-**Render-Pfad:** `crengine/src` + `crengine/include` (`*.cpp *.c *.h *.hpp`)
+**Scan script:** `tools/crengine/scan-license.sh`
+**Render path:** `crengine/src` + `crengine/include` (`*.cpp *.c *.h *.hpp`)
 
 ---
 
-## Verdikt: 🔴 RED — Feature wird NICHT gebaut
+## Verdict: 🔴 RED — feature will NOT be built
 
-**Begründung:** Der crengine-Kern (das eigentliche Reflow-Render-Engine) ist **GPL-2.0-only**,
-nicht "-or-later". Das ist mit unserem **AGPL-3.0-or-later** (via MuPDF) **inkompatibel** —
-GPL-2.0-only-Code darf nicht mit AGPL-3.0-Code zu einem Werk verlinkt werden.
+**Reasoning:** The crengine core (the actual reflow render engine) is **GPL-2.0-only**,
+not "-or-later". That is **incompatible** with our **AGPL-3.0-or-later** (via MuPDF) —
+GPL-2.0-only code may not be linked with AGPL-3.0 code into one work.
 
-### Wie sich das aus dem Scan ergibt
+### How this follows from the scan
 
-Der reine Header-Scan liefert:
+The pure header scan yields:
 
 ```
-SUMMARY or-later=12 only=0 unklar=114
+SUMMARY or-later=12 only=0 unclear=114
 ```
 
-`only=0` ist **irreführend** und darf NICHT als GREEN gelesen werden. Grund: Praktisch der
-gesamte Kern trägt **keinen** versionierten Lizenz-Header. Jede Datei (z. B. `lvtinydom.cpp`,
+`only=0` is **misleading** and must NOT be read as GREEN. Reason: practically the
+entire core carries **no** versioned license header. Every file (e.g. `lvtinydom.cpp`,
 `lvdocview.cpp`, `lvrend.cpp`, `lvtextfm.cpp`, `lvstsheet.cpp`, `lvpagesplitter.cpp`,
-`lvstyles.cpp`, `lvfntman.cpp`) sagt nur:
+`lvstyles.cpp`, `lvfntman.cpp`) only says:
 
 ```
    CoolReader Engine
@@ -35,87 +35,87 @@ gesamte Kern trägt **keinen** versionierten Lizenz-Header. Jede Datei (z. B. `l
    See LICENSE file for details
 ```
 
-— "GNU General Public License", **ohne** Versionsangabe, **ohne** "or later". Die Version wird
-ausschließlich durch die referenzierte LICENSE/README-Aussage auf Repo-Ebene festgelegt. Deshalb
-stuft das Skript diese Dateien korrekt als `unklar` ein (der Datei-Header allein ist mehrdeutig).
+— "GNU General Public License", **without** a version number, **without** "or later". The version is
+determined solely by the referenced LICENSE/README statement at repo level. That is why the
+script correctly classifies these files as `unclear` (the file header alone is ambiguous).
 
-### Die Repo-Ebene löst `unklar` → **only** auf
+### The repo level resolves `unclear` → **only**
 
-- **`README.TXT`** (autoritative Aussage):
+- **`README.TXT`** (authoritative statement):
   > `LICENSE: All source codes (except thirdparty directory) are provided under the terms of GNU GPL license, version 2`
-- **Alle `COPYING`-Dateien** im Repo (`cr3gui/COPYING`, `cr3wx/COPYING`, `tinydict/COPYING`)
-  enthalten den Volltext **"GNU GENERAL PUBLIC LICENSE Version 2, June 1991"**.
-- Im gesamten Repo (`README.TXT`, `changelog`, `CMakeLists.txt`) gibt es **kein** "or later",
-  **kein** "version 3", **kein** "either version 2 ... or any later version" für den Kern.
-- Es existiert **keine** LICENSE-Datei direkt neben `crengine/` — die Header verweisen auf die
-  Repo-weite "version 2"-Aussage.
+- **All `COPYING` files** in the repo (`cr3gui/COPYING`, `cr3wx/COPYING`, `tinydict/COPYING`)
+  contain the full text **"GNU GENERAL PUBLIC LICENSE Version 2, June 1991"**.
+- Across the whole repo (`README.TXT`, `changelog`, `CMakeLists.txt`) there is **no** "or later",
+  **no** "version 3", **no** "either version 2 ... or any later version" for the core.
+- There is **no** LICENSE file directly next to `crengine/` — the headers refer to the
+  repo-wide "version 2" statement.
 
-→ Die 114 `unklar`-Kerndateien sind damit faktisch **GPL-2.0-only**. Das ist der Gate-Killer.
+→ The 114 `unclear` core files are thus effectively **GPL-2.0-only**. That is the gate killer.
 
-### Einordnung der 12 `or-later`-Treffer (zählen NICHT für GREEN)
+### Classification of the 12 `or-later` hits (do NOT count towards GREEN)
 
-| Datei(en) | Was es ist | Relevanz |
+| File(s) | What it is | Relevance |
 |---|---|---|
-| `crengine/include/crgui.h`, `crengine/include/crskin.h` | echte GPL-"version 2 ... or (at your option) any later version"-Header; GUI-Skin/-Helfer, **nicht** Kern-Render | echt or-later, aber Randmodule |
-| `crengine/include/encodings/big5.h`, `big5_2003.h`, `cp936ext.h`, `gb2312.h`, `gbkext1.h`, `gbkext2.h`, `jisx0213.h`, `ksc5601.h` (8 Dateien) | **gebündeltes GNU LIBICONV** — Header sagt "GNU **Library** General Public License" (LGPL); das Skript matcht die "or later"-Klausel | 3rd-party, LGPL, nicht crengine-Kern |
-| `crengine/src/mdfmt.cpp`, `crengine/src/mdfmt.h` | **crengine-ng**-Code (Aleksey Chernov), echtes GPL-2.0-or-later (Markdown-Format) | echt or-later, aber Einzel-Format-Modul |
+| `crengine/include/crgui.h`, `crengine/include/crskin.h` | real GPL "version 2 ... or (at your option) any later version" header; GUI skin/helpers, **not** core render | genuinely or-later, but peripheral modules |
+| `crengine/include/encodings/big5.h`, `big5_2003.h`, `cp936ext.h`, `gb2312.h`, `gbkext1.h`, `gbkext2.h`, `jisx0213.h`, `ksc5601.h` (8 files) | **bundled GNU LIBICONV** — header says "GNU **Library** General Public License" (LGPL); the script matches the "or later" clause | 3rd-party, LGPL, not crengine core |
+| `crengine/src/mdfmt.cpp`, `crengine/src/mdfmt.h` | **crengine-ng** code (Aleksey Chernov), genuine GPL-2.0-or-later (Markdown format) | genuinely or-later, but a single format module |
 
-Diese Ausreißer ändern nichts: Der **Kern** (DOM, Rendering, Text-Layout, CSS, Pagination,
-Font-Management) hängt geschlossen an der GPL-2.0-**only**-Aussage.
+These outliers change nothing: the **core** (DOM, rendering, text layout, CSS, pagination,
+font management) is uniformly attached to the GPL-2.0-**only** statement.
 
-### `only`-Dateien (Header-Scan)
+### `only` files (header scan)
 
-Keine — der Header-Scan findet **0** Dateien mit explizitem GPL-2.0-only-SPDX/Volltext im
-Datei-Header. Das `only`-Problem entsteht erst durch die **Repo-LICENSE-Auflösung** der
-`unklar`-Dateien (siehe oben), nicht durch einen einzelnen Datei-Header.
+None — the header scan finds **0** files with an explicit GPL-2.0-only SPDX/full text in the
+file header. The `only` problem only arises from the **repo-LICENSE resolution** of the
+`unclear` files (see above), not from any single file header.
 
-### Core-`unklar`-Dateien (alle GPL-2.0-only via Repo-LICENSE)
+### Core `unclear` files (all GPL-2.0-only via repo LICENSE)
 
-Alle 114 `unklar`-Treffer sind crengine-Kern bzw. eng zugehörige Format-/Util-Module mit dem
-"GNU General Public License / See LICENSE file"-Header, darunter die render-kritischen:
+All 114 `unclear` hits are crengine core or closely related format/util modules with the
+"GNU General Public License / See LICENSE file" header, among them the render-critical:
 `lvtinydom.{cpp,h}`, `lvdocview.{cpp,h}`, `lvrend.{cpp,h}`, `lvtextfm.{cpp,h}`,
 `lvstsheet.{cpp,h}`, `lvstyles.{cpp,h}`, `lvpagesplitter.{cpp,h}`, `lvfntman.{cpp,h}`,
 `lvdrawbuf.{cpp,h}`, `lvbmpbuf.{cpp,h}`, `lvstring.{cpp,h}`, `lvxml.{cpp,h}`,
-`lvstream.{cpp,h}`, `lvimg.{cpp,h}`. Keine davon trägt eine "or later"-Klausel; alle
-unterliegen der Repo-weiten "version 2"-Aussage. Vollständige Liste siehe Tabelle unten.
+`lvstream.{cpp,h}`, `lvimg.{cpp,h}`. None of them carries an "or later" clause; all are
+subject to the repo-wide "version 2" statement. Full list see table below.
 
 ---
 
-## Konsequenz für das Feature
+## Consequence for the feature
 
-- crengine darf **nicht** in dieses AGPL-3.0-or-later-Projekt gevendort/verlinkt werden.
-- Phase-0-Gate = **RED**: Der crengine-basierte Reflow-Novel-Reader wird **gestoppt**.
-- **Weg nach vorn (separat zu entscheiden, nicht Teil dieses Tasks):** beim Reflow-Reading bei
-  **MuPDF** bleiben (bereits AGPL, bereits Naht B), das EPUB-Reflow über MuPDF lösen — die Spec
-  sieht crengine ohnehin nur als optionalen Phase-4-Pfad "falls MuPDFs EPUB-Qualität nicht reicht".
-  Kein Lizenz-Konflikt, kein Vendoring nötig.
+- crengine may **not** be vendored/linked into this AGPL-3.0-or-later project.
+- Phase-0 gate = **RED**: the crengine-based reflow novel reader is **stopped**.
+- **Way forward (to be decided separately, not part of this task):** stay with
+  **MuPDF** for reflow reading (already AGPL, already seam B), solve EPUB reflow via MuPDF — the spec
+  only ever saw crengine as an optional phase-4 path "if MuPDF's EPUB quality is not enough".
+  No license conflict, no vendoring needed.
 
 ---
 
-## Pro-Datei-Tabelle (Header-Scan-Rohausgabe)
+## Per-file table (header scan raw output)
 
-> `unklar` = Datei-Header ohne Versionsangabe → via Repo-`README.TXT`/`COPYING` als **GPL-2.0-only** aufgelöst.
-> `or-later` = Header mit expliziter "any later version"-Klausel (bzw. LGPL bei `encodings/`).
+> `unclear` = file header without a version → resolved via repo `README.TXT`/`COPYING` as **GPL-2.0-only**.
+> `or-later` = header with an explicit "any later version" clause (or LGPL for `encodings/`).
 
-| Datei | Header-Verdikt |
+| File | Header verdict |
 |---|---|
-| `crengine/include/bookformats.h` | unklar |
-| `crengine/include/chmfmt.h` | unklar |
-| `crengine/include/cp_stats.h` | unklar |
-| `crengine/include/cr3version.h` | unklar |
-| `crengine/include/crconcurrent.h` | unklar |
-| `crengine/include/crengine.h` | unklar |
+| `crengine/include/bookformats.h` | unclear |
+| `crengine/include/chmfmt.h` | unclear |
+| `crengine/include/cp_stats.h` | unclear |
+| `crengine/include/cr3version.h` | unclear |
+| `crengine/include/crconcurrent.h` | unclear |
+| `crengine/include/crengine.h` | unclear |
 | `crengine/include/crgui.h` | or-later |
-| `crengine/include/cri18n.h` | unklar |
-| `crengine/include/crlocks.h` | unklar |
-| `crengine/include/crsetup.h` | unklar |
+| `crengine/include/cri18n.h` | unclear |
+| `crengine/include/crlocks.h` | unclear |
+| `crengine/include/crsetup.h` | unclear |
 | `crengine/include/crskin.h` | or-later |
-| `crengine/include/crtest.h` | unklar |
-| `crengine/include/crtrace.h` | unklar |
-| `crengine/include/crtxtenc.h` | unklar |
-| `crengine/include/cssdef.h` | unklar |
-| `crengine/include/docxfmt.h` | unklar |
-| `crengine/include/dtddef.h` | unklar |
+| `crengine/include/crtest.h` | unclear |
+| `crengine/include/crtrace.h` | unclear |
+| `crengine/include/crtxtenc.h` | unclear |
+| `crengine/include/cssdef.h` | unclear |
+| `crengine/include/docxfmt.h` | unclear |
+| `crengine/include/dtddef.h` | unclear |
 | `crengine/include/encodings/big5_2003.h` | or-later |
 | `crengine/include/encodings/big5.h` | or-later |
 | `crengine/include/encodings/cp936ext.h` | or-later |
@@ -124,108 +124,108 @@ unterliegen der Repo-weiten "version 2"-Aussage. Vollständige Liste siehe Tabel
 | `crengine/include/encodings/gbkext2.h` | or-later |
 | `crengine/include/encodings/jisx0213.h` | or-later |
 | `crengine/include/encodings/ksc5601.h` | or-later |
-| `crengine/include/epubfmt.h` | unklar |
-| `crengine/include/fb2def.h` | unklar |
-| `crengine/include/fb3fmt.h` | unklar |
-| `crengine/include/gammatbl.h` | unklar |
-| `crengine/include/hist.h` | unklar |
-| `crengine/include/hyphman.h` | unklar |
-| `crengine/include/lstridmap.h` | unklar |
-| `crengine/include/lvarray.h` | unklar |
-| `crengine/include/lvautoptr.h` | unklar |
-| `crengine/include/lvbmpbuf.h` | unklar |
-| `crengine/include/lvdocviewcmd.h` | unklar |
-| `crengine/include/lvdocview.h` | unklar |
-| `crengine/include/lvdocviewprops.h` | unklar |
-| `crengine/include/lvdrawbuf.h` | unklar |
-| `crengine/include/lvfnt.h` | unklar |
-| `crengine/include/lvfntman.h` | unklar |
-| `crengine/include/lvhashtable.h` | unklar |
-| `crengine/include/lvimg.h` | unklar |
-| `crengine/include/lvmemman.h` | unklar |
-| `crengine/include/lvopc.h` | unklar |
-| `crengine/include/lvpagesplitter.h` | unklar |
-| `crengine/include/lvplatform.h` | unklar |
-| `crengine/include/lvptrvec.h` | unklar |
-| `crengine/include/lvqueue.h` | unklar |
-| `crengine/include/lvrefcache.h` | unklar |
-| `crengine/include/lvref.h` | unklar |
-| `crengine/include/lvrend.h` | unklar |
-| `crengine/include/lvstream.h` | unklar |
-| `crengine/include/lvstring.h` | unklar |
-| `crengine/include/lvstsheet.h` | unklar |
-| `crengine/include/lvstyles.h` | unklar |
-| `crengine/include/lvtextfm.h` | unklar |
-| `crengine/include/lvthread.h` | unklar |
-| `crengine/include/lvtinydom.h` | unklar |
-| `crengine/include/lvtypes.h` | unklar |
-| `crengine/include/lvxml.h` | unklar |
-| `crengine/include/mathml.h` | unklar |
-| `crengine/include/odtfmt.h` | unklar |
-| `crengine/include/pdbfmt.h` | unklar |
-| `crengine/include/props.h` | unklar |
-| `crengine/include/renderutil.h` | unklar |
-| `crengine/include/rtfcmd.h` | unklar |
-| `crengine/include/rtfimp.h` | unklar |
-| `crengine/include/s32utils.h` | unklar |
-| `crengine/include/textlang.h` | unklar |
-| `crengine/include/txtselector.h` | unklar |
-| `crengine/include/w32utils.h` | unklar |
-| `crengine/include/wolutil.h` | unklar |
-| `crengine/include/wordfmt.h` | unklar |
-| `crengine/include/xutils.h` | unklar |
-| `crengine/src/bookformats.cpp` | unklar |
-| `crengine/src/chmfmt.cpp` | unklar |
-| `crengine/src/cp_stats.cpp` | unklar |
-| `crengine/src/crconcurrent.cpp` | unklar |
-| `crengine/src/crgui.cpp` | unklar |
-| `crengine/src/cri18n.cpp` | unklar |
-| `crengine/src/crskin.cpp` | unklar |
-| `crengine/src/crtest.cpp` | unklar |
-| `crengine/src/crtxtenc.cpp` | unklar |
-| `crengine/src/docxfmt.cpp` | unklar |
-| `crengine/src/epubfmt.cpp` | unklar |
-| `crengine/src/fb3fmt.cpp` | unklar |
-| `crengine/src/hist.cpp` | unklar |
-| `crengine/src/hyphman.cpp` | unklar |
-| `crengine/src/lstridmap.cpp` | unklar |
-| `crengine/src/lvbmpbuf.cpp` | unklar |
-| `crengine/src/lvdocview.cpp` | unklar |
-| `crengine/src/lvdrawbuf.cpp` | unklar |
-| `crengine/src/lvfnt.cpp` | unklar |
-| `crengine/src/lvfntman.cpp` | unklar |
-| `crengine/src/lvimg.cpp` | unklar |
-| `crengine/src/lvmemman.cpp` | unklar |
-| `crengine/src/lvopc.cpp` | unklar |
-| `crengine/src/lvpagesplitter.cpp` | unklar |
-| `crengine/src/lvrend.cpp` | unklar |
-| `crengine/src/lvstream.cpp` | unklar |
-| `crengine/src/lvstring.cpp` | unklar |
-| `crengine/src/lvstsheet.cpp` | unklar |
-| `crengine/src/lvstyles.cpp` | unklar |
-| `crengine/src/lvtextfm.cpp` | unklar |
-| `crengine/src/lvtinydom.cpp` | unklar |
-| `crengine/src/lvxml.cpp` | unklar |
-| `crengine/src/mathml.cpp` | unklar |
-| `crengine/src/mathml_operators.h` | unklar |
-| `crengine/src/mathml_table_ext.h` | unklar |
+| `crengine/include/epubfmt.h` | unclear |
+| `crengine/include/fb2def.h` | unclear |
+| `crengine/include/fb3fmt.h` | unclear |
+| `crengine/include/gammatbl.h` | unclear |
+| `crengine/include/hist.h` | unclear |
+| `crengine/include/hyphman.h` | unclear |
+| `crengine/include/lstridmap.h` | unclear |
+| `crengine/include/lvarray.h` | unclear |
+| `crengine/include/lvautoptr.h` | unclear |
+| `crengine/include/lvbmpbuf.h` | unclear |
+| `crengine/include/lvdocviewcmd.h` | unclear |
+| `crengine/include/lvdocview.h` | unclear |
+| `crengine/include/lvdocviewprops.h` | unclear |
+| `crengine/include/lvdrawbuf.h` | unclear |
+| `crengine/include/lvfnt.h` | unclear |
+| `crengine/include/lvfntman.h` | unclear |
+| `crengine/include/lvhashtable.h` | unclear |
+| `crengine/include/lvimg.h` | unclear |
+| `crengine/include/lvmemman.h` | unclear |
+| `crengine/include/lvopc.h` | unclear |
+| `crengine/include/lvpagesplitter.h` | unclear |
+| `crengine/include/lvplatform.h` | unclear |
+| `crengine/include/lvptrvec.h` | unclear |
+| `crengine/include/lvqueue.h` | unclear |
+| `crengine/include/lvrefcache.h` | unclear |
+| `crengine/include/lvref.h` | unclear |
+| `crengine/include/lvrend.h` | unclear |
+| `crengine/include/lvstream.h` | unclear |
+| `crengine/include/lvstring.h` | unclear |
+| `crengine/include/lvstsheet.h` | unclear |
+| `crengine/include/lvstyles.h` | unclear |
+| `crengine/include/lvtextfm.h` | unclear |
+| `crengine/include/lvthread.h` | unclear |
+| `crengine/include/lvtinydom.h` | unclear |
+| `crengine/include/lvtypes.h` | unclear |
+| `crengine/include/lvxml.h` | unclear |
+| `crengine/include/mathml.h` | unclear |
+| `crengine/include/odtfmt.h` | unclear |
+| `crengine/include/pdbfmt.h` | unclear |
+| `crengine/include/props.h` | unclear |
+| `crengine/include/renderutil.h` | unclear |
+| `crengine/include/rtfcmd.h` | unclear |
+| `crengine/include/rtfimp.h` | unclear |
+| `crengine/include/s32utils.h` | unclear |
+| `crengine/include/textlang.h` | unclear |
+| `crengine/include/txtselector.h` | unclear |
+| `crengine/include/w32utils.h` | unclear |
+| `crengine/include/wolutil.h` | unclear |
+| `crengine/include/wordfmt.h` | unclear |
+| `crengine/include/xutils.h` | unclear |
+| `crengine/src/bookformats.cpp` | unclear |
+| `crengine/src/chmfmt.cpp` | unclear |
+| `crengine/src/cp_stats.cpp` | unclear |
+| `crengine/src/crconcurrent.cpp` | unclear |
+| `crengine/src/crgui.cpp` | unclear |
+| `crengine/src/cri18n.cpp` | unclear |
+| `crengine/src/crskin.cpp` | unclear |
+| `crengine/src/crtest.cpp` | unclear |
+| `crengine/src/crtxtenc.cpp` | unclear |
+| `crengine/src/docxfmt.cpp` | unclear |
+| `crengine/src/epubfmt.cpp` | unclear |
+| `crengine/src/fb3fmt.cpp` | unclear |
+| `crengine/src/hist.cpp` | unclear |
+| `crengine/src/hyphman.cpp` | unclear |
+| `crengine/src/lstridmap.cpp` | unclear |
+| `crengine/src/lvbmpbuf.cpp` | unclear |
+| `crengine/src/lvdocview.cpp` | unclear |
+| `crengine/src/lvdrawbuf.cpp` | unclear |
+| `crengine/src/lvfnt.cpp` | unclear |
+| `crengine/src/lvfntman.cpp` | unclear |
+| `crengine/src/lvimg.cpp` | unclear |
+| `crengine/src/lvmemman.cpp` | unclear |
+| `crengine/src/lvopc.cpp` | unclear |
+| `crengine/src/lvpagesplitter.cpp` | unclear |
+| `crengine/src/lvrend.cpp` | unclear |
+| `crengine/src/lvstream.cpp` | unclear |
+| `crengine/src/lvstring.cpp` | unclear |
+| `crengine/src/lvstsheet.cpp` | unclear |
+| `crengine/src/lvstyles.cpp` | unclear |
+| `crengine/src/lvtextfm.cpp` | unclear |
+| `crengine/src/lvtinydom.cpp` | unclear |
+| `crengine/src/lvxml.cpp` | unclear |
+| `crengine/src/mathml.cpp` | unclear |
+| `crengine/src/mathml_operators.h` | unclear |
+| `crengine/src/mathml_table_ext.h` | unclear |
 | `crengine/src/mdfmt.cpp` | or-later |
 | `crengine/src/mdfmt.h` | or-later |
-| `crengine/src/odtfmt.cpp` | unklar |
-| `crengine/src/odxutil.cpp` | unklar |
-| `crengine/src/odxutil.h` | unklar |
-| `crengine/src/pdbfmt.cpp` | unklar |
-| `crengine/src/props.cpp` | unklar |
-| `crengine/src/renderutil.cpp` | unklar |
-| `crengine/src/rtfimp.cpp` | unklar |
-| `crengine/src/s32utils.cpp` | unklar |
-| `crengine/src/textlang.cpp` | unklar |
-| `crengine/src/txtselector.cpp` | unklar |
-| `crengine/src/w32utils.cpp` | unklar |
-| `crengine/src/wolutil.cpp` | unklar |
-| `crengine/src/wordfmt.cpp` | unklar |
-| `crengine/src/xutils.cpp` | unklar |
+| `crengine/src/odtfmt.cpp` | unclear |
+| `crengine/src/odxutil.cpp` | unclear |
+| `crengine/src/odxutil.h` | unclear |
+| `crengine/src/pdbfmt.cpp` | unclear |
+| `crengine/src/props.cpp` | unclear |
+| `crengine/src/renderutil.cpp` | unclear |
+| `crengine/src/rtfimp.cpp` | unclear |
+| `crengine/src/s32utils.cpp` | unclear |
+| `crengine/src/textlang.cpp` | unclear |
+| `crengine/src/txtselector.cpp` | unclear |
+| `crengine/src/w32utils.cpp` | unclear |
+| `crengine/src/wolutil.cpp` | unclear |
+| `crengine/src/wordfmt.cpp` | unclear |
+| `crengine/src/xutils.cpp` | unclear |
 
 ```
-SUMMARY or-later=12 only=0 unklar=114
+SUMMARY or-later=12 only=0 unclear=114
 ```

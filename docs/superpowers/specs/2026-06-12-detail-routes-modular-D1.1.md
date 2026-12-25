@@ -1,65 +1,65 @@
-# D1.1: CollectionDetail in die `detail`-Naht + Header-Such-Capability — Design-Spec
+# D1.1: CollectionDetail into the `detail` seam + header search capability — Design spec
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Sub-Projekt D1.1** (Folge von D1) der
-Roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
+**As of:** 2026-06-12 · **Status:** Design (not yet built) · **Sub-project D1.1** (follow-up of D1) of the
+roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
 
-> **Self-contained:** Frische Session ohne Gesprächskontext kann das umsetzen. Vor dem Bauen lesen:
-> `komga-plugins`-Skill (Capability-Rezept), `architecture-seams.md` (UI-Slot-Naht), die **D1-Spec**
-> `2026-06-12-detail-routes-modular-D1.md` (der `detail`-Slot, Commit 086f612) und `HomeHeader.kt`
-> (`HomeHeaderSearch` als Vorbild für die Such-Capability). Direktes Vorbild für das Slot-Muster: die
-> sieben gebauten Regionen in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`.
+> **Self-contained:** a fresh session without conversation context can implement this. Before building, read:
+> `komga-plugins` skill (capability recipe), `architecture-seams.md` (UI slot seam), the **D1 spec**
+> `2026-06-12-detail-routes-modular-D1.md` (the `detail` slot, commit 086f612) and `HomeHeader.kt`
+> (`HomeHeaderSearch` as the model for the search capability). Direct model for the slot pattern: the
+> seven built regions in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`.
 
-## 1. Ziel & User-Entscheidungen (2026-06-12)
+## 1. Goal & user decisions (2026-06-12)
 
-`CollectionDetailScreen` ist die letzte Detail-Route, die das Muster bricht: eigener `TopAppBar` (statt
-`header`-Slot) mit **Titel↔Such-Feld-Umschaltung** (Lupe-Toggle) + Aktionen (Add/Sync/Delete), und eine
-eigene `MemberTile`. D1.1 bringt sie in die `detail`-Naht.
+`CollectionDetailScreen` is the last detail route breaking the pattern: its own `TopAppBar` (instead of the
+`header` slot) with **title↔search-field switching** (magnifier toggle) + actions (add/sync/delete), and its own
+`MemberTile`. D1.1 brings it into the `detail` seam.
 
-**User-Entscheidung:** Die `header`-Region wird zu einer **Capability-Surface `HeaderState` mit optionaler
-Such-Capability** ausgebaut — **abwärtskompatibel**: die bestehenden 4 Produktiv-Call-Sites von
-`current.header(title, onBack) { actions }` bleiben über einen **dünnen Kompat-Pfad (Extension)**
-**unverändert**. CollectionDetail nutzt dann die Such-Capability (Titel↔Suchfeld wie heute) **über** den
-`header`-Slot, eingebettet im `detail`-Slot.
+**User decision:** the `header` region is extended into a **capability surface `HeaderState` with an optional
+search capability** — **backward compatible**: the existing 4 productive call sites of
+`current.header(title, onBack) { actions }` stay **unchanged** via a **thin compat path (extension)**.
+CollectionDetail then uses the search capability (title↔search field as today) **via** the
+`header` slot, embedded in the `detail` slot.
 
 ## 2. Scope
 
-- **In D1.1:** (a) `header`-Region → `HeaderState`-Surface mit optionaler `HeaderSearch` (abwärtskompatibel);
-  (b) `detail`-Gerüst kann die Suche durchreichen; (c) `CollectionDetailScreen` auf `detail`+`header`-Slot.
-- **NICHT in D1.1:** `MemberTile` bleibt eine eigene Kachel (Collection-Member = Serie **oder** Buch, mit
-  Entfernen-Button — kein `SeriesTile`). Eine `member`-tiles-Region ist ein späteres, eigenes Sub-Projekt.
-  Kein `DetailShell`, kein User-Override, kein `ui-api`-Modul.
+- **In D1.1:** (a) `header` region → `HeaderState` surface with optional `HeaderSearch` (backward compatible);
+  (b) the `detail` scaffold can pass search through; (c) `CollectionDetailScreen` onto `detail`+`header` slot.
+- **NOT in D1.1:** `MemberTile` stays its own tile (collection member = series **or** book, with
+  remove button — not a `SeriesTile`). A `member`-tiles region is a later, own sub-project.
+  No `DetailShell`, no user override, no `ui-api` module.
 
-## 3. Ausgangslage (Ist, verifiziert)
+## 3. Starting point (current, verified)
 
 - **`UiSlots.kt`** — `HeaderSlot = @Composable (title: String, onBack: (()->Unit)?, actions: @Composable
-  RowScope.() -> Unit) -> Unit` (3-arg). `DefaultSlots.header` ruft `StandardTopAppBar(title, onBack,
-  actions)`. `ResolvedSlots(val header: HeaderSlot, …)`. Pack-Feld `UiSlotPack(val header: HeaderSlot? =
+  RowScope.() -> Unit) -> Unit` (3-arg). `DefaultSlots.header` calls `StandardTopAppBar(title, onBack,
+  actions)`. `ResolvedSlots(val header: HeaderSlot, …)`. Pack field `UiSlotPack(val header: HeaderSlot? =
   null, …)`. `UiSlots.resolve`: `header = pack.header ?: DefaultSlots.header`.
-- **4 Produktiv-Call-Sites** von `current.header(...)` (alle 3-arg-Form, **müssen unverändert bleiben**):
+- **4 productive call sites** of `current.header(...)` (all 3-arg form, **must stay unchanged**):
   `EinkComponents.kt:381` (SubPageScaffold), `SettingsRoute.kt:36`, `DetailScaffold.kt:32`
-  (das `detail`-Gerüst), `HeaderSlotPreview.kt:51` (debug). Plus die D1-`DefaultDetailScaffold`.
+  (the `detail` scaffold), `HeaderSlotPreview.kt:51` (debug). Plus the D1 `DefaultDetailScaffold`.
 - **`StandardTopAppBar`** (`app/.../ui/components/StandardTopAppBar.kt:23`): `(title: String, onBack:
   (()->Unit)? = null, actions: @Composable RowScope.() -> Unit = {})` → `TopAppBar{ Text(title);
   navIcon=Back; actions }`.
 - **`CollectionDetailScreen.kt`** (`fun CollectionDetailScreen(collectionId, onBack, onOpenSeries,
-  viewModel, libraryVm)`, Z. 80): `Column { CollectionDetailHeader(...); LazyVerticalGrid(Fixed(3)){ items
-  { MemberTile(...) } } }`. `CollectionDetailHeader` (privat, Z. 215) ist ein `TopAppBar`, der bei
-  `searchActive` ein Suchfeld statt Titel zeigt (`onOpenSearch`/`onCloseSearch`/`query`/`onQueryChange`),
-  links Back, rechts Aktionen (Add nur bei `isSeries`, Sync mit Anchor, Delete). Popups `showSyncPanel`/
-  `showAdd`/`showDelete` + `collection==null`-Early-Return bleiben.
-- **`DetailScaffoldState`** (`app/.../ui/detail/DetailScaffold.kt`, aus D1): `(title, onBack, actions={},
-  snackbarHost={}, content)`. `DefaultDetailScaffold` ruft `current.header(state.title, state.onBack,
+  viewModel, libraryVm)`, line 80): `Column { CollectionDetailHeader(...); LazyVerticalGrid(Fixed(3)){ items
+  { MemberTile(...) } } }`. `CollectionDetailHeader` (private, line 215) is a `TopAppBar` that shows a search field
+  instead of the title when `searchActive` (`onOpenSearch`/`onCloseSearch`/`query`/`onQueryChange`),
+  back on the left, actions on the right (Add only when `isSeries`, Sync with anchor, Delete). Popups `showSyncPanel`/
+  `showAdd`/`showDelete` + `collection==null` early return stay.
+- **`DetailScaffoldState`** (`app/.../ui/detail/DetailScaffold.kt`, from D1): `(title, onBack, actions={},
+  snackbarHost={}, content)`. `DefaultDetailScaffold` calls `current.header(state.title, state.onBack,
   state.actions)`.
-- **`HomeHeaderSearch`** (`HomeHeader.kt:38`) — Vorbild-Surface (query/onQueryChange/onSubmit/placeholder/…).
-- **`SlotFallbackTest.kt`** — pure Resolver-Tests, je 2 pro Region; header-Tests prüfen `resolved.header`.
+- **`HomeHeaderSearch`** (`HomeHeader.kt:38`) — model surface (query/onQueryChange/onSubmit/placeholder/…).
+- **`SlotFallbackTest.kt`** — pure resolver tests, 2 per region; header tests check `resolved.header`.
 
 ## 4. Design
 
-### 4.1 Such-Capability + Header-Surface (in `UiSlots.kt`)
+### 4.1 Search capability + header surface (in `UiSlots.kt`)
 
 ```kotlin
-/** Optionale Such-Fähigkeit eines Headers: Lupe-Toggle (onOpen/onClose) + Suchfeld-Zustand. `active`
- *  → Header zeigt das Suchfeld statt des Titels; sonst eine Lupe vor den [HeaderState.actions]. */
+/** Optional search capability of a header: magnifier toggle (onOpen/onClose) + search field state. `active`
+ *  → header shows the search field instead of the title; otherwise a magnifier in front of [HeaderState.actions]. */
 data class HeaderSearch(
     val active: Boolean,
     val query: String,
@@ -69,8 +69,8 @@ data class HeaderSearch(
     val placeholder: String? = null,
 )
 
-/** Capability-Surface der Header-Region: Titel + optionaler Zurück + Aktionen + optionale Suche. Ein
- *  Pack rendert daraus die Top-Leiste. Der Look/E-Ink bleibt host-erzwungen. */
+/** Capability surface of the header region: title + optional back + actions + optional search. A
+ *  pack renders the top bar from this. Look/E-Ink stays host-enforced. */
 data class HeaderState(
     val title: String,
     val onBack: (() -> Unit)?,
@@ -79,25 +79,25 @@ data class HeaderState(
 )
 ```
 
-### 4.2 Slot-Signatur wird HeaderState-basiert — abwärtskompatibel
+### 4.2 Slot signature becomes HeaderState-based — backward compatible
 
 ```kotlin
 typealias HeaderSlot = @Composable (state: HeaderState) -> Unit
 ```
-- `UiSlotPack(val header: HeaderSlot? = null, …)` — **Pack-Feldname bleibt `header`** (ein Pack liefert
-  einen HeaderState-Renderer).
-- `ResolvedSlots(val headerSlot: HeaderSlot, …)` — die resolved-Renderer-Property wird **`headerSlot`**
-  genannt (nicht `header`), damit der **Kompat-Extension** `header(title, onBack, actions)` ohne
-  Property-Kollision greift. Die übrigen sechs Felder (homeHeader/dialog/settings/tiles/overlay/detail)
-  unverändert.
+- `UiSlotPack(val header: HeaderSlot? = null, …)` — **pack field name stays `header`** (a pack supplies
+  a HeaderState renderer).
+- `ResolvedSlots(val headerSlot: HeaderSlot, …)` — the resolved renderer property is called **`headerSlot`**
+  (not `header`), so the **compat extension** `header(title, onBack, actions)` applies without
+  property collision. The other six fields (homeHeader/dialog/settings/tiles/overlay/detail)
+  unchanged.
 - `UiSlots.resolve`: `headerSlot = pack.header ?: DefaultSlots.header`.
 - `DefaultSlots.header: HeaderSlot = { state -> DefaultHeader(state) }`.
 
-### 4.3 Dünner Kompat-Pfad (Extension) — hält die 4 Call-Sites verbatim
+### 4.3 Thin compat path (extension) — keeps the 4 call sites verbatim
 
 ```kotlin
-/** Kompat-Form für Header ohne Suche: baut die [HeaderState]-Surface und ruft den Slot. Hält die
- *  bestehenden `current.header(title, onBack){ actions }`-Aufrufe unverändert. */
+/** Compat form for headers without search: builds the [HeaderState] surface and calls the slot. Keeps the
+ *  existing `current.header(title, onBack){ actions }` calls unchanged. */
 @Composable
 fun ResolvedSlots.header(
     title: String,
@@ -105,19 +105,19 @@ fun ResolvedSlots.header(
     actions: @Composable RowScope.() -> Unit = {},
 ) = headerSlot(HeaderState(title, onBack, actions))
 ```
-Damit lösen `current.header("…", onBack) {}` und `current.header(t, b, a)` auf diese Extension auf —
-**keine Textänderung** an den 4 Call-Sites + Preview. Der search-fähige Pfad ruft `current.headerSlot(
-HeaderState(…, search = …))` direkt (oder über das `detail`-Gerüst, §4.5).
+Thus `current.header("…", onBack) {}` and `current.header(t, b, a)` resolve to this extension —
+**no text change** at the 4 call sites + preview. The search-capable path calls `current.headerSlot(
+HeaderState(…, search = …))` directly (or via the `detail` scaffold, §4.5).
 
-### 4.4 `DefaultHeader` — Such-fähiger Onyx-Renderer (in `UiSlots.kt` oder `StandardTopAppBar.kt`)
+### 4.4 `DefaultHeader` — search-capable Onyx renderer (in `UiSlots.kt` or `StandardTopAppBar.kt`)
 
 ```kotlin
 @Composable
 fun DefaultHeader(state: HeaderState) {
     val search = state.search
     if (search != null && search.active) {
-        // TopAppBar: Back links, Suchfeld (TextField, autofocus, onQueryChange) statt Titel,
-        // Schließen-Aktion (search.onClose) — analog dem heutigen CollectionDetailHeader-Such-Modus.
+        // TopAppBar: back on the left, search field (TextField, autofocus, onQueryChange) instead of the title,
+        // close action (search.onClose) — analogous to today's CollectionDetailHeader search mode.
     } else {
         StandardTopAppBar(
             title = state.title,
@@ -130,98 +130,97 @@ fun DefaultHeader(state: HeaderState) {
     }
 }
 ```
-> Den Such-Feld-Block aus dem heutigen `CollectionDetailHeader` (Z. ~237 ff., `searchActive`-Zweig:
-> `FocusRequester`, „schließt erst bei erneutem Fokusverlust") **verbatim übernehmen** — gleiches
-> Verhalten, nur jetzt zentral im `DefaultHeader`. Kein neuer i18n-Key (vorhandene Such-Strings nutzen).
+> **Verbatim** take over the search-field block from today's `CollectionDetailHeader` (line ~237 ff.,
+> `searchActive` branch: `FocusRequester`, "closes only on renewed focus loss") — same
+> behavior, only now central in `DefaultHeader`. No new i18n key (reuse existing search strings).
 
-### 4.5 `detail`-Gerüst reicht die Suche durch
+### 4.5 The `detail` scaffold passes search through
 
-`DetailScaffoldState` bekommt ein optionales `search`-Feld:
+`DetailScaffoldState` gets an optional `search` field:
 ```kotlin
 data class DetailScaffoldState(
     val title: String,
     val onBack: () -> Unit,
     val actions: @Composable RowScope.() -> Unit = {},
-    val search: HeaderSearch? = null,            // NEU
+    val search: HeaderSearch? = null,            // NEW
     val snackbarHost: @Composable () -> Unit = {},
     val content: @Composable (padding: PaddingValues) -> Unit,
 )
 ```
 `DefaultDetailScaffold`: `topBar = { LocalResolvedSlots.current.headerSlot(HeaderState(state.title,
-state.onBack, state.actions, state.search)) }` (statt der 3-arg-Kompat-Form — so fließt `search` mit).
-SeriesDetail/GroupBrowse lassen `search = null` (Verhalten unverändert).
+state.onBack, state.actions, state.search)) }` (instead of the 3-arg compat form — so `search` flows through).
+SeriesDetail/GroupBrowse leave `search = null` (behavior unchanged).
 
-### 4.6 `CollectionDetailScreen` auf `detail`+`header`
+### 4.6 `CollectionDetailScreen` onto `detail`+`header`
 
-Das `Column { CollectionDetailHeader(...); LazyVerticalGrid(...) }` ersetzen durch:
+Replace the `Column { CollectionDetailHeader(...); LazyVerticalGrid(...) }` with:
 ```kotlin
 LocalResolvedSlots.current.detail(
     DetailScaffoldState(
         title = collection.name,
         onBack = onBack,
-        actions = { /* Add (nur isSeries) · Sync (mit Anchor) · Delete — 1:1 aus CollectionDetailHeader */ },
+        actions = { /* Add (only isSeries) · Sync (with anchor) · Delete — 1:1 from CollectionDetailHeader */ },
         search = HeaderSearch(
             active = searchActive, query = query, onQueryChange = { query = it },
             onOpen = { searchActive = true }, onClose = { searchActive = false; query = "" },
-            placeholder = /* heutiger Such-Placeholder */,
+            placeholder = /* today's search placeholder */,
         ),
         content = { padding -> LazyVerticalGrid(Fixed(3), …padding…) { items(members){ MemberTile(...) } } },
     ),
 )
 ```
-Das private `CollectionDetailHeader` **entfällt** (sein Titel/Back/Such-Verhalten lebt jetzt im
-`DefaultHeader`; seine Aktionen wandern ins `actions`-Lambda). Popups (`showSyncPanel`/`showAdd`/
-`showDelete`) + `collection==null`-Early-Return + `members`-Filterung bleiben **unverändert** nach bzw. vor
-dem `detail`-Aufruf. `MemberTile` unverändert. Screen-Signatur unverändert.
+The private `CollectionDetailHeader` **is dropped** (its title/back/search behavior now lives in
+`DefaultHeader`; its actions move into the `actions` lambda). Popups (`showSyncPanel`/`showAdd`/
+`showDelete`) + `collection==null` early return + `members` filtering stay **unchanged** after resp. before
+the `detail` call. `MemberTile` unchanged. Screen signature unchanged.
 
-> **Sync-Anchor:** der Sync-Popup hängt an der Position des Sync-Icons (`onSyncAnchor: (IntOffset)`). Das
-> Icon liegt jetzt im `actions`-Lambda — der `onGloballyPositioned`/Anchor-Mechanismus zieht 1:1 mit um.
+> **Sync anchor:** the sync popup anchors at the position of the sync icon (`onSyncAnchor: (IntOffset)`). The
+> icon now lives in the `actions` lambda — the `onGloballyPositioned`/anchor mechanism moves along 1:1.
 
-### 4.7 E-Ink-Invarianten (host-erzwungen)
+### 4.7 E-Ink invariants (host-enforced)
 
-Kein neuer Bewegungs-/Akzent-Pfad. Das Suchfeld erscheint instant (kein Fade); `DefaultHeader` nutzt die
-bestehenden Tokens. Host-erzwungen, nicht Pack-Sache.
+No new motion/accent path. The search field appears instantly (no fade); `DefaultHeader` uses the
+existing tokens. Host-enforced, not a pack matter.
 
-## 5. Swap-Beweis / Preview
+## 5. Swap proof / preview
 
-`HeaderSlotPreview.kt` (existiert) auf die neue `HeaderState`-Form ziehen: der Alternativ-Header nimmt jetzt
-`HeaderState`. **Zusätzlich** einen Preview-Fall mit `search = HeaderSearch(active=true,…)` zeigen (beweist
-die Such-Capability). Nur Debug. (Falls einfacher: bestehende Preview minimal anpassen + einen zweiten
-`@Preview` für den Such-Zustand.)
+Migrate `HeaderSlotPreview.kt` (exists) to the new `HeaderState` form: the alternative header now takes
+`HeaderState`. **Additionally** show one preview case with `search = HeaderSearch(active=true,…)` (proves the
+search capability). Debug only. (If simpler: minimally adjust the existing preview + add a second
+`@Preview` for the search state.)
 
 ## 6. Tests
 
-- **Pure (`SlotFallbackTest.kt`):** die zwei header-Tests auf `resolved.headerSlot` umstellen (statt
-  `resolved.header`), `assertSame(DefaultSlots.header, UiSlots.resolve(UiSlotPack()).headerSlot)` + Override.
-  Echte Umlaute. Die anderen sechs Regionen unberührt. (Optional: ein Test, dass die Kompat-Extension nicht
-  nötig ist für assertSame — nicht erzwingen.)
-- **E2E (Emulator `eink_test`, Test-Komga verbunden):**
-  - Eine Sammlung (Sammlungen-Tab) öffnen: Header = Standard-Leiste (Titel/Back/Add/Sync/Delete) + Lupe;
-    Member-Grid darunter **unverändert**. Lupe tippen → Suchfeld erscheint, Tippen filtert die Member,
-    Schließen kehrt zum Titel zurück. Add/Sync/Delete funktionieren.
-  - Eine Serie + eine Gruppe öffnen: SeriesDetail/GroupBrowse **unverändert** (search=null, Kompat-Pfad).
+- **Pure (`SlotFallbackTest.kt`):** switch the two header tests to `resolved.headerSlot` (instead of
+  `resolved.header`), `assertSame(DefaultSlots.header, UiSlots.resolve(UiSlotPack()).headerSlot)` + override.
+  The other six regions untouched. (Optional: a test that the compat extension is not needed for assertSame — do not enforce.)
+- **E2E (emulator `eink_test`, test Komga connected):**
+  - Open a collection (collections tab): header = standard bar (title/back/add/sync/delete) + magnifier;
+    member grid below **unchanged**. Tap magnifier → search field appears, typing filters the members,
+    closing returns to the title. Add/Sync/Delete work.
+  - Open a series + a group: SeriesDetail/GroupBrowse **unchanged** (search=null, compat path).
 
-## 7. Akzeptanz
+## 7. Acceptance
 
-- `HeaderState`/`HeaderSearch` + `DefaultHeader` (such-fähig); `HeaderSlot` HeaderState-basiert; Kompat-
-  Extension `ResolvedSlots.header(title,onBack,actions)`. Die 4 Produktiv-Call-Sites + Preview **textlich
-  unverändert**.
-- `DetailScaffoldState.search` durchgereicht; `DefaultDetailScaffold` ruft `headerSlot(HeaderState(...))`.
-  SeriesDetail/GroupBrowse verhaltensgleich.
-- `CollectionDetailScreen` nutzt `detail`+`header`-Slot; `CollectionDetailHeader` entfällt; Popups/Filter/
-  MemberTile unverändert; Such-Verhalten (Titel↔Feld) verhaltensgleich. Screen-Signatur unverändert.
-- Pure Tests grün. Compile grün (alle header-Consumer). E2E gezeigt.
-- `architecture-seams.md` (header-Region jetzt HeaderState-Surface mit optionaler Suche; `detail` reicht
-  Suche durch) + `big-picture-and-goals.md` (D1 **vollständig**: alle drei Detail-Routen modular) + Memory-
-  Roadmap im selben Commit nachgezogen.
+- `HeaderState`/`HeaderSearch` + `DefaultHeader` (search-capable); `HeaderSlot` HeaderState-based; compat
+  extension `ResolvedSlots.header(title,onBack,actions)`. The 4 productive call sites + preview **textually
+  unchanged**.
+- `DetailScaffoldState.search` passed through; `DefaultDetailScaffold` calls `headerSlot(HeaderState(...))`.
+  SeriesDetail/GroupBrowse behavior-identical.
+- `CollectionDetailScreen` uses `detail`+`header` slot; `CollectionDetailHeader` dropped; popups/filter/
+  MemberTile unchanged; search behavior (title↔field) behavior-identical. Screen signature unchanged.
+- Pure tests green. Compile green (all header consumers). E2E shown.
+- `architecture-seams.md` (header region now a HeaderState surface with optional search; `detail` passes
+  search through) + `big-picture-and-goals.md` (D1 **complete**: all three detail routes modular) + memory
+  roadmap updated in the same commit.
 
-## 8. Nicht in D1.1 (YAGNI)
+## 8. Not in D1.1 (YAGNI)
 
-`MemberTile` → eigene spätere `member`-tiles-Region. Kein `DetailShell`, kein Hero-als-Surface, kein User-
-Override, kein `ui-api`-Modul. Keine Änderung an HomeHeader/HomeHeaderSearch (eigene Region).
+`MemberTile` → its own later `member`-tiles region. No `DetailShell`, no hero-as-surface, no user
+override, no `ui-api` module. No change to HomeHeader/HomeHeaderSearch (own region).
 
-## Bezug
+## References
 
-Roadmap `…complete-ui-modularity-roadmap.md` · D1-Spec `…detail-routes-modular-D1.md` (086f612) ·
-`architecture-seams.md` · `komga-plugins`-Skill · `HomeHeader.kt` (`HomeHeaderSearch`-Vorbild). Danach: **C1**
-(Reader-Chrome komplett modular).
+Roadmap `…complete-ui-modularity-roadmap.md` · D1 spec `…detail-routes-modular-D1.md` (086f612) ·
+`architecture-seams.md` · `komga-plugins` skill · `HomeHeader.kt` (`HomeHeaderSearch` model). Afterwards: **C1**
+(reader chrome fully modular).

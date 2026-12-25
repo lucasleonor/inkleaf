@@ -43,10 +43,10 @@ import com.inkleaf.ui.slots.UiSlotPack
 import com.inkleaf.ui.slots.UiSlots
 
 /**
- * Das mitgelieferte Default-Pack — der heutige Onyx-Look, verhaltensgleich zu den bisherigen
- * direkten Aufrufen. Fehlt einem Community-Pack ein Slot, greift dieser Wert. Diese Renderer koppeln
- * an app-i18n/-Komponenten (das `KomgaSource`-Äquivalent der UI) und bleiben deshalb in `:app`; der
- * **Vertrag** liegt im Modul `:ui-api` (A1).
+ * The bundled Default-Pack  -  the todays Onyx-Look, consistent to the previous
+ * direct Call. Missing a Community-Pack a Slot, accesses this Value. This Renderer couple
+ * an app-i18n/-Components (the `KomgaSource`-Equivalent the UI) and stay therefore in `:app`; the
+ * **Contract** lies in Module `:ui-api` (A1).
  */
 object DefaultSlots {
     val header: HeaderSlot = { state ->
@@ -65,7 +65,7 @@ object DefaultSlots {
         DefaultSeriesTile(state, modifier)
     }
     val overlay: OverlaySlot = { state ->
-        // Lambda-Receiver ist BoxScope → ruft die BoxScope-Extension mit implizitem Receiver auf.
+        // Lambda receivers are BoxScope → the BoxScope extension is called with the implicit receiver.
         DefaultReaderOverlay(state)
     }
     val detail: DetailSlot = { state ->
@@ -75,7 +75,7 @@ object DefaultSlots {
         DefaultReaderScaffold(state)
     }
 
-    /** Die mitgelieferten Slots als aufgelöstes Pack — Default-Argument für [UiSlots.resolve]. */
+    /** The bundled Slots as resolved Pack  -  Default-Argument for [UiSlots.resolve]. */
     val resolved: ResolvedSlots = ResolvedSlots(
         headerSlot = header,
         homeHeader = homeHeader,
@@ -88,15 +88,15 @@ object DefaultSlots {
     )
 }
 
-/** App-Komfort: resolve gegen das mitgelieferte Default-Pack. */
+/** App-Comfort: resolve against the bundled Default-Pack. */
 fun resolveSlots(pack: UiSlotPack): ResolvedSlots = UiSlots.resolve(pack, DefaultSlots.resolved)
 
 /**
- * Der mitgelieferte such-fähige Onyx-Renderer der Header-Region. Ohne aktive Suche eine
- * [StandardTopAppBar] (bei vorhandener Such-Capability mit vorgelagerter Lupe); bei `search.active`
- * tritt — wie zuvor im Sammlungs-Detail — ein zentriertes Suchfeld an die Stelle des Titels (Back
- * links, Aktionen rechts). Verhaltensgleich zum früheren `CollectionDetailHeader`. E-Ink-Invarianten
- * bleiben host-erzwungen (kein Fade, instant).
+ * The bundled such-capable Onyx-Renderer the Header-Region. Without active Search a
+ * [StandardTopAppBar] (at existing Such-Capability with upstream Lupe); at `search.active`
+ * occurs  -  how before in Collection-Detail  -  a centered search in place of the title (Back
+ * links, Actions right). Consistent to earlier `CollectionDetailHeader`. E-Ink-Invariants
+ * stay host-forced (no Fade, instant).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,19 +104,19 @@ fun DefaultHeader(state: HeaderState) {
     val search = state.search
     if (search != null && search.active) {
         val strings = LocalStrings.current
-        // Such-Focus-State auf dieser Ebene halten (nicht im title-Lambda) — so hängt seine
-        // Lebensdauer am DefaultHeader-Knoten, nicht am title-Slot, der bei Recomposition neu
-        // entstehen könnte (State-Verlust / erneutes onClose).
+        // Such-Focus-State on this Level hold (not in title-Lambda)  -  so depends his
+        // Lifetime am DefaultHeader-Nodes, not am title-Slot, the at Recomposition new
+        // arise could (State-Loss / renewed onClose).
         val focus = remember { FocusRequester() }
-        // Erst schließen, wenn das Feld den Fokus WIEDER verliert (nicht beim initialen
-        // Nicht-Fokus, der sonst sofort schließt) und leer ist.
+        // Only close, if the Feld the Focus AGAIN loses (not at initial
+        // no focus, which would otherwise close it immediately) and are empty.
         var wasFocused by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { focus.requestFocus() }
         TopAppBar(
             title = {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    // Lokale val: [HeaderState] liegt im Modul :ui-api, ein cross-module-Property
-                    // ist nicht smart-castbar.
+                    // Local val: [HeaderState] lies in Module :ui-api, a cross-module-Property
+                    // is not smart-castable.
                     val onBack = state.onBack
                     if (onBack != null) {
                         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
@@ -126,7 +126,7 @@ fun DefaultHeader(state: HeaderState) {
                     EinkSearchBar(
                         query = search.query,
                         onQueryChange = search.onQueryChange,
-                        // Action-Icon der Bar (immer sichtbar) = X → schließt die Suche zurück zum Titel.
+                        // Action-Icon the Bar (always visible) = X → closes the Search back to Title.
                         onSubmit = search.onClose,
                         actionIcon = AppIcons.Close,
                         actionLabel = strings.clearSearch,

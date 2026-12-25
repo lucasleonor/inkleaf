@@ -47,12 +47,12 @@ import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
  * Full-height bookmarks panel for the novel-reader settings sheet's bookmarks tab. Owns a **pinned**
- * (non-scrolling) top area — the default-marker selector for *new* bookmarks plus a multi-select
- * action bar — and a scrolling list below. Replaces the former frameless `NovelBookmarkList`.
+ * (non-scrolling) top area  -  the default-marker selector for *new* bookmarks plus a multi-select
+ * action bar  -  and a scrolling list below. Replaces the former frameless `NovelBookmarkList`.
  *
  * Selection state is **local** to this composable ([selected]): a row's checkbox toggles its id, and
  * tapping a row's text jumps **only when nothing is selected**, so multi-select and jump never fight.
- * The screen owns the colour modal — this panel just emits [onPickColor] with the affected ids.
+ * The screen owns the colour modal  -  this panel just emits [onPickColor] with the affected ids.
  *
  * Each bookmark carries its own [NovelBookmark.markerStyle] and [NovelBookmark.color]; the per-row
  * swatch shows that colour, and the pinned selector sets the default for *new* bookmarks only.
@@ -259,7 +259,7 @@ private fun MarkerModeMenuItem(style: String, label: String, onPick: (String) ->
 }
 
 /**
- * A single scrolling bookmark row — kept deliberately COMPACT (≈half the previous height, request
+ * A single scrolling bookmark row  -  kept deliberately COMPACT (≈half the previous height, request
  * 2026-06-16): ONE text line (the label, or the bookmarked word when unnamed) instead of a
  * label+2-line-snippet stack, and 36dp [CompactIconButton]s instead of the 48dp [IconButton]s that
  * forced the old tall row.
@@ -362,7 +362,7 @@ private fun ColorSwatch(color: Color, onClick: () -> Unit) {
     )
 }
 
-/** Strong [onSurface] when actionable, muted [onSurfaceVariant] when disabled — readable on E-Ink. */
+/** Strong [onSurface] when actionable, muted [onSurfaceVariant] when disabled  -  readable on E-Ink. */
 @Composable
 private fun actionTint(enabled: Boolean): Color =
     if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant

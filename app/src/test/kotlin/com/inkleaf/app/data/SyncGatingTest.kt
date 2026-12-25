@@ -5,10 +5,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SyncGatingTest {
-    @Test fun `EINK erlaubt keinen aggressiven Sync`() {
+    @Test fun `EINK disallows aggressive sync`() {
         assertFalse(aggressiveSyncAllowed("EINK"))
     }
-    @Test fun `SMARTPHONE erlaubt aggressiven Sync`() {
+    @Test fun `SMARTPHONE allows aggressive sync`() {
         assertTrue(aggressiveSyncAllowed("SMARTPHONE"))
     }
 }

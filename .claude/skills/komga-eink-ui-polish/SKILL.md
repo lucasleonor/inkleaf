@@ -3,384 +3,379 @@ name: komga-eink-ui-polish
 description: Use at the START of any UI/visual task in the Komga-Reader app (Jetpack Compose, Onyx Boox Go Color 7 Gen2). Entry point + index for the Komga UI — the device-native "Onyx-look" design language, the three device classes (mono E-Ink / colour E-Ink Kaleido / LCD) on two orthogonal axes (motion ⟂ accent colour), component catalogue, tokens, Lucide/AppIcons, settings architecture, anti-patterns. Routes to the domain skills (viewer-type, guided-comic, colour-filter), to frontend-design for LCD craft, and to android-development / chrisbanes-skills for Kotlin/Compose design patterns and code conventions (E-Ink invariants override them). Building or refactoring a screen, component, dialog, theme, indicator, list, reader chrome — start here.
 ---
 
-# Komga UI — Design-Philosophie & Index
+# Komga UI — design philosophy & index
 
-Einstiegspunkt für **jede** UI-Arbeit in `app/` dieses Projekts. Er trägt die Design-Sprache
-(„Onyx-Boox-Look") **und** die Geräteklassen-Disziplin, und verweist auf die fokussierten
-Domain-Skills. Lade ihn zuerst, dann den passenden Sub-Skill.
+Entry point for **every** UI task in `app/` of this project. It carries the design language
+("Onyx Boox look") **and** the device-class discipline, and points to the focused
+domain skills. Load it first, then the matching sub-skill.
 
-> Design-Sprache extrahiert aus der **Stock-Firmware der Onyx Boox Go Color 7 Gen2**. Ziel: die App
-> fühlt sich **nativ zum Gerät** an — flach, maximaler Kontrast, Tiefe über Rahmen statt Schatten,
-> keine Bewegung auf E-Ink. Onyx-Icon-Assets sind proprietär; wir treffen ihre Form-Sprache mit
-> **Lucide-Icons** (E-Ink-getunt auf 2.5px Stroke), kopieren keine Assets.
+> Design language extracted from the **stock firmware of the Onyx Boox Go Color 7 Gen2**. Goal: the app
+> should feel **native to the device** — flat, maximum contrast, depth via borders instead of shadows,
+> no motion on E-Ink. Onyx icon assets are proprietary; we match their formal language with
+> **Lucide icons** (E-Ink-tuned to 2.5px stroke), we don't copy any assets.
 
-> **Begleit-Skill für LCD-Craft:** Für die kreative Umsetzung auf **Nicht-E-Ink** (LCD-Phone/-Tablet,
-> wo Bewegung + Farbe erlaubt sind) zusätzlich `frontend-design` laden. Dieser Skill liefert **Regeln
-> & Bausteine + die E-Ink-Invarianten**; `frontend-design` die **Design-Qualität** für den
-> Bewegungs-/Farb-Pfad. Sie widersprechen sich nicht — die E-Ink-Designsprache ist auf mono/Farb-E-Ink
-> Pflicht, auf LCD bewusst **nicht** das Ziel.
+> **Companion skill for LCD craft:** for the creative implementation on **non-E-Ink** (LCD phone/tablet,
+> where motion + color are allowed) additionally load `frontend-design`. This skill provides **rules
+> & building blocks + the E-Ink invariants**; `frontend-design` the **design quality** for the
+> motion/color path. They don't contradict each other — the E-Ink design language is mandatory on mono/color E-Ink,
+> on LCD deliberately **not** the goal.
 
-## Die Wirbelsäule: drei Geräteklassen, zwei orthogonale Achsen
+## The backbone: three device classes, two orthogonal axes
 
-Das Zielgerät ist **nicht binär.** „E-Ink vs. Smartphone" wirft zwei *unabhängige* Achsen zusammen,
-die getrennt gehören (siehe `big-picture-and-goals.md` → „Geräteklassen sind nicht binär"):
+The target device is **not binary**. "E-Ink vs. smartphone" conflates two *independent* axes,
+which belong apart (see `big-picture-and-goals.md` → "Device classes are not binary"):
 
-| Klasse | `allowsMotion` | `allowsAccentColor` | Konsequenz fürs UI |
+| Class | `allowsMotion` | `allowsAccentColor` | UI consequence |
 |---|---|---|---|
-| mono E-Ink | **false** | **false** | keine Bewegung, monochrom (schwarz/weiß-Akzent) |
-| Farb-E-Ink (Kaleido) | **false** | **false** | keine Bewegung, **UI-Akzent Schwarz** (Cover-Farbe via Color-Filter, separat) |
-| LCD-Phone/-Tablet | **true** | **true** | Bewegung + Farbe erlaubt (hier glänzt `frontend-design`) |
+| mono E-Ink | **false** | **false** | no motion, monochrome (black/white accent) |
+| color E-Ink (Kaleido) | **false** | **false** | no motion, **UI accent black** (cover color via color filter, separate) |
+| LCD phone/tablet | **true** | **true** | motion + color allowed (this is where `frontend-design` shines) |
 
-> **User-Entscheidung (auf echter Go Color 7 verifiziert):** der E-Ink-Modus ist beim UI-Akzent
-> **monochrom — auch auf Kaleido Schwarz** (`DisplayMode.EINK` setzt `allowsAccentColor = false`,
-> unabhängig von `canColor`). Farbe der **Cover/Seiten** regelt der Color-Filter, nicht der Akzent.
-> Das Modell behält beide Achsen (kein binäres `isEink`); nur der E-Ink-Modus wählt Schwarz.
+> **User decision (verified on a real Go Color 7):** the E-Ink mode is **monochrome in the
+> UI accent — even on Kaleido black** (`DisplayMode.EINK` sets `allowsAccentColor = false`,
+> independent of `canColor`). The color of **covers/pages** is governed by the color filter, not the accent.
+> The model keeps both axes (no binary `isEink`); only the E-Ink mode chooses black.
 
-**Quelle der Wahrheit (Ist, verdrahtet):** `DisplayBehavior(allowsMotion, allowsAccentColor)`
-(`domain/model/DisplayBehavior.kt`), abgeleitet via `displayBehaviorFor(mode, capabilities)` in
-`MainActivity`, in die UI gereicht als **`LocalDisplayBehavior.current`**
-(`app/ui/components/LoadingIndicator.kt`). `LocalEinkMode` ist die **abgeleitete dünne Brücke**
-`!allowsMotion` — bleibt für bestehende Animations-Gates, ist aber **nicht** die Stelle für *neues*
-modus-sensitives Verhalten.
+**Source of truth (current, wired):** `DisplayBehavior(allowsMotion, allowsAccentColor)`
+(`domain/model/DisplayBehavior.kt`), derived via `displayBehaviorFor(mode, capabilities)` in
+`MainActivity`, handed into the UI as **`LocalDisplayBehavior.current`**
+(`app/ui/components/LoadingIndicator.kt`). `LocalEinkMode` is the **derived thin bridge**
+`!allowsMotion` — stays for existing animation gates, but is **not** the place for *new*
+mode-sensitive behavior.
 
-**Die Pro-Element-Regel:** Jedes UI-Stück beantwortet **beide** Achsen getrennt:
-- **Bewegung?** → `LocalDisplayBehavior.current.allowsMotion` (bzw. `LocalEinkMode` = `!allowsMotion`
-  für bestehende Gates). Siehe `animation-gating.md` — jede Animation hat einen bewegungsfreien Pfad.
-- **Farbe/Akzent?** → `LocalDisplayBehavior.current.allowsAccentColor`. Akzentfarbe **nur** hinter
-  diesem Gate, **nie** unkonditional, **nie** an `allowsMotion`/`LocalEinkMode` koppeln (das ist die
-  *Bewegungs*-Achse). Heute setzt der **E-Ink-Modus `allowsAccentColor = false`** → UI-Akzent Schwarz
-  (auch Kaleido); Akzentfarbe nur im Smartphone-Modus.
+**The per-element rule:** every UI piece answers **both** axes separately:
+- **Motion?** → `LocalDisplayBehavior.current.allowsMotion` (resp. `LocalEinkMode` = `!allowsMotion`
+  for existing gates). See `animation-gating.md` — every animation has a motion-free path.
+- **Color/accent?** → `LocalDisplayBehavior.current.allowsAccentColor`. Accent color **only** behind
+  this gate, **never** unconditionally, **never** coupled to `allowsMotion`/`LocalEinkMode` (that is the
+  *motion* axis). Today the **E-Ink mode sets `allowsAccentColor = false`** → UI accent black
+  (also Kaleido); accent color only in smartphone mode.
 
-> **Soll/Ist-Ehrlichkeit (docs-match-code):** Die Achse `allowsAccentColor` ist verdrahtet, **aber**
-> `Theme.kt` ist heute monochrom (`primary = Black`/`White`) — es gibt **noch kein Akzent-Farbtoken**
-> und damit **keinen** Consumer von `allowsAccentColor`. In der Praxis rendert daher heute jede Klasse
-> monochrom. Wer das **erste** farbsensitive Element baut: ein **zentrales gedämpftes Akzent-Token** in
-> `Theme.kt` anlegen, **ausschließlich** hinter `allowsAccentColor` lesen, auf echter Kaleido-HW
-> verifizieren („sieht man am LCD" reicht nicht — Kaleido dämpft die Sättigung) und diesen Absatz im
-> selben Commit nachziehen.
+> **Target/current honesty (docs-match-code):** the `allowsAccentColor` axis is wired, **but**
+> `Theme.kt` is monochrome today (`primary = Black`/`White`) — there is **still no accent color token**
+> and thus **no** consumer of `allowsAccentColor`. In practice every class renders monochrome today. Whoever builds the **first** color-sensitive element: create a **central muted accent token** in
+> `Theme.kt`, read it **exclusively** behind `allowsAccentColor`, verify on real Kaleido HW
+> ("you can see it on the LCD" is not enough — Kaleido damps saturation) and update this paragraph in the
+> same commit.
 
-## Index — was wohin gehört
+## Index — what belongs where
 
-| Du baust / brauchst… | → Skill / Regel |
+| You build / need… | → Skill / rule |
 |---|---|
-| Reader-/Viewer-**Modus** wählen (PAGED/WEBTOON/COMIC/NOVEL), `readingDirection` | **`komga-viewer-type-resolution`** |
-| Geführten Comic-Reader (Panel-Zoom, PanelDetector, Tap-Zonen) | **`komga-guided-comic-reader`** |
-| Farbfilter für Cover/Seiten (Kaleido-Sättigung/Kontrast, `ColorProfile`) | **`komga-eink-color-filter`** |
-| LCD-Craft (Bewegung + Farbe erlaubt) — kreative Qualität | **`frontend-design`** |
-| Kotlin/Compose **Design-Patterns** (Slot-API, State-Hoisting, State-Holder/UI-Split, Modifier-Konvention, Flow/Event-Modeling, Recomposition-Perf, Stability) | **`chrisbanes-skills:*`** — *E-Ink-Invarianten schlagen sie* (s. u.) |
-| Android-**Architektur & Namens-/Datei-Konventionen** (Route/Screen-Split, `UiState` sealed interface, Repo-Pattern, Offline-first) | **`android-development`** — *E-Ink-Invarianten schlagen sie* (s. u.) |
-| Animation gaten (jede Bewegung braucht E-Ink-Pfad) | Regel `animation-gating.md` |
-| Verbindliche Kurzfassung der Designsprache (Spec) | Regel `eink-design-language.md` |
-| Warum nicht binär (Geräteklassen, Ziele, Nogos) | Regel `big-picture-and-goals.md` |
-| Chrome/UI-Element austauschbar bauen (modulare UI, Community-Looks) | Regel `big-picture-and-goals.md` → „Modulare UI"/`ui-modularity` |
+| choose reader/viewer **mode** (PAGED/WEBTOON/COMIC/NOVEL), `readingDirection` | **`komga-viewer-type-resolution`** |
+| Guided comic reader (panel zoom, PanelDetector, tap zones) | **`komga-guided-comic-reader`** |
+| Color filter for covers/pages (Kaleido saturation/contrast, `ColorProfile`) | **`komga-eink-color-filter`** |
+| LCD craft (motion + color allowed) — creative quality | **`frontend-design`** |
+| Kotlin/Compose **design patterns** (slot API, state hoisting, state holder/UI split, modifier convention, flow/event modeling, recomposition perf, stability) | **`chrisbanes-skills:*`** — *E-Ink invariants override them* (see below) |
+| Android **architecture & naming/file conventions** (route/screen split, `UiState` sealed interface, repo pattern, offline-first) | **`android-development`** — *E-Ink invariants override them* (see below) |
+| gate animation (every motion needs an E-Ink path) | rule `animation-gating.md` |
+| Binding short version of the design language (spec) | rule `eink-design-language.md` |
+| why not binary (device classes, goals, nogos) | rule `big-picture-and-goals.md` |
+| build chrome/UI element swappable (modular UI, community looks) | rule `big-picture-and-goals.md` → "Modular UI"/`ui-modularity` |
 
-Die Geräteklassen-Disziplin (oben) gilt in **allen** Sub-Skills. **Ziel modulare UI:** jedes
-Chrome-Element (Overlay/Header/Buttons/Navigation/Tiles/Settings) gehört hinter eine adressierbare,
-austauschbare Grenze — nie hart in den Compose-Baum verdrahtet (sonst kann die Community nichts
-ersetzen ohne Fork). Beim Bauen mitdenken.
+The device-class discipline (above) applies in **all** sub-skills. **Modular-UI goal:** every
+chrome element (overlay/header/buttons/navigation/tiles/settings) belongs behind an addressable,
+swappable boundary — never hard-wired into the Compose tree (otherwise the community can replace
+nothing without a fork). Keep that in mind while building.
 
-## Android-/Compose-Handwerk: Quell-Skills — E-Ink schlägt sie
+## Android/Compose craft: source skills — E-Ink beats them
 
-Zwei externe Skill-Familien tragen allgemeines Kotlin/Compose-Handwerk. Lade sie für **Design-Patterns
-und Code-/Namens-Konventionen** — **nicht** für Look oder Verhalten. Look/Bewegung/Farbe/Icons/Dialoge
-diktiert **ausschließlich** dieser Skill + die Projekt-Regeln.
+Two external skill families carry general Kotlin/Compose craft. Load them for **design patterns
+and code/naming conventions** — **not** for look or behavior. Look/motion/color/icons/dialogs
+are dictated **exclusively** by this skill + the project rules.
 
-- **`android-development`** — Architektur- & Datei-/Namens-Konventionen (Route/Screen-Split,
-  `UiState` als sealed interface, `onAction`/explizite Callbacks, Repo-Interface + `OfflineFirst`-Impl,
-  `toModel`/`toEntity`-Mapper, `stateIn(WhileSubscribed(5_000))`). Es ist **NowInAndroid/Material-3-orientiert** —
-  Struktur übernehmen, **Material-Look nie**.
-- **`chrisbanes-skills:*`** — die kanonische Referenz für **einzelne** Compose-Patterns. Lade den
-  passenden Sub-Skill gezielt: `compose-slot-api-pattern`, `compose-state-hoisting`,
+- **`android-development`** — architecture & file/naming conventions (route/screen split,
+  `UiState` as sealed interface, `onAction`/explicit callbacks, repo interface + `OfflineFirst` impl,
+  `toModel`/`toEntity` mapper, `stateIn(WhileSubscribed(5_000))`). It is **NowInAndroid/Material-3-oriented** —
+  adopt the structure, **never** the Material look.
+- **`chrisbanes-skills:*`** — the canonical reference for **individual** Compose patterns. Load the
+  matching sub-skill purposefully: `compose-slot-api-pattern`, `compose-state-hoisting`,
   `compose-state-holder-ui-split`, `compose-modifier-and-layout-style`, `kotlin-flow-state-event-modeling`,
   `compose-state-authoring`, `compose-recomposition-performance`, `compose-stability-diagnostics`,
   `kotlin-types-value-class`, `compose-side-effects`, `compose-animations`.
 
-> **REQUIRED — die E-Ink-/Projekt-Invarianten überschreiben jeden Rat dieser Skills.** Diese Skills kennen
-> weder E-Ink noch die zwei Nähte noch die Geräteklassen-Disziplin. Wo ihr Rat mit etwas in **diesem**
-> Skill oder den `.claude/rules/*` kollidiert, **gewinnt die E-Ink/Projekt-Seite — immer.** Den Buchstaben
-> eines externen Patterns zu befolgen und dabei eine Invariante zu brechen, ist ein Bug, kein „best practice".
+> **REQUIRED — the E-Ink/project invariants override any advice from these skills.** These skills know
+> neither E-Ink nor the two seams nor the device-class discipline. Where their advice collides with anything in **this**
+> skill or the `.claude/rules/*`, **the E-Ink/project side wins — always.** Following the letter
+> of an external pattern while breaking an invariant is a bug, not a "best practice".
 
-**Kollisionen, bei denen die E-Ink/Projekt-Seite gewinnt (Schließe-die-Lücke):**
+**Collisions where the E-Ink/project side wins (close-the-gap):**
 
-| Externer Rat | Hier gilt stattdessen |
+| External advice | Here instead |
 |---|---|
-| `compose-animations` zeigt `AnimatedVisibility`/`animate*AsState` als Standard | **Jede** Bewegung über `allowsMotion`/`LocalEinkMode` gegatet, bewegungsfreier Pfad Pflicht (`animation-gating.md`). Default = **keine** Bewegung. |
-| Material-3-Komponenten (`AlertDialog`, `Checkbox`, `Button`, `OutlinedTextField`, `ListItem`) als Bausteine | **Nie roh.** Erst greppen, geteilte `Eink*`-Komponente nutzen (Ersatztabelle unten). Dialog = `EinkModal`. |
-| Material-Icons / `Icons.*` in Beispielen | **Nur** `AppIcons.<Zweck>` (Lucide). Material-Icons sind aus den Deps raus. |
-| `dynamicColor`/Material-`primary`-Akzent, farbige Indikatoren | UI-Akzent nur hinter `allowsAccentColor`; E-Ink-Modus (mono **+** Kaleido) = Schwarz. Nie an `allowsMotion` koppeln. |
-| `isSystemInDarkTheme()`/Geräte-Boolean als Verhaltens-Gate | Verhalten aus `LocalDisplayBehavior` (zwei Achsen), **nie** ein binäres `isEink`/Boolean (Nogo, `big-picture-and-goals.md`). |
-| Material-Default-`FontWeight.Normal`, disabled-Grau | Zentral `EinkTypography` (Body 500 / Labels 600); disabled-Text explizit `onSurface` (E-Ink-Lesbarkeit). |
-| Multi-Modul-Schnitt `feature:api/impl`, `core:*` aus NowInAndroid | Komga hat **seinen eigenen** Modulschnitt (`domain`/`source-api`/`ui-api`/`app`/…) + die zwei Nähte. **Nicht** auf NiA umbauen — `architecture-seams.md` ist maßgeblich. |
+| `compose-animations` shows `AnimatedVisibility`/`animate*AsState` as standard | **Every** motion gated via `allowsMotion`/`LocalEinkMode`, motion-free path mandatory (`animation-gating.md`). Default = **no** motion. |
+| Material-3 components (`AlertDialog`, `Checkbox`, `Button`, `OutlinedTextField`, `ListItem`) as building blocks | **Never raw.** Grep first, use the shared `Eink*` component (replacement table below). Dialog = `EinkModal`. |
+| Material icons / `Icons.*` in examples | **Only** `AppIcons.<purpose>` (Lucide). Material icons are out of the deps. |
+| `dynamicColor`/Material `primary` accent, colored indicators | UI accent only behind `allowsAccentColor`; E-Ink mode (mono **+** Kaleido) = black. Never couple to `allowsMotion`. |
+| `isSystemInDarkTheme()`/device boolean as a behavior gate | Behavior from `LocalDisplayBehavior` (two axes), **never** a binary `isEink`/boolean (nogo, `big-picture-and-goals.md`). |
+| Material default `FontWeight.Normal`, disabled gray | Central `EinkTypography` (body 500 / labels 600); disabled text explicitly `onSurface` (E-Ink readability). |
+| Multi-module cut `feature:api/impl`, `core:*` from NowInAndroid | Komga has **its own** module cut (`domain`/`source-api`/`ui-api`/`app`/…) + the two seams. **Don't** rebuild it like NiA — `architecture-seams.md` is authoritative. |
 
-**Konventionen, die wir übernehmen (Design-Pattern + Sprach-/Namens-Konvention):**
+**Conventions we adopt (design patterns + language/naming):**
 
-| Konvention (Quelle) | Regel für neue Komponenten/VMs hier |
+| Convention (source) | Rule for new components/VMs here |
 |---|---|
-| **Slot-API statt Primitiv-Flut** (`compose-slot-api-pattern`) | Variiert Inhalt pro Aufrufer → `@Composable () -> Unit`-Slots, **keine** `title: String, …icon: ImageVector?, showX: Boolean`-Anhäufung. Deckt sich mit der Slot-Naht (`UiSlotPack`/Capability-Surfaces) — auf **neue** Komponenten anwenden. |
-| **State-Holder/UI-Split** (`compose-state-holder-ui-split`) | `XRoute(viewModel)` sammelt State/Effekte + verdrahtet → `XScreen(state, onAbc, modifier)` ist pur (nur State + Callbacks), previewbar. Entspricht den `*Route.kt`/`Viewer`-Mustern — so weiterführen. |
-| **`modifier`-Parameter-Konvention** (`compose-modifier-and-layout-style`) | Layout-Composable bekommt `modifier: Modifier = Modifier`, **exakt so benannt**, **nach** Pflicht-Params, **vor** Content-Lambdas, auf den Root angewandt. Kein hartes `.fillMaxWidth()` auf dem Root. Modifier-Kette als **ein** fluenter Ausdruck. |
-| **UiState als sealed interface** (`android-development`) | `sealed interface XUiState { data object Loading; data class Success(...); data class Error(...) }` statt loser Bools/Nullables. |
-| **Flow/Event-Modeling** (`kotlin-flow-state-event-modeling`) | State: `StateFlow` via `stateIn(WhileSubscribed(5_000))`, **keine** Sentinel-Werte (Phasing). One-shot-Events (Navigation/Snackbar): `Channel(BUFFERED).receiveAsFlow()`, **nicht** `SharedFlow`. |
-| **collectAsStateWithLifecycle** (`compose-state-holder-ui-split`) | In `*Route`-Composables `collectAsStateWithLifecycle()` statt `collectAsState()`. |
-| **Stability/Value-Class** (`kotlin-types-value-class`, `compose-stability-diagnostics`) | Bei Recompose-Hotspots: `@JvmInline value class` für ID-Wrapper, stabile Parameter-Typen prüfen (Compiler-Report) — **bevor** man eine Bewegung „optimiert" (auf E-Ink gibt es eh keine). |
+| **Slot API instead of primitive flood** (`compose-slot-api-pattern`) | Varies content per caller → `@Composable () -> Unit` slots, **no** `title: String, …icon: ImageVector?, showX: Boolean` pile-up. Coincides with the slot seam (`UiSlotPack`/capability surfaces) — apply to **new** components. |
+| **State holder/UI split** (`compose-state-holder-ui-split`) | `XRoute(viewModel)` collects state/effects + wires → `XScreen(state, onAbc, modifier)` is pure (only state + callbacks), previewable. Matches the `*Route.kt`/`Viewer` patterns — continue like this. |
+| **`modifier` parameter convention** (`compose-modifier-and-layout-style`) | Layout composable gets `modifier: Modifier = Modifier`, **named exactly like that**, **after** required params, **before** content lambdas, applied to the root. No hard `.fillMaxWidth()` on the root. Modifier chain as **one** fluent expression. |
+| **UiState as sealed interface** (`android-development`) | `sealed interface XUiState { data object Loading; data class Success(...); data class Error(...) }` instead of loose bools/nullables. |
+| **Flow/event modeling** (`kotlin-flow-state-event-modeling`) | State: `StateFlow` via `stateIn(WhileSubscribed(5_000))`, **no** sentinel values (phasing). One-shot events (navigation/snackbar): `Channel(BUFFERED).receiveAsFlow()`, **not** `SharedFlow`. |
+| **collectAsStateWithLifecycle** (`compose-state-holder-ui-split`) | In `*Route` composables `collectAsStateWithLifecycle()` instead of `collectAsState()`. |
+| **Stability/value class** (`kotlin-types-value-class`, `compose-stability-diagnostics`) | At recomposition hotspots: `@JvmInline value class` for ID wrappers, check stable parameter types (compiler report) — **before** "optimizing" a motion (there is no motion on E-Ink anyway). |
 
-Namens-Konvention bleibt projektweit: Komponenten `Eink*`/semantischer Zweck, Icons `AppIcons.<Zweck>`,
-View*-Split `*Route`/`*Screen`, Sub-Skill-Patterns **innerhalb** dieser Grenzen — nie gegen sie.
+Naming convention stays project-wide: components `Eink*`/semantic purpose, icons `AppIcons.<purpose>`,
+view split `*Route`/`*Screen`, sub-skill patterns **within** these boundaries — never against them.
 
-## Token-Quelle (Single Source of Truth)
+## Token source (single source of truth)
 
-| Token | Wert | Verwendung |
+| Token | Value | Usage |
 |-------|------|-----------|
-| `outline` (colorScheme) | Schwarz / invertiert Weiß | **starke** Rahmen: Modals, aktive Elemente |
-| `outlineVariant` (colorScheme) | `#777777` / `#8A8A8A` | **Hairline** für Tiles/Cards/Divider (mittelgrau — auf E-Ink sichtbar) |
-| Radius small/medium/large | 6 / 8 / 12 dp | Standard Compose `Shapes` |
-| `EinkTokens.tileRadius` | 10 dp | Settings-Tiles, Quick-Action-Kacheln |
-| `EinkTokens.hairline` | 1.5 dp | Card-/Tile-/Row-Rahmen (dünner wird auf E-Ink unsichtbar) |
-| `EinkTokens.strongBorder` | 2 dp | Modal-Rand (immer schwarz) |
-| `EinkTokens.screenPadding` | 16 dp | Screen-Rand |
-| `EinkTokens.sectionGap` | 16 dp | zwischen Sektionen |
-| `EinkTokens.tileGap` | 8 dp | im Tile-Grid |
-| Icon-Größe | 24 dp Standard, 28 dp Bottom-Nav, 20 dp inline | |
+| `outline` (colorScheme) | black / inverted white | **strong** borders: modals, active elements |
+| `outlineVariant` (colorScheme) | `#777777` / `#8A8A8A` | **hairline** for tiles/cards/dividers (medium gray — visible on E-Ink) |
+| Radius small/medium/large | 6 / 8 / 12 dp | standard Compose `Shapes` |
+| `EinkTokens.tileRadius` | 10 dp | settings tiles, quick-action tiles |
+| `EinkTokens.hairline` | 1.5 dp | card/tile/row borders (thinner becomes invisible on E-Ink) |
+| `EinkTokens.strongBorder` | 2 dp | modal border (always black) |
+| `EinkTokens.screenPadding` | 16 dp | screen margin |
+| `EinkTokens.sectionGap` | 16 dp | between sections |
+| `EinkTokens.tileGap` | 8 dp | in the tile grid |
+| Icon size | 24 dp standard, 28 dp bottom nav, 20 dp inline | |
 
-Hairline (`outlineVariant`) für ruhige Flächen (Tiles, Listenzeilen), **schwarzer** `outline` nur für
-Betonung und **immer** für Modals. **Akzent-/Farbtoken: siehe Soll/Ist-Hinweis oben** — heute keins.
+Hairline (`outlineVariant`) for calm surfaces (tiles, list rows), **black** `outline` only for
+emphasis and **always** for modals. **Accent/color token: see the target/current note above** — none today.
 
-## Baustein-Katalog (`ui/components/`)
+## Component catalogue (`ui/components/`)
 
-> **Erst suchen, nie roh bauen (verbindlich).** Bevor du ein Chrome-Stück baust (Suchfeld, TopBar,
-> Tile, Listenzeile, Dialog, Toggle, Auswahl), **grep zuerst** nach einer bestehenden `Eink*`-/
-> geteilten Komponente und nutze **dieselbe** wie der Rest der App — nie ein rohes Material-Control,
-> nie ein Eigenbau neben einem existierenden Muster. Fehlt eine, ergänze sie **in `ui/components/`**
-> (nicht lokal duplizieren). Real passiert: rohes Suchfeld/eigene TopBar gebaut, obwohl `EinkSearchBar`
-> + die `HomeScreen`-`TopAppBar` existierten → „sieht anders aus als der Rest der App".
+> **Search first, never build raw (binding).** Before you build a chrome piece (search field, top bar,
+> tile, list row, dialog, toggle, choice), **grep first** for an existing `Eink*`/shared
+> component and use **the same** one as the rest of the app — never a raw Material control,
+> never a custom build next to an existing pattern. If one is missing, add it **in `ui/components/`**
+> (don't duplicate locally). Really happened: raw search field/own top bar built although `EinkSearchBar`
+> + the `HomeScreen` `TopAppBar` existed → "looks different from the rest of the app".
 
-| Statt (roh/Material) | nutze (geteilt) |
+| Instead of (raw/Material) | use (shared) |
 |---|---|
-| `OutlinedTextField` als **Suche** | **`EinkSearchBar`** |
-| `Checkbox` | `ChoiceRow` (Häkchen) |
-| `FilterChip` / `RadioButton` | `SegmentedChoiceRow` bzw. `ChoiceRow` |
+| `OutlinedTextField` as **search** | **`EinkSearchBar`** |
+| `Checkbox` | `ChoiceRow` (checkmark) |
+| `FilterChip` / `RadioButton` | `SegmentedChoiceRow` resp. `ChoiceRow` |
 | `Button` | `EinkOutlinedButton` |
-| eigene TopBar / `SubPageScaffold` in einem Tab | **dieselbe** `TopAppBar` wie `HomeScreen` (Box: Back · Titel/Suche · Aktionen) |
-| `AlertDialog` | `EinkModal` (Titel optional — leer = ohne Kopf, kompakt) |
-| Status-/Kontext-Dropdown | `AnchoredMenuPopup` (Outside-Tap schließt) |
-| Cover-Kachel / Collage / Listenzeile | `CollageTile` · `CompositeCover` · `EntityListRow` · `TileTitleBand` |
+| own top bar / `SubPageScaffold` in a tab | **the same** `TopAppBar` as `HomeScreen` (box: back · title/search · actions) |
+| `AlertDialog` | `EinkModal` (title optional — empty = without header, compact) |
+| status/context dropdown | `AnchoredMenuPopup` (outside tap closes) |
+| cover tile / collage / list row | `CollageTile` · `CompositeCover` · `EntityListRow` · `TileTitleBand` |
 
-### Bottom-Menubar — `EinkBottomBar`
-Haupt-Navigation. Flach, gleich breite Items, **Icon über Label**, Outlined-Icon (28 dp) + ~11 sp Label.
-Aktives Item: **kurzer Akzent-Balken (3 dp) über dem Icon** + Label fett. Reihenfolge fix: primärer Tab
-**links**, Einstellungen **rechts**. Aktueller Satz: `Bibliothek · Gruppen · Plugins(bald) · Einstellungen`.
-> **Akzent-Balken-Farbe:** liest `LocalDesignTokens.current.accent` (hinter `allowsAccentColor`) —
-> **E-Ink-Modus (mono + Kaleido) → Schwarz**, LCD/Smartphone → Akzent (Indigo). Die **Mechanik**
-> (Balken, kein Material-Indikator, keine Animation) bleibt über alle Klassen gleich — nur die Farbe verzweigt.
+### Bottom menu bar — `EinkBottomBar`
+Main navigation. Flat, equally wide items, **icon above label**, outlined icon (28 dp) + ~11 sp label.
+Active item: **short accent bar (3 dp) above the icon** + bold label. Fixed order: primary tab
+**left**, settings **right**. Current set: `Library · Groups · Plugins(soon) · Settings`.
+> **Accent bar color:** reads `LocalDesignTokens.current.accent` (behind `allowsAccentColor`) —
+> **E-Ink mode (mono + Kaleido) → black**, LCD/smartphone → accent (indigo). The **mechanics**
+> (bar, no Material indicator, no animation) stay the same across all classes — only the color branches.
 
-### Top-Action-Leiste
-Nur Icons (kein Text) rechts in der `TopAppBar`, Outlined, 24 dp. Nur **funktionierende** Aktionen —
-keine Dead-Buttons. Links optional View-Toggle-Cluster.
+### Top action bar
+Icons only (no text) on the right of the `TopAppBar`, outlined, 24 dp. Only **working** actions —
+no dead buttons. Left optional view-toggle cluster.
 
-### Tile (Kachel) — `SettingsTile` / `Tile`
-Rechteck mit **Hairline-Rahmen** (`outlineVariant`), Radius 10 dp, Padding 14–16 dp. **Icon links** (24 dp)
-· Titel (titleSmall) + Summary (bodySmall, `onSurfaceVariant`) · Chevron-rechts bei Drill-in. Zwei-Spalten-
-Grid auf dem Landing (`GridCells.Fixed(2)`, `tileGap`). Summary zeigt den **aktuellen Wert**.
+### Tile — `SettingsTile` / `Tile`
+Rectangle with **hairline border** (`outlineVariant`), radius 10 dp, padding 14–16 dp. **Icon left** (24 dp)
+· title (titleSmall) + summary (bodySmall, `onSurfaceVariant`) · chevron right on drill-in. Two-column
+grid on the landing (`GridCells.Fixed(2)`, `tileGap`). Summary shows the **current value**.
 
-### Listenzeile / Auswahl — `ChoiceRow`
-Volle Breite, `selectable`, Label links + **Häkchen rechts wenn gewählt** (ruhiger auf E-Ink als
-RadioButton). Hairline-Divider zwischen Zeilen.
+### List row / choice — `ChoiceRow`
+Full width, `selectable`, label left + **checkmark right when selected** (calmer on E-Ink than
+radio button). Hairline divider between rows.
 
-### Sub-Page-Gerüst — `SubPageScaffold`
-`Scaffold` + `TopAppBar` mit Titel + Zurück-Pfeil, scrollender Body mit `screenPadding`.
+### Sub-page scaffold — `SubPageScaffold`
+`Scaffold` + `TopAppBar` with title + back arrow, scrolling body with `screenPadding`.
 
 ### Modal — `EinkModal`
-**Immer schwarzer Rand** (`strongBorder`, `outline`), weiße Surface, Radius `large`. `Dialog` + bordered
-`Surface`, **nicht** das nackte `AlertDialog`. Sticky-Titel oben, Aktionen unten (Bestätigen rechts,
-Abbrechen links). Genau **ein** Modal gleichzeitig.
+**Always black border** (`strongBorder`, `outline`), white surface, radius `large`. `Dialog` + bordered
+`Surface`, **not** the naked `AlertDialog`. Sticky title on top, actions at the bottom (confirm right,
+cancel left). Exactly **one** modal at a time.
 
-### Empty-State
-Zentrierte Line-Art/Icon + Label + darunter gestapelte **full-width Outlined-Buttons** für Primäraktionen.
+### Empty state
+Centered line art/icon + label + below stacked **full-width outlined buttons** for primary actions.
 
-## Icon-System: Lucide via zentrale `AppIcons`-Registry (Pflicht)
+## Icon system: Lucide via the central `AppIcons` registry (mandatory)
+**No Material icons** (`material-icons-extended` is removed from the Gradle deps). Instead
+**Lucide glyphs** as `ImageVector`, **generated** from the Lucide MIT SVGs with an E-Ink-suitable
+**stroke 2.5px** (instead of Lucide's 2px default).
 
-**Keine Material-Icons** (`material-icons-extended` ist aus den Gradle-Deps entfernt). Stattdessen
-**Lucide-Glyphen** als `ImageVector` aus den Lucide-MIT-SVGs **generiert** mit E-Ink-tauglichem
-**Stroke 2.5px** (statt Lucides 2px-Default).
+**Three layers:**
+1. `tools/icons/` — Node generator (`icon-set.mjs` lists glyphs, `lib/svg-to-pathdata.mjs` pure +
+   unit-tested, `generate.mjs` emits Kotlin).
+2. `app/ui/icons/LucideIcons.kt` — **generated**, do NOT edit by hand. Holds the `ImageVector`s + the
+   central **`STROKE` constant** (stroke tunable **without** regeneration).
+3. `app/ui/icons/AppIcons.kt` — **SSOT**. Semantic names (purpose, not glyph) → Lucide glyph.
+   **The UI uses exclusively `AppIcons.*`.**
 
-**Drei Schichten:**
-1. `tools/icons/` — Node-Generator (`icon-set.mjs` listet Glyphen, `lib/svg-to-pathdata.mjs` pure +
-   unit-getestet, `generate.mjs` emittiert Kotlin).
-2. `app/ui/icons/LucideIcons.kt` — **generiert**, NICHT von Hand editieren. Hält `ImageVector`s + die
-   zentrale **`STROKE`-Konstante** (Stroke tunbar **ohne** Neu-Generierung).
-3. `app/ui/icons/AppIcons.kt` — **SSOT**. Semantische Namen (Zweck, nicht Glyph) → Lucide-Glyph.
-   **Die UI nutzt ausschließlich `AppIcons.*`.**
+**Rule:** in `app/` **never** `androidx.compose.material.icons.*` and **never** `LucideIcons.*` directly —
+always `AppIcons.<purpose>`. One variant per purpose (outline), no **stylistic** filled/outlined mix.
+**Exception:** a **filled** glyph as the **active state** of the same outline glyph is allowed/desired
+(e.g. bookmark set) — via `lucideFilled(...)` in `LucideIcons.kt` + its own `AppIcons` entry
+(`BookmarkFilled`); `Icon(...)` tints it like any other.
+(`androidx.compose.material3.Icon` — the composable — stays.)
 
-**Regel:** In `app/` **nie** `androidx.compose.material.icons.*` und **nie** `LucideIcons.*` direkt —
-immer `AppIcons.<Zweck>`. Eine Variante pro Zweck (Outline), kein **stilistischer** Filled/Outlined-Mix.
-**Ausnahme:** ein **gefülltes** Glyph als **Aktiv-Zustand** desselben Outline-Glyphs ist erlaubt/erwünscht
-(z. B. Lesezeichen gesetzt) — via `lucideFilled(...)` in `LucideIcons.kt` + eigener `AppIcons`-Eintrag
-(`BookmarkFilled`); `Icon(...)` tönt es wie jedes andere.
-(`androidx.compose.material3.Icon` — das Composable — bleibt.)
+**New icon:** glyph on [lucide.dev/icons](https://lucide.dev/icons) → extend `icon-set.mjs` →
+`cd tools/icons && npm run generate` → set the semantic entry in `AppIcons.kt` → the call site uses
+`AppIcons.<purpose>`. **Adjust stroke:** only `STROKE` in `LucideIcons.kt`. Verify on a real Boox/`eink_test`
+(too thin = pale on E-Ink).
 
-**Neues Icon:** Glyph auf [lucide.dev/icons](https://lucide.dev/icons) → `icon-set.mjs` ergänzen →
-`cd tools/icons && npm run generate` → `AppIcons.kt` semantischen Eintrag setzen → Aufrufstelle nutzt
-`AppIcons.<Zweck>`. **Stroke anpassen:** nur `STROKE` in `LucideIcons.kt`. Auf echter Boox/`eink_test`
-verifizieren (zu dünn = blass auf E-Ink).
+### Animated icons: `AnimatedAppIcon` (LCD) — but E-Ink does NOT rotate
 
-### Animierte Icons: `AnimatedAppIcon` (LCD) — aber E-Ink dreht NICHT
+`AnimatedAppIcon(imageVector, animation, running, …)` (`app/ui/components/AnimatedAppIcon.kt`) is the
+**one** home for moving icons — motion is decided centrally here via `LocalEinkMode`, never at the
+caller. `IconAnimation` = additive vocabulary (`SpinClockwise`, `BobVertical`); new animation = new
+variant + branch in `iconAnimationPlan`. **Never** move an icon with raw `rotate`/`animate*` directly.
+Concretizes `animation-gating.md`.
 
-`AnimatedAppIcon(imageVector, animation, running, …)` (`app/ui/components/AnimatedAppIcon.kt`) ist die
-**eine** Heimat für bewegte Icons — Bewegung wird hier zentral über `LocalEinkMode` entschieden, nie am
-Aufrufer. `IconAnimation` = additives Vokabular (`SpinClockwise`, `BobVertical`); neue Animation = neue
-Variante + Branch in `iconAnimationPlan`. **Nie** ein Icon mit rohem `rotate`/`animate*` direkt bewegen.
-Konkretisiert `animation-gating.md`.
+**HW finding (2026-06-16, Go Color 7 Gen2): smooth rotation/bob does NOT render visibly on E-Ink.** A
+`graphicsLayer` rotation over 400 ms produces intermediate frames that the panel does not push through in normal GC refresh → the icon simply stays static. This matches the `LoadingIndicator` decision
+(static "Loading…" text instead of a spinner). **Sub-pixel motion is not valid feedback on E-Ink** —
+only a **discrete state change** (different glyph / different text) refreshes reliably. `AnimatedAppIcon`
+is thus effectively **only the LCD path**; don't expect anything on E-Ink.
 
-**HW-Befund (2026-06-16, Go Color 7 Gen2): glatte Rotation/Bob rendert auf E-Ink NICHT sichtbar.** Eine
-`graphicsLayer`-Rotation über 400 ms erzeugt Zwischenframes, die das Panel im normalen GC-Refresh nicht
-durchschiebt → das Icon bleibt schlicht statisch. Das deckt sich mit der `LoadingIndicator`-Entscheidung
-(statischer „Lädt…"-Text statt Spinner). **Sub-Pixel-Bewegung ist auf E-Ink kein gültiges Feedback** —
-nur ein **diskreter Zustandswechsel** (anderer Glyph / anderer Text) refresht zuverlässig. `AnimatedAppIcon`
-ist damit effektiv **nur der LCD-Pfad**; auf E-Ink nichts erwarten.
+**Sync-/reload-/refresh buttons: `SyncIconButton`** (`app/ui/components/SyncIconButton.kt`) — the shared
+home of **all** sync buttons (`shared-structure-before-variants`). **LCD:** `AnimatedAppIcon(SpinClockwise)`
+spins while `syncing`. **E-Ink:** the glyph **switches discretely** to an hourglass (`AppIcons.Busy` →
+Lucide `hourglass`) while `syncing`, back to `Refresh` when done — a state change, refreshes.
+Every refresh button uses this instead of `IconButton { Icon(AppIcons.Refresh) }`.
 
-**Sync-/Reload-/Refresh-Buttons: `SyncIconButton`** (`app/ui/components/SyncIconButton.kt`) — die geteilte
-Heimat **aller** Sync-Buttons (`shared-structure-before-variants`). **LCD:** `AnimatedAppIcon(SpinClockwise)`
-dreht während `syncing`. **E-Ink:** der Glyph **wechselt diskret** auf eine Sanduhr (`AppIcons.Busy` →
-Lucide `hourglass`) solange `syncing`, zurück auf `Refresh` wenn fertig — ein State-Wechsel, refresht.
-Jeder Refresh-Button nutzt das statt `IconButton { Icon(AppIcons.Refresh) }`.
+**Keep the `syncing` flag with a minimum duration:** `holdSpinning()` (`app/ui/common/SyncSpin.kt`, default 700 ms)
+wraps the sync work in the VM (`CollectionsViewModel.syncing`, `PluginsViewModel.reloading`,
+`LibraryViewModel.refreshing`, `GroupBrowseViewModel.refreshing` — **own latch, NOT** derived from a
+`Loading` state). Without the floor, an instant sync (offline, no server, local DB)
+flip `true→false` in <1 frame; `StateFlow` **conflates** that, the collector never sees `true`, the busy state
+never appears. The floor guarantees the discrete busy glyph becomes visible.
 
-**`syncing`-Flag mit Mindestdauer halten:** `holdSpinning()` (`app/ui/common/SyncSpin.kt`, Default 700 ms)
-umschließt die Sync-Arbeit im VM (`CollectionsViewModel.syncing`, `PluginsViewModel.reloading`,
-`LibraryViewModel.refreshing`, `GroupBrowseViewModel.refreshing` — **eigener Latch, NICHT** aus einem
-`Loading`-State abgeleitet). Ohne den Boden flippt ein Sofort-Sync (offline, kein Server, lokale DB)
-`true→false` in <1 Frame; `StateFlow` **konflatiert** das, der Collector sieht `true` nie, der Busy-Zustand
-erscheint nicht. Der Boden garantiert, dass der diskrete Busy-Glyph sichtbar wird.
+## Settings architecture
 
-## Settings-Architektur
+**Adaptive master-detail.** A section registry (`SettingsSection`: id, icon, title, `searchTerms`,
+`content(query)` in `SettingsSections.kt`) drives three layouts via `BoxWithConstraints`
+(`SettingsScreen.kt`) — **no** NavHost pages per section:
 
-**Adaptives Master-Detail.** Eine Section-Registry (`SettingsSection`: id, Icon, Titel, `searchTerms`,
-`content(query)` in `SettingsSections.kt`) treibt drei Layouts über `BoxWithConstraints`
-(`SettingsScreen.kt`) — **keine** NavHost-Seiten pro Sektion:
+- **< 600 dp (phone):** accordion — section header tappable, content expands inline
+  (`AnimatedVisibility`, **only** motion gated via `allowsMotion`/`LocalEinkMode`).
+- **600–900 dp (tablet):** sidebar left (icon 28 dp + `titleMedium`, active = accent bar left + bold)
+  + scrolling detail right.
+- **≥ 900 dp (large E-Ink):** like tablet, bigger (icon 32 dp, more padding).
 
-- **< 600 dp (Phone):** Accordion — Sektionskopf tappbar, Inhalt klappt inline auf
-  (`AnimatedVisibility`, **nur** über `allowsMotion`/`LocalEinkMode` gegatetes Motion).
-- **600–900 dp (Tablet):** Sidebar links (Icon 28 dp + `titleMedium`, aktiv = Akzent-Balken links + fett)
-  + scrollendes Detail rechts.
-- **≥ 900 dp (großes E-Ink):** wie Tablet, größer (Icon 32 dp, mehr Padding).
+Sections (fixed): **Connection** · **Appearance** (theme + **display mode**) · **Reader** · **Downloads**
+· **Language** · **About**. Contents are scaffold-free content composables (`SettingsContent.kt`).
 
-Sektionen (fix): **Verbindung** · **Darstellung** (Theme + **Anzeige-Modus**) · **Reader** · **Downloads**
-· **Sprache** · **Über**. Inhalte sind scaffold-freie Content-Composables (`SettingsContent.kt`).
+**Search highlight:** the top-bar search passes `query` live to `SettingsScreen`. Pure functions
+`matchRanges`/`sectionMatches` (`SettingsSearch.kt`, unit-tested) filter + jump to the first section;
+`HighlightText` marks **bold + `outlineVariant` background** (monochrome).
 
-**Such-Highlight:** TopBar-Suche reicht `query` live an `SettingsScreen`. Reine Funktionen
-`matchRanges`/`sectionMatches` (`SettingsSearch.kt`, unit-getestet) filtern + springen zur ersten Sektion;
-`HighlightText` markiert **fett + `outlineVariant`-Hintergrund** (monochrom).
+## Pattern: long description next to the cover (truncate + "Read more")
 
-## Muster: lange Beschreibung neben dem Cover (Truncate + „Mehr lesen")
-
-Beschreibung **neben** dem Cover, füllt bis zur **Cover-Unterkante** (rechte Spalte
-`height(HERO_COVER_HEIGHT)`, Text mit `weight(1f)`). Passt der Text nicht: mit **„…"** kürzen
-(`TextOverflow.Ellipsis`, `maxLines` aus Box-Höhe via `BoxWithConstraints`, Überlauf über
-`onTextLayout { hasVisualOverflow }`), **„Mehr lesen"**-Zeile, voller Text im Readonly-Modal
-(`EinkInfoDialog`: Titel + **nur X**, kein Footer, scrollbar). Hero-Karte behält **immer** ihre Form.
-Fehlt Beschreibung → Platzhalter (`noDescription`, gedämpft). Referenz: `TruncatedDescription` /
+Description **next to** the cover, fills up to the **cover bottom edge** (right column
+`height(HERO_COVER_HEIGHT)`, text with `weight(1f)`). If the text doesn't fit: truncate with **"…"**
+(`TextOverflow.Ellipsis`, `maxLines` from the box height via `BoxWithConstraints`, overflow via
+`onTextLayout { hasVisualOverflow }`), **"Read more"** row, full text in the read-only modal
+(`EinkInfoDialog`: title + **content only**, no footer, scrollable). The hero card **always** keeps its shape.
+Missing description → placeholder (`noDescription`, muted). Reference: `TruncatedDescription` /
 `DescriptionModal` in `SeriesDetailScreen.kt`.
 
-## E-Ink-Layout-Stabilität (kein Reflow beim Öffnen/Laden)
+## E-Ink layout stability (no reflow on open/load)
 
-Auf E-Ink ist **jeder Layout-Sprung ein sichtbarer Full-Refresh/Flash**. Modal/Liste **öffnet in
-Endgröße** und wächst nicht nach:
-- Cover-/Inhalts-Gitter im Modal: **feste Höhe** (`Modifier.height(…)`) — nicht `heightIn`/
-  `wrapContent`, das mit dem Inhalt wächst.
-- Kacheln: **fester Rahmen-Platzhalter** (`aspectRatio` + Border) **vor** dem Bild; im Picker
-  **ohne Titel** (uniforme Frames). `crossfade(false)`.
-- Kein „Loading → Content"-Tausch, der die Höhe ändert (siehe Voll-Reload-Anti-Pattern).
+On E-Ink, **every** layout jump is a visible full refresh/flash. A modal/list **opens at its
+final size** and doesn't grow afterwards:
+- Cover/content grid in the modal: **fixed height** (`Modifier.height(…)`) — not `heightIn`/
+  `wrapContent`, which grows with the content.
+- Tiles: **fixed frame placeholder** (`aspectRatio` + border) **before** the image; in the picker
+  **without title** (uniform frames). `crossfade(false)`.
+- No "loading → content" swap that changes the height (see full-reload anti-pattern).
 
-Real beobachtet: das „Werke hinzufügen"-Modal wuchs beim Öffnen (Liste/Cover luden nach) →
-sichtbare Bewegung/Flash. Fix: feste Gitterhöhe + Rahmen-Platzhalter.
+Really observed: the "add works" modal grew on open (list/cover loaded afterwards) →
+visible motion/flash. Fix: fixed grid height + frame placeholder.
 
-## Weitere Muster (aus der Praxis)
+## More patterns (from practice)
 
-- **Ein Auswahl-Signal:** ALLE Selektions-Indikatoren (Häkchen, Nav-/Sidebar-Balken, Segment,
-  +/✓-Overlay) lesen **denselben** `LocalDesignTokens.current.accent`. Nie eines schwarz, das andere
-  Akzent (real: `ChoiceRow`-Häkchen war `onSurface`, während Balken/Segmente Akzent trugen).
-- **Such-als-Overlay:** Lupe ersetzt den Titel durch `EinkSearchBar`; ein **immer sichtbares X**
-  (Action-Icon = `AppIcons.Close`, `onSubmit` = schließen) klappt zurück zum Titel; Blur **mit
-  leerem Feld** schließt — Guard: erst nach **erstem** Fokus schließen (sonst schließt es sofort beim
-  Öffnen); `FocusRequester` für Auto-Fokus.
-- **Chrome-Ownership / TopBar-DRY:** Eine Sub-View, die in einem Tab lebt, **unterdrückt die
-  Host-TopBar** und liefert **dieselbe** `TopAppBar` selbst (Titel zentriert via `textAlign = Center`).
-  Nie zwei Bars übereinander.
-- **Staged-Auswahl → eine Transaktion:** Mehrfachauswahl beim Bestätigen in **einer** Coroutine
-  anwenden (`forEach { repo… }`), nie pro Item ein `viewModelScope.launch` — ein read-modify-write-
-  State (z. B. `addMember`) überschriebe sich sonst (nur das letzte bliebe markiert-aber-gespeichert).
-- **i18n-Reichweite:** auch **Snackbars/Events/Error-States** und inline-Strings (`"Quelle $id"`)
-  über `Strings`-Keys — nicht nur sichtbare Labels. Hartkodiertes Deutsch dort ist ein häufiges Leck.
+- **One selection signal:** ALL selection indicators (checkmark, nav/sidebar bar, segment,
+  +/✓ overlay) read the **same** `LocalDesignTokens.current.accent`. Never one black, the other
+  accent (really happened: `ChoiceRow` checkmark was `onSurface` while bars/segments carried accent).
+- **Search as overlay:** the magnifier replaces the title with `EinkSearchBar`; an **always visible X**
+  (action icon = `AppIcons.Close`, `onSubmit` = close) collapses back to the title; blur **with
+  an empty field** closes — guard: only close after **first** focus (otherwise it closes immediately on
+  open); `FocusRequester` for auto-focus.
+- **Chrome ownership / top-bar DRY:** a sub-view living in a tab **suppresses the
+  host top bar** and supplies **the same** `TopAppBar` itself (title centered via `textAlign = Center`).
+  Never two bars stacked.
+- **Staged selection → one transaction:** apply multi-selection on confirm in **one** coroutine
+  (`forEach { repo… }`), never a `viewModelScope.launch` per item — a read-modify-write
+  state (e.g. `addMember`) would otherwise overwrite itself (only the last would remain marked-but-saved).
+- **i18n reach:** **also** snackbars/events/error states and inline strings (`"Source $id"`)
+  via `Strings` keys — not only visible labels. Hardcoded German there is a frequent leak.
 
-## Checkliste pro UI-Stück
+## Checklist per UI piece
 
-1. **Beide Achsen beantwortet?** Bewegung über `allowsMotion`/`LocalEinkMode`, Farbe über
-   `allowsAccentColor` — getrennt, nie gekoppelt. Funktioniert es auf mono E-Ink **und** Kaleido **und** LCD?
-2. Token aus der Tabelle — keine Magic-dp/-Farben inline; **eine** Linienstärke (`hairline`), **ein**
-   Gitter-Gap (`tileGap`) — auch über zwei verschiedene Grids gleich.
-3. **Erst geppt, dann gebaut:** für jedes Chrome-Stück die geteilte `Eink*`-Komponente aus der
-   Ersatztabelle nutzen (Suche → `EinkSearchBar`, TopBar → `HomeScreen`-`TopAppBar`, …) — nie roh,
-   nie Eigenbau neben Bestehendem. Fehlt eine, in `ui/components/` ergänzen (nicht lokal duplizieren).
-4. Icon über `AppIcons.<Zweck>` — nie Material-Icons, nie `LucideIcons.*` direkt. Gefülltes Glyph nur
-   als Aktiv-Zustand (`lucideFilled`).
-5. Modal? → `EinkModal` (schwarzer Rand; leerer Titel = kompakt ohne Kopf).
-6. Neuer sichtbarer Text → `Strings`-Key in **DE + EN**, echte Umlaute/ß — **auch** Snackbars/Errors/inline.
-7. Teil-Update statt Voll-Reload (siehe Anti-Pattern) — kein `Loading`-Flash bei kleinen Änderungen.
-8. **Öffnet in Endgröße?** Modal/Liste mit fester Höhe + Rahmen-Platzhalter — kein Nachwachsen beim
-   Laden (E-Ink-Layout-Stabilität).
-9. **Ein Auswahl-Signal:** jede Selektion über denselben `accent`-Token.
-10. Auf echter Boox/`eink_test` (1264×1680@300) verifizieren — „sieht man am LCD" reicht nicht.
+1. **Both axes answered?** motion via `allowsMotion`/`LocalEinkMode`, color via
+   `allowsAccentColor` — separate, never coupled. Does it work on mono E-Ink **and** Kaleido **and** LCD?
+2. Token from the table — no magic dp/colors inline; **one** line weight (`hairline`), **one**
+   grid gap (`tileGap`) — the same across two different grids too.
+3. **Grepped first, then built:** for every chrome piece, use the shared `Eink*` component from the
+   replacement table (search → `EinkSearchBar`, top bar → `HomeScreen` `TopAppBar`, …) — never raw,
+   never a custom build next to an existing one. If one is missing, add it in `ui/components/` (don't duplicate locally).
+4. Icon via `AppIcons.<purpose>` — never Material icons, never `LucideIcons.*` directly. Filled glyph only
+   as an active state (`lucideFilled`).
+5. Modal? → `EinkModal` (black border; empty title = compact without header).
+6. New visible text → `Strings` key in **DE + EN**, real umlaut characters and sharp-s — **also** snackbars/errors/inline.
+7. Partial update instead of full reload (see anti-pattern) — no `Loading` flash on small changes.
+8. **Opens at final size?** modal/list with fixed height + frame placeholder — no growing while
+   loading (E-Ink layout stability).
+9. **One selection signal:** every selection via the same `accent` token.
+10. Verify on a real Boox/`eink_test` (1264×1680@300) — "you can see it on the LCD" is not enough.
 
-## Anti-Pattern: Voll-Reload bei Teil-Update
+## Anti-pattern: full reload on partial update
 
-Eine kleine Zustandsänderung darf **nie** die ganze Seite neu laden. Auf E-Ink ist der `Loading`-Durchlauf
-ein sichtbarer Flash + Full-Refresh (Ghosting) — unnötig, weil sich nur ein Detail änderte.
-- **Falsch:** Mark-as-read / Typ-Zuweisung / Favorit-Toggle löst `refreshTrigger` aus →
-  `Loading → Content` (ganze Liste neu).
-- **Richtig:** Geladenen `Content` behalten, betroffenen Teil **optimistisch** patchen — separater
-  `MutableStateFlow` (`_readOverrides`/`_typeOverride`) via `combine(baseState, …)`. Bei Server-Fehler
-  zurücknehmen. **Voll-Reload nur** bei echtem Kontextwechsel. Referenz: `SeriesDetailViewModel`.
+A small state change must **never** reload the whole page. On E-Ink the `Loading` pass
+is a visible flash + full refresh (ghosting) — unnecessary, because only a detail changed.
+- **Wrong:** mark-as-read / type assignment / favorite toggle triggers `refreshTrigger` →
+  `Loading → Content` (whole list new).
+- **Right:** keep the loaded `Content`, **optimistically** patch the affected part — separate
+  `MutableStateFlow` (`_readOverrides`/`_typeOverride`) via `combine(baseState, …)`. Roll back on server error. **Full reload only** on a real context change. Reference: `SeriesDetailViewModel`.
 
-## Anti-Pattern (sofort ablehnen)
+## Anti-patterns (reject immediately)
 
-- **Roh statt geteilt.** Ein rohes Material-Control (`OutlinedTextField`-Suche, `Checkbox`,
-  `FilterChip`, `Button`) **oder** ein Chrome-Eigenbau (eigene TopBar, eigenes Suchfeld) neben einer
-  bestehenden geteilten Komponente — auch wenn es lokal „funktioniert". Erst die Ersatztabelle
-  (oben) greppen, dieselbe Komponente wie der Rest der App nutzen. Symptom: „sieht anders aus als der
-  Rest der App" / „zwei TopBars".
-- **Geräte-Annahme binär / Farbe an Bewegung gekoppelt.** `if (LocalEinkMode) monochrom else farbig`
-  koppelt Farbe an die *Bewegungs*-Achse — Farb-E-Ink (Kaleido: kein Motion, **aber** Farbe) fiele
-  fälschlich auf monochrom. Farbe **immer** über `allowsAccentColor`, Bewegung über `allowsMotion`. Ein
-  neues `isEink`/Boolean als modus-sensitives Gate einzuführen zementiert das binäre `EINK/SMARTPHONE`
-  als Endzustand — erklärter **Nogo** (`big-picture-and-goals.md`). Neue modus-sensitive Stelle liest
-  `LocalDisplayBehavior`, nie ein frisches Boolean.
-- **Akzentfarbe unkonditional / global.** Akzent ohne `allowsAccentColor`-Gate bricht mono E-Ink
-  (Pflicht: monochrom). Farbe gehört hinter das Gate **und** als zentrales Theme-Token (nicht inline).
-- **Zu dünne / zu blasse Linien.** Auf E-Ink verschwindet ein 1px-Strich und ein heller Grauton
-  (`#CCCCCC`). Rahmen **≥ 1.5 dp**, Farbe ≥ mittelgrau (`outlineVariant`), Betonung `outline` (schwarz).
-  **Nie nackte Material-Controls:** Buttons über **`EinkOutlinedButton`** (`EinkButtons.kt`, Rand =
-  `EinkTokens.hairline`), Divider mit `thickness = EinkTokens.hairline`. **Alle** gleich-dünnen Linien
-  teilen **eine** Stärke — keine gemischten 1 dp/1.5 dp im selben Screen.
-- **Zu dünne Schrift.** Material-Default ist `FontWeight.Normal` (400) — auf E-Ink bei kleiner Schrift
-  zu blass. **Nicht** pro `Text` ein `fontWeight`, sondern **zentral** über `EinkTypography` (`Theme.kt`):
-  Body → Medium (500), Labels + kleine Titel → SemiBold (600); große Überschriften bleiben.
-- **Disabled-Text zu blass.** Material dämpft disabled-Content auf Grau (alpha 0.38, auf E-Ink kaum
-  lesbar) — und **überschreibt dabei eine explizite Textfarbe im Button** (`EinkOutlinedButton` reicht
-  `disabledContentColor` nicht durch). Wichtiger, lesbar-pflichtiger Text (z. B. Download-Fortschritt
-  „Lädt… NN %") gehört darum **nicht** in einen `enabled = false`-Button: stattdessen während der Arbeit
-  eine **eigene volle-Kontrast-Zeile** (`Row` + `Text(color = onSurface, fontWeight = Bold)` + ggf.
-  `AnimatedAppIcon`) rendern, den klickbaren Button nur im Ruhezustand zeigen. Referenz: `UpdateSection`
+- **Raw instead of shared.** A raw Material control (`OutlinedTextField` search, `Checkbox`,
+  `FilterChip`, `Button`) **or** a chrome custom build (own top bar, own search field) next to an
+  existing shared component — even if it "works" locally. Grep the replacement table
+  (above) first, use the same component as the rest of the app. Symptom: "looks different from the
+  rest of the app" / "two top bars".
+- **Binary device assumption / color coupled to motion.** `if (LocalEinkMode) monochrome else colored`
+  couples color to the *motion* axis — color E-Ink (Kaleido: no motion, **but** color) would
+  wrongly fall to monochrome. Color **always** via `allowsAccentColor`, motion via `allowsMotion`. Introducing
+  a new `isEink`/boolean as a mode-sensitive gate cements the binary `EINK/SMARTPHONE`
+  as the end state — a declared **nogo** (`big-picture-and-goals.md`). A new mode-sensitive spot reads
+  `LocalDisplayBehavior`, never a fresh boolean.
+- **Accent color unconditional / global.** Accent without an `allowsAccentColor` gate breaks mono E-Ink
+  (mandatory: monochrome). Color belongs behind the gate **and** as a central theme token (not inline).
+- **Too thin / too pale lines.** On E-Ink a 1px stroke and a light gray tone
+  (`#CCCCCC`) disappear. Borders **≥ 1.5 dp**, color ≥ medium gray (`outlineVariant`), emphasis `outline` (black).
+  **Never naked Material controls:** buttons via **`EinkOutlinedButton`** (`EinkButtons.kt`, border =
+  `EinkTokens.hairline`), dividers with `thickness = EinkTokens.hairline`. **All** equally-thin lines
+  share **one** weight — no mixed 1 dp/1.5 dp in the same screen.
+- **Too thin type.** Material's default is `FontWeight.Normal` (400) — on E-Ink too pale at small sizes. **Not** a `fontWeight` per `Text`, but **centrally** via `EinkTypography` (`Theme.kt`):
+  body → Medium (500), labels + small titles → SemiBold (600); large headings stay.
+- **Disabled text too pale.** Material dims disabled content to gray (alpha 0.38, hardly
+  readable on E-Ink) — and **overrides an explicit text color in the button** (`EinkOutlinedButton` does
+  not pass `disabledContentColor` through). Important, must-be-readable text (e.g. download progress
+  "Loading… NN %") therefore does **not** belong in an `enabled = false` button: instead, while working,
+  render a **own full-contrast row** (`Row` + `Text(color = onSurface, fontWeight = Bold)` + maybe
+  `AnimatedAppIcon`), and show the clickable button only in the idle state. Reference: `UpdateSection`
   in `SettingsContent.kt`.
-- **Magic-dp/-Farben inline statt Token.** Stock-Material-Controls (Slider, kontinuierlich) auf E-Ink.
-- **Asymmetrie bei Geschwister-Elementen.** Gleiche Zeile / gleiche Rolle → **geteilte Maß-Konstante**:
-  Button neben Eingabefeld = gleich hoch; flankierende Slots links/rechts = gleich breit; Aktions-Buttons
-  gleich groß. Auf E-Ink fällt ein 4dp-Versatz sofort auf.
-- **Button-Reihenfolge inkonsistent.** Sekundär (Abbrechen/Löschen) **immer links**, primär (Speichern/OK)
-  **rechts** — über alle Dialoge/Footer gleich.
+- **Magic dp/colors inline instead of tokens.** Stock Material controls (slider, continuous) on E-Ink.
+- **Asymmetry in sibling elements.** Same row / same role → **shared dimension constant**:
+  button next to input field = equally tall; flanking slots left/right = equally wide; action buttons
+  equally sized. On E-Ink a 4dp offset is immediately noticeable.
+- **Inconsistent button order.** Secondary (cancel/delete) **always left**, primary (save/OK)
+  **right** — the same across all dialogs/footers.
 
-## Bezug
+## See also
 
-Gehört zu [[project-komga-eink-reader]]. Domain-Skills: [[komga-viewer-type-resolution]],
-[[komga-guided-comic-reader]], [[komga-eink-color-filter]]. Regeln: `eink-design-language.md`
-(Pflicht-Kurzfassung), `animation-gating.md`, `big-picture-and-goals.md` (Geräteklassen/Nogos).
-LCD-Craft: `frontend-design`. Kotlin/Compose-Handwerk (Design-Patterns + Code-Konventionen,
-**E-Ink schlägt sie**): `android-development`, `chrisbanes-skills:*` — siehe Sektion oben.
+Belongs to [[project-komga-eink-reader]]. Domain skills: [[komga-viewer-type-resolution]],
+[[komga-guided-comic-reader]], [[komga-eink-color-filter]]. Rules: `eink-design-language.md`
+(mandatory short version), `animation-gating.md`, `big-picture-and-goals.md` (device classes/nogos).
+LCD craft: `frontend-design`. Kotlin/Compose craft (design patterns + code conventions,
+**E-Ink beats them**): `android-development`, `chrisbanes-skills:*` — see section above.

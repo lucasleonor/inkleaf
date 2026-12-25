@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import androidx.test.ext.junit.runners.AndroidJUnit4
 
-/** Spec §9 Block B — Werk-Auflösung pro Quelle (multi-source, get(sourceId) statt current()). */
+/** Spec §9 Block B — work resolution per source (multi-source, get(sourceId) instead of current()). */
 @RunWith(AndroidJUnit4::class)
 class BlockBResolutionTest {
 
@@ -20,45 +20,45 @@ class BlockBResolutionTest {
     @After fun tearDown() { stack.close() }
 
     /**
-     * B7: Bei zwei aktiven Quellen wird das Werk der ZWEITEN Quelle (Webtoon aus B) über
-     * get(sourceId) aufgelöst — nicht über „die erste/aktive". Beweist multi-source pro Werk.
+     * B7: With two active sources, the work of the SECOND source (webtoon from B) is resolved
+     * via get(sourceId) — not via "the first/active" one. Proves multi-source per work.
      */
-    @Test fun b7_werk_der_zweiten_quelle_ueber_get_aufgeloest() = runTest {
+    @Test fun b7_work_of_second_source_resolved_via_get() = runTest {
         stack.register(CiKomga.A, CiKomga.B)
         val all = stack.activeSource.all()
 
-        // Die Webtoon-Serie gehört zu B. Ihre sourceId aus der Aggregation ziehen …
+        // The webtoon series belongs to B. Pull its sourceId from the aggregation …
         val webtoon = all
             .flatMap { it.browse(0, SourceFilter()).items }
             .first { it.title == CiFixtures.WEBTOON_SERIES }
 
-        // … und exakt diese Quelle über get(sourceId) auflösen.
+        // … and resolve exactly this source via get(sourceId).
         val resolved = stack.activeSource.get(webtoon.sourceId)
-        assertTrue("get(sourceId) muss die Quelle des Werks liefern", resolved != null)
-        // Die aufgelöste Quelle muss die Bücher der Webtoon-Serie liefern können.
+        assertTrue("get(sourceId) must deliver the source of the work", resolved != null)
+        // The resolved source must be able to deliver the books of the webtoon series.
         val books = resolved!!.books(webtoon.remoteId)
-        assertTrue("Webtoon-Serie muss mind. ein Buch haben", books.isNotEmpty())
-        assertEquals("Buch trägt die sourceId von B", webtoon.sourceId, books.first().sourceId)
+        assertTrue("Webtoon series must have at least one book", books.isNotEmpty())
+        assertEquals("Book carries the sourceId of B", webtoon.sourceId, books.first().sourceId)
     }
 
     /**
-     * B8: Seiten- und Cover-Bytes fließen durch die Naht (openPage/coverBytes) — kein direkter
-     * URL/Auth-Pfad. Manga-Serie aus A: erste Seite des ersten Buchs muss > 1 KiB liefern.
+     * B8: Page and cover bytes flow through the seam (openPage/coverBytes) — no direct
+     * URL/auth path. Manga series from A: first page of the first book must deliver > 1 KiB.
      */
-    @Test fun b8_seiten_und_cover_durch_die_naht() = runTest {
+    @Test fun b8_pages_and_cover_via_the_seam() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val manga = source.browse(0, SourceFilter()).items.first { it.title == CiFixtures.MANGA_SERIES }
 
         val books = source.books(manga.remoteId)
-        assertTrue("Manga muss Bücher haben", books.isNotEmpty())
+        assertTrue("Manga must have books", books.isNotEmpty())
         val pages = source.pages(books.first().remoteId)
-        assertTrue("Buch muss Seiten haben", pages.isNotEmpty())
+        assertTrue("Book must have pages", pages.isNotEmpty())
 
         val pageBytes = source.openPage(pages.first())
-        assertTrue("Seiten-Bytes > 1 KiB (durch openPage, nicht direkt-URL)", pageBytes.size > 1024)
+        assertTrue("Page bytes > 1 KiB (via openPage, not direct URL)", pageBytes.size > 1024)
 
         val cover = source.coverBytes(manga.remoteId, isSeriesCover = true)
-        assertTrue("Cover-Bytes > 1 KiB (durch coverBytes)", cover.size > 1024)
+        assertTrue("Cover bytes > 1 KiB (via coverBytes)", cover.size > 1024)
     }
 }

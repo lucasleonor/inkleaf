@@ -1,8 +1,8 @@
 package com.inkleaf.domain.model
 
 /**
- * App-weiter Anzeige-/Geräte-Modus. Bestimmt, ob für E-Ink optimiert wird
- * (kein Free-Scroll, Frame-Sprünge, keine Animationen, später Farbfilter etc.)
- * oder ob die Smartphone-Variante mit Smooth-Scroll/Animationen läuft.
+ * App-wide display/device mode. Determines whether to optimize for E-Ink
+ * (no free scroll, frame jumps, no animations, color filters later, etc.)
+ * or whether the smartphone variant with smooth scroll/animations runs.
  */
 enum class DisplayMode { EINK, SMARTPHONE }

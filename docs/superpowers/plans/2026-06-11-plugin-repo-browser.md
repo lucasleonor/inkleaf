@@ -1,4 +1,4 @@
-# Plugin-Repo-Browser + APK-Download/Install (Slice P2) Implementation Plan
+# plugin repo browser + APK-Download/Install (Slice P2) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 - `domain` stays free of Android/network/plugin-concrete types. The official-repo toggle is a generic `Boolean` settings flag (allowed); no repo/plugin types leak into `domain`.
 - Pure functions (`parseRepoIndex`, `resolveApkUrl`, `mergeRepoEntries`, `installState`, `fingerprintMatches`, `pluginKindOf`) have NO Android/OkHttp imports and are unit-tested.
 - **Security:** an APK is handed to `PackageInstaller` ONLY after its cert SHA-256 matches the index `fingerprint` (normalized). Mismatch = hard abort + delete the cached file.
-- E-Ink design: flat, 1.5px border (`EinkTokens.hairline`), Lucide via `AppIcons`, NO animation, `EinkModal`/`EinkInfoDialog`, `LoadingIndicator`; all visible text via `LocalStrings` (DE+EN parity, real umlauts/ß).
+- E-Ink design: flat, 1.5px border (`EinkTokens.hairline`), Lucide via `AppIcons`, NO animation, `EinkModal`/`EinkInfoDialog`, `LoadingIndicator`; all visible text via `LocalStrings` (DE+EN parity, real umlauts/ss).
 - Room: migration 16→17 is a plain `CREATE TABLE` matching the entity schema exactly; bump `@Database(version=17)` AND register the migration.
 
 ---
@@ -49,7 +49,7 @@
 
 ---
 
-## Task 1: data — pure repo models + parser/logic (TDD)
+## Task 1: data — pure repo models + parser/logic (test-driven)
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoModels.kt`
@@ -64,21 +64,21 @@ package com.komgareader.data.plugin.repo
 
 import kotlinx.serialization.Serializable
 
-/** Plugin-Typ im Repo-Index (nur für Label/Filter — Install ist für beide gleich). */
+/** Plugin type in the repo index (only for label/filter — install is the same for both). */
 enum class PluginKind { SOURCE, PRESET }
 
-/** Installations-Zustand eines Index-Eintrags relativ zum installierten Paket. */
+/** Install state of an index entry relative to the installed package. */
 enum class InstallState { NOT_INSTALLED, INSTALLED, UPDATE_AVAILABLE }
 
-/** Ein `repo.json`-Index. Unbekannte Felder werden beim Parsen ignoriert (vorwärtskompatibel). */
+/** A `repo.json` index. Unknown fields are ignored when parsing (forward-compatible). */
 @Serializable
 data class RepoIndex(
     val name: String = "",
     val plugins: List<RepoPluginEntry> = emptyList(),
 )
 
-/** Ein einzelner Plugin-Eintrag im Index. Defaults erlauben tolerantes Parsen; Pflichtfelder
- *  werden in [parseRepoIndex] geprüft (leere → Eintrag verworfen). */
+/** A single plugin entry in the index. Defaults allow tolerant parsing; required fields
+ *  are checked in [parseRepoIndex] (blank → entry dropped). */
 @Serializable
 data class RepoPluginEntry(
     val packageName: String = "",
@@ -92,7 +92,7 @@ data class RepoPluginEntry(
     val fingerprint: String = "",
 )
 
-/** Ein gemergter, anzeigefertiger Eintrag mit Repo-Herkunft. */
+/** A merged, display-ready entry with repo origin. */
 data class BrowsableEntry(
     val entry: RepoPluginEntry,
     val repoName: String,
@@ -135,7 +135,7 @@ class RepoIndexParserTest {
     }
 
     @Test fun dropsEntriesMissingRequiredFields() {
-        // fehlend: packageName / apkUrl / fingerprint / versionCode<=0 → verworfen
+        // missing: packageName / apkUrl / fingerprint / versionCode<=0 → dropped
         val idx = parseRepoIndex("""{"plugins":[
             {"name":"no-pkg","versionCode":1,"apkUrl":"u","fingerprint":"f"},
             {"packageName":"ok","name":"Ok","versionCode":1,"apkUrl":"u","fingerprint":"f"}
@@ -205,8 +205,8 @@ import java.net.URI
 
 private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-/** Parst einen `repo.json`-Index. Gibt null zurück, wenn das JSON kein Index-Objekt ist/kaputt ist.
- *  Einzelne Einträge ohne Pflichtfeld (packageName/apkUrl/fingerprint/versionCode>0) werden verworfen. */
+/** Parses a `repo.json` index. Returns null if the JSON is not an index object/is broken.
+ *  Individual entries without a required field (packageName/apkUrl/fingerprint/versionCode>0) are dropped. */
 fun parseRepoIndex(text: String): RepoIndex? {
     val idx = runCatching { json.decodeFromString(RepoIndex.serializer(), text) }.getOrNull() ?: return null
     val valid = idx.plugins.filter {
@@ -215,33 +215,33 @@ fun parseRepoIndex(text: String): RepoIndex? {
     return idx.copy(plugins = valid)
 }
 
-/** Löst [apkUrl] auf: absolute http(s)-URL unverändert; sonst relativ gegen die Basis der [repoUrl]. */
+/** Resolves [apkUrl]: absolute http(s) URL unchanged; otherwise relative to the base of [repoUrl]. */
 fun resolveApkUrl(repoUrl: String, apkUrl: String): String {
     if (apkUrl.startsWith("http://") || apkUrl.startsWith("https://")) return apkUrl
     return URI(repoUrl).resolve(apkUrl).toString()
 }
 
-/** Mappt den Index-`type` auf [PluginKind]; Unbekanntes → SOURCE (konservativ). */
+/** Maps the index `type` to [PluginKind]; unknown → SOURCE (conservative). */
 fun pluginKindOf(type: String): PluginKind =
     if (type.equals("preset", ignoreCase = true)) PluginKind.PRESET else PluginKind.SOURCE
 
-/** Dedupt nach packageName, behält den Eintrag mit der höchsten versionCode (inkl. Repo-Herkunft). */
+/** Dedups by packageName, keeping the entry with the highest versionCode (incl. repo origin). */
 fun mergeRepoEntries(all: List<BrowsableEntry>): List<BrowsableEntry> =
     all.groupBy { it.entry.packageName }
         .map { (_, group) -> group.maxBy { it.entry.versionCode } }
 
-/** Zustand eines Eintrags relativ zum installierten Paket (null = nicht installiert). */
+/** State of an entry relative to the installed package (null = not installed). */
 fun installState(entryVersionCode: Long, installedVersionCode: Long?): InstallState = when {
     installedVersionCode == null -> InstallState.NOT_INSTALLED
     installedVersionCode >= entryVersionCode -> InstallState.INSTALLED
     else -> InstallState.UPDATE_AVAILABLE
 }
 
-/** SHA-256-Hex ohne Doppelpunkte/Whitespace, lowercase. */
+/** SHA-256 hex without colons/whitespace, lowercase. */
 fun normalizeFingerprint(s: String): String =
     s.filterNot { it == ':' || it.isWhitespace() }.lowercase()
 
-/** True, wenn Index-Fingerprint und APK-Cert-SHA nach Normalisierung gleich sind. */
+/** True when index fingerprint and APK cert SHA are equal after normalization. */
 fun fingerprintMatches(indexFingerprint: String, apkCertSha256: String): Boolean =
     normalizeFingerprint(indexFingerprint) == normalizeFingerprint(apkCertSha256)
 ```
@@ -319,10 +319,10 @@ interface PluginRepoDao {
 In `AppDatabase.kt`: change `version = 16` → `version = 17`; add `PluginRepoEntity::class` to the `entities = [...]` array; add `abstract fun pluginRepoDao(): PluginRepoDao`; after `MIGRATION_15_16` add:
 ```kotlin
 /**
- * v16 → v17: `plugin_repos`-Tabelle (vom Nutzer hinzugefügte Plugin-Repo-URLs). **Nicht-destruktiv** —
- * reines `CREATE TABLE` (+ Unique-Index auf `url`), keine Bestandsdaten, kein `ALTER`. Das Schema bildet
- * exakt das vom Entity erzeugte ab, damit Rooms Validierung sauber läuft und `fallbackToDestructiveMigration`
- * NICHT greift. Das offizielle Repo ist KEINE Zeile hier (Code-Konstante + Settings-Toggle).
+ * v16 → v17: `plugin_repos` table (user-added plugin repo URLs). **Non-destructive** —
+ * plain `CREATE TABLE` (+ unique index on `url`), no existing data, no `ALTER`. The schema mirrors
+ * exactly what the entity generates, so Room validation passes cleanly and `fallbackToDestructiveMigration`
+ * does NOT kick in. The official repo is NOT a row here (code constant + settings toggle).
  */
 val MIGRATION_16_17 = object : Migration(16, 17) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -364,7 +364,7 @@ class Migration16To17Test {
     @After fun cleanup() { ctx.deleteDatabase(dbName) }
 
     @Test
-    fun migrate16To17_legtPluginReposTabelleAn_leer() {
+    fun migrate16To17_createsPluginReposTableEmpty() {
         createV16Database()
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_16_17)
@@ -377,7 +377,7 @@ class Migration16To17Test {
         db.close()
     }
 
-    /** Vollständige v16-DB (alle Tabellen im v16-Schema inkl. color_profiles.pluginPackage). */
+    /** Complete v16 DB (all tables in the v16 schema incl. color_profiles.pluginPackage). */
     private fun createV16Database() {
         val config = SupportSQLiteOpenHelper.Configuration.builder(ctx)
             .name(dbName)
@@ -439,7 +439,7 @@ End commit body with the Co-Authored-By trailer.
 
 In `SettingsRepository.kt`, mirror the existing `deviceManagedRefresh` member exactly. Add to the interface:
 ```kotlin
-    /** Ob das offizielle Plugin-Repo im Browser geladen wird (Default true). */
+    /** Whether the official plugin repo is loaded in the browser (default true). */
     val officialRepoEnabled: kotlinx.coroutines.flow.Flow<Boolean>
     suspend fun setOfficialRepoEnabled(enabled: Boolean)
 ```
@@ -456,10 +456,10 @@ In `RoomSettingsRepository.kt`, READ the `deviceManagedRefresh`/`setDeviceManage
 package com.komgareader.data.plugin.repo
 
 /**
- * Das offizielle Plugin-Repo. **Platzhalter** — wird vor dem echten Release auf die offizielle
- * Komga-Reader-Repo-URL gesetzt. Bewusst eine Konstante (kein DB-Seed): der spätere URL-Tausch
- * ist ein Ein-Zeilen-Edit, ohne Migrations-/Seed-Falle. Im Browser über das Settings-Flag
- * `official_repo_enabled` abschaltbar.
+ * The official plugin repo. **Placeholder** — set to the official
+ * Komga Reader repo URL before the real release. Deliberately a constant (no DB seed): the later URL swap
+ * is a one-line edit, without migration/seed pitfalls. Can be switched off in the browser via the
+ * `official_repo_enabled` settings flag.
  */
 object PluginRepoDefaults {
     const val OFFICIAL_NAME = "Komga Reader Official"
@@ -479,18 +479,18 @@ import com.komgareader.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** Eine konfigurierte Repo-Quelle (offiziell oder vom Nutzer). [id] = null beim offiziellen Repo. */
+/** A configured repo source (official or user-added). [id] = null for the official repo. */
 data class RepoSource(val id: Long?, val url: String, val name: String, val official: Boolean)
 
 /**
- * Verwaltet die aktiven Repo-Quellen: das offizielle Repo (Konstante + Toggle) plus die vom Nutzer
- * hinzugefügten ([PluginRepoDao]). Reine Verwaltung — kein Netz.
+ * Manages the active repo sources: the official repo (constant + toggle) plus the user-added
+ * ones ([PluginRepoDao]). Pure management — no network.
  */
 class RepoStore(
     private val dao: PluginRepoDao,
     private val settings: SettingsRepository,
 ) {
-    /** Alle aktiven Repos (offiziell zuerst, falls aktiviert), reaktiv. */
+    /** All active repos (official first, if enabled), reactive. */
     fun observeActive(): Flow<List<RepoSource>> =
         combine(dao.observeAll(), settings.officialRepoEnabled) { userRepos, officialOn ->
             buildList {
@@ -508,7 +508,7 @@ class RepoStore(
 
     suspend fun setOfficialEnabled(enabled: Boolean) = settings.setOfficialRepoEnabled(enabled)
 
-    /** Nach erfolgreichem Index-Laden den lesbaren Repo-Namen für eine User-Repo-URL nachtragen. */
+    /** After a successful index load, store the readable repo name for a user repo URL. */
     suspend fun rememberName(url: String, name: String) = dao.setName(url, name.ifBlank { null })
 }
 ```
@@ -629,12 +629,12 @@ import okhttp3.Request
 import java.io.File
 
 /**
- * Lädt Repo-Indizes + APKs über HTTPS. Reines I/O (kein Parsen, keine Install-Logik) — die
- * Verifikation/Installation macht der [com.komgareader.app...PluginInstaller]. Alle Calls auf IO.
+ * Loads repo indices + APKs over HTTPS. Pure I/O (no parsing, no install logic) — the
+ * verification/installation is done by [com.komgareader.app...PluginInstaller]. All calls on IO.
  */
 class PluginRepoClient(private val http: OkHttpClient) {
 
-    /** Lädt den Index-Text; null bei Netz-/HTTP-Fehler (Aufrufer überspringt das Repo). */
+    /** Loads the index text; null on network/HTTP error (caller skips the repo). */
     suspend fun fetchIndex(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
@@ -644,7 +644,7 @@ class PluginRepoClient(private val http: OkHttpClient) {
         }.getOrNull()
     }
 
-    /** Lädt [url] nach [dest]; true bei Erfolg. Bei Fehler wird [dest] gelöscht. */
+    /** Downloads [url] to [dest]; true on success. On error [dest] is deleted. */
     suspend fun download(url: String, dest: File): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
@@ -710,22 +710,22 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Ergebnis eines Install-Versuchs (für die UI). */
+/** Result of an install attempt (for the UI). */
 sealed interface InstallResult {
-    data object SessionStarted : InstallResult   // OS-Dialog läuft; Endzustand via Tab-Re-Scan
+    data object SessionStarted : InstallResult   // OS dialog running; final state via tab re-scan
     data object FingerprintMismatch : InstallResult
     data object Failed : InstallResult
 }
 
 /**
- * Verifiziert die Signatur eines heruntergeladenen APK gegen den erwarteten Fingerprint und startet
- * dann eine [PackageInstaller]-Session (OS zeigt den Installationsdialog). Liest NIE Plugin-Code.
- * Sicherheits-Gate: ohne Fingerprint-Match wird nichts installiert und die Datei gelöscht.
+ * Verifies the signature of a downloaded APK against the expected fingerprint and then starts
+ * a [PackageInstaller] session (the OS shows the install dialog). NEVER reads plugin code.
+ * Security gate: without a fingerprint match nothing is installed and the file is deleted.
  */
 class PluginInstaller @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    /** SHA-256 des Signaturzertifikats einer noch-nicht-installierten APK-Datei (API 28+). */
+    /** SHA-256 of the signing certificate of a not-yet-installed APK file (API 28+). */
     private fun apkCertSha256(apk: File): String? = runCatching {
         val info = context.packageManager.getPackageArchiveInfo(
             apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES,
@@ -735,8 +735,8 @@ class PluginInstaller @Inject constructor(
     }.getOrNull()
 
     /**
-     * Verifiziert [apk] gegen [expectedFingerprint]; bei Match → PackageInstaller-Session committen
-     * (OS-Dialog). Bei Mismatch/Fehler wird [apk] gelöscht.
+     * Verifies [apk] against [expectedFingerprint]; on match → commit a PackageInstaller session
+     * (OS dialog). On mismatch/error [apk] is deleted.
      */
     suspend fun verifyAndInstall(apk: File, expectedFingerprint: String): InstallResult =
         withContext(Dispatchers.IO) {
@@ -776,10 +776,10 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 
 /**
- * Empfängt das PackageInstaller-Session-Resultat. Bei STATUS_PENDING_USER_ACTION muss der vom OS
- * gelieferte Bestätigungs-Intent gestartet werden (zeigt den Installationsdialog). Der Endzustand
- * (installiert/abgebrochen) wird NICHT hier ausgewertet — der Plugin-Tab/Browser scannt beim
- * onResume neu (kein verlässliches Cross-Process-Callback).
+ * Receives the PackageInstaller session result. On STATUS_PENDING_USER_ACTION the confirmation intent
+ * supplied by the OS must be started (shows the install dialog). The final state
+ * (installed/cancelled) is NOT evaluated here — the plugin tab/browser re-scans on
+ * onResume (no reliable cross-process callback).
  */
 class PluginInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -856,7 +856,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Eine Browser-Zeile: gemergter Eintrag + abgeleiteter Install-Zustand. */
+/** A browser row: merged entry + derived install state. */
 data class BrowserRow(
     val item: BrowsableEntry,
     val state: InstallState,
@@ -887,7 +887,7 @@ class RepoBrowserViewModel @Inject constructor(
     val query: StateFlow<String> = _query.asStateFlow()
     fun setQuery(q: String) { _query.value = q }
 
-    /** Lädt alle aktiven Repo-Indizes, merged + berechnet den Install-Zustand. */
+    /** Loads all active repo indices, merged + computes the install state. */
     fun refresh() = viewModelScope.launch {
         _loading.value = true
         val sources = repoStore.observeActive().first()
@@ -916,7 +916,7 @@ class RepoBrowserViewModel @Inject constructor(
         return BrowserRow(this, installState(entry.versionCode, installed), compatible)
     }
 
-    /** Lädt das APK, verifiziert den Fingerprint, startet die Installation (OS-Dialog). */
+    /** Downloads the APK, verifies the fingerprint, starts the installation (OS dialog). */
     fun install(row: BrowserRow) = viewModelScope.launch {
         _error.value = null
         val url = resolveApkUrl(row.item.repoUrl, row.item.entry.apkUrl)
@@ -927,7 +927,7 @@ class RepoBrowserViewModel @Inject constructor(
         when (installer.verifyAndInstall(dest, row.item.entry.fingerprint)) {
             is InstallResult.FingerprintMismatch -> _error.value = "fingerprint"
             is InstallResult.Failed -> _error.value = "install"
-            is InstallResult.SessionStarted -> Unit // OS-Dialog; Re-Scan beim onResume
+            is InstallResult.SessionStarted -> Unit // OS dialog; re-scan on onResume
         }
     }.let {}
 
@@ -1013,7 +1013,7 @@ fun RepoBrowserScreen(onBack: () -> Unit, viewModel: RepoBrowserViewModel = hilt
 
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
-    // SubPageScaffold liefert TopBar mit Titel + Zurück; READ einen bestehenden Aufrufer für die exakte Signatur.
+    // SubPageScaffold provides the top bar with title + back; READ an existing caller for the exact signature.
     com.komgareader.app.ui.components.SubPageScaffold(title = s.repoBrowserTitle, onBack = onBack) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1077,7 +1077,7 @@ fun RepoBrowserScreen(onBack: () -> Unit, viewModel: RepoBrowserViewModel = hilt
 }
 ```
 
-Plus the private `RepoRow` (mirror P1 `PluginRow`: name + "Typ · v{versionName} · ABI {n} · {repoName}" + a state-dependent trailing control: `NOT_INSTALLED`→Install icon-button (`AppIcons.Download`), `UPDATE_AVAILABLE`→Update button (`AppIcons.Download` + update label), `INSTALLED`→`installedLabel` text, incompatible→`incompatibleLabel` text) and `RepoManagementModal` (an `EinkModal`: a row with `EinkToggle` for the official repo, a list of user repos each with a 🗑, and an `OutlinedTextField` + add button to add a URL). Keep both flat/1.5px-border/no-animation.
+Plus the private `RepoRow` (mirror P1 `PluginRow`: name + "type · v{versionName} · ABI {n} · {repoName}" + a state-dependent trailing control: `NOT_INSTALLED`→Install icon-button (`AppIcons.Download`), `UPDATE_AVAILABLE`→Update button (`AppIcons.Download` + update label), `INSTALLED`→`installedLabel` text, incompatible→`incompatibleLabel` text) and `RepoManagementModal` (an `EinkModal`: a row with `EinkToggle` for the official repo, a list of user repos each with a 🗑, and an `OutlinedTextField` + add button to add a URL). Keep both flat/1.5px-border/no-animation.
 
 > If `SubPageScaffold`, `LoadingIndicator`, `EinkToggle`, or `AppIcons.Refresh` have different names, READ the components package (`app/src/main/kotlin/com/komgareader/app/ui/components/`) and `AppIcons.kt` and use the real names. Do not invent component names.
 
@@ -1167,21 +1167,21 @@ READ `Strings.kt` first. Add these to `interface Strings`, `object De`, `object 
 ```
 DE:
 ```kotlin
-    override val repoBrowserTitle = "Plugins entdecken"
-    override val repoBrowserOpen = "Plugins entdecken"
-    override val repoBrowserSearch = "Plugins durchsuchen"
-    override val repoBrowserManage = "Repos verwalten"
-    override val repoBrowserEmpty = "Keine Plugins gefunden."
-    override val repoBrowserInstall = "Installieren"
+    override val repoBrowserTitle = "Discover plugins"
+    override val repoBrowserOpen = "Discover plugins"
+    override val repoBrowserSearch = "Search plugins"
+    override val repoBrowserManage = "Manage repos"
+    override val repoBrowserEmpty = "No plugins found."
+    override val repoBrowserInstall = "Install"
     override val repoBrowserUpdate = "Update"
-    override val repoBrowserIncompatible = "Inkompatibel"
-    override val repoBrowserAddRepo = "Repo hinzufügen"
-    override val repoBrowserOfficial = "Offizielles Repo"
-    override val repoBrowserRepoUrl = "Repo-URL"
-    override val repoBrowserErrorTitle = "Installation fehlgeschlagen"
-    override val repoBrowserErrorFingerprint = "Signatur passt nicht zum Repo-Eintrag — Installation abgebrochen."
-    override val repoBrowserErrorDownload = "Download fehlgeschlagen."
-    override val repoBrowserErrorInstall = "Installation konnte nicht gestartet werden."
+    override val repoBrowserIncompatible = "Incompatible"
+    override val repoBrowserAddRepo = "Add repo"
+    override val repoBrowserOfficial = "Official repo"
+    override val repoBrowserRepoUrl = "Repo URL"
+    override val repoBrowserErrorTitle = "Installation failed"
+    override val repoBrowserErrorFingerprint = "Signature does not match the repo entry — installation aborted."
+    override val repoBrowserErrorDownload = "Download failed."
+    override val repoBrowserErrorInstall = "Could not start installation."
 ```
 EN:
 ```kotlin
@@ -1255,11 +1255,11 @@ adb uninstall com.komgareader.preset.kindle
 
 - [ ] **Step 3: Drive the flow**
 
-Launch app → Plugins tab → "Plugins entdecken" → (Repos verwalten → add `http://10.0.2.2:8077/repo.json` if not using the official slot) → the list shows "Kindle E-Ink Presets · Preset · v1.0 · ABI 1" with **Installieren** → tap → OS install dialog → confirm → return → Plugins tab `onResume` shows it installed; repo browser row now shows **Installiert**. Screenshot each step.
+Launch app → Plugins tab → "Discover plugins" → (Manage repos → add `http://10.0.2.2:8077/repo.json` if not using the official slot) → the list shows "Kindle E-Ink Presets · Preset · v1.0 · ABI 1" with **Install** → tap → OS install dialog → confirm → return → Plugins tab `onResume` shows it installed; repo browser row now shows **Installed**. Screenshot each step.
 
 - [ ] **Step 4: Negative + update cases**
 
-- Fingerprint mismatch: edit `repo.json` fingerprint to a wrong value, refresh, Install → expect the **„Signatur passt nicht"**-Fehlerdialog, no install.
+- Fingerprint mismatch: edit `repo.json` fingerprint to a wrong value, refresh, Install → expect the **"Signature does not match"** error dialog, no install.
 - Update: bump `versionCode` to 2 in `repo.json` (+ keep APK), refresh → row shows **Update** (since installed v1 < index v2).
 
 - [ ] **Step 5: Revert any test-only code edit**
@@ -1284,7 +1284,7 @@ End commit body with the Co-Authored-By trailer. (Skip if nothing to commit.)
 
 - [ ] **Step 1: Update the rule**
 
-In `.claude/rules/big-picture-and-goals.md`, update the Plugin-Typ (c)/(a) section: the repo-browser + APK download/install (P2) is now **Ist** (was "Soll (Slice P2)"). Note remaining Soll: auto-refresh/badge, plugin icons.
+In `.claude/rules/big-picture-and-goals.md`, update the plugin type (c)/(a) section: the repo-browser + APK download/install (P2) is now **actual** (was "target (Slice P2)"). Note remaining target: auto-refresh/badge, plugin icons.
 
 - [ ] **Step 2: Memory**
 
@@ -1294,7 +1294,7 @@ Update `plugin-host-kavita.md`: add that Slice P2 (repo browser, official+user r
 
 ```bash
 git add .claude/rules/big-picture-and-goals.md
-git commit -m "docs(rules): plugin repo-browser + install (P2) as Ist (docs-match-code)"
+git commit -m "docs(rules): plugin repo-browser + install (P2) as actual (docs-match-code)"
 ```
 End commit body with the Co-Authored-By trailer.
 

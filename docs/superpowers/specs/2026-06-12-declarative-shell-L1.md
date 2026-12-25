@@ -1,44 +1,44 @@
-# L1: `DeclarativeShell` — deskriptor-getriebenes Home-Skelett (in-tree) — Design-Spec
+# L1: `DeclarativeShell` — descriptor-driven home skeleton (in-tree) — design spec
 
-**Stand:** 2026-06-12 · **Status:** Design · **Sub-Projekt L1** der Roadmap `…complete-ui-modularity-roadmap.md`.
-Vorläufer von **L2** (externer APK-Pack-Lader + ABI-Einfrieren).
+**Date:** 2026-06-12 · **Status:** Design · **Sub-project L1** of the roadmap `…complete-ui-modularity-roadmap.md`.
+Predecessor of **L2** (external APK pack loader + ABI freezing).
 
-> **Self-contained.** Vorher lesen: `architecture-seams.md` (Shell-Pack-Naht), `big-picture-and-goals.md`
-> (ui-modularity → die drei Schichten + der **1→3-Pfad**: „Form 3 ist nur Form 1, bei der die Anordnungs-Logik
-> von **Daten** statt Code getrieben ist"). Modul-Stand: `AppShellState`/`ShellPack`/`ShellFormFactor`/
-> `formFactorFor`/`resolveFormFactor` liegen in `:ui-api` (`com.komgareader.ui.shell`); die zwei bespoke
-> Built-ins `DefaultShell` (Bottom-Bar) + `PhoneShell` (Drawer) in `:app` (`com.komgareader.app.ui.shell`);
-> `ShellPackRegistry` (app) wählt nach Form-Faktor; `HomeScreen` (HomeShellHost) ist der Host.
+> **Self-contained.** Read first: `architecture-seams.md` (shell pack seam), `big-picture-and-goals.md`
+> (ui-modularity → the three layers + the **1→3 path**: "form 3 is just form 1 where the arrangement logic
+> is driven by **data** instead of code"). Module state: `AppShellState`/`ShellPack`/`ShellFormFactor`/
+> `formFactorFor`/`resolveFormFactor` live in `:ui-api` (`com.komgareader.ui.shell`); the two bespoke
+> built-ins `DefaultShell` (bottom bar) + `PhoneShell` (drawer) in `:app` (`com.komgareader.app.ui.shell`);
+> `ShellPackRegistry` (app) selects by form factor; `HomeScreen` (HomeShellHost) is the host.
 
-## 1. Ziel (der 1→3-Pfad, in-tree)
+## 1. Goal (the 1→3 path, in-tree)
 
-Heute sind die beiden Home-Skelette **zwei handgeschriebene `ShellPack`-Objekte** (`DefaultShell`/`PhoneShell`).
-L1 ersetzt sie durch **eine** `DeclarativeShell`, die per **Daten-Deskriptor** (`ShellDescriptor`) entscheidet,
-welches Skelett sie rendert — „Form 1 mit Anordnung aus Daten" (Big-Picture). Damit treibt der **Deskriptor-Pfad
-die echte App** (kein toter Parallelcode), und L2 muss nur noch einen `ShellDescriptor` aus einem externen APK
-laden und an `DeclarativeShell` reichen. Reiner verhaltens-/pixelgleicher Umbau: dieselbe `AppShellState`,
-dasselbe Rendering pro Form-Faktor.
+Today the two home skeletons are **two hand-written `ShellPack` objects** (`DefaultShell`/`PhoneShell`).
+L1 replaces them with **one** `DeclarativeShell` that decides via a **data descriptor** (`ShellDescriptor`)
+which skeleton to render — "form 1 with arrangement from data" (big picture). That way the **descriptor path
+drives the real app** (no dead parallel code), and L2 only has to load a `ShellDescriptor` from an external APK
+and hand it to `DeclarativeShell`. Pure behavior/pixel-identical refactor: same `AppShellState`,
+same rendering per form factor.
 
-## 2. Vertrag (neu, `:ui-api`, `com.komgareader.ui.shell`)
+## 2. Contract (new, `:ui-api`, `com.komgareader.ui.shell`)
 
-Neue Datei `ui-api/src/main/kotlin/com/komgareader/ui/shell/ShellDescriptor.kt` — **pure Daten, kein Compose**
-(damit ein externer Pack ihn später serialisiert liefern kann):
+New file `ui-api/src/main/kotlin/com/komgareader/ui/shell/ShellDescriptor.kt` — **pure data, no Compose**
+(so an external pack can deliver it serialized later):
 ```kotlin
 /**
- * Endliches Nav-Anordnungs-Vokabular des Home-Skeletts. Die einzige reale Variabilität zwischen den
- * heutigen Built-ins. Additiv erweiterbar (SIDE_RAIL etc.), ohne bestehende Deskriptoren zu brechen.
+ * Finite nav-arrangement vocabulary of the home skeleton. The only real variability between the
+ * current built-ins. Extensible additively (SIDE_RAIL etc.) without breaking existing descriptors.
  */
 enum class ShellNavStyle { BOTTOM_BAR, DRAWER }
 
 /**
- * Daten-Deskriptor eines Home-Skeletts: **was wohin**, nicht **wie** (das `wie` rendert die host-eigene
- * [DeclarativeShell] aus den host-gebauten [AppShellState]-Stücken). Kein Compose, kein opaker Blob →
- * trägt den 1→3-Pfad: ein externer APK-Pack liefert später genau dieses Datum (L2), der Host rendert.
+ * Data descriptor of a home skeleton: **what goes where**, not **how** (the `how` is rendered by the host-owned
+ * [DeclarativeShell] from the host-built [AppShellState] pieces). No Compose, no opaque blob →
+ * carries the 1→3 path: an external APK pack later supplies exactly this datum (L2), the host renders.
  */
 data class ShellDescriptor(val navStyle: ShellNavStyle)
 
-/** Pure Form-Faktor → Deskriptor-Auflösung: EXPANDED = Bottom-Bar (Tablet/E-Ink), COMPACT = Drawer (Phone).
- *  Compose-frei, unit-testbar — die Built-in-Auswahl als Daten. */
+/** Pure form-factor → descriptor resolution: EXPANDED = bottom bar (tablet/E-Ink), COMPACT = drawer (phone).
+ *  Compose-free, unit-testable — the built-in selection as data. */
 fun descriptorFor(formFactor: ShellFormFactor): ShellDescriptor = when (formFactor) {
     ShellFormFactor.EXPANDED -> ShellDescriptor(ShellNavStyle.BOTTOM_BAR)
     ShellFormFactor.COMPACT -> ShellDescriptor(ShellNavStyle.DRAWER)
@@ -47,14 +47,14 @@ fun descriptorFor(formFactor: ShellFormFactor): ShellDescriptor = when (formFact
 
 ## 3. Renderer (app, `com.komgareader.app.ui.shell`)
 
-Neue `app/ui/shell/DeclarativeShell.kt`:
+New `app/ui/shell/DeclarativeShell.kt`:
 ```kotlin
 /**
- * Die EINE host-eigene Shell: interpretiert einen [ShellDescriptor] (Daten) und rendert die host-gebauten
- * [AppShellState]-Stücke (header/content/nav) im vom Deskriptor benannten Skelett. Ersetzt die früheren
- * bespoke Built-ins [DefaultShell]/[PhoneShell] — dieselbe Anordnung, jetzt deskriptor-geschaltet. Das ist
- * der In-Tree-Beleg des 1→3-Pfads: ein externer Pack (L2) liefert nur den Deskriptor, dieser Renderer bleibt.
- * E-Ink-Invarianten (Drawer-snapTo statt Slide) bleiben host-erzwungen.
+ * The ONE host-owned shell: interprets a [ShellDescriptor] (data) and renders the host-built
+ * [AppShellState] pieces (header/content/nav) in the skeleton named by the descriptor. Replaces the former
+ * bespoke built-ins [DefaultShell]/[PhoneShell] — same arrangement, now descriptor-switched. This is
+ * the in-tree proof of the 1→3 path: an external pack (L2) only supplies the descriptor, this renderer stays.
+ * E-Ink invariants (drawer snapTo instead of slide) remain host-enforced.
  */
 class DeclarativeShell(val descriptor: ShellDescriptor) : ShellPack {
     @Composable
@@ -64,65 +64,65 @@ class DeclarativeShell(val descriptor: ShellDescriptor) : ShellPack {
     }
 }
 ```
-Die zwei privaten `@Composable fun BottomBarShell(state: AppShellState)` / `DrawerShell(state: AppShellState)`
-sind die **verbatim** aus `DefaultShell.Render`/`PhoneShell.Render` übernommenen Bodies (Scaffold + Bottom-Bar
-bzw. ModalNavigationDrawer + TopAppBar-Burger). Sie dürfen in `DeclarativeShell.kt` liegen oder in eigenen
-privaten Dateien — wichtig: **byte-gleiches Rendering**, kein Verhalten ändern.
+The two private `@Composable fun BottomBarShell(state: AppShellState)` / `DrawerShell(state: AppShellState)`
+are the **verbatim** bodies taken from `DefaultShell.Render`/`PhoneShell.Render` (Scaffold + bottom bar
+resp. ModalNavigationDrawer + TopAppBar burger). They may live in `DeclarativeShell.kt` or in their own
+private files — important: **byte-identical rendering**, no behavior change.
 
-**`DefaultShell.kt`/`PhoneShell.kt` (die `object … : ShellPack`) entfallen** (ihre Bodies leben jetzt als die
-privaten Composables). Falls Imports/Helfer (`EinkBottomBar`/`BottomNavItem`/`LocalContentBottomInset`/
-`NavigationDrawerItemDefaults`/`LocalEinkMode`/`LocalDesignTokens`) mitwandern: unverändert übernehmen.
+**`DefaultShell.kt`/`PhoneShell.kt` (the `object … : ShellPack`) are removed** (their bodies now live as the
+private composables). If imports/helpers (`EinkBottomBar`/`BottomNavItem`/`LocalContentBottomInset`/
+`NavigationDrawerItemDefaults`/`LocalEinkMode`/`LocalDesignTokens`) move along: take them over unchanged.
 
 ## 4. Registry (app)
 
-`ShellPackRegistry.forFormFactor` liefert jetzt eine `DeclarativeShell` mit dem Form-Faktor-Deskriptor:
+`ShellPackRegistry.forFormFactor` now returns a `DeclarativeShell` with the form-factor descriptor:
 ```kotlin
 object ShellPackRegistry {
     fun forFormFactor(formFactor: ShellFormFactor): ShellPack = DeclarativeShell(descriptorFor(formFactor))
 }
 ```
-`HomeScreen` (Host) bleibt **unverändert** (`forFormFactor(resolveFormFactor(...))` liefert weiter einen
-`ShellPack`). KDoc-Kommentar in HomeScreen (Z. 348, „compact → PhoneShell/Drawer …") auf
-„compact → Drawer-Deskriptor, sonst Bottom-Bar-Deskriptor" anpassen.
+`HomeScreen` (host) stays **unchanged** (`forFormFactor(resolveFormFactor(...))` still returns a
+`ShellPack`). Adjust the KDoc comment in HomeScreen (line 348, "compact → PhoneShell/Drawer …") to
+"compact → drawer descriptor, otherwise bottom-bar descriptor".
 
 ## 5. Tests
 
-- **ui-api** neue `ShellDescriptorTest.kt` (pure): `descriptorFor(EXPANDED).navStyle == BOTTOM_BAR`,
-  `descriptorFor(COMPACT).navStyle == DRAWER`. Echte Umlaute.
-- **app** `ShellSelectionTest.kt` umstellen: `assertSame(DefaultShell, …)` entfällt (Registry liefert jetzt
-  `DeclarativeShell`-Instanzen). Neu: `(forFormFactor(EXPANDED) as DeclarativeShell).descriptor.navStyle ==
-  ShellNavStyle.BOTTOM_BAR` und `… COMPACT … == DRAWER`. KDoc anpassen (keine `DefaultShell`/`PhoneShell`-Refs).
+- **ui-api** new `ShellDescriptorTest.kt` (pure): `descriptorFor(EXPANDED).navStyle == BOTTOM_BAR`,
+  `descriptorFor(COMPACT).navStyle == DRAWER`. Real umlauts.
+- **app** migrate `ShellSelectionTest.kt`: `assertSame(DefaultShell, …)` is dropped (the registry now returns
+  `DeclarativeShell` instances). New: `(forFormFactor(EXPANDED) as DeclarativeShell).descriptor.navStyle ==
+  ShellNavStyle.BOTTOM_BAR` and `… COMPACT … == DRAWER`. Adjust KDoc (no `DefaultShell`/`PhoneShell` refs).
 
-## 6. Swap-Beweis (Debug-Preview, optional aber erwünscht)
+## 6. Swap proof (debug preview, optional but desired)
 
-`app/src/debug/.../ui/shell/DeclarativeShellPreview.kt`: rendert `DeclarativeShell(ShellDescriptor(DRAWER))`
-und `DeclarativeShell(ShellDescriptor(BOTTOM_BAR))` über **dieselbe** Beispiel-`AppShellState` nebeneinander —
-zeigt, dass nur der Deskriptor das Skelett wechselt. Nur Debug/Preview.
+`app/src/debug/.../ui/shell/DeclarativeShellPreview.kt`: renders `DeclarativeShell(ShellDescriptor(DRAWER))`
+and `DeclarativeShell(ShellDescriptor(BOTTOM_BAR))` over the **same** sample `AppShellState` side by side —
+shows that only the descriptor switches the skeleton. Debug/preview only.
 
-## 7. Akzeptanz
+## 7. Acceptance
 
-- `ShellNavStyle`/`ShellDescriptor`/`descriptorFor` in `:ui-api` (pure, Compose-frei). `DeclarativeShell` (app)
-  rendert beide Skelette deskriptor-geschaltet; `DefaultShell`/`PhoneShell`-Objekte entfernt; Registry liefert
-  `DeclarativeShell(descriptorFor(ff))`. `HomeScreen` unverändert.
-- `./gradlew :ui-api:test :app:assembleDebug` grün. `ShellDescriptorTest` + umgestellter `ShellSelectionTest` grün.
-- **E2E (Emulator):** **beide** Form-Faktoren verhaltens-/pixelgleich zu vorher — EXPANDED (Boox-Maße) =
-  Bottom-Bar-Home (Stöbern/Sammlungen/Bibliotheken/Plugins/Einstellungen); COMPACT (über Layout-Modus „Kompakt"
-  oder schmale Breite) = Drawer mit Burger, aktive Zeile mono-Akzent, E-Ink-snapTo. Tab-Wechsel funktioniert.
-- **docs-match-code (selber Branch):** `architecture-seams.md` (Shell-Pack-Naht: zwei bespoke Built-ins →
-  **eine** `DeclarativeShell` + `ShellDescriptor`/`ShellNavStyle`/`descriptorFor`; Built-in-Skelette sind jetzt
-  deskriptor-geschaltete private Composables), `big-picture-and-goals.md` (ui-modularity: `DeclarativeShell`
-  von Soll → Ist; offen bleibt nur der **externe Lader L2**), `UiSlots.kt`-KDoc (Z. 31 `DefaultShell`/
-  `PhoneShell` → `DeclarativeShell`), Memory-Roadmap [[ui-modularity-roadmap]] + [[modular-ui-shell-pack]].
+- `ShellNavStyle`/`ShellDescriptor`/`descriptorFor` in `:ui-api` (pure, Compose-free). `DeclarativeShell` (app)
+  renders both skeletons descriptor-switched; `DefaultShell`/`PhoneShell` objects removed; registry returns
+  `DeclarativeShell(descriptorFor(ff))`. `HomeScreen` unchanged.
+- `./gradlew :ui-api:test :app:assembleDebug` green. `ShellDescriptorTest` + migrated `ShellSelectionTest` green.
+- **E2E (emulator):** **both** form factors behavior/pixel-identical to before — EXPANDED (Boox dimensions) =
+  bottom-bar home (Browse/Collections/Libraries/Plugins/Settings); COMPACT (via layout mode "Compact"
+  or narrow width) = drawer with burger, active row mono accent, E-Ink snapTo. Tab switching works.
+- **docs-match-code (same branch):** `architecture-seams.md` (shell pack seam: two bespoke built-ins →
+  **one** `DeclarativeShell` + `ShellDescriptor`/`ShellNavStyle`/`descriptorFor`; built-in skeletons are now
+  descriptor-switched private composables), `big-picture-and-goals.md` (ui-modularity: `DeclarativeShell`
+  from target → actual; only the **external loader L2** remains open), `UiSlots.kt` KDoc (line 31 `DefaultShell`/
+  `PhoneShell` → `DeclarativeShell`), memory roadmap [[ui-modularity-roadmap]] + [[modular-ui-shell-pack]].
 
-## 8. Nicht in L1 (YAGNI)
+## 8. Not in L1 (YAGNI)
 
-**Kein** externer Pack-Lader / APK / ABI-Gate / TOFU (= L2). **Keine** Serialisierung des Deskriptors (kommt mit
-L2 — heute reicht die Daten-Klasse). **Keine** neue Nav-Geometrie (SIDE_RAIL etc. — additiv, wenn gebraucht).
-**Keine** Erweiterung des Deskriptor-Vokabulars über `navStyle` hinaus (header/content-Platzierung ist in beiden
-Skeletten identisch → keine Variabilität zu beschreiben; additiv später). **Keine** Verhaltensänderung.
+**No** external pack loader / APK / ABI gate / TOFU (= L2). **No** serialization of the descriptor (comes with
+L2 — today the data class suffices). **No** new nav geometry (SIDE_RAIL etc. — additive when needed).
+**No** extension of the descriptor vocabulary beyond `navStyle` (header/content placement is identical in both
+skeletons → no variability to describe; additive later). **No** behavior change.
 
-## Bezug
+## References
 
-Roadmap · `architecture-seams.md` (Shell-Pack-Naht) · `big-picture-and-goals.md` (1→3-Pfad). Nachfolger:
-**L2** (externer APK-Pack-Lader, ABI-Einfrieren von `:ui-api`, TOFU wie `plugin-host`; lädt einen
-`ShellDescriptor` extern und reicht ihn an `DeclarativeShell`).
+Roadmap · `architecture-seams.md` (shell pack seam) · `big-picture-and-goals.md` (1→3 path). Successor:
+**L2** (external APK pack loader, ABI freezing of `:ui-api`, TOFU like `plugin-host`; loads a
+`ShellDescriptor` externally and hands it to `DeclarativeShell`).

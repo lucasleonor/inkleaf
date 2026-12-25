@@ -1,44 +1,44 @@
-# Plugins-Seite vereinheitlichen + SyncCoordinator — Implementierungsplan
+# Unify plugins page + SyncCoordinator — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Plugin-Verwaltung + Repo-Entdeckung auf **einer** Seite (Plugins-Tab) vereinen und alle Sync-/Discovery-Trigger hinter **einem** `SyncCoordinator` bündeln.
+**Goal:** Combine plugin management + repo discovery on **one** page (Plugins tab) and bundle all sync/discovery triggers behind **one** `SyncCoordinator`.
 
-**Architecture:** Drei neue, fokussierte Einheiten: eine **pure** Filterfunktion `visibleRows` (`:data`), ein **`PluginCatalog`** (@Singleton, hält Discovery-Zustand: lokaler APK-Scan + Repo-Fetch + Install + Prune — die zusammengelegte I/O beider alten ViewModels), und ein **`SyncCoordinator`** (@Singleton, App-Start-Latch + Sync-Entscheidungen, delegiert an `CollectionSyncManager` + `PluginCatalog`). Der Plugins-Tab-VM wird dünn (beobachtet `PluginCatalog`, hält Query/Typ-Filter). Die separate Repo-Browser-Seite + Route entfallen.
+**Architecture:** Three new, focused units: a **pure** filter function `visibleRows` (`:data`), a **`PluginCatalog`** (@Singleton, holds discovery state: local APK scan + repo fetch + install + prune — the merged I/O of both old ViewModels), and a **`SyncCoordinator`** (@Singleton, app-start latch + sync decisions, delegates to `CollectionSyncManager` + `PluginCatalog`). The Plugins-tab VM becomes thin (observes `PluginCatalog`, holds query/type filter). The separate repo browser page + route are removed.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Hilt, kotlinx.coroutines (StateFlow), JUnit (pure Unit-Tests), Emulator-E2E (`eink_test`, lokale Test-Komga + Docker-Kavita).
+**Tech Stack:** Kotlin, Jetpack Compose, Hilt, kotlinx.coroutines (StateFlow), JUnit (pure unit tests), emulator E2E (`eink_test`, local test Komga + Docker Kavita).
 
 **Spec:** `docs/superpowers/specs/2026-06-11-plugins-page-unification-sync-coordinator-design.md`
 
 ---
 
-## Dateistruktur
+## file structure
 
-**Neu:**
-- `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt` — pure `visibleRows` + Typen
+**New:**
+- `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt` — pure `visibleRows` + types
 - `data/src/test/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilterTest.kt`
-- `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt` — @Singleton Discovery-Zustand/-Orchestrierung
-- `app/src/main/kotlin/com/komgareader/app/data/SyncCoordinator.kt` — @Singleton Sync-Naht
+- `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt` — @Singleton discovery state/orchestration
+- `app/src/main/kotlin/com/komgareader/app/data/SyncCoordinator.kt` — @Singleton sync seam
 - `app/src/test/kotlin/com/komgareader/app/data/SyncCoordinatorTest.kt`
 
-**Geändert:**
-- `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt` — dünn, beobachtet `PluginCatalog`
-- `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` — vereinte Liste (installiert/Divider/entdeckt) + Typ-Filter
-- `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — TopBar TAB_PLUGINS: Suche-Filter-Anzeige + ⚙ + ⟳; Repo-Mgmt-Modal-State
-- `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` — Route `plugin-repos` weg, `onOpenRepoBrowser` weg, `SyncCoordinator.onAppStart()` aufrufen
-- `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt` — Sync-Trigger → Coordinator
+**Changed:**
+- `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt` — thin, observes `PluginCatalog`
+- `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` — unified list (installed/divider/discovered) + type filter
+- `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — TopBar TAB_PLUGINS: search-filter display + ⚙ + ⟳; repo-mgmt modal state
+- `app/src/main/kotlin/com/komgareader/app/MainActivity.kt` — Route remove `plugin-repos`, remove `onOpenRepoBrowser`, `SyncCoordinator.onAppStart()` call
+- `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt` — sync trigger → Coordinator
 - `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt` — `pullOnlySync` → Coordinator
-- `app/src/main/kotlin/com/komgareader/app/i18n/*` — neue/umbenannte Strings (Filter-Chips, Reload)
+- `app/src/main/kotlin/com/komgareader/app/i18n/*` — new/renamed strings (filter chips, reload)
 
-**Gelöscht:**
+**Deleted:**
 - `app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserScreen.kt`
 - `app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserViewModel.kt`
 
-**Verschoben (Code aus RepoBrowserViewModel):** `BrowserRow` zieht nach `PluginCatalogFilter.kt` (data); die `toRow()`/`install()`/`refresh()`-Logik nach `PluginCatalog`.
+**Moved (code from RepoBrowserViewModel):** `BrowserRow` moves to `PluginCatalogFilter.kt` (data); the `toRow()`/`install()`/`refresh()` logic moves to `PluginCatalog`.
 
 ---
 
-## Phase 0 — Pure Filterfunktion (`:data`, TDD)
+## Phase 0 — Pure filter function (`:data`, test-driven)
 
 ### Task 1: `visibleRows` + `BrowserRow`/`PluginTypeFilter` in `:data`
 
@@ -46,9 +46,9 @@
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilterTest.kt`
 
-`BrowserRow` lebt heute in `RepoBrowserViewModel` (app). Es zieht nach `:data`, damit die pure Filterfunktion es ohne app-Abhängigkeit nutzen kann. Die installierte Seite wird im Filter als generisches `InstalledEntry` modelliert (Quelle ODER Preset), damit `visibleRows` ohne Plugin-Host-Typen testbar bleibt.
+`BrowserRow` currently lives in `RepoBrowserViewModel` (app). It moves to `:data` so the pure filter function can use it without app dependencies. The installed side is modeled in the filter as a generic `InstalledEntry` (source OR preset), so `visibleRows` stays testable without plugin-host types.
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 ```kotlin
 package com.komgareader.data.plugin.repo
@@ -136,27 +136,27 @@ class PluginCatalogFilterTest {
 }
 ```
 
-- [ ] **Step 2: Test rotlaufen lassen**
+- [ ] **Step 2: Run the test (red)**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.PluginCatalogFilterTest"`
-Expected: FAIL — `visibleRows`/`InstalledEntry`/`PluginTypeFilter`/`VisibleRows` ungelöst.
+Expected: FAIL — `visibleRows`/`InstalledEntry`/`PluginTypeFilter`/`VisibleRows` unresolved.
 
 - [ ] **Step 3: Minimale Implementierung**
 
 ```kotlin
 package com.komgareader.data.plugin.repo
 
-/** Typ-Filter des Plugins-Tabs (Chip „Alle/Quellen/Presets"). */
+/** Type filter of the plugins tab (chip "All/Sources/Presets"). */
 enum class PluginTypeFilter { ALL, SOURCES, PRESETS }
 
-/** Quellen-agnostische Sicht auf ein installiertes Plugin-APK (Quelle ODER Preset). */
+/** Source-agnostic view of an installed plugin APK (source OR preset). */
 data class InstalledEntry(
     val packageName: String,
     val displayName: String,
     val kind: PluginKind,
 )
 
-/** Ergebnis der Filterung: beide Abschnitte + ob ein Divider dazwischen gehört. */
+/** Result of the filtering: both sections + whether a divider belongs between them. */
 data class VisibleRows(
     val installed: List<InstalledEntry>,
     val discovered: List<BrowserRow>,
@@ -170,9 +170,9 @@ private fun PluginKind.matches(filter: PluginTypeFilter): Boolean = when (filter
 }
 
 /**
- * Reine Filterung des Plugins-Tabs: Typ-Chip + Suchtext auf installierte UND entdeckte anwenden.
- * Installierte bleiben oben; der Divider erscheint nur, wenn nach Filterung BEIDE Abschnitte Inhalt
- * haben (keine schwebende Linie über leerem Bereich).
+ * Pure filtering of the plugins tab: apply type chip + search text to installed AND discovered.
+ * Installed stay on top; the divider only appears when after filtering BOTH sections have content
+ * have (no floating line above an empty area).
  */
 fun visibleRows(
     installed: List<InstalledEntry>,
@@ -195,10 +195,10 @@ fun visibleRows(
 }
 ```
 
-Außerdem `BrowserRow` aus `RepoBrowserViewModel.kt` hierher verschieben (gleiches Package `com.komgareader.data.plugin.repo`):
+Also move `BrowserRow` from `RepoBrowserViewModel.kt` here (same package `com.komgareader.data.plugin.repo`):
 
 ```kotlin
-/** Eine Browser-Zeile: gemergter Eintrag + abgeleiteter Install-Zustand + ABI-Kompatibilität. */
+/** A browser row: merged entry + derived install state + ABI compatibility. */
 data class BrowserRow(
     val item: BrowsableEntry,
     val state: InstallState,
@@ -206,7 +206,7 @@ data class BrowserRow(
 )
 ```
 
-- [ ] **Step 4: Test grün**
+- [ ] **Step 4: Test green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.PluginCatalogFilterTest"`
 Expected: PASS (4 Tests).
@@ -215,21 +215,21 @@ Expected: PASS (4 Tests).
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt data/src/test/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilterTest.kt
-git commit -m "feat(data): pure visibleRows-Filter + BrowserRow nach :data ziehen"
+git commit -m "feat(data): pure visibleRows-Filter + BrowserRow after :data pull"
 ```
 
 ---
 
-## Phase 1 — `PluginCatalog` (@Singleton, Discovery-Zustand)
+## Phase 1 — `PluginCatalog` (@Singleton, discovery state)
 
-### Task 2: `PluginCatalog` anlegen (lokaler Scan + Prune + Repo-Fetch + Install)
+### Task 2: `PluginCatalog` create (local scan + prune + repo fetch + install)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt`
 
-Konsolidiert die I/O aus `PluginsViewModel.refresh()` (Scan + Prune) und `RepoBrowserViewModel` (Fetch + Install). Hält den Zustand als StateFlows, die der dünne VM beobachtet. **Keine** ViewModel-Lifecycle-Bindung — der `SyncCoordinator` (App-Start) und der VM (Reload) treiben dieselbe Instanz.
+Consolidates the I/O from `PluginsViewModel.refresh()` (scan + prune) and `RepoBrowserViewModel` (fetch + install). Holds state as StateFlows observed by the thin VM. **No** ViewModel lifecycle binding — the `SyncCoordinator` (app start) and the VM (reload) drive the same instance.
 
-- [ ] **Step 1: Datei schreiben**
+- [ ] **Step 1: Write file**
 
 ```kotlin
 package com.komgareader.app.data
@@ -270,9 +270,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Einziger Halter des Plugin-Discovery-Zustands (installierte APK-Quellen/-Presets + entdeckte
- * Repo-Einträge). Von [SyncCoordinator] (App-Start/Reload) und dem dünnen `PluginsViewModel`
- * (Reader) geteilt. Lokaler Scan = kein Netz; Repo-Fetch = Netz (nur App-Start 1× + manueller Reload).
+ * Sole holder of the plugin discovery state (installed APK sources/presets + discovered
+ * repo entries). From [SyncCoordinator] (app start/reload) and the thin `PluginsViewModel`
+ * (reader) shared. Local scan = no network; repo fetch = network (only app start 1× + manual reload).
  */
 @Singleton
 class PluginCatalog @Inject constructor(
@@ -303,14 +303,14 @@ class PluginCatalog @Inject constructor(
 
     fun dismissError() { _error.value = null }
 
-    /** Installierte als quellen-agnostische [InstalledEntry] (für die pure `visibleRows`-Filterung). */
+     /** Installed as source-agnostic [InstalledEntry] (for the pure `visibleRows` filtering). */
     fun installedEntries(): List<InstalledEntry> =
         _sources.value.map { InstalledEntry(it.packageName, it.metadata.displayName, PluginKind.SOURCE) } +
             _presetPlugins.value.map { InstalledEntry(it.packageName, it.displayName, PluginKind.PRESET) }
 
     /**
-     * Lokaler APK-Scan (kein Netz): Quellen + Presets neu entdecken, danach Verwaistes prunen
-     * (deinstallierte APKs → Profile/Plugin-Quellen löschen). Verschoben aus PluginsViewModel.refresh().
+     * Local APK scan (no network): re-discover sources + presets, then prune orphaned ones
+     * (uninstalled APKs → delete profiles/plugin sources). Moved from PluginsViewModel.refresh().
      */
     suspend fun scanLocal() {
         val srcs = withContext(Dispatchers.IO) {
@@ -334,7 +334,7 @@ class PluginCatalog @Inject constructor(
         }
     }
 
-    /** Netz-Repo-Fetch: aktive Repos laden, mergen, Install-Zustand berechnen. */
+    /** Network repo fetch: load active repos, merge, compute install state. */
     suspend fun fetchRepos() {
         _loading.value = true
         val sources = repoStore.observeActive().first()
@@ -363,7 +363,7 @@ class PluginCatalog @Inject constructor(
         return BrowserRow(this, installState(entry.versionCode, installedVersion), compatible)
     }
 
-    /** Lädt das APK, verifiziert den Fingerprint, startet die Installation (OS-Dialog). */
+     /** Loads the APK, verifies the fingerprint, starts the installation (OS dialog). */
     suspend fun install(row: BrowserRow) {
         _error.value = null
         val url = resolveApkUrl(row.item.repoUrl, row.item.entry.apkUrl)
@@ -374,7 +374,7 @@ class PluginCatalog @Inject constructor(
         when (installer.verifyAndInstall(dest, row.item.entry.fingerprint)) {
             is InstallResult.FingerprintMismatch -> _error.value = "fingerprint"
             is InstallResult.Failed -> _error.value = "install"
-            is InstallResult.SessionStarted -> Unit // OS-Dialog; Re-Scan beim onResume
+            is InstallResult.SessionStarted -> Unit // OS dialog; re-scan on onResume
         }
     }
 
@@ -384,39 +384,39 @@ class PluginCatalog @Inject constructor(
 }
 ```
 
-> Hinweis: `PluginInstaller`, `InstallResult`, `planPluginPrune` liegen heute im Package
-> `com.komgareader.app.ui.plugins(.repo)`. Imports oben prüfen und an die echten Package-Pfade anpassen
-> (`PluginInstaller`/`InstallResult` aktuell `com.komgareader.app.ui.plugins.repo`). Beim Verschieben des
-> Catalogs nicht den Package-Pfad der Installer-Typen ändern — nur korrekt importieren.
+> Note: `PluginInstaller`, `InstallResult`, `planPluginPrune` currently live in the package
+> `com.komgareader.app.ui.plugins(.repo)`. Check the imports above and adjust them to the real package paths
+> (`PluginInstaller`/`InstallResult` currently `com.komgareader.app.ui.plugins.repo`). When moving the
+> catalog, do not change the package path of the installer types — only import them correctly.
 
-- [ ] **Step 2: Build (Catalog kompiliert, noch ungenutzt)**
+- [ ] **Step 2: Build (catalog compiles, not yet used)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (ggf. „unused"-Warnungen; Importpfade von `PluginInstaller`/`InstallResult`/`planPluginPrune` exakt setzen).
+Expected: BUILD SUCCESSFUL (possibly "unused" warnings; set the import paths of `PluginInstaller`/`InstallResult`/`planPluginPrune` exactly).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt
-git commit -m "feat(app): PluginCatalog @Singleton — geteilter Discovery-Zustand (Scan/Fetch/Install/Prune)"
+git commit -m "feat(app): PluginCatalog @Singleton — shared discovery state (scan/fetch/install/prune)"
 ```
 
 ---
 
-## Phase 2 — `SyncCoordinator` (@Singleton, Sync-Naht)
+## Phase 2 — `SyncCoordinator` (@Singleton, sync seam)
 
-### Task 3: `SyncCoordinator` mit App-Start-Latch + Gating (TDD auf Latch/Gating)
+### Task 3: `SyncCoordinator` with app-start latch + gating (test-driven on latch/gating)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/SyncCoordinator.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/data/SyncCoordinatorTest.kt`
 
-Der Koordinator ist die **eine** Stelle der Sync-Entscheidungen. Ereignis rein (`onAppStart`,
-`onServerChanged`, `onManualReload`, `onCollectionsTabEntered`), Aktion drin. Gegen Fakes testbar:
-`CollectionSyncManager` ist `open`/interface-frei → wir injizieren stattdessen schmale Funktions-Lambdas,
-damit der Koordinator pur testbar bleibt (gleiches Muster wie `CollectionSyncManager`s Lambda-Konstruktor).
+The coordinator is the **one** place for sync decisions. event rein (`onAppStart`,
+`onServerChanged`, `onManualReload`, `onCollectionsTabEntered`), Action inside. Testable against fakes:
+`CollectionSyncManager` is `open`/interface-free → we inject narrow function lambdas instead,
+so the coordinator stays purely testable (same pattern as `CollectionSyncManager`s lambda constructor).
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 ```kotlin
 package com.komgareader.app.data
@@ -485,12 +485,12 @@ class SyncCoordinatorTest {
 }
 ```
 
-- [ ] **Step 2: Test rotlaufen lassen**
+- [ ] **Step 2: Run the test (red)**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.data.SyncCoordinatorTest"`
-Expected: FAIL — `SyncCoordinator` ungelöst.
+Expected: FAIL — `SyncCoordinator` unresolved.
 
-- [ ] **Step 3: `SyncCoordinator` implementieren**
+- [ ] **Step 3: `SyncCoordinator` implement**
 
 ```kotlin
 package com.komgareader.app.data
@@ -505,13 +505,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Die EINE Stelle der Sync-/Discovery-Entscheidungen. Call-Sites melden nur das Ereignis
- * (App-Start, Server geändert, manueller Reload, Sammlungen-Tab betreten); WAS dann synct/entdeckt,
- * entscheidet ausschließlich diese Klasse. Quellen-agnostisch — delegiert an CollectionSyncManager
- * (Sammlungen) und PluginCatalog (Plugins). Werke/Libs laden reaktiv über die bestehenden
- * ActiveSource-Flows (LibraryViewModel); der App-Start-Sync stößt deren Sammlungs-/Plugin-Teil an.
+ * THE one place for sync/discovery decisions. Call sites only report the event
+ * (app start, server changed, manual reload, collections tab entered); WHAT syncs/is discovered then,
+ * is decided exclusively by this class. Source-agnostic — delegates to CollectionSyncManager
+ * (collections) and PluginCatalog (plugins). Books/libs load reactively via the existing
+ * ActiveSource flows (LibraryViewModel); the app-start sync triggers their collections/plugin part.
  *
- * App lädt einmalig pro Launch (akkuschonend auf E-Ink): [onAppStart] ist latch-geschützt.
+ * App loads once per launch (battery-friendly on E-ink): [onAppStart] is latch-protected.
  */
 @Singleton
 class SyncCoordinator(
@@ -536,7 +536,7 @@ class SyncCoordinator(
     private val mutex = Mutex()
     private var appStartDone = false
 
-    /** Einmalig pro App-Launch: Sammlungs-Voll-Sync + lokaler Plugin-Scan + 1× Repo-Fetch. Best-effort je Domäne. */
+     /** Once per app launch: collections full sync + local plugin scan + 1× repo fetch. Best-effort per domain. */
     suspend fun onAppStart() {
         mutex.withLock {
             if (appStartDone) return
@@ -547,23 +547,23 @@ class SyncCoordinator(
         runCatching { fetchRepos() }
     }
 
-    /** Server hinzugefügt/aktualisiert/entfernt → dessen Sammlungen NUR pullen. */
+     /** Server added/updated/removed → only pull its collections. */
     suspend fun onServerChanged() { runCatching { pullOnlySync() } }
 
-    /** Reload-Button im Plugins-Tab: Repo neu holen + lokal neu scannen. */
+    /** Reload button in the plugins tab: fetch repo again + rescan locally. */
     suspend fun onManualReload() {
         runCatching { fetchRepos() }
         runCatching { scanLocal() }
     }
 
-    /** Sammlungen-Tab betreten: auf Nicht-E-Ink zusätzlich voll synchronisieren (Akku-Gating). */
+     /** Collections tab entered: on non-E-ink additionally fully synchronize (battery gating). */
     suspend fun onCollectionsTabEntered() {
         if (aggressiveSyncAllowed(displayMode())) runCatching { fullSync() }
     }
 }
 ```
 
-- [ ] **Step 4: Test grün**
+- [ ] **Step 4: Test green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.data.SyncCoordinatorTest"`
 Expected: PASS (5 Tests).
@@ -572,22 +572,22 @@ Expected: PASS (5 Tests).
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/SyncCoordinator.kt app/src/test/kotlin/com/komgareader/app/data/SyncCoordinatorTest.kt
-git commit -m "feat(app): SyncCoordinator — zentrale Sync-Naht (App-Start-Latch + Gating), TDD"
+git commit -m "feat(app): SyncCoordinator — central sync seam (app start latch + Gating), test-driven"
 ```
 
 ---
 
-## Phase 3 — Dünner `PluginsViewModel`
+## Phase 3 — Thin `PluginsViewModel`
 
-### Task 4: `PluginsViewModel` auf `PluginCatalog` + `SyncCoordinator` umstellen
+### Task 4: Switch `PluginsViewModel` to `PluginCatalog` + `SyncCoordinator`
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt`
 
-Der VM hält nur noch UI-Zustand (Query, Typ-Filter) + delegiert Discovery an den Catalog und Reload an
-den Koordinator. Add-/Import-/Remove-Aktionen bleiben (Server-Add ruft jetzt `coordinator.onServerChanged`).
+The VM now only holds UI state (query, type filter) + delegates discovery to the catalog and reload to
+the coordinator. Add/import/remove actions stay (server add now calls `coordinator.onServerChanged`).
 
-- [ ] **Step 1: Datei ersetzen**
+- [ ] **Step 1: Replace file**
 
 ```kotlin
 package com.komgareader.app.ui.plugins
@@ -642,16 +642,16 @@ class PluginsViewModel @Inject constructor(
     val typeFilter: StateFlow<PluginTypeFilter> = _typeFilter.asStateFlow()
     fun setTypeFilter(f: PluginTypeFilter) { _typeFilter.value = f }
 
-    /** Gefilterte, anzeigefertige Sicht: installiert oben, entdeckt unten, Divider-Flag. */
+    /** Filtered, display-ready view: installed on top, discovered below, divider flag. */
     val visible: StateFlow<VisibleRows> =
         combine(catalog.sources, catalog.presetPlugins, catalog.discovered, _query, _typeFilter) { _, _, disc, q, f ->
             visibleRows(catalog.installedEntries(), disc, q, f)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VisibleRows(emptyList(), emptyList(), false))
 
-    /** Lokaler Re-Scan beim Tab-`onResume` (kein Netz) — entdeckt Install/Uninstall + prunt. */
+    /** Local re-scan on tab `onResume` (no network) — detects install/uninstall + prunes. */
     fun rescanLocal() = viewModelScope.launch { catalog.scanLocal() }.let {}
 
-    /** Reload-Button: Netz-Repo-Fetch + lokaler Scan über den Koordinator. */
+     /** Reload button: network repo fetch + local scan via the coordinator. */
     fun reload() = viewModelScope.launch { coordinator.onManualReload() }.let {}
 
     fun install(row: BrowserRow) = viewModelScope.launch { catalog.install(row) }.let {}
@@ -661,7 +661,7 @@ class PluginsViewModel @Inject constructor(
     fun removeRepo(id: Long) = viewModelScope.launch { catalog.removeRepo(id) }.let {}
     fun setOfficialEnabled(enabled: Boolean) = viewModelScope.launch { catalog.setOfficialEnabled(enabled) }.let {}
 
-    /** Bestätigte Plugin-Quelle persistieren (kind = PLUGIN, TOFU-Pin in extras) + Sync anstoßen. */
+     /** Persist confirmed plugin source (kind = PLUGIN, TOFU pin in extras) + trigger sync. */
     fun addPluginSource(plugin: DiscoveredPlugin, values: Map<String, String>) = viewModelScope.launch {
         servers.save(
             ServerConfig(
@@ -689,46 +689,46 @@ class PluginsViewModel @Inject constructor(
 }
 ```
 
-> `repos` für das Repo-Mgmt-Modal kommt weiterhin direkt: ergänze
-> `val repos = repoStore.observeActive()...` falls das Modal sie braucht — siehe Task 5; dort wird
-> `RepoStore` bei Bedarf zusätzlich injiziert ODER der Catalog exponiert `repos`. **Entscheidung:**
-> `PluginCatalog` exponiert `val repos: StateFlow<List<RepoSource>>` (in Task 2 ergänzen:
-> `repoStore.observeActive()` ist ein Flow — im Catalog NICHT als StateFlow halten, sondern im VM
-> `repoStore`-frei über `catalog`-Methoden; fürs Modal reicht ein `repos`-Flow). Konkret: in Task 2
-> `val reposFlow = repoStore.observeActive()` als `Flow` aus dem Catalog geben und im VM
+> `repos` for the repo-mgmt modal still comes directly: add
+> `val repos = repoStore.observeActive()...` if the modal needs it — see Task 5; there
+> `RepoStore` is additionally injected if needed OR the catalog exposes `repos`. **Decision:**
+> `PluginCatalog` exposes `val repos: StateFlow<List<RepoSource>>` (add in Task 2:
+> `repoStore.observeActive()` is a Flow — do NOT hold it as a StateFlow in the catalog, but give it to the VM
+> `repoStore`-free via `catalog` methods; for the modal a `repos` flow is enough). Concretely: in Task 2
+> give `val reposFlow = repoStore.observeActive()` as a `Flow` out of the catalog and in the VM
 > `val repos = catalog.reposFlow.stateIn(...)`.
 
-- [ ] **Step 2: `ColorPresetImporter`-Importpfad prüfen**
+- [ ] **Step 2: Check `ColorPresetImporter` import path**
 
 Run: `grep -rn "object ColorPresetImporter\|class ColorPresetImporter" data/ app/`
-Expected: ein Treffer — den Importpfad oben exakt anpassen (heute `com.komgareader.data.plugin.ColorPresetImporter`).
+Expected: one hit — adjust the import path above exactly (today `com.komgareader.data.plugin.ColorPresetImporter`).
 
-- [ ] **Step 3: Build (PluginsScreen/HomeScreen noch nicht angepasst → erwartete Fehler nur dort)**
+- [ ] **Step 3: Build (PluginsScreen/HomeScreen not yet adapted → expected errors only there)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: FAIL nur in `PluginsScreen.kt`/`HomeScreen.kt` (alte VM-API). VM selbst kompiliert. (Wird in Task 5/6 grün.)
+Expected: FAIL only in `PluginsScreen.kt`/`HomeScreen.kt` (old VM API). The VM itself compiles. (Turns green in Task 5/6.)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt
-git commit -m "refactor(app): PluginsViewModel dünn — Catalog/Coordinator delegieren, Query+Typ-Filter"
+git commit -m "refactor(app): thin PluginsViewModel — catalog/coordinator delegate, query+type filter"
 ```
 
 ---
 
 ## Phase 4 — Vereinte `PluginsScreen`
 
-### Task 5: `PluginsScreen` als eine Liste (installiert / Divider / entdeckt) + Repo-Mgmt-Modal
+### Task 5: `PluginsScreen` as a single list (installed / divider / discovered) + repo management modal
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt`
 
-Content-only (TopBar liefert HomeScreen). Liste = installierte Zeilen (oben), `HorizontalDivider` nur bei
-`visible.showDivider`, dann entdeckte Zeilen. Such-/Filter-State liest der Screen aus dem VM. Das
-Repo-Mgmt-Modal + Error-Dialog ziehen aus `RepoBrowserScreen` hierher. Der „Repo-Browser öffnen"-Button entfällt.
+Content-only (TopBar supplied by HomeScreen). List = installed rows (top), `HorizontalDivider` only when
+`visible.showDivider`, then discovered rows. The screen reads search/filter state from the VM. The
+repo-mgmt modal + error dialog move here from `RepoBrowserScreen`. The "Open repo browser" button is removed.
 
-- [ ] **Step 1: `PluginsScreen` ersetzen** (Kern; `PluginRow`/`PresetImportRow` unverändert behalten, `RepoRow`/`RepoManagementModal` aus RepoBrowserScreen übernehmen)
+- [ ] **Step 1: Replace `PluginsScreen`** (core; keep `PluginRow`/`PresetImportRow` unchanged, take over `RepoRow`/`RepoManagementModal` from RepoBrowserScreen)
 
 ```kotlin
 @Composable
@@ -765,7 +765,7 @@ fun PluginsScreen(
         ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
     }
 
-    // Schneller Lookup vom InstalledEntry zurück auf das Discovered-Plugin (für ⚙-Aktionen).
+    // Fast lookup from InstalledEntry back to the Discovered-Plugin (for ⚙ actions).
     fun sourceFor(pkg: String): DiscoveredPlugin? = sources.firstOrNull { it.packageName == pkg }
     fun presetFor(pkg: String): DiscoveredPresetPlugin? = presets.firstOrNull { it.packageName == pkg }
 
@@ -780,7 +780,7 @@ fun PluginsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Installierte (oben)
+        // Installed (above)
         visible.installed.forEach { item ->
             when (item.kind) {
                 PluginKind.SOURCE -> sourceFor(item.packageName)?.let { src ->
@@ -813,7 +813,7 @@ fun PluginsScreen(
             HorizontalDivider(thickness = EinkTokens.hairline, color = MaterialTheme.colorScheme.outlineVariant)
         }
         if (loading) LoadingIndicator()
-        // Entdeckte (unten)
+        // discovered (below)
         visible.discovered.forEach { row ->
             RepoRow(row = row, onInstall = { viewModel.install(row) })
         }
@@ -867,33 +867,33 @@ fun PluginsScreen(
 }
 ```
 
-- [ ] **Step 2: `RepoRow` + `RepoManagementModal` aus `RepoBrowserScreen.kt` nach `PluginsScreen.kt` kopieren** (private Composables, verbatim aus den gelesenen Zeilen 124–227; `import`s `HorizontalDivider`, `LoadingIndicator`, `EinkToggle`, `PluginKind`, `RepoSource`, `InstallState`, `OutlinedTextField` ergänzen). Den „Repo-Browser öffnen"-`EinkOutlinedButton` NICHT übernehmen.
+- [ ] **Step 2: Copy `RepoRow` + `RepoManagementModal` from `RepoBrowserScreen.kt` to `PluginsScreen.kt`** (private composables, verbatim from the read lines 124–227; add `import`s `HorizontalDivider`, `LoadingIndicator`, `EinkToggle`, `PluginKind`, `RepoSource`, `InstallState`, `OutlinedTextField`). Do NOT take over the "Open repo browser" `EinkOutlinedButton`.
 
 - [ ] **Step 3: Build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: FAIL nur noch in `HomeScreen.kt` (Aufruf `PluginsScreen(onOpenRepoBrowser=…)` + Reload/Settings-Aktionen). PluginsScreen kompiliert.
+Expected: FAIL only in `HomeScreen.kt` (call `PluginsScreen(onOpenRepoBrowser=…)` + reload/settings actions). PluginsScreen compiles.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt
-git commit -m "feat(app): eine Plugins-Seite — installiert oben, Divider, entdeckte unten + Repo-Mgmt/Install inline"
+git commit -m "feat(app): one plugins page — installed on top, divider, discovered below + repo mgmt/install inline"
 ```
 
 ---
 
 ## Phase 5 — HomeScreen TopBar (TAB_PLUGINS)
 
-### Task 6: Typ-Filter-Chip + ⚙ Repo-Settings + ⟳ Reload im Plugins-Tab
+### Task 6: Type filter chip + ⚙ repo settings + ⟳ reload in the plugins tab
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt`
 
-Im Plugins-Tab trägt die zentrale Suche ihren Text in den `PluginsViewModel`; der Typ-Chip sitzt im
-`leading`-Slot (wie die Library-Chips); rechts stehen ⚙ (öffnet Repo-Mgmt-Modal über einen State) und ⟳ (Reload).
+In the Plugins tab, the central search carries its text into the `PluginsViewModel`; the type chip sits in the
+`leading` slot (like the library chips); on the right are ⚙ (opens repo-mgmt modal via a state) and ⟳ (reload).
 
-- [ ] **Step 1: VM + States ergänzen** (oben bei den anderen VMs, ~Z. 100–106)
+- [ ] **Step 1: Add VM + states** (up with the other VMs, ~line 100–106)
 
 ```kotlin
     val pluginsVm: com.komgareader.app.ui.plugins.PluginsViewModel = hiltViewModel()
@@ -901,7 +901,7 @@ Im Plugins-Tab trägt die zentrale Suche ihren Text in den `PluginsViewModel`; d
     var showRepoMgmt by remember { mutableStateOf(false) }
 ```
 
-- [ ] **Step 2: Suche an Plugins koppeln** — im `EinkSearchBar`-Block: für TAB_PLUGINS `query` live an den VM geben. In `onQueryChange` ergänzen:
+- [ ] **Step 2: Couple search to plugins** — in the `EinkSearchBar` block: for TAB_PLUGINS pass `query` live to the VM. In `onQueryChange` add:
 
 ```kotlin
                                 onQueryChange = {
@@ -910,10 +910,10 @@ Im Plugins-Tab trägt die zentrale Suche ihren Text in den `PluginsViewModel`; d
                                 },
 ```
 
-und `onClear` ergänzen: `if (selected == TAB_PLUGINS) pluginsVm.setQuery("")`. Placeholder erweitern:
+and `onClear` add: `if (selected == TAB_PLUGINS) pluginsVm.setQuery("")`. Extend placeholder:
 `placeholder = if (onSettingsTab) s.searchSettingsHint else if (selected == TAB_PLUGINS) s.pluginSearchHint else s.searchMediaHint`.
 
-- [ ] **Step 3: Typ-Chip im `leading`-Slot** — die `leading`-Bedingung erweitern, sodass für TAB_PLUGINS ein Segment-Chip erscheint. Einfachste E-Ink-konforme Variante: drei `TypeFilterChip`-artige Buttons über `AnchoredMenuPopup` ODER ein kompaktes `SegmentedChoiceRow`. **Entscheidung (YAGNI, konsistent mit Library-Chip):** ein einzelner Chip, der durch die drei Werte rotiert (Tap = nächster Filter), Label = aktueller Filter:
+- [ ] **Step 3: Type chip in the `leading` slot** — extend the `leading` condition so that for TAB_PLUGINS a segment chip appears. Simplest E-ink-compliant variant: three `TypeFilterChip`-like buttons via `AnchoredMenuPopup` OR a compact `SegmentedChoiceRow`. **Decision (YAGNI, consistent with library chip):** a single chip that rotates through the three values (tap = next filter), label = current filter:
 
 ```kotlin
                                 leading = if (selected == TAB_PLUGINS) {
@@ -936,15 +936,15 @@ und `onClear` ergänzen: `if (selected == TAB_PLUGINS) pluginsVm.setQuery("")`. 
                                         )
                                     }
                                 } else if (selected == TAB_LIBRARY && (typeFilter.value.isNotEmpty() || downloadedOnly)) {
-                                    { /* bestehende Library-Chips, unverändert */ }
+                                     { /* existing library chips, unchanged */ }
                                 } else null,
 ```
 
-`PluginFilterChip` als kleines privates Composable unten in HomeScreen.kt anlegen (flach, 1.5px-Border,
-`LocalDesignTokens.accent` hinter `allowsAccentColor`, keine Animation) — analog `TypeFilterChip` (Z. 318+),
-aber `onClick` statt `onRemove` und ohne ✕-Icon.
+`PluginFilterChip` as small privates Composable at the bottom of HomeScreen.kt create it (flat, 1.5px border,
+`LocalDesignTokens.accent` behind `allowsAccentColor`, no animation) — analogous to `TypeFilterChip` (line 318+),
+but `onClick` instead of `onRemove` and without a ✕ icon.
 
-- [ ] **Step 4: Action-Icons rechts** — im `when (selected)`-Block (Z. 194) ergänzen:
+- [ ] **Step 4: Action icons on the right** — in the `when (selected)` block (line 194) add:
 
 ```kotlin
                                 TAB_PLUGINS -> {
@@ -957,7 +957,7 @@ aber `onClick` statt `onRemove` und ohne ✕-Icon.
                                 }
 ```
 
-- [ ] **Step 5: Screen-Aufruf anpassen** (Z. 291):
+- [ ] **Step 5: Screen-Aufruf adapt** (Z. 291):
 
 ```kotlin
                         TAB_PLUGINS -> PluginsScreen(
@@ -967,110 +967,110 @@ aber `onClick` statt `onRemove` und ohne ✕-Icon.
                         )
 ```
 
-- [ ] **Step 6: `onSelect`-Reset** (Z. 299) ergänzen: `showRepoMgmt = false` und `pluginsVm.setQuery("")`.
+- [ ] **Step 6: `onSelect` reset** (line 299) add: `showRepoMgmt = false` and `pluginsVm.setQuery("")`.
 
-- [ ] **Step 7: Imports** ergänzen: `com.komgareader.data.plugin.repo.PluginTypeFilter`. `PluginsScreen` ist bereits importiert (Z. 59).
+- [ ] **Step 7: Add imports**: `com.komgareader.data.plugin.repo.PluginTypeFilter`. `PluginsScreen` is already imported (line 59).
 
 - [ ] **Step 8: Build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: FAIL nur in `MainActivity.kt` (`onOpenRepoBrowser` weg). HomeScreen kompiliert.
+Expected: FAIL only in `MainActivity.kt` (`onOpenRepoBrowser` gone). HomeScreen compiles.
 
 - [ ] **Step 9: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt
-git commit -m "feat(app): Plugins-Tab TopBar — Typ-Filter-Chip + Repo-Settings + Reload"
+git commit -m "feat(app): Plugins tab top bar — type filter chip + repo settings + reload"
 ```
 
 ---
 
 ## Phase 6 — Wiring: MainActivity + delegierende VMs
 
-### Task 7: Route `plugin-repos` entfernen, `onAppStart` aufrufen
+### Task 7: Remove route `plugin-repos`, call `onAppStart`
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-- [ ] **Step 1: `SyncCoordinator` injizieren** (bei den anderen `@Inject lateinit var`, ~Z. 51–62):
+- [ ] **Step 1: Inject `SyncCoordinator`** (with the other `@Inject lateinit var`, ~line 51–62):
 
 ```kotlin
     @Inject lateinit var syncCoordinator: com.komgareader.app.data.SyncCoordinator
 ```
 
-- [ ] **Step 2: App-Start-Sync auslösen** — im `setContent`-Block, innerhalb `KomgaReaderTheme { … }` direkt nach `val nav = rememberNavController()` (Z. 121):
+- [ ] **Step 2: Trigger app-start sync** — in the `setContent` block, inside `KomgaReaderTheme { … }` right after `val nav = rememberNavController()` (line 121):
 
 ```kotlin
                     androidx.compose.runtime.LaunchedEffect(Unit) { syncCoordinator.onAppStart() }
 ```
 
-- [ ] **Step 3: `HomeScreen`-Aufruf** (Z. 133–137): `onOpenRepoBrowser = …` Zeile **entfernen**.
+- [ ] **Step 3: `HomeScreen` call** (lines 133–137): **remove** the `onOpenRepoBrowser = …` line.
 
-- [ ] **Step 4: Route entfernen** (Z. 243–245): den `composable("plugin-repos") { … }`-Block **löschen** und den Import `import com.komgareader.app.ui.plugins.repo.RepoBrowserScreen` (Z. 33) entfernen.
+- [ ] **Step 4: Remove route** (lines 243–245): **delete** the `composable("plugin-repos") { … }` block and remove the import `import com.komgareader.app.ui.plugins.repo.RepoBrowserScreen` (line 33).
 
 - [ ] **Step 5: Build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (RepoBrowser-Dateien existieren noch, werden nur nicht mehr referenziert).
+Expected: BUILD SUCCESSFUL (RepoBrowser files still exist, just no longer referenced).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/MainActivity.kt
-git commit -m "feat(app): SyncCoordinator.onAppStart bei App-Start; plugin-repos-Route entfernt"
+git commit -m "feat(app): SyncCoordinator.onAppStart at app start; plugin-repos route removed"
 ```
 
-### Task 8: CollectionsViewModel + SettingsViewModel an den Koordinator delegieren
+### Task 8: CollectionsViewModel + SettingsViewModel delegate to the coordinator
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt`
 
-- [ ] **Step 1: CollectionsViewModel** — `SyncCoordinator` injizieren, die App-Start-/Tab-Trigger delegieren. `syncOnceOnEnter()` ruft nun `coordinator.onCollectionsTabEntered()` NICHT (das wäre gegated); stattdessen bleibt der erste Eintritt ein voller Sync. **Konkret:** Konstruktor um `private val coordinator: com.komgareader.app.data.SyncCoordinator` erweitern; `syncOnTabOpen()` ersetzen durch `viewModelScope.launch { coordinator.onCollectionsTabEntered() }`. `syncOnceOnEnter()`/`runFullSync()`/`syncNow()` bleiben (sie rufen `sync.fullSync()` direkt — manueller/erster Voll-Sync ist Tab-eigenes Verhalten und liefert `vanished` für das Modal, das der Koordinator nicht durchreicht). Keine Verhaltensänderung, nur `syncOnTabOpen` zieht das Gating aus dem VM in den Koordinator.
+- [ ] **Step 1: CollectionsViewModel** — inject `SyncCoordinator`, delegate the app-start/tab triggers. `syncOnceOnEnter()` now does NOT call `coordinator.onCollectionsTabEntered()` (that would be gated); instead the first entry remains a full sync. **Concretely:** extend the constructor with `private val coordinator: com.komgareader.app.data.SyncCoordinator`; replace `syncOnTabOpen()` with `viewModelScope.launch { coordinator.onCollectionsTabEntered() }`. `syncOnceOnEnter()`/`runFullSync()`/`syncNow()` stay (they call `sync.fullSync()` directly — manual/first full sync is tab-owned behavior and yields `vanished` for the modal, which the coordinator does not pass through). No behavior change, only `syncOnTabOpen` moves the gating from the VM into the coordinator.
 
 ```kotlin
-    // Tab-Öffnen: Gating-Entscheidung liegt jetzt im Koordinator (zentralisiert).
+    // Tab open: gating decision now lives in the coordinator (centralized).
     fun syncOnTabOpen() = viewModelScope.launch { coordinator.onCollectionsTabEntered() }
 ```
 
-> Hinweis: `onCollectionsTabEntered` verwirft das `vanished`-Ergebnis (gegateter Hintergrund-Sync).
-> Das ist akzeptabel — `vanished` wird beim ersten Eintritt (`syncOnceOnEnter` → `runFullSync`) und bei
-> `syncNow()` erfasst. `aggressiveSyncAllowed`-Import im VM kann entfallen, falls nicht mehr genutzt.
+> Note: `onCollectionsTabEntered` discards the `vanished` result (gated background sync).
+> That is acceptable — `vanished` is captured on first entry (`syncOnceOnEnter` → `runFullSync`) and on
+> `syncNow()`. The `aggressiveSyncAllowed` import in the VM can be removed if no longer used.
 
-- [ ] **Step 2: SettingsViewModel** — `SyncCoordinator` injizieren; in `saveServer()` `runCatching { sync.pullOnlySync() }` ersetzen durch `coordinator.onServerChanged()`. Falls dadurch `sync: CollectionSyncManager` ungenutzt wird, Injektion entfernen. `removeServer()`: nach dem lokalen Cleanup zusätzlich `coordinator.onServerChanged()` ist NICHT nötig (Entfernen pullt nicht) — unverändert lassen.
+- [ ] **Step 2: SettingsViewModel** — inject `SyncCoordinator`; in `saveServer()` replace `runCatching { sync.pullOnlySync() }` with `coordinator.onServerChanged()`. If `sync: CollectionSyncManager` becomes unused, remove the injection. `removeServer()`: after the local cleanup, additionally `coordinator.onServerChanged()` is NOT needed (removal does not pull) — leave unchanged.
 
 ```kotlin
         coordinator.onServerChanged()
 ```
 
-- [ ] **Step 3: Build + bestehende Tests**
+- [ ] **Step 3: Build + existing tests**
 
 Run: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL; alle bestehenden Unit-Tests grün.
+Expected: BUILD SUCCESSFUL; all existing unit tests green.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt
-git commit -m "refactor(app): Collections/Settings-Sync-Trigger über SyncCoordinator"
+git commit -m "refactor(app): collections/settings sync triggers via SyncCoordinator"
 ```
 
 ---
 
-## Phase 7 — Tote Repo-Browser-Dateien entfernen
+## Phase 7 — Remove dead repo-browser files
 
-### Task 9: `RepoBrowserScreen` + `RepoBrowserViewModel` löschen
+### Task 9: Delete `RepoBrowserScreen` + `RepoBrowserViewModel`
 
 **Files:**
 - Delete: `app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserScreen.kt`
 - Delete: `app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserViewModel.kt`
 
-- [ ] **Step 1: Sicherstellen, dass `BrowserRow` schon nach `:data` verschoben ist** (Task 1) — sonst bricht der Build.
+- [ ] **Step 1: Make sure `BrowserRow` has already been moved to `:data`** (Task 1) — otherwise the build breaks.
 
 Run: `grep -rn "class RepoBrowserViewModel\|fun RepoBrowserScreen\|data class BrowserRow" app/`
-Expected: `BrowserRow` NICHT mehr in `app/` (nur noch `:data`); die beiden RepoBrowser-Symbole vor dem Löschen nur in den zu löschenden Dateien.
+Expected: `BrowserRow` no longer in `app/` (only in `:data`); the two RepoBrowser symbols before deletion only in the files to be deleted.
 
-- [ ] **Step 2: Löschen + Build**
+- [ ] **Step 2: Delete + build**
 
 ```bash
 git rm app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserScreen.kt app/src/main/kotlin/com/komgareader/app/ui/plugins/repo/RepoBrowserViewModel.kt
@@ -1081,19 +1081,19 @@ Expected: BUILD SUCCESSFUL.
 - [ ] **Step 3: Commit**
 
 ```bash
-git commit -m "chore(app): toten Repo-Browser-Screen/-VM entfernen (in Plugins-Tab aufgegangen)"
+git commit -m "chore(app): remove dead repo browser screen/VM (merged into plugins tab)"
 ```
 
 ---
 
 ## Phase 8 — i18n-Strings
 
-### Task 10: Neue Strings (Filter-Chips, Plugin-Suche) DE + EN
+### Task 10: New strings (filter chips, plugin search) DE + EN
 
 **Files:**
-- Modify: i18n-Quellen (`grep -rln "pluginTabEmpty" app/src/main` → die `Strings`-Interface- + DE/EN-Impl-Dateien)
+- Modify: (i18n sources) (`grep -rln "pluginTabEmpty" app/src/main` → the `Strings` interface + DE/EN impl files)
 
-- [ ] **Step 1: Keys im `Strings`-Interface ergänzen**
+- [ ] **Step 1: Add keys in the `Strings` interface**
 
 ```kotlin
     val pluginSearchHint: String
@@ -1102,49 +1102,49 @@ git commit -m "chore(app): toten Repo-Browser-Screen/-VM entfernen (in Plugins-T
     val pluginFilterPresets: String
 ```
 
-- [ ] **Step 2: DE-Werte** — `pluginSearchHint = "Plugins suchen"`, `pluginFilterAll = "Alle"`, `pluginFilterSources = "Quellen"`, `pluginFilterPresets = "Presets"`.
+- [ ] **Step 2: DE values** — `pluginSearchHint = "Search plugins"`, `pluginFilterAll = "All"`, `pluginFilterSources = "Sources"`, `pluginFilterPresets = "Presets"`.
 
-- [ ] **Step 3: EN-Werte** — `pluginSearchHint = "Search plugins"`, `pluginFilterAll = "All"`, `pluginFilterSources = "Sources"`, `pluginFilterPresets = "Presets"`.
+- [ ] **Step 3: EN values** — `pluginSearchHint = "Search plugins"`, `pluginFilterAll = "All"`, `pluginFilterSources = "Sources"`, `pluginFilterPresets = "Presets"`.
 
-- [ ] **Step 4: Build (Compile-Zeit-Parität DE/EN)**
+- [ ] **Step 4: Build (compile-time DE/EN parity)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL — fehlt ein Key in einer Sprache, bricht der Compiler.
+Expected: BUILD SUCCESSFUL — if a key is missing in one language, the compiler fails.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/
-git commit -m "feat(i18n): Plugin-Suche + Typ-Filter-Labels (DE+EN)"
+git commit -m "feat(i18n): plugin search + type filter labels (DE+EN)"
 ```
 
 ---
 
-## Phase 9 — Doku nachziehen + E2E (docs-match-code)
+## Phase 9 — update docs + E2E (docs-match-code)
 
-### Task 11: Skill + Regel + Memory auf den SyncCoordinator nachziehen
+### Task 11: Update skill + rule + memory to the SyncCoordinator
 
 **Files:**
-- Modify: `.claude/skills/komga-collection-server-sync/SKILL.md` (Pfad via `find .claude -name SKILL.md -path '*collection*'` bestätigen)
+- Modify: `.claude/skills/komga-collection-server-sync/SKILL.md` (confirm path via `find .claude -name SKILL.md -path '*collection*'`)
 - Modify: `.claude/rules/architecture-seams.md`
-- Modify: `/home/gabriel/.claude/projects/-home-gabriel-Documents-Projekte-komga-reader/memory/` (Sync-relevantes Memo + MEMORY.md-Zeile)
+- Modify: `/home/gabriel/.claude/projects/-home-gabriel-Documents-Projekte-komga-reader/memory/` (sync-relevant memo + MEMORY.md line)
 
-- [ ] **Step 1: `komga-collection-server-sync`-Skill** — die verstreuten Einstiegspunkte (`syncOnceOnEnter`/`syncOnTabOpen`, Server-Connect→`pullOnlySync`, Plugin-Add→`pullOnlySync`) als „rufen jetzt `SyncCoordinator`" beschreiben; den Koordinator als die Sync-Naht dokumentieren (Ereignis→Aktion-Verträge `onAppStart`/`onServerChanged`/`onManualReload`/`onCollectionsTabEntered`, App-Start-Latch, Gating darin). `CollectionSyncManager` bleibt der Sammlungs-Executor unter dem Koordinator.
+- [ ] **Step 1: `komga-collection-server-sync` skill** — describe the scattered entry points (`syncOnceOnEnter`/`syncOnTabOpen`, server connect→`pullOnlySync`, plugin add→`pullOnlySync`) as "now call `SyncCoordinator`"; document the coordinator as the sync seam (event→action contracts `onAppStart`/`onServerChanged`/`onManualReload`/`onCollectionsTabEntered`, app-start latch, gating in it). `CollectionSyncManager` remains the collections executor under the coordinator.
 
-- [ ] **Step 2: `architecture-seams.md`** — kurzen Ist-Absatz ergänzen: „SyncCoordinator (app/data, 2026-06-11) bündelt die Sync-/Discovery-Trigger; PluginCatalog hält den geteilten Discovery-Zustand; der Repo-Browser ist in den Plugins-Tab aufgegangen."
+- [ ] **Step 2: `architecture-seams.md`** — add a short current-state paragraph: "SyncCoordinator (app/data, 2026-06-11) bundles the sync/discovery triggers; PluginCatalog holds the shared discovery state; the repo browser has been merged into the Plugins tab."
 
-- [ ] **Step 3: Memory** — bestehendes Sync-/Plugin-Memo aktualisieren oder neues `sync-coordinator.md` anlegen + MEMORY.md-Zeile.
+- [ ] **Step 3: Memory** — update the existing sync/plugin memo or create a new `sync-coordinator.md` + MEMORY.md line.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add .claude docs
-git commit -m "docs: SyncCoordinator + vereinte Plugins-Seite (docs-match-code)"
+git commit -m "docs: SyncCoordinator + unified plugins page (docs-match-code)"
 ```
 
-### Task 12: E2E auf Emulator (`eink_test`)
+### Task 12: E2E on emulator (`eink_test`)
 
-**Vorbedingung:** Emulator `eink_test` (1264×1680@300) läuft; lokale Test-Komga + Docker-Kavita erreichbar
+**Precondition:** emulator `eink_test` (1264×1680@300) running; local test Komga + Docker Kavita reachable
 ([[local-test-komga]], [[local-test-kavita]]).
 
 - [ ] **Step 1: Installieren**
@@ -1153,37 +1153,37 @@ git commit -m "docs: SyncCoordinator + vereinte Plugins-Seite (docs-match-code)"
 ./gradlew :app:installDebug
 ```
 
-- [ ] **Step 2: Manuell/Screenshot verifizieren** (oder bestehenden E2E-Test erweitern):
-  1. App starten → Plugins-Tab öffnen: installierte Plugins (Kavita/Preset) oben; bei vorhandenen Repo-Treffern Divider + entdeckte unten; ohne installierte KEIN Divider.
-  2. Suche oben tippen → filtert installierte + entdeckte.
-  3. Typ-Chip durchschalten (Alle→Quellen→Presets) → Liste filtert; Divider verschwindet, wenn ein Abschnitt leer wird.
-  4. ⚙ → Repo-Mgmt-Modal (offizielles Repo togglen, URL hinzufügen/entfernen).
-  5. ⟳ → Repo-Reload, entdeckte aktualisiert.
-  6. Install aus „entdeckt" → OS-Dialog → nach Rückkehr wandert der Eintrag nach „installiert" (onResume-Rescan).
-  7. „Plugins entdecken"-Button existiert nicht mehr; es gibt keine separate Seite.
+- [ ] **Step 2: Verify manually/screenshot** (or extend the existing E2E test):
+  1. Start app → open Plugins tab: installed plugins (Kavita/preset) on top; with repo hits present, divider + discovered below; without installed, NO divider.
+  2. Type in the search bar at the top → filters installed + discovered.
+  3. Cycle the type chip (All→Sources→Presets) → list filters; divider disappears when a section becomes empty.
+  4. ⚙ → repo-mgmt modal (toggle official repo, add/remove URL).
+  5. ⟳ → repo reload, discovered entries updated.
+  6. Install from "discovered" → OS dialog → on return the entry moves to "installed" (onResume rescan).
+  7. The "Discover plugins" button no longer exists; there is no separate page.
 
 - [ ] **Step 3: Build-Gesamtlauf**
 
 Run: `./gradlew :app:compileDebugKotlin :data:testDebugUnitTest :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
-- [ ] **Step 4: Commit (falls E2E-Testcode ergänzt)**
+- [ ] **Step 4: Commit (if E2E test code was added)**
 
 ```bash
 git add app/src/androidTest
-git commit -m "test(app): E2E vereinte Plugins-Seite (Filter/Divider/Reload/Install)"
+git commit -m "test(app): E2E unified plugins page (filter/divider/reload/install)"
 ```
 
 ---
 
-## Selbst-Review-Notizen (vor Übergabe geprüft)
+## Self-review notes (checked before handoff)
 
-- **Spec-Abdeckung:** A SyncCoordinator (Task 3, 7, 8) · B eine Seite + Route/Button weg (Task 5, 6, 7, 9) ·
-  C VM-Merge + `visibleRows` (Task 1, 4) · Typ-Chip + Divider-nur-bei-beiden (Task 1, 5, 6) ·
-  live-Fetch-1×-Start + Reload (Task 2, 3) · Doku/Skill (Task 11). Vollständig.
-- **Typ-Konsistenz:** `BrowserRow`/`PluginKind`/`InstallState` in `:data`; `visibleRows`/`VisibleRows`/
-  `InstalledEntry`/`PluginTypeFilter` durchgehend gleich benannt; `PluginCatalog`-Methoden
-  `scanLocal`/`fetchRepos`/`install`/`installedEntries` matchen VM + Koordinator-Lambdas.
-- **Offene Verifikation beim Bau:** exakte Importpfade von `PluginInstaller`/`InstallResult`/
-  `planPluginPrune`/`ColorPresetImporter` (Task 2/4 Steps prüfen das per `grep`); `PluginCatalog.repos`-Flow
-  für das Modal (Task 4-Hinweis).
+- **Spec coverage:** A SyncCoordinator (Task 3, 7, 8) · B one page + route/button gone (Task 5, 6, 7, 9) ·
+  C VM merge + `visibleRows` (Task 1, 4) · type chip + divider-only-when-both (Task 1, 5, 6) ·
+  live fetch 1× at start + reload (Task 2, 3) · docs/skill (Task 11). Complete.
+- **Type consistency:** `BrowserRow`/`PluginKind`/`InstallState` in `:data`; `visibleRows`/`VisibleRows`/
+  `InstalledEntry`/`PluginTypeFilter` named consistently; `PluginCatalog`-methods
+  `scanLocal`/`fetchRepos`/`install`/`installedEntries` match VM + Koordinator-Lambdas.
+- **Open verification during the build:** exact import paths of `PluginInstaller`/`InstallResult`/
+  `planPluginPrune`/`ColorPresetImporter` (Task 2/4 steps check this via `grep`); `PluginCatalog.repos` flow
+  for the modal (Task 4 note).

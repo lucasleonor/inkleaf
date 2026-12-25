@@ -27,41 +27,41 @@ class PersistenceInstrumentedTest {
     }
     @After fun teardown() = db.close()
 
-    @Test fun server_wird_gespeichert_und_gelesen() = runTest {
+    @Test fun server_is_saved_and_read() = runTest {
         val store = KeystoreCredentialStore("test-cred-key-${System.nanoTime()}")
         val repo = RoomServerRepository(db.serverDao(), store)
         assertNull(repo.config.first())
-        repo.save(ServerConfig(name = "NAS", baseUrl = "https://nas.local/api/v1/", apiKey = "geheim"))
+        repo.save(ServerConfig(name = "NAS", baseUrl = "https://nas.local/api/v1/", apiKey = "secret"))
         val loaded = repo.config.first()!!
         assertEquals("NAS", loaded.name)
-        assertEquals("geheim", loaded.apiKey)
-        // Secret darf NICHT im Klartext in der Room-Entity liegen:
+        assertEquals("secret", loaded.apiKey)
+        // Secret must NOT be stored in plaintext in the Room entity:
         val entity = db.serverDao().observeAll().first().first()
-        assertNull("Klartext-ApiKey darf nicht in Room stehen", entity.apiKeyCiphertext?.takeIf { it == "geheim" })
-        assert(entity.apiKeyCiphertext != null) { "Ciphertext muss in Room persistiert sein" }
+        assertNull("Plaintext API key must not be in Room", entity.apiKeyCiphertext?.takeIf { it == "secret" })
+        assert(entity.apiKeyCiphertext != null) { "Ciphertext must be persisted in Room" }
         repo.clear()
         assertNull(repo.config.first())
     }
 
-    @Test fun server_mit_benutzername_passwort_wird_gespeichert_und_gelesen() = runTest {
+    @Test fun server_with_username_password_is_saved_and_read() = runTest {
         val store = KeystoreCredentialStore("test-cred-key-${System.nanoTime()}")
         val repo = RoomServerRepository(db.serverDao(), store)
         assertNull(repo.config.first())
-        repo.save(ServerConfig(name = "Heimserver", baseUrl = "https://home.local/api/v1/", username = "admin", password = "s3krit"))
+        repo.save(ServerConfig(name = "Home server", baseUrl = "https://home.local/api/v1/", username = "admin", password = "s3cret"))
         val loaded = repo.config.first()!!
-        assertEquals("Heimserver", loaded.name)
+        assertEquals("Home server", loaded.name)
         assertEquals("admin", loaded.username)
-        assertEquals("s3krit", loaded.password)
+        assertEquals("s3cret", loaded.password)
         assertNull(loaded.apiKey)
-        // Passwort-Ciphertext muss in Room liegen:
+        // Password ciphertext must be in Room:
         val entity = db.serverDao().observeAll().first().first()
-        assert(entity.passwordCiphertext != null) { "Passwort-Ciphertext muss in Room persistiert sein" }
-        assertNull("Klartext-Passwort darf nicht in Room stehen", entity.passwordCiphertext?.takeIf { it == "s3krit" })
+        assert(entity.passwordCiphertext != null) { "Password ciphertext must be persisted in Room" }
+        assertNull("Plaintext password must not be in Room", entity.passwordCiphertext?.takeIf { it == "s3cret" })
         repo.clear()
         assertNull(repo.config.first())
     }
 
-    @Test fun settings_default_und_ueberschreiben() = runTest {
+    @Test fun settings_defaults_and_overwrite() = runTest {
         val repo = RoomSettingsRepository(db.settingsDao())
         assertEquals("SYSTEM", repo.themeMode.first())
         assertEquals("de", repo.language.first())
@@ -71,7 +71,7 @@ class PersistenceInstrumentedTest {
         assertEquals("en", repo.language.first())
     }
 
-    @Test fun download_dir_setzen_und_zuruecksetzen() = runTest {
+    @Test fun download_dir_set_and_reset() = runTest {
         val repo = RoomSettingsRepository(db.settingsDao())
         assertNull(repo.downloadDir.first())
         repo.setDownloadDir("content://com.android.externalstorage/tree/primary%3ADownloads")

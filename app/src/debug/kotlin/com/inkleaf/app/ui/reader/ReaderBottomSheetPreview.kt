@@ -24,8 +24,8 @@ private fun BottomSheetCollapsedPreview() {
         val sheet = ReaderBottomSheet(
             expanded = false,
             onExpandedChange = {},
-            peekLabel = "Einstellungen",
-            content = { Text("Inhalt") },
+            peekLabel = "Settings",
+            content = { Text("Content") },
         )
         ReaderBottomSheetLayer(sheet = sheet, chromeVisible = true)
     }
@@ -39,8 +39,8 @@ private fun BottomSheetExpandedPreview() {
         val sheet = ReaderBottomSheet(
             expanded = expanded,
             onExpandedChange = { expanded = it },
-            peekLabel = "Einstellungen",
-            content = { Text("Typografie / TOC Inhalt …") },
+            peekLabel = "Settings",
+            content = { Text("Typography / TOC content …") },
         )
         ReaderBottomSheetLayer(sheet = sheet, chromeVisible = true)
     }

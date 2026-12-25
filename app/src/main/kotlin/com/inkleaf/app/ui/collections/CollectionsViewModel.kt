@@ -42,7 +42,7 @@ class CollectionsViewModel @Inject constructor(
     val collections: StateFlow<List<UserCollection>> =
         repo.collections.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Anzeigemodus des Sammlungen-Tabs (Liste/Kachel/große Kachel), persistiert. Default LARGE_TILE. */
+    /** Display the Collections-Tabs (List/Tile/big Tile), persisted. Default LARGE_TILE. */
     val viewMode: StateFlow<String> =
         settings.collectionsViewMode.stateIn(viewModelScope, SharingStarted.Eagerly, "LARGE_TILE")
 
@@ -51,20 +51,20 @@ class CollectionsViewModel @Inject constructor(
     private val _vanished = MutableStateFlow<List<VanishedCollection>>(emptyList())
     val vanished: StateFlow<List<VanishedCollection>> = _vanished.asStateFlow()
 
-    /** True while a full sync runs — drives the spinning sync button (list header + detail). */
+    /** True while a full sync runs  -  drives the spinning sync button (list header + detail). */
     private val _syncing = MutableStateFlow(false)
     val syncing: StateFlow<Boolean> = _syncing.asStateFlow()
 
     private var autoSyncedOnce = false
 
-    /** Einmaliger Auto-Sync beim ersten Sichtbarwerden (Recompositions lösen keinen Sturm aus). */
+    /** One-time Auto-Sync at first Becoming (Recompositions resolve no Storm out). */
     fun syncOnceOnEnter() {
         if (autoSyncedOnce) return
         autoSyncedOnce = true
         runFullSync()
     }
 
-    /** Tab-Öffnen: Gating-Entscheidung liegt jetzt im Koordinator (zentralisiert). */
+    /** Tab-Open: Gating-Decision lies now in Coordinator (centralized). */
     fun syncOnTabOpen() = viewModelScope.launch { coordinator.onCollectionsTabEntered() }
 
     private fun runFullSync() = viewModelScope.launch { runSync() }
@@ -73,18 +73,18 @@ class CollectionsViewModel @Inject constructor(
         _vanished.value = sync.fullSync()
     }
 
-    /** „Hier auch löschen": lokal entfernen (Server-Stand bleibt — Sammlung ist dort weg). */
+    /** "Here also delete": local remove (Server-State remains  -  Collection is gone there). */
     fun confirmVanishedDelete(ids: List<Long>) = viewModelScope.launch {
         ids.forEach { repo.delete(it) }
         _vanished.value = emptyList()
     }
 
-    /** „Hier behalten": Modal schließen; Sammlung bleibt, nächster Push legt sie am Server neu an. */
+    /** "Here keep": Modal close; Collection remains, next Push places it on the server again. */
     fun dismissVanished() { _vanished.value = emptyList() }
 
     /**
-     * Liefert für jede Collection-ID, ob sie „nur lokal" ist — d. h. mindestens ein Sync-Link
-     * hat Status LOCAL_ONLY, UNSUPPORTED oder FORBIDDEN. Wird im Übersichts-Screen als Badge angezeigt.
+     * Provides for each Collection-ID, whether they "only local" are  -  i.e. at a Sync-Link
+     * has Status LOCAL_ONLY, UNSUPPORTED or FORBIDDEN. Becomes in Overview-Screen as Badge displayed.
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val localOnly: StateFlow<Map<Long, Boolean>> = repo.collections
@@ -116,9 +116,9 @@ class CollectionsViewModel @Inject constructor(
     }
 
     /**
-     * Mehrere Werke in **einer** Coroutine sequentiell hinzufügen — `addMember` ist read-modify-write,
-     * parallele `launch`-Aufrufe würden sich gegenseitig überschreiben (nur das letzte bliebe). Ein
-     * abschließender Push.
+     * Several Works in **a** Coroutine sequential add  -  `addMember` is read-modify-write,
+     * parallel `launch`-Calls would itself mutually overwrite (only the last would). A
+     * concluding Push.
      */
     fun addMembers(id: Long, members: List<CollectionMember>) = viewModelScope.launch {
         members.forEach { repo.addMember(id, it) }
@@ -130,23 +130,23 @@ class CollectionsViewModel @Inject constructor(
         repo.get(id)?.let { sync.push(it) }
     }
 
-    // Nutzer-initiiertes „jetzt synchronisieren" = voller bidirektionaler Sync (push + pull)
-    // über alle Sammlungen/Quellen. Kein Argument: fullSync deckt ohnehin die ganze Bibliothek ab.
+    // User-initiated "now synchronize" = full bidirectional Sync (push + pull)
+    // over all Collections/Sources. No Argument: fullSync covers anyway the whole Library.
     fun syncNow() = viewModelScope.launch { runSync() }
 
-    /** Alle Sync-Links einer Collection, als Flow — für den Erklär-Dialog. */
+    /** All Sync-Links a Collection, as Flow  -  for the Explanation-Dialog. */
     fun syncLinks(collectionId: Long) = repo.syncLinks(collectionId)
 
-    // --- Offline-Verfügbarkeit der Mitglieder (Sammlungs-Detail) ---
+    // --- Offline-Availability the Members (Collection-Detail) ---
 
-    /** Erreichbarkeit je Quelle der gerade geöffneten Sammlung; `null` = noch nicht geprobt. */
+    /** Reachability je Source the just opened Collection; `null` = still not tried. */
     private val _onlineSources = MutableStateFlow<Set<Long>?>(null)
 
     /**
-     * Probt je distinkter Member-Quelle EINMAL die Erreichbarkeit (ein leichter Cover-Abruf, kurzer
-     * Timeout) — quellen-agnostisch über [ActiveSource], gilt für Komga/OPDS/Plugin gleich. Das Ergebnis
-     * steuert den Offline-Filter in [membersFor]: eine unerreichbare Quelle zeigt nur ihre lokal
-     * heruntergeladenen Mitglieder.
+     * Tests je distinct Member-Source ONCE the Reachability (a easier Cover-Fetch, short
+     * Timeout)  -  sources-agnostic over [ActiveSource], gilt for Komga/OPDS/Plugin same. The Result
+     * controls the Offline-Filter in [membersFor]: a unreachable Source shows only their local
+     * downloaded Members.
      */
     fun probeCollectionSources(collectionId: Long) = viewModelScope.launch {
         val col = repo.get(collectionId) ?: return@launch
@@ -163,10 +163,10 @@ class CollectionsViewModel @Inject constructor(
     }
 
     /**
-     * Sichtbare Mitglieder einer Sammlung nach dem Offline-Filter. Bis die Erreichbarkeits-Probe landet
-     * (`_onlineSources == null`) ist [CollectionMembersUi.loading] true — der Screen zeigt eine
-     * Lade-Anzeige, kein Mitglied erscheint kurz und verschwindet wieder. Danach greift der Filter;
-     * [CollectionMembersUi.emptyOffline] wird erst nach der Probe true.
+     * Visible Members a Collection after the Offline-Filter. Until the Reachability-Probe lands
+     * (`_onlineSources == null`) is [CollectionMembersUi.loading] true  -  the Screen shows a
+     * Loading-Display, no Member appears short and disappears again. After accesses the Filter;
+     * [CollectionMembersUi.emptyOffline] becomes only after the Probe true.
      */
     fun membersFor(collectionId: Long): Flow<CollectionMembersUi> =
         combine(repo.collections, downloads.downloads, _onlineSources) { cols, dls, online ->
@@ -183,7 +183,7 @@ class CollectionsViewModel @Inject constructor(
     companion object {
         private val problemStatuses = setOf(SyncStatus.LOCAL_ONLY, SyncStatus.UNSUPPORTED, SyncStatus.FORBIDDEN)
 
-        /** Kurzer Timeout je Quellen-Erreichbarkeits-Probe — offline schnell scheitern, nicht hängen. */
+        /** Short Timeout je Sources-Reachability-Probe  -  offline fast fails, not depend. */
         private const val REACH_TIMEOUT_MS = 4_000L
     }
 }

@@ -15,16 +15,16 @@ class BasicAuthInterceptorTest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `setzt Authorization-Header mit Basic-Schema`() {
+    fun `sets the Authorization header with the Basic scheme`() {
         server.enqueue(MockResponse().setBody("ok"))
         val client = OkHttpClient.Builder()
-            .addInterceptor(BasicAuthInterceptor("benutzer", "geheim"))
+            .addInterceptor(BasicAuthInterceptor("user", "secret"))
             .build()
 
         client.newCall(Request.Builder().url(server.url("/api/v1/series")).build()).execute().close()
 
         val recorded = server.takeRequest()
         val authHeader = recorded.getHeader("Authorization") ?: ""
-        assertTrue(authHeader.startsWith("Basic "), "Erwartet 'Basic ...', war: '$authHeader'")
+        assertTrue(authHeader.startsWith("Basic "), "Expected 'Basic ...', was: '$authHeader'")
     }
 }

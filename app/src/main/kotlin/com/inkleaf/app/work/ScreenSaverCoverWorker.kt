@@ -14,7 +14,7 @@ import dagger.assisted.AssistedInject
  * Generates the device standby cover off the reader-open path. Enqueued when a book opens (see
  * [ScreenSaverScheduler]); delegates to [ScreenSaverCoverResolver], which sets a baseline server
  * cover first (the crash fallback) and then upgrades to a high-res cover when warranted. Always
- * returns success — the screensaver is best-effort and must never surface a failure or block reading.
+ * returns success  -  the screensaver is best-effort and must never surface a failure or block reading.
  */
 @HiltWorker
 class ScreenSaverCoverWorker @AssistedInject constructor(

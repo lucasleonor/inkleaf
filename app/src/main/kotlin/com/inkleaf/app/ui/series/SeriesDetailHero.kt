@@ -56,9 +56,9 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.ui.icons.AppIcons
 
 /**
- * Fusionierte Hero-Karte: großes Cover trägt Titel + Status/Genres, darunter die
- * Serien-Beschreibung (falls vorhanden) und die Lese-/Download-Aktionen. Ersetzt die
- * frühere kleine Cover-Karte plus den separaten Kapitel-Detailblock.
+ * Fused Hero-Card: large Cover carries Title + Status/Genres, below the
+ * Series-Description (that present) and the Lese-/Download-Actions. Replaces the
+ * earlier small Cover-Card plus the separate Chapter-Detail.
  */
 @Composable
 internal fun SeriesHeroCard(
@@ -98,7 +98,7 @@ internal fun SeriesHeroCard(
     ) {
         Box(Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Großes Cover links
+            // Large Cover links
             if (seriesCover != null) {
                 FilteredAsyncImage(
                     model = ImageRequest.Builder(ctx)
@@ -113,8 +113,8 @@ internal fun SeriesHeroCard(
                 )
             }
 
-            // Titel + Status + Genres + Typ, darunter die Beschreibung (füllt bis zur Cover-Unterkante).
-            // Endpadding lässt Platz fürs Aktions-Icon oben rechts.
+            // Title + Status + Genres + type, below the Description (fills down to the cover bottom).
+            // End lets Space for Action-Icon top right.
             Column(modifier = Modifier.weight(1f).height(HERO_COVER_HEIGHT).padding(end = 36.dp)) {
                 Text(
                     seriesTitle,
@@ -131,8 +131,8 @@ internal fun SeriesHeroCard(
                     Spacer(Modifier.height(8.dp))
                     GenreChips(genres = genres)
                 }
-                // Typ-Chip unter den Genres: wirksamer (Bibliothek/manuell) Typ; sonst der
-                // auto-erkannte Typ mit „Auto"-Badge; sonst „Unbekannt".
+                // Type chip below the genres: effective (library/manual) type; otherwise the
+                // auto-recognized type with "Auto" badge; otherwise "Unknown".
                 Spacer(Modifier.height(8.dp))
                 HeroTypeRow(contentType = contentType, autoContentType = autoContentType)
                 Spacer(Modifier.height(8.dp))
@@ -144,7 +144,7 @@ internal fun SeriesHeroCard(
                 )
             }
         }
-            // Burger oben rechts in der Hero-Ecke: öffnet das Typ-Zuweisungs-Menü darunter.
+            // Burger top right in the hero corner: opens the type-assignment menu below.
             IconButton(
                 onClick = onOpenTypeMenu,
                 modifier = Modifier
@@ -163,7 +163,7 @@ internal fun SeriesHeroCard(
             }
         }
 
-        // Aktionsschaltflächen: Lesen (primär) + Download/Entfernen-Toggle
+        // Action: Read (primary) + Download/Remove-Toggle
         if (currentBook != null) {
             Spacer(Modifier.height(14.dp))
             Row(
@@ -174,8 +174,8 @@ internal fun SeriesHeroCard(
                     Text(s.read, maxLines = 1)
                 }
                 when {
-                    // Abbruch läuft: aktuelles Kapitel wird noch fertig geladen → Lade-Anzeige
-                    // (E-Ink: „Lädt…", Smartphone: Spinner) statt Stop-Button.
+                    // Abort runs: current Chapter becomes still ready loaded → Lade-Display
+                    // (E-Ink: "Loads…", Smartphone: Spinner) instead Stop-Button.
                     cancelling -> EinkOutlinedButton(
                         onClick = {},
                         enabled = false,
@@ -183,8 +183,8 @@ internal fun SeriesHeroCard(
                     ) {
                         LoadingIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     }
-                    // Gleiche Breite (weight 1f) — der Lesen-Button dehnt sich beim Statuswechsel nicht aus.
-                    // E-Ink: statischer Fortschrittstext (x/y + Speed, ≤1 Update/s), kein ghostender Spinner.
+                    // Same Wide (weight 1f)  -  the Read-Button stretches itself at State not out.
+                    // E-Ink: static Progress (x/y + Speed, ≤1 Update/s), no ghosting Spinner.
                     downloadProgress != null -> Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -200,14 +200,14 @@ internal fun SeriesHeroCard(
                             } else {
                                 ""
                             }
-                            // Voller Kontrast trotz disabled-Button (E-Ink: graues disabled = zu blass).
+                            // Full Contrast despite disabled-Button (E-Ink: gray disabled = to pale).
                             Text(
                                 "${p.current}/${p.total}$speed",
                                 maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
-                        // Abbrechen-Rechteck rechts: stoppt den Serien-Download (kein weiteres Kapitel).
+                        // Cancel-Rectangle right: stops the Series-Download (no further Chapter).
                         EinkOutlinedButton(
                             onClick = onCancelDownload,
                             contentPadding = PaddingValues(0.dp),
@@ -243,8 +243,8 @@ private val HERO_COVER_WIDTH = 160.dp
 private val HERO_COVER_HEIGHT = 240.dp
 
 /**
- * Typ-Chip: gefüllt (solides Schwarz / invertiert) zur Abgrenzung von den outline-Genre-Chips.
- * Zeigt den wirksamen Inhaltstyp oder „Unbekannt".
+ * Type chip: filled (solid black / inverted) to stand out from the outline genre chips.
+ * Shows the effective Content or "Unknown".
  */
 @Composable
 private fun TypeChip(label: String) {
@@ -265,8 +265,8 @@ private fun TypeChip(label: String) {
 
 /**
  * Hero type row: the authoritative filled chip when an effective type exists; otherwise the
- * auto-detected type plus an outlined „Auto" badge (reads as a guess, not a fact); otherwise
- * the plain „Unbekannt" chip.
+ * auto-detected type plus an outlined "Auto" badge (reads as a guess, not a fact); otherwise
+ * the plain "Unknown" chip.
  */
 @Composable
 private fun HeroTypeRow(contentType: ContentType?, autoContentType: ContentType?) {
@@ -284,7 +284,7 @@ private fun HeroTypeRow(contentType: ContentType?, autoContentType: ContentType?
     }
 }
 
-/** Outlined badge marking an auto-detected (heuristic) value — distinct from the filled type chip. */
+/** Outlined badge marking an auto-detected (heuristic) value  -  distinct from the filled type chip. */
 @Composable
 private fun AutoBadge(label: String) {
     Box(
@@ -302,7 +302,7 @@ private fun AutoBadge(label: String) {
     }
 }
 
-/** Genre-Chips als E-Ink-Border-Tags (max. 3, Rest abgeschnitten). */
+/** Genre-Chips as E-Ink-Border-Tags (max. 3, Rest cut). */
 @Composable
 private fun GenreChips(genres: List<String>) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -323,8 +323,8 @@ private fun GenreChips(genres: List<String>) {
 }
 
 /**
- * Hero-Ersatz: zeigt Titel + Beschreibung eines einzelnen Kapitels statt der Serien-Info.
- * Wird über das Info-Icon eines Kapitels geöffnet; der Zurück-Pfeil stellt die Serie wieder her.
+ * Hero-Ersatz: shows Title + Description a individual Chapter instead the Series-Info.
+ * Becomes over the Info-Icon a Chapter opened; the Back-Arrow places the Series again her.
  */
 @Composable
 internal fun ChapterInfoHero(
@@ -363,7 +363,7 @@ internal fun ChapterInfoHero(
                         modifier = Modifier.width(HERO_COVER_WIDTH).height(HERO_COVER_HEIGHT),
                     )
                 }
-                // Genres + Typ bleiben wie beim Serien-Hero (ändern sich nicht pro Kapitel).
+                // Genres + type stay as in the series hero (they don't change per chapter).
                 Column(modifier = Modifier.weight(1f).height(HERO_COVER_HEIGHT).padding(end = 36.dp)) {
                     Text(
                         book.number?.let { "$it · ${book.title}" } ?: book.title,
@@ -385,12 +385,12 @@ internal fun ChapterInfoHero(
                     )
                 }
             }
-            // Zurück zur Serien-Hero-Karte.
+            // Back to Series-Hero-Card.
             IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopEnd)) {
                 Icon(AppIcons.Back, contentDescription = s.backToSeries)
             }
         }
-        // Lese-/Download-Aktionen — beziehen sich auf dieses Kapitel.
+        // Lese-/Download-Actions  -  refer itself on this Chapter.
         Spacer(Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -405,8 +405,8 @@ internal fun ChapterInfoHero(
                     enabled = false,
                     modifier = Modifier.weight(1f),
                 ) {
-                    // Fortschritt in % (≤1 fps) statt nur „Lädt"; Button behält Maße (weight 1f).
-                    // Voller Kontrast trotz disabled-Button (E-Ink: graues disabled = zu blass).
+                    // Progress in % (≤1 fps) instead only "Loads"; Button keeps Measure (weight 1f).
+                    // Full Contrast despite disabled-Button (E-Ink: gray disabled = to pale).
                     Text("$downloadPercent%", maxLines = 1, color = MaterialTheme.colorScheme.onSurface)
                 }
                 isLocal -> EinkOutlinedButton(onClick = onRemoveDownload, modifier = Modifier.weight(1f)) {
@@ -432,9 +432,9 @@ internal fun ChapterInfoHero(
 }
 
 /**
- * Beschreibung im Hero, neben dem Cover: füllt den Platz unter den Tags bis zur Cover-Unterkante.
- * Passt der Text nicht, wird er mit „…" gekürzt und ein „Mehr lesen" eingeblendet, das den
- * vollständigen Text in einem Readonly-Modal zeigt — der Hero behält so seine Form.
+ * Description in Hero, next the Cover: fills the Space under the Tags until to Cover-Bottom.
+ * Fits the Text not, becomes it with "…" shortened and a "More read" faded, the the
+ * complete Text in a Read-only-Modal shows  -  the Hero keeps so his Form.
  */
 @Composable
 private fun TruncatedDescription(
@@ -456,7 +456,7 @@ private fun TruncatedDescription(
                 style = style,
                 color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.onSurface,
-                // Bei Überlauf eine Zeile für „Mehr lesen" reservieren.
+                // At Overflow a Row for "More read" reserve.
                 maxLines = if (overflow) (fitLines - 1).coerceAtLeast(1) else fitLines,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { if (it.hasVisualOverflow) overflow = true },
@@ -475,7 +475,7 @@ private fun TruncatedDescription(
     }
 }
 
-/** Readonly-Modal mit nur einem X oben — zeigt die vollständige Beschreibung, scrollbar. */
+/** Read-only-Modal with only a X top  -  shows the complete Description, scrollbar. */
 @Composable
 private fun DescriptionModal(title: String, text: String, onDismiss: () -> Unit) {
     val s = LocalStrings.current

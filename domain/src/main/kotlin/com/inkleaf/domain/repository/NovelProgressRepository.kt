@@ -1,9 +1,9 @@
 package com.inkleaf.domain.repository
 
 /**
- * Lokaler Roman-Lesefortschritt (ViewerType.NOVEL): der crengine-Xpointer ([anchor]) ist die
- * **exakte**, Schrift-/Viewport-unabhängige Position für das Wiederaufnehmen auf demselben
- * Gerät; [fraction] (0.0..1.0) ist der grobe Anteil für den geräteübergreifenden %-Sync.
+ * Local novel reading progress (ViewerType.NOVEL): the crengine XPointer ([anchor]) is the
+ * **exact**, font/viewport-independent position for resuming on the same
+ * device; [fraction] (0.0..1.0) is the coarse share for the cross-device %-sync.
  */
 data class NovelProgress(
     val sourceId: Long,
@@ -15,21 +15,21 @@ data class NovelProgress(
 )
 
 /**
- * Persistiert den Roman-Fortschritt **lokal zuerst** (`dirty`), bis der grobe Anteil zum
- * Server gepusht wurde. Der lokale Xpointer ist die einzige Quelle der Wahrheit für das
- * exakte Wiederaufnehmen — der Server kennt nur den groben Prozentwert.
+ * Persists the novel progress **locally first** (`dirty`), until the coarse share has been
+ * pushed to the server. The local xpointer is the only source of truth for
+ * exact resuming — the server only knows the coarse percentage.
  */
 interface NovelProgressRepository {
 
-    /** Schreibt Anker + Anteil lokal mit `dirty = true` (Sync-Rückstand für den %-Push). */
+    /** Writes anchor + share locally with `dirty = true` (sync backlog for the %-push). */
     suspend fun save(sourceId: Long, bookId: String, anchor: String, fraction: Float)
 
-    /** Lokaler Stand für ein Buch, oder `null` wenn es lokal noch keinen gibt. */
+    /** Local state for a book, or `null` if there is none locally yet. */
     suspend fun get(sourceId: Long, bookId: String): NovelProgress?
 
-    /** Noch nicht zum Server gepushte Einträge. */
+    /** Entries not yet pushed to the server. */
     suspend fun dirty(): List<NovelProgress>
 
-    /** Markiert einen Eintrag als synchronisiert (nach erfolgreichem %-Push). */
+    /** Marks an entry as synced (after a successful %-push). */
     suspend fun markSynced(sourceId: Long, bookId: String)
 }

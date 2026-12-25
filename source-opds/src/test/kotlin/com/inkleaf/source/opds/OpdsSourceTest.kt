@@ -18,7 +18,7 @@ class OpdsSourceTest {
     private val server = MockWebServer()
 
     private fun source(): OpdsSource =
-        OpdsSourceFactory.create(name = "Test-Katalog", catalogUrl = server.url("/opds/v1.2/catalog").toString())
+        OpdsSourceFactory.create(name = "Test catalog", catalogUrl = server.url("/opds/v1.2/catalog").toString())
 
     @AfterTest fun tearDown() = server.shutdown()
 
@@ -40,7 +40,7 @@ class OpdsSourceTest {
   </entry>
 </feed>"""
 
-    /** Zwei PSE-Bücher mit unterschiedlichen Stream-Vorlagen — prüft die Cache-Disambiguierung pro remoteId. */
+    /** Two PSE books with different stream templates — checks cache disambiguation per remoteId. */
     private val twoPseFeed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns">
   <entry><title>Berserk 01</title><id>urn:bk:1</id>
@@ -52,7 +52,7 @@ class OpdsSourceTest {
 </feed>"""
 
     @Test
-    fun `browse parst zwei Series aus dem Feed`() = runTest {
+    fun `browse parses two series from the feed`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val result = source().browse(page = 0, filter = SourceFilter())
@@ -65,19 +65,19 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `browse setzt coverUrl absolut`() = runTest {
+    fun `browse sets coverUrl to an absolute value`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val result = source().browse(page = 0, filter = SourceFilter())
 
         val coverUrl = result.items[0].coverUrl
-        assertTrue(coverUrl != null && coverUrl.startsWith("http"), "coverUrl sollte absolut sein: $coverUrl")
+        assertTrue(coverUrl != null && coverUrl.startsWith("http"), "coverUrl should be absolute: $coverUrl")
         assertTrue(coverUrl.endsWith("/cover/1.jpg"), "coverUrl: $coverUrl")
     }
 
     @Test
-    fun `browse meldet keine Folgeseite ohne next-Link`() = runTest {
-        // exampleFeed trägt keinen <link rel="next"> → letzte (einzige) Seite.
+    fun `browse reports no next page without a next link`() = runTest {
+        // exampleFeed carries no <link rel="next"> → last (only) page.
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val result = source().browse(page = 0, filter = SourceFilter())
@@ -86,18 +86,18 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `browse einer nicht-entdeckten Seite liefert leer ohne HTTP-Request`() = runTest {
-        // Cursor-Modell: Seite 5 ist erst nach sequenziellem Durchblättern adressierbar.
-        // Ein Sprung dorthin liefert leer und löst KEINEN Feed-Abruf aus.
+    fun `browse of an undiscovered page returns empty without an HTTP request`() = runTest {
+        // Cursor model: page 5 is only addressable after sequential paging.
+        // A jump there returns empty and triggers NO feed fetch.
         val result = source().browse(page = 5, filter = SourceFilter())
 
         assertTrue(result.items.isEmpty())
         assertEquals(false, result.hasNextPage)
-        assertEquals(0, server.requestCount, "Sprung-Seite darf keinen Request auslösen")
+        assertEquals(0, server.requestCount, "Jump page must not trigger a request")
     }
 
     @Test
-    fun `books findet Buch per remoteId`() = runTest {
+    fun `books finds the book by remoteId`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val books = source().books("urn:vs:1")
@@ -110,21 +110,21 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `downloadFile liefert Bytes des Acquisition-Links`() = runTest {
+    fun `downloadFile returns the bytes of the acquisition link`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
-        server.enqueue(MockResponse().setBody("CBZ_INHALT"))
+        server.enqueue(MockResponse().setBody("CBZ_CONTENT"))
 
         val bytes = source().downloadFile("urn:vs:1")
 
-        assertEquals("CBZ_INHALT", bytes.decodeToString())
+        assertEquals("CBZ_CONTENT", bytes.decodeToString())
         val feedRequest = server.takeRequest()
         assertTrue(feedRequest.path!!.contains("catalog"))
         val dlRequest = server.takeRequest()
-        assertTrue(dlRequest.path!!.endsWith("/dl/1.cbz"), "Download-Pfad: ${dlRequest.path}")
+        assertTrue(dlRequest.path!!.endsWith("/dl/1.cbz"), "Download path: ${dlRequest.path}")
     }
 
     @Test
-    fun `openPage wirft UnsupportedOperationException ohne PSE`() = runTest {
+    fun `openPage throws UnsupportedOperationException without PSE`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
         val ref = com.inkleaf.domain.source.PageRef(
             index = 0, bookRemoteId = "urn:vs:1", pageNumber = 1, url = ""
@@ -132,54 +132,54 @@ class OpdsSourceTest {
         val ex = assertFailsWith<UnsupportedOperationException> {
             source().openPage(ref)
         }
-        // Aus dem richtigen Grund geworfen (fehlendes PSE), nicht durch einen Feed-Fehler.
-        assertTrue(ex.message!!.contains("PSE"), "Message sollte PSE nennen: ${ex.message}")
+        // Thrown for the right reason (missing PSE), not because of a feed error.
+        assertTrue(ex.message!!.contains("PSE"), "Message should mention PSE: ${ex.message}")
     }
 
     @Test
-    fun `openPage holt Vorlage bei kaltem Cache nach`() = runTest {
-        // Kein vorheriges pages() → Cache kalt → openPage muss den Feed selbst holen (Fallback-Zweig).
+    fun `openPage fetches the template on a cold cache`() = runTest {
+        // No preceding pages() → cache cold → openPage must fetch the feed itself (fallback branch).
         server.enqueue(MockResponse().setBody(pseFeed).addHeader("Content-Type", "application/atom+xml"))
-        server.enqueue(MockResponse().setBody("KALT_SEITE"))
+        server.enqueue(MockResponse().setBody("COLD_PAGE"))
 
         val ref = com.inkleaf.domain.source.PageRef(
             index = 0, bookRemoteId = "urn:bk:1", pageNumber = 1, url = ""
         )
         val bytes = source().openPage(ref)
 
-        assertEquals("KALT_SEITE", bytes.decodeToString())
-        server.takeRequest() // Feed-Nachholung (Fallback)
+        assertEquals("COLD_PAGE", bytes.decodeToString())
+        server.takeRequest() // feed refetch (fallback)
         val pageRequest = server.takeRequest()
-        assertTrue(pageRequest.path!!.endsWith("/books/bk/pages/0?zero_based=true"), "Seiten-Pfad: ${pageRequest.path}")
+        assertTrue(pageRequest.path!!.endsWith("/books/bk/pages/0?zero_based=true"), "Page path: ${pageRequest.path}")
     }
 
     @Test
-    fun `openPage wählt die richtige Vorlage bei mehreren PSE-Einträgen`() = runTest {
+    fun `openPage picks the right template among several PSE entries`() = runTest {
         server.enqueue(MockResponse().setBody(twoPseFeed).addHeader("Content-Type", "application/atom+xml"))
-        server.enqueue(MockResponse().setBody("GZ_SEITE"))
+        server.enqueue(MockResponse().setBody("GZ_PAGE"))
 
         val src = source()
-        src.pages("urn:bk:1") // wärmt den Cache mit BEIDEN Vorlagen
+        src.pages("urn:bk:1") // warms the cache with BOTH templates
         val ref = com.inkleaf.domain.source.PageRef(
             index = 0, bookRemoteId = "urn:gz:1", pageNumber = 1, url = ""
         )
         val bytes = src.openPage(ref)
 
-        assertEquals("GZ_SEITE", bytes.decodeToString())
-        server.takeRequest() // Feed (durch pages)
+        assertEquals("GZ_PAGE", bytes.decodeToString())
+        server.takeRequest() // feed (via pages)
         val pageRequest = server.takeRequest()
-        assertTrue(pageRequest.path!!.endsWith("/comics/gz/img/0.jpg"), "Seiten-Pfad: ${pageRequest.path}")
+        assertTrue(pageRequest.path!!.endsWith("/comics/gz/img/0.jpg"), "Page path: ${pageRequest.path}")
     }
 
     @Test
-    fun `pages ohne PSE liefert leere Liste`() = runTest {
+    fun `pages without PSE returns an empty list`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
         val refs = source().pages("urn:vs:1")
         assertEquals(0, refs.size)
     }
 
     @Test
-    fun `pages liefert PSE-Seitenrefs mit 0-basierten URLs`() = runTest {
+    fun `pages returns PSE page refs with 0-based URLs`() = runTest {
         server.enqueue(MockResponse().setBody(pseFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val refs = source().pages("urn:bk:1")
@@ -192,24 +192,24 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `openPage streamt PSE-Seite 0-basiert`() = runTest {
+    fun `openPage streams the PSE page 0-based`() = runTest {
         server.enqueue(MockResponse().setBody(pseFeed).addHeader("Content-Type", "application/atom+xml"))
-        server.enqueue(MockResponse().setBody("SEITE_2_BYTES"))
+        server.enqueue(MockResponse().setBody("PAGE_2_BYTES"))
 
         val src = source()
-        src.pages("urn:bk:1") // wärmt den PSE-Template-Cache
+        src.pages("urn:bk:1") // warms the PSE template cache
         val ref = com.inkleaf.domain.source.PageRef(
             index = 1, bookRemoteId = "urn:bk:1", pageNumber = 2, url = ""
         )
         val bytes = src.openPage(ref)
 
-        assertEquals("SEITE_2_BYTES", bytes.decodeToString())
-        server.takeRequest() // Feed-Abruf (durch pages)
+        assertEquals("PAGE_2_BYTES", bytes.decodeToString())
+        server.takeRequest() // feed fetch (via pages)
         val pageRequest = server.takeRequest()
-        assertTrue(pageRequest.path!!.endsWith("/books/bk/pages/1?zero_based=true"), "Seiten-Pfad: ${pageRequest.path}")
+        assertTrue(pageRequest.path!!.endsWith("/books/bk/pages/1?zero_based=true"), "Page path: ${pageRequest.path}")
     }
 
-    // --- Hierarchische Navigation (Komga/Kavita-Form: Serien-Feed → Subsection → Bücher-Feed) ---
+    // --- Hierarchical navigation (Komga/Kavita shape: series feed → subsection → books feed) ---
 
     private val navFeed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
@@ -227,7 +227,7 @@ class OpdsSourceTest {
 </feed>"""
 
     @Test
-    fun `browse paginiert sequenziell über den next-Cursor`() = runTest {
+    fun `browse paginates sequentially via the next cursor`() = runTest {
         val page0 = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <link rel="next" href="/opds/v1.2/series?page=1"/>
@@ -243,19 +243,19 @@ class OpdsSourceTest {
         val src = source()
         val r0 = src.browse(0, SourceFilter())
         assertEquals(listOf("s1"), r0.items.map { it.remoteId })
-        assertTrue(r0.hasNextPage, "Seite 0 sollte eine Folgeseite melden")
+        assertTrue(r0.hasNextPage, "Page 0 should report a next page")
 
-        val r1 = src.browse(1, SourceFilter()) // erst nach Seite 0 adressierbar
+        val r1 = src.browse(1, SourceFilter()) // only addressable after page 0
         assertEquals(listOf("s2"), r1.items.map { it.remoteId })
-        assertTrue(!r1.hasNextPage, "Seite 1 ist die letzte")
+        assertTrue(!r1.hasNextPage, "Page 1 is the last one")
 
-        server.takeRequest() // Seite 0 (catalogUrl)
+        server.takeRequest() // page 0 (catalogUrl)
         val page1Request = server.takeRequest()
         assertTrue(page1Request.path!!.endsWith("/opds/v1.2/series?page=1"), "next-Cursor: ${page1Request.path}")
     }
 
     @Test
-    fun `browse mapt Navigations-Einträge zu Series`() = runTest {
+    fun `browse maps navigation entries to series`() = runTest {
         server.enqueue(MockResponse().setBody(navFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val result = source().browse(page = 0, filter = SourceFilter())
@@ -265,7 +265,7 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `books folgt dem Subsection-Link zum Bücher-Feed`() = runTest {
+    fun `books follows the subsection link to the books feed`() = runTest {
         server.enqueue(MockResponse().setBody(navFeed).addHeader("Content-Type", "application/atom+xml"))      // catalog (cold)
         server.enqueue(MockResponse().setBody(aotBooksFeed).addHeader("Content-Type", "application/atom+xml")) // subsection
 
@@ -277,27 +277,27 @@ class OpdsSourceTest {
         assertEquals(3, books[0].pageCount)
         server.takeRequest() // catalog
         val subsectionRequest = server.takeRequest()
-        assertTrue(subsectionRequest.path!!.endsWith("/opds/v1.2/series/s-aot"), "Subsection-Pfad: ${subsectionRequest.path}")
+        assertTrue(subsectionRequest.path!!.endsWith("/opds/v1.2/series/s-aot"), "Subsection path: ${subsectionRequest.path}")
     }
 
     @Test
-    fun `pages streamt PSE nach hierarchischem books ohne Re-Fetch`() = runTest {
+    fun `pages streams PSE after hierarchical books without a re-fetch`() = runTest {
         server.enqueue(MockResponse().setBody(navFeed).addHeader("Content-Type", "application/atom+xml"))
         server.enqueue(MockResponse().setBody(aotBooksFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val src = source()
-        src.books("s-aot") // wärmt entriesById mit dem Buch-Eintrag (inkl. PSE)
-        val refs = src.pages("b-aot1") // kein dritter Request — Cache-Treffer
+        src.books("s-aot") // warms entriesById with the book entry (incl. PSE)
+        val refs = src.pages("b-aot1") // no third request — cache hit
 
         assertEquals(3, refs.size)
         assertTrue(refs[1].url.endsWith("/books/b-aot1/pages/1"), "url[1]: ${refs[1].url}")
     }
 
     @Test
-    fun `pages ohne vorheriges books findet hierarchisches Buch nicht`() = runTest {
-        // Bekannte Grenze: kalter Cache + hierarchischer Katalog. catalogUrl trägt nur Serien-Nav-
-        // Einträge, nicht das Buch — ohne vorheriges books() (das den Bücher-Feed lädt) ist das
-        // Buch unbekannt → leere Seiten (der Reader fällt auf whole-file zurück, der dann scheitert).
+    fun `pages without a preceding books does not find a hierarchical book`() = runTest {
+        // Known limitation: cold cache + hierarchical catalog. catalogUrl only carries series nav
+        // entries, not the book — without a preceding books() (which loads the books feed) the
+        // book is unknown → empty pages (the reader falls back to whole-file, which then fails).
         server.enqueue(MockResponse().setBody(navFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val refs = source().pages("b-aot1")
@@ -306,7 +306,7 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `seriesIdOf liefert die Eltern-Serie nach books`() = runTest {
+    fun `seriesIdOf returns the parent series after books`() = runTest {
         server.enqueue(MockResponse().setBody(navFeed).addHeader("Content-Type", "application/atom+xml"))
         server.enqueue(MockResponse().setBody(aotBooksFeed).addHeader("Content-Type", "application/atom+xml"))
 
@@ -317,7 +317,7 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `books übernimmt pseCount als pageCount`() = runTest {
+    fun `books takes pseCount as pageCount`() = runTest {
         server.enqueue(MockResponse().setBody(pseFeed).addHeader("Content-Type", "application/atom+xml"))
 
         val books = source().books("urn:bk:1")
@@ -326,24 +326,24 @@ class OpdsSourceTest {
     }
 
     @Test
-    fun `feed-Request trägt Authorization-Header wenn Credentials gesetzt`() = runTest {
+    fun `feed request carries the Authorization header when credentials are set`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
         val source = OpdsSourceFactory.create(
-            name = "Auth-Test",
+            name = "Auth test",
             catalogUrl = server.url("/opds/v1.2/catalog").toString(),
             username = "user",
             password = "secret",
         )
         source.browse(page = 0, filter = SourceFilter())
         val authHeader = server.takeRequest().getHeader("Authorization")
-        assertNotNull(authHeader, "Authorization-Header fehlt bei gesetzten Credentials")
+        assertNotNull(authHeader, "Authorization header missing although credentials are set")
         assertEquals(okhttp3.Credentials.basic("user", "secret"), authHeader)
     }
 
     @Test
-    fun `feed-Request ohne Credentials hat keinen Authorization-Header`() = runTest {
+    fun `feed request without credentials has no Authorization header`() = runTest {
         server.enqueue(MockResponse().setBody(exampleFeed).addHeader("Content-Type", "application/atom+xml"))
         source().browse(page = 0, filter = SourceFilter())
-        assertNull(server.takeRequest().getHeader("Authorization"), "Authorization-Header darf ohne Credentials nicht gesetzt sein")
+        assertNull(server.takeRequest().getHeader("Authorization"), "Authorization header must not be set without credentials")
     }
 }

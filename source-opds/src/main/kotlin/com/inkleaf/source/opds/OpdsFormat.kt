@@ -3,8 +3,8 @@ package com.inkleaf.source.opds
 import com.inkleaf.domain.model.BookFormat
 
 /**
- * Bildet den MIME-Typ aus einem OPDS-Acquisition-Link auf ein [BookFormat] ab.
- * Unbekannte Typen fallen auf CBZ zurück.
+ * Maps the MIME type from an OPDS acquisition link to a [BookFormat].
+ * Unknown types fall back to CBZ.
  */
 fun opdsTypeToFormat(type: String?): BookFormat = when {
     type == null -> BookFormat.CBZ

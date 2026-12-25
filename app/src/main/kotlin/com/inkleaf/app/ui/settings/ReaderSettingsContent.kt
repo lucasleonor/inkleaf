@@ -44,16 +44,16 @@ import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.render.NovelSettings
 import com.inkleaf.ui.theme.EinkTokens
 
-/** Schrittweite und Grenzen der Webtoon-Überlappung (in Prozent). */
+/** Step and Boundaries the Webtoon-Overlap (in Percent). */
 private const val OVERLAP_STEP = 5
 private const val OVERLAP_MIN = 0
 private const val OVERLAP_MAX = 50
 
 /**
- * Reader-Einstellungen als **scope-gruppierte Hierarchie**: dominante [ScopeHeader]
- * gliedern nach Lese-Kontext (Allgemein · Roman-Reader · Webtoon · Comic) statt nach
- * neun gleichrangigen Flach-Gruppen. Jeder Scope rendert seine Zeilen über die geteilten,
- * wiederverwendbaren Settings-Bausteine — kein Inline-Sonderwidget.
+ * Reader-Settings as **scope-grouped Hierarchy**: dominant [ScopeHeader]
+ * structure after Lese-Context (General · Roman-Reader · Webtoon · Comic) instead after
+ * nine equal-ranked Flat-Groups. Every Scope renders his Lines over the shared,
+ * reusable Settings-Building  -  no Inline-Special.
  */
 @Composable
 fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
@@ -66,7 +66,7 @@ fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope „Allgemein": Anzeige-Modus (Wert + Picker-Modal) und Reader-Presets. */
+/** Scope "General": Display-Mode (Value + Picker-Modal) and Reader-Presets. */
 @Composable
 private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
@@ -75,7 +75,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     val presets by viewModel.readerPresets.collectAsState()
     val readerAutoAdvance by viewModel.readerAutoAdvance.collectAsState()
 
-    // Genau EIN Modal gleichzeitig (E-Ink-Invariante): null = zu.
+    // Exact A Modal simultaneously (E-Ink-Invariant): null = to.
     var showShellLayoutPicker by remember { mutableStateOf(false) }
     var confirmPreset by remember { mutableStateOf<ReaderPreset?>(null) }
     val shellLayoutLabel: (ShellLayoutMode) -> String = { mode ->
@@ -89,23 +89,23 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     Column {
         ScopeHeader(s.settingsScopeGeneral)
         Column(Modifier.padding(start = SettingsGroupIndent)) {
-            // Form-Faktor des Home-Skeletts (Override). Der Anzeige-Modus lebt jetzt in der Darstellung.
+            // Form-Factor the Home-Skeleton (Override). The Display-Mode lives now in the Representation.
             PickerRow(
                 label = s.settingsShellLayout,
                 value = shellLayoutLabel(shellLayoutMode),
                 onClick = { showShellLayoutPicker = true },
                 query = query,
             )
-            // Auto-Advance feuert nur im gepagten Reader (ReaderContent.Pages-Zweig von
-            // onPageSettled) — Comic- und Webtoon-Reader feuern nie → Scope „Allgemein“.
+            // Auto-Advance fires only in paged Reader (ReaderContent.Pages-Zweig from
+            // onPageSettled)  -  Comic- and Webtoon-Reader fires never → Scope "General".
             SwitchRow(
                 label = s.readerAutoAdvance,
                 checked = readerAutoAdvance,
                 onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
-            // Reader-Presets: je installierten Preset eine ChoiceRow (analog Sprach-Picker).
-            // Auswahl setzt confirmPreset → Bestätigungs-Modal → applyReaderPreset.
+            // Reader-Presets: je installed Preset a ChoiceRow (analog Language-Picker).
+            // Selection sets confirmPreset → Confirmation-Modal → applyReaderPreset.
             if (presets.isEmpty()) {
                 SettingsRow(label = s.readerPresetApply, query = query, helper = s.readerPresetNone) {}
             } else {
@@ -149,11 +149,11 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
 }
 
 /**
- * Scope „Roman-Reader": die Roman-Typografie im nativen Settings-Stil. Stepper für Schrift,
- * Segment-Selektoren für Ränder/Ausrichtung/Silbentrennung, Wert+Picker-Modal für die
- * (lange) Schriftart-Liste. Gleiche Ranges/Presets/Fonts wie das In-Reader-Panel
- * ([NovelTypographyControls]) — alle aus [NovelSettings]/[NovelFonts] (SSOT). Das In-Reader-
- * Panel bleibt unberührt.
+ * Scope "Roman-Reader": the Roman-Typography in native Settings-Style. Stepper for Font,
+ * Segment-Selectors for Margins/Alignment/Hyphenation, Value+Picker-Modal for the
+ * (long) Font-List. Same Ranges/Presets/Fonts how the In-Reader-Panel
+ * ([NovelTypographyControls])  -  all out [NovelSettings]/[NovelFonts] (SSOT). The In-Reader-
+ * Panel remains untouched.
  */
 @Composable
 private fun NovelScope(viewModel: SettingsViewModel, query: String) {
@@ -176,13 +176,13 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
         }
     }
 
-    // Genau EIN Modal gleichzeitig (E-Ink-Invariante).
+    // Exact A Modal simultaneously (E-Ink-Invariant).
     var showFontPicker by remember { mutableStateOf(false) }
 
     Column {
         ScopeHeader(s.settingsScopeNovel)
         Column(Modifier.padding(start = SettingsGroupIndent)) {
-            // Schrift: Größe, Zeilenabstand, Gewicht — identisches Format zum In-Reader-Panel.
+            // Font: Size, Line, Weight  -  identical Format to In-Reader-Panel.
             FieldCaption(s.novelTextHeading)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 CompactStepperRow(
@@ -204,7 +204,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                     onIncrement = { viewModel.setNovelFontWeight((fontWeight + NovelSettings.FONT_WEIGHT_STEP).coerceAtMost(NovelSettings.FONT_WEIGHT_MAX)) },
                 )
             }
-            // Ränder/Ausrichtung/Silbentrennung als Inline-Segment-Selektoren.
+            // Margins/Alignment/Hyphenation as Inline-Segment-Selectors.
             SegmentedChoiceRow(
                 label = s.novelMargin,
                 options = listOf(
@@ -245,7 +245,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                 onSelect = { viewModel.setBookmarkMarkerStyle(it) },
                 query = query,
             )
-            // Schriftart: lange Liste → Wert+Chevron → Picker-Modal.
+            // Font: long List → Value+Chevron → Picker-Modal.
             // Use availableNovelFonts for label lookup so plugin fonts show their real name.
             val currentFontLabel = availableNovelFonts.firstOrNull { it.family == fontFamily }?.label
                 ?: NovelFonts.byFamily(fontFamily).label
@@ -273,7 +273,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope „Webtoon": die Streifen-Überlappung. */
+/** Scope "Webtoon": the Stripe-Overlap. */
 @Composable
 private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
@@ -324,7 +324,7 @@ private fun PagedScope(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope „Comic (Guided)": ML-Erkennung + Panel-Rahmen einblenden + Misdetection-Capture-Ordner. */
+/** Scope "Comic (Guided)": ML-Detection + Panel-Frame show + Misdetection-Capture-Folder. */
 @Composable
 private fun ComicScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current

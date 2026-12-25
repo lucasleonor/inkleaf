@@ -3,17 +3,17 @@ package com.inkleaf.domain.repository
 import com.inkleaf.domain.model.ContentType
 
 /**
- * Persistiert manuelle Inhaltstyp-Zuweisungen pro Werk (Serie), quellen-übergreifend
- * via [sourceId] + [seriesRemoteId]. Der manuelle Typ wirkt nur, wenn keine Bibliothek
- * einen Typ vorgibt — der Bibliotheks-Default hat Vorrang (siehe ResolveViewerType-Fallback).
+ * Persists manual content-type assignments per work (series), cross-source
+ * via [sourceId] + [seriesRemoteId]. The manual type only applies when no library
+ * prescribes a type — the library default has priority (see ResolveViewerType fallback).
  */
 interface SeriesOverrideRepository {
-    /** Manuell gesetzter Typ dieses Werks, oder `null` wenn keiner gesetzt ist. */
+    /** Manually set type of this work, or `null` if none is set. */
     suspend fun get(sourceId: Long, seriesRemoteId: String): ContentType?
 
-    /** Alle manuellen Typen einer Quelle als `seriesRemoteId → Typ` (für Listen-/Filter-Auflösung). */
+    /** All manual types of a source as `seriesRemoteId → type` (for list/filter resolution). */
     suspend fun all(sourceId: Long): Map<String, ContentType>
 
-    /** Setzt ([type] != null) oder löscht ([type] == null) den manuellen Typ. */
+    /** Sets ([type] != null) or deletes ([type] == null) the manual type. */
     suspend fun set(sourceId: Long, seriesRemoteId: String, type: ContentType?)
 }

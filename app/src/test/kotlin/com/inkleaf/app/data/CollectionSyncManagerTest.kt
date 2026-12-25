@@ -22,21 +22,21 @@ class CollectionSyncManagerTest {
     private class FakeSource(
         override val id: Long,
         private val canWrite: Boolean,
-        /** SERIES-Sammlungen am Server (Komga: collections). */
+        /** SERIES collections on the server (Komga: collections). */
         val existing: MutableList<RemoteCollection> = mutableListOf(),
-        /** BOOK-Sammlungen am Server (Komga: readlists) — getrennt, sonst tauchen SERIES doppelt auf. */
+        /** BOOK collections on the server (Komga: readlists) — separate, otherwise SERIES appear twice. */
         val existingBooks: MutableList<RemoteCollection> = mutableListOf(),
         private val failOnCreate: Boolean = false,
-        /** Simuliert eine unerreichbare Quelle (offline): listCollections wirft. */
+        /** Simulates an unreachable source (offline): listCollections throws. */
         private val failOnList: Boolean = false,
     ) : CollectionSyncSource {
         override val name = "fake$id"
         override val kind = SourceKind.KOMGA
         var lastCreate: Pair<String, List<String>>? = null
         var lastUpdate: Triple<String, String, List<String>>? = null
-        /** Namen aller create()-Aufrufe — für die „kein Push"-Assertion im pullOnlySync-Test. */
+        /** Names of all create() calls — for the "no push" assertion in the pullOnlySync test. */
         val createdNames = mutableListOf<String>()
-        /** Namen aller update()-Aufrufe — eine adoptierte (umbenannte) Sammlung zählt auch als Push. */
+        /** Names of all update() calls — an adopted (renamed) collection also counts as a push. */
         val updatedNames = mutableListOf<String>()
 
         private fun storeFor(kind: CollectionKind) =
@@ -65,9 +65,9 @@ class CollectionSyncManagerTest {
     }
 
     private class FakeCollectionRepo : CollectionRepository {
-        /** Letzter geschriebener Link je sourceId — die push-Tests prüfen darüber. */
+        /** Last written link per sourceId — the push tests check via this. */
         val links = mutableMapOf<Long, CollectionSyncLink>()
-        /** Vollständige Link-Tabelle je collectionId — für fullSync (Plan-Eingabe). */
+        /** Complete link table per collectionId — for fullSync (plan input). */
         val linksByCollection = mutableMapOf<Long, MutableList<CollectionSyncLink>>()
         val storedCollections = mutableMapOf<Long, UserCollection>()
         private var nextId = 1L
@@ -103,7 +103,7 @@ class CollectionSyncManagerTest {
         }
 
         override suspend fun updateMemberTitles(collectionId: Long, members: List<CollectionMember>) {
-            // Nur Titel — die Sync-Links bleiben unangetastet (genau wie die Room-Impl).
+            // Titles only — the sync links stay untouched (exactly like the Room impl).
             storedCollections[collectionId]?.let { storedCollections[collectionId] = it.copy(members = members) }
         }
 
@@ -145,7 +145,7 @@ class CollectionSyncManagerTest {
         val mgr = CollectionSyncManager(repo, resolver = { s1 }, allSources = { emptyList() }, titleResolver = { _, _, _ -> null })
         val col = UserCollection(10, "Mix", CollectionKind.SERIES, listOf(CollectionMember(1, "a", "A")))
         mgr.push(col)
-        // adoptiert pre1 → update statt create
+        // adopts pre1 → update instead of create
         assertNull(s1.lastCreate)
         assertEquals("pre1", s1.lastUpdate!!.first)
         assertEquals(listOf("a"), s1.lastUpdate!!.third)
@@ -164,7 +164,7 @@ class CollectionSyncManagerTest {
     @Test
     fun `push marks unsupported source (no CollectionSyncSource) UNSUPPORTED`() = runBlocking {
         val repo = FakeCollectionRepo()
-        val mgr = CollectionSyncManager(repo, resolver = { null }, allSources = { emptyList() }, titleResolver = { _, _, _ -> null })  // z.B. OPDS
+        val mgr = CollectionSyncManager(repo, resolver = { null }, allSources = { emptyList() }, titleResolver = { _, _, _ -> null })  // e.g. OPDS
         mgr.push(UserCollection(10, "X", CollectionKind.SERIES, listOf(CollectionMember(5, "o", "O"))))
         assertEquals(SyncStatus.UNSUPPORTED, repo.links.getValue(5).status)
     }
@@ -199,44 +199,44 @@ class CollectionSyncManagerTest {
     }
 
     @Test
-    fun `fullSync entdeckt Server-Sammlung lokal und gibt vanished zurueck`() = runBlocking {
-        // Server (Quelle 7) hat eine neue Sammlung „Neu", die lokal fehlt → Discovery.
+    fun `fullSync discovers server collection locally and returns vanished`() = runBlocking {
+        // Server (source 7) has a new collection "New" that is missing locally → discovery.
         val source = FakeSource(7, canWrite = true, existing = mutableListOf(
-            RemoteCollection("rc-neu", "Neu", listOf("s1"), updatedAt = 100L),
+            RemoteCollection("rc-new", "New", listOf("s1"), updatedAt = 100L),
         ))
         val repo = FakeCollectionRepo()
-        // Lokal: „Weg" war mit rc-weg synced, Server hat sie nicht mehr → vanished.
-        val wegId = repo.seedCollection("Weg", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
-        repo.seedLink(CollectionSyncLink(wegId, 7, "rc-weg", SyncStatus.SYNCED, dirty = false, updatedAt = 50L))
+        // Locally: "Gone" was synced with rc-gone, server no longer has it → vanished.
+        val goneId = repo.seedCollection("Gone", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
+        repo.seedLink(CollectionSyncLink(goneId, 7, "rc-gone", SyncStatus.SYNCED, dirty = false, updatedAt = 50L))
 
         val mgr = CollectionSyncManager(repo, resolver = { source }, allSources = { listOf(7L to source) }, titleResolver = { _, _, _ -> null })
         val vanished = mgr.fullSync()
 
-        val neu = repo.storedCollections.values.filter { it.name == "Neu" }
-        assertEquals(1, neu.size, "genau eine Neu angelegt (kein BOOK-Duplikat)")
-        assertEquals(CollectionKind.SERIES, neu.first().kind)
+        val discoveredNew = repo.storedCollections.values.filter { it.name == "New" }
+        assertEquals(1, discoveredNew.size, "exactly one New created (no BOOK duplicate)")
+        assertEquals(CollectionKind.SERIES, discoveredNew.first().kind)
         assertEquals(1, vanished.size)
-        assertEquals("Weg", vanished.first().name)
+        assertEquals("Gone", vanished.first().name)
     }
 
     @Test
-    fun `fullSync meldet kein vanished wenn die Quelle unerreichbar ist (offline)`() = runBlocking {
-        // Quelle 7 ist offline (listCollections wirft). Eine früher synchrone Sammlung darf NICHT als
-        // am Server gelöscht gemeldet werden, nur weil keine Verbindung besteht (offline ≠ gelöscht).
+    fun `fullSync reports no vanished when the source is unreachable (offline)`() = runBlocking {
+        // Source 7 is offline (listCollections throws). A previously synced collection must NOT be
+        // reported as deleted on the server just because there is no connection (offline ≠ deleted).
         val source = FakeSource(7, canWrite = true, failOnList = true)
         val repo = FakeCollectionRepo()
-        val wegId = repo.seedCollection("Weg", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
-        repo.seedLink(CollectionSyncLink(wegId, 7, "rc-weg", SyncStatus.SYNCED, dirty = false, updatedAt = 50L))
+        val goneId = repo.seedCollection("Gone", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
+        repo.seedLink(CollectionSyncLink(goneId, 7, "rc-gone", SyncStatus.SYNCED, dirty = false, updatedAt = 50L))
 
         val mgr = CollectionSyncManager(repo, resolver = { source }, allSources = { listOf(7L to source) }, titleResolver = { _, _, _ -> null })
         val vanished = mgr.fullSync()
 
-        assertEquals(0, vanished.size, "offline = nicht gelöscht → kein vanished")
-        assertEquals(1, repo.storedCollections.values.count { it.name == "Weg" }, "Sammlung bleibt lokal erhalten")
+        assertEquals(0, vanished.size, "offline = not deleted → no vanished")
+        assertEquals(1, repo.storedCollections.values.count { it.name == "Gone" }, "collection remains locally")
     }
 
     @Test
-    fun `discovery loest echte Titel auf statt remoteId`() = runBlocking {
+    fun `discovery resolves real titles instead of remoteId`() = runBlocking {
         val source = FakeSource(7, canWrite = true, existing = mutableListOf(
             RemoteCollection("rc-marvel", "Marvel", listOf("s1", "s2"), updatedAt = 100L),
         ))
@@ -252,17 +252,17 @@ class CollectionSyncManagerTest {
 
         val marvel = repo.storedCollections.values.first { it.name == "Marvel" }
         assertEquals(listOf("Berserk", "Saga"), marvel.members.map { it.title })
-        assertEquals(listOf("s1", "s2"), marvel.members.map { it.remoteId }) // remoteId unverändert (= Link)
+        assertEquals(listOf("s1", "s2"), marvel.members.map { it.remoteId }) // remoteId unchanged (= link)
     }
 
     @Test
-    fun `fullSync heilt Altbestand-Titel die noch die remoteId sind ohne den Sync-Link zu veraendern`() = runBlocking {
-        // Server kennt die Sammlung schon (synced) — kein Discovery/Pull/Push nötig.
+    fun `fullSync heals legacy titles that are still the remoteId without changing the sync link`() = runBlocking {
+        // Server already knows the collection (synced) — no discovery/pull/push needed.
         val source = FakeSource(7, canWrite = true, existing = mutableListOf(
             RemoteCollection("rc-marvel", "Marvel", listOf("s1"), updatedAt = 50L),
         ))
         val repo = FakeCollectionRepo()
-        // Altbestand: Mitglied wurde VOR der Titel-Auflösung entdeckt → title == remoteId.
+        // Legacy state: member was discovered BEFORE title resolution → title == remoteId.
         val colId = repo.seedCollection("Marvel", CollectionKind.SERIES, listOf(CollectionMember(7, "s1", "s1")))
         repo.seedLink(CollectionSyncLink(colId, 7, "rc-marvel", SyncStatus.SYNCED, dirty = false, updatedAt = 50L))
 
@@ -275,42 +275,42 @@ class CollectionSyncManagerTest {
         mgr.fullSync()
 
         val healed = repo.storedCollections.getValue(colId)
-        assertEquals(listOf("Berserk"), healed.members.map { it.title }, "Titel geheilt (echter Titel statt remoteId)")
-        assertEquals(listOf("s1"), healed.members.map { it.remoteId }, "remoteId unverändert")
-        // Sync-Link NICHT verändert: remoteCollectionId bleibt, status SYNCED, nicht dirty.
+        assertEquals(listOf("Berserk"), healed.members.map { it.title }, "titles healed (real title instead of remoteId)")
+        assertEquals(listOf("s1"), healed.members.map { it.remoteId }, "remoteId unchanged")
+        // Sync link NOT changed: remoteCollectionId stays, status SYNCED, not dirty.
         val link = repo.links.getValue(7)
-        assertEquals("rc-marvel", link.remoteCollectionId, "Heilung darf den Sync-Link NICHT nullen")
+        assertEquals("rc-marvel", link.remoteCollectionId, "healing must NOT null the sync link")
         assertEquals(SyncStatus.SYNCED, link.status)
         assertEquals(false, link.dirty)
     }
 
     @Test
-    fun `pullOnlySync entdeckt Server-Sammlung aber pusht lokale NICHT`() = runBlocking {
-        // Server (Quelle 7) hat „ServerOnly", lokal unbekannt → muss per Pull entdeckt werden.
+    fun `pullOnlySync discovers server collection but does NOT push local ones`() = runBlocking {
+        // Server (source 7) has "ServerOnly", unknown locally → must be discovered via pull.
         val source = FakeSource(7, canWrite = true, existing = mutableListOf(
             RemoteCollection("rc-server", "ServerOnly", listOf("s1"), updatedAt = 100L),
         ))
         val repo = FakeCollectionRepo()
-        // Lokal-only „NurLokal" mit DIRTY-Link (remoteId=null) — in einem fullSync wäre das ein Push.
-        val lokalId = repo.seedCollection("NurLokal", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
-        repo.seedLink(CollectionSyncLink(lokalId, 7, null, SyncStatus.DIRTY, dirty = true, updatedAt = 0L))
+        // Local-only "LocalOnly" with DIRTY link (remoteId=null) — in a fullSync that would be a push.
+        val localOnlyId = repo.seedCollection("LocalOnly", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "X")))
+        repo.seedLink(CollectionSyncLink(localOnlyId, 7, null, SyncStatus.DIRTY, dirty = true, updatedAt = 0L))
 
         val mgr = CollectionSyncManager(repo, resolver = { source }, allSources = { listOf(7L to source) }, titleResolver = { _, _, _ -> null })
         mgr.pullOnlySync()
 
-        // Discovery lief: die Server-Sammlung ServerOnly ist jetzt lokal vorhanden.
+        // Discovery ran: the server collection ServerOnly is now present locally.
         assertTrue(
             repo.storedCollections.values.any { it.name == "ServerOnly" },
-            "pullOnlySync muss die Server-Sammlung ServerOnly lokal entdecken",
+            "pullOnlySync must discover the server collection ServerOnly locally",
         )
-        // KEIN Push: NurLokal wurde weder erstellt noch (per Adopt) aktualisiert.
+        // NO push: LocalOnly was neither created nor updated (via adopt).
         assertTrue(
-            "NurLokal" !in source.createdNames,
-            "pullOnlySync darf die lokale Sammlung NurLokal NICHT zum Server pushen (create), war: ${source.createdNames}",
+            "LocalOnly" !in source.createdNames,
+            "pullOnlySync must NOT push the local collection LocalOnly to the server (create), was: ${source.createdNames}",
         )
         assertTrue(
-            "NurLokal" !in source.updatedNames,
-            "pullOnlySync darf NurLokal NICHT zum Server pushen (update), war: ${source.updatedNames}",
+            "LocalOnly" !in source.updatedNames,
+            "pullOnlySync must NOT push LocalOnly to the server (update), was: ${source.updatedNames}",
         )
     }
 }

@@ -25,87 +25,87 @@ class ResolveViewerTypeTest {
         Book(id = 0, sourceId = 0, seriesId = 0, remoteId = "B", title = "t", format = format, pageCount = 1)
 
     @Test
-    fun `Stufe 1 — Serien-Override schlaegt alles`() {
+    fun `step 1 — series override beats everything`() {
         val result = resolve(series(override = ContentType.WEBTOON), book(BookFormat.CBZ), fallback = ContentType.MANGA)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Stufe 2 — EPUB-Format ergibt NOVEL`() {
+    fun `step 2 — EPUB format yields NOVEL`() {
         val result = resolve(series(direction = ReadingDirection.WEBTOON), book(BookFormat.EPUB), fallback = null)
         assertEquals(ViewerType.NOVEL, result)
     }
 
     @Test
-    fun `Stufe 3 — vertikale Leserichtung ergibt WEBTOON trotz Archiv-Format`() {
+    fun `step 3 — vertical reading direction yields WEBTOON despite archive format`() {
         val result = resolve(series(direction = ReadingDirection.VERTICAL), book(BookFormat.CBZ), fallback = null)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Stufe 4 — Bibliotheks-Default WEBTOON ergibt WEBTOON trotz CBZ`() {
-        // Der entscheidende Fall: Webtoons liegen als CBZ vor; das Bibliotheks-Tag
-        // muss den Format-Default (PAGED) schlagen.
+    fun `step 4 — library default WEBTOON yields WEBTOON despite CBZ`() {
+        // The decisive case: webtoons are CBZ; the library tag
+        // must beat the format default (PAGED).
         val result = resolve(series(), book(BookFormat.CBZ), fallback = ContentType.WEBTOON)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Stufe 4 — Bibliotheks-Default COMIC ergibt COMIC bei CBZ`() {
+    fun `step 4 — library default COMIC yields COMIC for CBZ`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = ContentType.COMIC)
         assertEquals(ViewerType.COMIC, result)
     }
 
     @Test
-    fun `Stufe 6 — Archiv-Format ohne Bibliotheks-Default ergibt PAGED`() {
+    fun `step 6 — archive format without library default yields PAGED`() {
         val result = resolve(series(direction = ReadingDirection.LTR), book(BookFormat.CBR), fallback = null)
         assertEquals(ViewerType.PAGED, result)
     }
 
     @Test
-    fun `Stufe 7 — kein Signal ergibt PAGED als Default`() {
+    fun `step 7 — no signal yields PAGED as default`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null)
         assertEquals(ViewerType.PAGED, result)
     }
 
     @Test
-    fun `COMIC-Override ergibt COMIC`() {
+    fun `COMIC override yields COMIC`() {
         val result = resolve(series(override = ContentType.COMIC), book(BookFormat.CBZ), fallback = null)
         assertEquals(ViewerType.COMIC, result)
     }
 
     @Test
-    fun `Stufe 5 — Auto-Vorschlag greift ohne Override Richtung oder Bibliothek`() {
+    fun `step 5 — auto suggestion applies without override, direction or library`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null, auto = ContentType.MANGA)
         assertEquals(ViewerType.PAGED, result) // MANGA -> PAGED
     }
 
     @Test
-    fun `Stufe 5 — Auto-Vorschlag WEBTOON ergibt WEBTOON bei CBZ`() {
+    fun `step 5 — auto suggestion WEBTOON yields WEBTOON for CBZ`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null, auto = ContentType.WEBTOON)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `Bibliotheks-Default schlaegt Auto-Vorschlag`() {
+    fun `library default beats auto suggestion`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = ContentType.COMIC, auto = ContentType.MANGA)
         assertEquals(ViewerType.COMIC, result)
     }
 
     @Test
-    fun `manueller Override schlaegt Auto-Vorschlag`() {
+    fun `manual override beats auto suggestion`() {
         val result = resolve(series(override = ContentType.COMIC), book(BookFormat.CBZ), fallback = null, auto = ContentType.WEBTOON)
         assertEquals(ViewerType.COMIC, result)
     }
 
     @Test
-    fun `Server-Leserichtung schlaegt Auto-Vorschlag`() {
+    fun `server reading direction beats auto suggestion`() {
         val result = resolve(series(direction = ReadingDirection.WEBTOON), book(BookFormat.CBZ), fallback = null, auto = ContentType.MANGA)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
     @Test
-    fun `map — Inhaltstyp NOVEL ergibt NOVEL`() {
+    fun `map — content type NOVEL yields NOVEL`() {
         assertEquals(ViewerType.NOVEL, resolve.forContentType(ContentType.NOVEL))
     }
 

@@ -42,7 +42,7 @@ import com.inkleaf.ui.theme.EinkTokens
  * 1. Bottom-edge swipe (always, even immersive): full bottom-edge strip; only an upward vertical drag
  *    opens it, so left/center/right page taps still pass (mirrors the frontlight strips consuming
  *    only horizontal drag).
- * 2. Peek bar (chrome visible & collapsed): a thin grabber + label; tap or upward drag expands it —
+ * 2. Peek bar (chrome visible & collapsed): a thin grabber + label; tap or upward drag expands it  - 
  *    the no-swipe entry.
  * 3. Expanded sheet + scrim (expanded): a full-width, bottom-anchored, flat container.
  *
@@ -72,7 +72,7 @@ fun BoxScope.ReaderBottomSheetLayer(sheet: ReaderBottomSheet, chromeVisible: Boo
         )
     }
 
-    // 2. Peek bar — chrome visible & collapsed.
+    // 2. Peek bar  -  chrome visible & collapsed.
     if (chromeVisible && !sheet.expanded) {
         ReaderBottomSheetPeek(
             label = sheet.peekLabel,
@@ -107,11 +107,11 @@ fun BoxScope.ReaderBottomSheetLayer(sheet: ReaderBottomSheet, chromeVisible: Boo
 
 // Plain composable (NOT a BoxScope extension): it is also called inside AnimatedVisibility's content
 // lambda (AnimatedVisibilityScope), where a BoxScope receiver would not resolve. It uses fillMaxSize
-// only — no align — so no BoxScope is needed.
+// only  -  no align  -  so no BoxScope is needed.
 //
 // Deliberately a TRANSPARENT tap-catcher, not a dimming scrim: while the sheet is open the user must
 // see the reader update live behind it (e.g. typography changes observed in real time, novel-reader
-// request 2026-06-16). It only intercepts an outside tap to dismiss — no darkening over the page.
+// request 2026-06-16). It only intercepts an outside tap to dismiss  -  no darkening over the page.
 @Composable
 private fun Scrim(onTap: () -> Unit) {
     Box(
@@ -121,7 +121,7 @@ private fun Scrim(onTap: () -> Unit) {
     )
 }
 
-// Collapsed peek bar — black with white text/grabber so it matches the rest of the reader chrome
+// Collapsed peek bar  -  black with white text/grabber so it matches the rest of the reader chrome
 // (DefaultReaderOverlay), not the white settings surface (novel-reader request 2026-06-16). Background
 // over readerOverlayScrim: solid black on E-Ink, slightly translucent on phone.
 @Composable
@@ -152,11 +152,11 @@ private fun ReaderBottomSheetPeek(label: String, onExpand: () -> Unit, modifier:
 @Composable
 private fun ReaderBottomSheetExpanded(sheet: ReaderBottomSheet, modifier: Modifier = Modifier) {
     // Full-width, bottom-anchored panel with a FIXED height (not content-driven) and only its top
-    // corners rounded — the content owns its own scroll so its header (e.g. the novel tab row) can
+    // corners rounded  -  the content owns its own scroll so its header (e.g. the novel tab row) can
     // stay pinned while the body scrolls (novel-reader request 2026-06-16).
     val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        // 0.4 of the viewport (was 0.5) — 20% shorter expanded sheet (request 2026-06-16).
+        // 0.4 of the viewport (what 0.5)  -  20% shorter expanded sheet (request 2026-06-16).
         val sheetHeight = maxHeight * 0.4f
         Column(
             Modifier
@@ -166,7 +166,7 @@ private fun ReaderBottomSheetExpanded(sheet: ReaderBottomSheet, modifier: Modifi
                 .background(MaterialTheme.colorScheme.surface)
                 .border(EinkTokens.hairline, MaterialTheme.colorScheme.outline, shape),
         ) {
-            // Grabber handle row — drag down to dismiss. Pinned (outside the content's scroll).
+            // Grabber handle row  -  drag down to dismiss. Pinned (outside the content's scroll).
             Column(
                 Modifier
                     .fillMaxWidth()

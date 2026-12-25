@@ -18,7 +18,7 @@ enum class UpdateInstall { STARTED, NO_APK, FAILED, NEEDS_PERMISSION }
 
 /**
  * Downloads the release APK and commits the install via the shared [ApkSessionInstaller] mechanics
- * (OS dialog). The OS enforces same-signature on update — a mismatching signature fails in the OS
+ * (OS dialog). The OS enforces same-signature on update  -  a mismatching signature fails in the OS
  * dialog (no security gate needed like for third-party plugins: it's the same app).
  *
  * Before downloading we check [android.content.pm.PackageManager.canRequestPackageInstalls]: without

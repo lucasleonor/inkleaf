@@ -17,10 +17,10 @@ import com.inkleaf.ui.theme.UiPackRegistry
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
 /**
- * Host-Theme: wählt das [UiPack] der aktuellen Geräteklasse ([LocalDisplayBehavior] → [packFor]) und
- * rendert dessen volles Schema/Tokens/Shapes/Typo. Die drei Plattformen (mono E-Ink · Kaleido · LCD)
- * sind drei Packs hinter einer Naht — kein Fork. Bewegung/Schatten bleiben über die Achsen
- * host-erzwungen; das Pack liefert nur den Look. Default mono = reiner E-Ink-Look auf dem Zielgerät.
+ * Host-Theme: selects the [UiPack] the current Device ([LocalDisplayBehavior] → [packFor]) and
+ * renders whose full Schema/Tokens/Shapes/Typo. The three Platforms (mono E-Ink · Kaleido · LCD)
+ * are three Packs behind a Seam  -  no Fork. Motion/Shadow stay over the Axes
+ * host-forced; the Pack provides only the Look. Default mono = reiner E-Ink-Look on the Target.
  */
 @Composable
 fun KomgaReaderTheme(
@@ -37,14 +37,14 @@ fun KomgaReaderTheme(
     }
     val behavior = LocalDisplayBehavior.current
     val devicePack = UiPackRegistry.forBehavior(behavior)
-    // Externer Voll-Theme-Pack (Phase 2) ersetzt den Geräteklassen-Pack — NUR wenn die Geräteklasse Farbe
-    // erlaubt (`allowsAccentColor`). Heute heißt das: Smartphone-Modus ja, **E-Ink-Modus (mono) nein** — dort
-    // bleibt der S/W-Pack (`displayBehaviorFor`: EINK→allowsAccentColor=false). Ein künftiges Farb-E-Ink-Profil
-    // mit allowsAccentColor=true ließe den Pack bewusst durch.
+    // External Full-Theme-Pack (Phase 2) replaces the Device-Pack  -  ONLY if the Device Color
+    // allowed (`allowsAccentColor`). Today is the: Smartphone-Mode yes, **E-Ink-Mode (mono) no**  -  there
+    // remains the S/W-Pack (`displayBehaviorFor`: EINK→allowsAccentColor=false). A future Color-E-Ink-Profile
+    // with allowsAccentColor=true would the Pack aware through.
     val pack = if (behavior.allowsAccentColor) externalPack ?: devicePack else devicePack
-    // Token-Override eines externen UI-Packs (L2) auf die geräteklassen-gewählten Tokens anwenden:
-    // Eckradius gilt immer (invariant-neutral); der **Akzent** ist E-Ink-host-erzwungen — nur wenn die
-    // Geräteklasse Akzentfarbe erlaubt (mono E-Ink ignoriert ihn, bleibt Schwarz). onAccent bleibt vom Pack.
+    // Token-Override a external UI-Packs (L2) on the device-selected Tokens apply:
+    // Corner always applies (invariant-neutral); the **Accent** is E-Ink-host-forced  -  only if the
+    // Device Accent allowed (mono E-Ink ignored him, remains Schwarz). onAccent remains from Pack.
     val baseTokens = pack.designTokens(dark)
     val tokens = tokenOverride?.let { o ->
         baseTokens.copy(
@@ -60,10 +60,10 @@ fun KomgaReaderTheme(
         CompositionLocalProvider(
             LocalUiPack provides pack,
             LocalDesignTokens provides tokens,
-            // Slot-Naht: das aktive Slot-Pack auflösen (fehlende Regionen → Default). Standard ist
-            // das mitgelieferte Pack; ein alternatives Pack ([slotPack]) ersetzt einzelne Regionen,
-            // ohne dass die Consumer (Call-Sites unten) sich ändern. Bewegung/Akzent bleiben über
-            // die obigen Locals **host-erzwungen** — ein Slot liefert nur Inhalt, nie die Policy.
+            // Slot-Seam: the active Slot-Pack resolve (missing Regions → Default). By default these are
+            // the bundled Pack; a alternatives Pack ([slotPack]) replaces individual Regions,
+            // without that the Consumer (Call-Sites bottom) itself change. Motion/Accent stay over
+            // the above Locals **host-forced**  -  a Slot provides only Content, never the Policy.
             LocalResolvedSlots provides resolveSlots(slotPack),
             content = content,
         )

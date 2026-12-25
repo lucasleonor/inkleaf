@@ -1,9 +1,9 @@
 package com.inkleaf.app.data
 
 /**
- * Darf bei jedem Tab-Öffnen voll gesynct werden? Nur auf bewegungs-/akku-unkritischen Geräten
- * (LCD/Smartphone). Auf E-Ink läuft der Voll-Sync nur an Server-Connect/App-Start und manuell.
- * Bewusst keine binäre `isEink`-Zementierung: leitet aus dem Display-Mode ab, künftig aus
+ * May at each Tab-Open full synced are? Only on motion-/battery-uncritical Devices
+ * (LCD/Smartphone). On E-Ink runs the Full-Sync only on server connect/app start and manual.
+ * Aware no binary `isEink`-Cementing: leads out the Display-Mode, future out
  * DisplayBehavior.allowsMotion.
  */
 fun aggressiveSyncAllowed(displayMode: String): Boolean = displayMode != "EINK"

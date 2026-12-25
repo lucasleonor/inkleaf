@@ -1,103 +1,101 @@
-# Modern-Mobile-UI-Pack „Aurora" + deklaratives Theme-Schema (2a) — Design-Spec
+# Modern-mobile UI pack "Aurora" + declarative theme schema (2a) — Design spec
 
-**Stand:** 2026-06-12 · **Status:** Design · Zwei-Phasen-Programm. Knüpft an die UI-Modularität an
-(`big-picture-and-goals.md` → ui-modularity; `architecture-seams.md` → Theme-Pack-/Shell-Pack-/Slot-Nähte)
-und an den L2-UI-Pack-Lader (`2026-06-12-ui-pack-loader-L2.md`).
+**As of:** 2026-06-12 · **Status:** Design · two-phase program. Connects to UI modularity
+(`big-picture-and-goals.md` → ui-modularity; `architecture-seams.md` → theme-pack/shell-pack/slot seams)
+and to the L2 UI-pack loader (`2026-06-12-ui-pack-loader-L2.md`).
 
-> **Self-contained.** Vorher lesen: `big-picture-and-goals.md` (Geräteklassen nicht binär; „Theme zuerst,
-> Layout danach"; **deklarativ, kein arbiträres Compose**; E-Ink-Invarianten **host-erzwungen**),
-> `architecture-seams.md` (UiPack/`packFor`, ShellPack/`DeclarativeShell`/`ShellDescriptor`, `tiles`-Slot),
-> `eink-design-language.md` + `animation-gating.md` (die Achsen, die der Host erzwingt),
-> `2026-06-12-ui-pack-loader-L2.md` (data-only-Pack-Mechanik, die Phase 2 erweitert).
+> **Self-contained.** Read first: `big-picture-and-goals.md` (device classes not binary; "theme first,
+> layout after"; **declarative, no arbitrary Compose**; E-Ink invariants **host-enforced**),
+> `architecture-seams.md` (UiPack/`packFor`, ShellPack/`DeclarativeShell`/`ShellDescriptor`, `tiles` slot),
+> `eink-design-language.md` + `animation-gating.md` (the axes the host enforces),
+> `2026-06-12-ui-pack-loader-L2.md` (data-only pack mechanics, which phase 2 extends).
 
-## 1. Ziel & Prinzip
+## 1. Goal & principle
 
-Ein **distinktiver Modern-Mobile-Look** (dark + light) für die **LCD-Geräteklasse** (Phone/Tablet) — bewusst
-**nicht** der Stock-Material-Default und **nicht** der E-Ink-Look. Er ist der erste „volle" Community-tauglich
-gedachte UI-Look und dient zugleich als **Referenz-Implementierung**, aus der das **deklarative Theme-Schema**
-(Phase 2, „2a") abgeleitet wird — damit derselbe Look später als **externes data-only UI-Pack-APK** lieferbar
-ist, ohne Fremdcode.
+A **distinctive modern-mobile look** (dark + light) for the **LCD device class** (phone/tablet) — deliberately
+**not** the stock Material default and **not** the E-Ink look. It is the first "fully" community-ready
+UI look and at the same time serves as the **reference implementation** from which the **declarative theme schema**
+(phase 2, "2a") is derived — so the same look can later be shipped as an **external data-only UI-pack APK**
+without third-party code.
 
-**Leitprinzip (unverhandelbar):** Der **Look** gehört dem Pack; die **Motion-/Akzent-Policy** bleibt
-host-erzwungen an der Geräteklasse (`DisplayBehavior`: `allowsMotion` ⟂ `allowsAccentColor`). Aurora ist ein
-LCD-Look → auf LCD greifen Farbe + Bewegung + Elevation voll; auf mono E-Ink würde der Host Farbe/Bewegung
-weiterhin klemmen (Aurora ist dort schlicht nicht die gewählte Geräteklasse). Das ist kein „E-Ink umgehen am
-Pack vorbei", sondern: die richtige Geräteklasse ist offen — siehe `big-picture-and-goals.md`,
-Geräteklassen-Tabelle.
+**Guiding principle (non-negotiable):** the **look** belongs to the pack; the **motion/accent policy** stays
+host-enforced at the device class (`DisplayBehavior`: `allowsMotion` ⟂ `allowsAccentColor`). Aurora is an
+LCD look → on LCD colour + motion + elevation apply fully; on mono E-Ink the host would still clamp colour/motion
+(Aurora is simply not the chosen device class there). That is not "bypassing E-Ink at the pack", but: the right device class is open — see `big-picture-and-goals.md`,
+device-class table.
 
-**Zwei Phasen, je eigener Implementierungsplan, Phase 1 zuerst:**
-- **Phase 1** — Aurora als **In-Tree-`UiPack`** + mobile Shell + Card-Tiles. Sichtbar/testbar am Emulator.
-- **Phase 2** — `ui_pack.json`-`theme`-Sektion auf **volle Tokens** erweitern (das eigentliche Ziel „2a"),
-  Doku, Aurora als externes Daten-APK (1→3-Beweis).
+**Two phases, each with its own implementation plan, phase 1 first:**
+- **Phase 1** — Aurora as an **in-tree `UiPack`** + mobile shell + card tiles. Visible/testable on the emulator.
+- **Phase 2** — extend the `ui_pack.json` `theme` section to **full tokens** (the actual goal "2a"),
+  docs, Aurora as an external data APK (1→3 proof).
 
-## 2. Der Referenz-Look (Tokens) — verbindlich
+## 2. The reference look (tokens) — binding
 
-Struktur („Soft"): große Radien, weiche Schatten, schwebende Pill-Bottom-Nav, Card-Kacheln. Prinzip beider Modi:
-**Nav = kontrastierendes Dock** (Dark heller als bg, Light dunkler als bg).
+Structure ("Soft"): large radii, soft shadows, floating pill bottom nav, card tiles. Principle of both modes:
+**nav = contrasting dock** (dark lighter than bg, light darker than bg).
 
-| Token | Dark (Slate Grey) | Light (Deeper Grey) |
+| Token | Dark (slate grey) | Light (deeper grey) |
 |---|---|---|
 | `background` | `#15171C` | `#CDD1D9` |
-| `surface` (Cards/Sheets) | `#1C1F26` | `#C3C8D1` |
-| `navDock` (Bottom-Nav) | `#1C1F26` | `#959CAA` |
-| `accent` (primary) | `#3D5AFE` (Cobalt/Royal) | `#3D5AFE` |
+| `surface` (cards/sheets) | `#1C1F26` | `#C3C8D1` |
+| `navDock` (bottom nav) | `#1C1F26` | `#959CAA` |
+| `accent` (primary) | `#3D5AFE` (cobalt/royal) | `#3D5AFE` |
 | `onAccent` | `#FFFFFF` | `#FFFFFF` |
-| `onBackground` / Text | `#E9EAEE` | `#1A1D24` |
-| `onSurfaceVariant` (sekundär) | `#9296A0` | `#5F6570` |
+| `onBackground` / text | `#E9EAEE` | `#1A1D24` |
+| `onSurfaceVariant` (secondary) | `#9296A0` | `#5F6570` |
 | `chipActive` bg/on | `#262C45` / `#AEB7F5` | `#3D5AFE` / `#FFFFFF` |
-| `outline` (Haarlinie) | `#2E313A` | `#B1B7C2` |
+| `outline` (hairline) | `#2E313A` | `#B1B7C2` |
 
-**Shapes (SoftShapes-Skala):** small 12dp · medium 16dp (Cards/Cover) · large 20dp (Nav/Sheets) · Buttons & Chips
-voll-Pill (99dp).
+**Shapes (SoftShapes scale):** small 12dp · medium 16dp (cards/cover) · large 20dp (nav/sheets) · buttons & chips
+full pill (99dp).
 
-**Typografie:** System-Font (kein Font-Shipping), modern getunt — Headlines `FontWeight.Bold`/`ExtraBold`,
-negatives Tracking (`-0.02em`), klare Größen-Skala; Body Regular, lesbare Skala. Als Tokens (Gewicht/Größe/
-Tracking) ausdrückbar → Phase-2-tauglich.
+**Typography:** system font (no font shipping), modern-tuned — headlines `FontWeight.Bold`/`ExtraBold`,
+negative tracking (`-0.02em`), clear size scale; body Regular, readable scale. Expressible as tokens (weight/size/
+tracking) → phase-2-ready.
 
-**Tiefe/Bewegung:** weiche Schatten (Elevation) + Motion erlaubt (LCD-Klasse: `allowsMotion = true`,
-`allowsAccentColor = true`). Animation bleibt über `LocalEinkMode` gegatet (auf LCD = an).
+**Depth/motion:** soft shadows (elevation) + motion allowed (LCD class: `allowsMotion = true`,
+`allowsAccentColor = true`). Animation stays gated via `LocalEinkMode` (on LCD = on).
 
-## 3. Phase 1 — In-Tree-Aurora (Theme + Shell + Tiles)
+## 3. Phase 1 — In-tree Aurora (theme + shell + tiles)
 
 ### 3.1 Theme — `AuroraPack : UiPack`
-- Neuer `UiPack` in `:ui-api` (`com/komgareader/ui/theme/UiPack.kt` oder eigene `AuroraPack.kt`): liefert
-  `colorScheme(dark)` (volle Material-Rollen aus §2), `designTokens(dark)` (accent, Elevation an, weiche Kanten),
-  `shapes = SoftShapes`, `typography = AuroraTypography` (getunte System-Typo).
-- `id = "aurora"`. Neben `MonoEinkPack`/`KaleidoPack`/`LcdPack`.
+- New `UiPack` in `:ui-api` (`com/komgareader/ui/theme/UiPack.kt` or own `AuroraPack.kt`): provides
+  `colorScheme(dark)` (full Material roles from §2), `designTokens(dark)` (accent, elevation on, soft edges),
+  `shapes = SoftShapes`, `typography = AuroraTypography` (tuned system typo).
+- `id = "aurora"`. Next to `MonoEinkPack`/`KaleidoPack`/`LcdPack`.
 
-### 3.2 Auswahl — Aurora als LCD-Klassen-Look, Lcd als Fallback
-- `packFor(behavior)` wählt heute `LcdPack`, wenn `allowsMotion && allowsAccentColor`. **Entscheidung:** für die
-  LCD-Klasse **`AuroraPack`** zurückgeben; `LcdPack` bleibt im Code als generischer Fallback erhalten (kein
-  Verhaltensbruch der anderen Klassen). Reine Funktion → unit-getestet (`packFor(LCD-Behavior) == AuroraPack`).
-- Keine neue Persistenz nötig: die Auswahl folgt dem bestehenden `displayMode`/`DisplayBehavior`-Pfad
-  (Smartphone-Modus → LCD-Behavior → Aurora). `themeMode` (LIGHT/DARK/SYSTEM) steuert dark/light unverändert.
+### 3.2 Selection — Aurora as the LCD-class look, Lcd as fallback
+- `packFor(behavior)` returns `LcdPack` today when `allowsMotion && allowsAccentColor`. **Decision:** for the
+  LCD class return **`AuroraPack`**; `LcdPack` stays in code as the generic fallback (no behavior break of the other classes). Pure function → unit-tested (`packFor(LCD behavior) == AuroraPack`).
+- No new persistence needed: the selection follows the existing `displayMode`/`DisplayBehavior` path
+  (smartphone mode → LCD behavior → Aurora). `themeMode` (LIGHT/DARK/SYSTEM) controls dark/light unchanged.
 
-### 3.3 Shell — mobile schwebende Pill-Nav `FLOATING_NAV`
-- `ShellNavStyle` (`:ui-api`) additiv um **`FLOATING_NAV`** erweitern (`{ BOTTOM_BAR, DRAWER, FLOATING_NAV }`).
-- `descriptorFor(formFactor)` bleibt der Form-Faktor-Default (EXPANDED→BOTTOM_BAR, COMPACT→DRAWER). Aurora soll
-  auf Phone **FLOATING_NAV** geben → der Selektor berücksichtigt zusätzlich den aktiven Look:
-  `descriptorFor(formFactor, pack)` bzw. ein Aurora-Override (Detail im Plan; **Default-Verhalten ohne Aurora
-  unverändert**).
-- `DeclarativeShell` (`:app`) interpretiert `FLOATING_NAV` → neues privates `FloatingNavShell`-Composable
-  (schwebende Pill-Bottom-Nav, Card-Look). `BottomBarShell`/`DrawerShell` unverändert. E-Ink-Gating
-  (`snapTo`/keine Slide-Bewegung) host-erzwungen wie bei `DrawerShell`.
+### 3.3 Shell — mobile floating pill nav `FLOATING_NAV`
+- Extend `ShellNavStyle` (`:ui-api`) additively with **`FLOATING_NAV`** (`{ BOTTOM_BAR, DRAWER, FLOATING_NAV }`).
+- `descriptorFor(formFactor)` stays the form-factor default (EXPANDED→BOTTOM_BAR, COMPACT→DRAWER). Aurora should
+  give **FLOATING_NAV** on phone → the selector additionally considers the active look:
+  `descriptorFor(formFactor, pack)` or an Aurora override (detail in the plan; **default behavior without Aurora
+  unchanged**).
+- `DeclarativeShell` (`:app`) interprets `FLOATING_NAV` → new private `FloatingNavShell` composable
+  (floating pill bottom nav, card look). `BottomBarShell`/`DrawerShell` unchanged. E-Ink gating
+  (`snapTo`/no slide motion) host-enforced as in `DrawerShell`.
 
-### 3.4 Tiles — Card-Variante über den `tiles`-Slot
-- Aurora liefert ein `tiles`-Slot-Pack mit einer **Card-`SeriesTile`** (rund 16dp, weiche Elevation, Cover +
-  Titel-Band). Der `tiles`-Slot existiert bereits (`TileState`/`DefaultSeriesTile`); Grid/Spaltenzahl bleibt
-  Screen-Eigentum. Cover-Laden + E-Ink-Filter (`FilteredAsyncImage`) bleiben **host-erzwungen**.
-- Verdrahtung: das aktive Pack speist ein `UiSlotPack(tiles = AuroraTiles)` in `KomgaReaderTheme`
-  (`resolveSlots`); fehlende Regionen → Default (unverändert).
+### 3.4 Tiles — card variant via the `tiles` slot
+- Aurora supplies a `tiles` slot pack with a **card `SeriesTile`** (rounded 16dp, soft elevation, cover +
+  title band). The `tiles` slot already exists (`TileState`/`DefaultSeriesTile`); grid/column count stays
+  screen-owned. Cover loading + E-Ink filter (`FilteredAsyncImage`) stay **host-enforced**.
+- Wiring: the active pack feeds a `UiSlotPack(tiles = AuroraTiles)` in `KomgaReaderTheme`
+  (`resolveSlots`); missing regions → default (unchanged).
 
 ### 3.5 Reader
-- Reader-**Engines** + Chrome bleiben Core/unberührt; sie erben nur die Aurora-Theme-Tokens (Farben/Shapes).
-  Kein `readerChrome`-Umbau in dieser Runde (bewusst, YAGNI; spätere Runde möglich).
+- Reader **engines** + chrome stay core/untouched; they only inherit the Aurora theme tokens (colours/shapes).
+  No `readerChrome` rework in this round (deliberately, YAGNI; later round possible).
 
-## 4. Phase 2 — Deklaratives Theme-Schema (2a) + externes Aurora-APK
+## 4. Phase 2 — Declarative theme schema (2a) + external Aurora APK
 
-### 4.1 Schema-Erweiterung (`ui_pack.json` `theme`)
-Heute `theme: { accent, cornerRadius }`. Erweitern auf **volle, host-gerenderte Tokens** (alles Daten, keine
-Compose-Typen in `domain`/`data`):
+### 4.1 Schema extension (`ui_pack.json` `theme`)
+Today `theme: { accent, cornerRadius }`. Extend to **full, host-rendered tokens** (all data, no
+Compose types in `domain`/`data`):
 ```json
 "theme": {
   "colorScheme": "DARK",
@@ -108,60 +106,59 @@ Compose-Typen in `domain`/`data`):
   "typography": { "headlineWeight": 800, "headlineTracking": -0.02, "scale": "regular" }
 }
 ```
-- **Reinheit:** `UiPackSpec` (domain) trägt die neuen Felder als **Primitive** (Hex-Strings, Ints, Bool, Enum-als-
-  String). `parseUiPackSpec` (data, `org.json`) parst tolerant (fehlend → null/Default). Übersetzung in einen
-  Runtime-`UiPack` (ColorScheme/Shapes/Typo) **nur in `:app`** (`UiPackApply.kt` → z.B. `toUiPackOrNull()`),
-  analog zu `tokenOverride`/`toIconPack`/`shellOverride`.
-- **Symmetrie dark+light:** `colorScheme` = `LIGHT|DARK` (host-`dark`-Flag) **und/oder** explizite Farb-Rollen.
-  Beide Modi ausdrückbar (User-Bedingung). Ein Pack kann nur-dark, nur-light oder beides liefern.
-- **`navStyle`-Enum** um `FLOATING_NAV` erweitern (Phase-1-Wert wird Daten-ausdrückbar).
+- **Purity:** `UiPackSpec` (domain) carries the new fields as **primitives** (hex strings, ints, bool, enum-as-
+  string). `parseUiPackSpec` (data, `org.json`) parses tolerantly (missing → null/default). Translation into a
+  runtime `UiPack` (ColorScheme/Shapes/Typo) **only in `:app`** (`UiPackApply.kt` → e.g. `toUiPackOrNull()`),
+  analogous to `tokenOverride`/`toIconPack`/`shellOverride`.
+- **Dark+light symmetry:** `colorScheme` = `LIGHT|DARK` (host `dark` flag) **and/or** explicit colour roles.
+  Both modes expressible (user condition). A pack can supply only-dark, only-light, or both.
+- **`navStyle` enum** extended with `FLOATING_NAV` (the phase-1 value becomes data-expressible).
 
-### 4.2 E-Ink-Invariante (host-erzwungen, zentral)
-- Farb-Rollen + Elevation + Motion gelten **nur**, wenn `DisplayBehavior.allowsAccentColor`/`allowsMotion`
-  (LCD). Auf **mono E-Ink** ignoriert der Host die Farb-/Motion-Tokens (bleibt S/W, flach) — exakt der L2-Akzent-
-  Gate-Mechanismus, auf das volle Token-Set erweitert. Shapes/Typo/`navStyle`/Icons sind invariant-neutral und
-  gelten immer. **Test:** Token-Apply auf mono-Behavior lässt Farb-Rollen fallen.
+### 4.2 E-Ink invariant (host-enforced, central)
+- Colour roles + elevation + motion apply **only** when `DisplayBehavior.allowsAccentColor`/`allowsMotion`
+  (LCD). On **mono E-Ink** the host ignores the colour/motion tokens (stays B/W, flat) — exactly the L2 accent
+  gate mechanism, extended to the full token set. Shapes/typography/`navStyle`/icons are invariant-neutral and
+  always apply. **Test:** token apply on mono behavior drops colour roles.
 
-### 4.3 Doku (Pflicht-Deliverable)
-- `docs/ui-packs/README.md`: Schema-Referenz (jede Sektion/jedes Feld), **vollständiges Aurora-`ui_pack.json`**
-  als durchgearbeitetes Beispiel, „So baust du einen UI-Pack"-Walkthrough (Manifest, Asset, Build, Install via
-  Repo). Zielgruppe **Agenten + Menschen**, mit Code-Beispielen.
-- KDoc an `UiPackSpec`, `parseUiPackSpec`, `UiPackApply` auf die neuen Felder.
+### 4.3 Docs (mandatory deliverable)
+- `docs/ui-packs/README.md`: schema reference (every section/field), **complete Aurora `ui_pack.json`**
+  as a worked example, "How to build a UI pack" walkthrough (manifest, asset, build, install via
+  repo). Audience **agents + humans**, with code examples.
+- KDoc on `UiPackSpec`, `parseUiPackSpec`, `UiPackApply` for the new fields.
 
-### 4.4 Externes Aurora-APK (1→3-Beweis)
-- `plugin/komga-ui-pack-aurora/` (data-only, `hasCode=false`, `DATA_CATEGORY=UI_PACK`, `ABI_VERSION=2`), Asset =
-  das volle Aurora-`ui_pack.json`. Debug-signiert. Eintrag in `KomgaReaderPlugins/repo.json` (`type: ui_pack`).
-- Beweis: das installierte Daten-APK reproduziert den In-Tree-Aurora-Look (bei LCD-Geräteklasse) — der Look ist
-  1:1 als Daten ausdrückbar.
+### 4.4 External Aurora APK (1→3 proof)
+- `plugin/komga-ui-pack-aurora/` (data-only, `hasCode=false`, `DATA_CATEGORY=UI_PACK`, `ABI_VERSION=2`), asset =
+  the full Aurora `ui_pack.json`. Debug-signed. Entry in `KomgaReaderPlugins/repo.json` (`type: ui_pack`).
+- Proof: the installed data APK reproduces the in-tree Aurora look (on the LCD device class) — the look is
+  1:1 expressible as data.
 
-## 5. Betroffene Module / Dateien (Überblick)
+## 5. Affected modules / files (overview)
 
 **Phase 1:** `:ui-api` (`UiPack.kt`/`AuroraPack.kt`, `packFor`, `ShellNavStyle`, `ShellDescriptor`/`descriptorFor`),
-`:app` (`DeclarativeShell` → `FloatingNavShell`, Aurora-`tiles`-Pack, `KomgaReaderTheme`-Verdrahtung).
-**Phase 2:** `domain` (`UiPackSpec`-Felder), `data` (`UiPackParser`), `:app` (`UiPackApply` → `toUiPackOrNull`,
-String→`ShellNavStyle`-Mapping inkl. `FLOATING_NAV`), `docs/ui-packs/`, `plugin/komga-ui-pack-aurora/`,
-`KomgaReaderPlugins/repo.json`. **Nicht** betroffen: `plugin-api`/`plugin-host` (Kategorie `UI_PACK` + ABI
-existieren aus L2; `navStyle` ist reiner JSON-String, das Enum lebt in `:ui-api`).
+`:app` (`DeclarativeShell` → `FloatingNavShell`, Aurora `tiles` pack, `KomgaReaderTheme` wiring).
+**Phase 2:** `domain` (`UiPackSpec` fields), `data` (`UiPackParser`), `:app` (`UiPackApply` → `toUiPackOrNull`,
+string→`ShellNavStyle` mapping incl. `FLOATING_NAV`), `docs/ui-packs/`, `plugin/komga-ui-pack-aurora/`,
+`KomgaReaderPlugins/repo.json`. **Not** affected: `plugin-api`/`plugin-host` (category `UI_PACK` + ABI
+exist from L2; `navStyle` is a pure JSON string, the enum lives in `:ui-api`).
 
-## 6. Tests (TDD)
+## 6. Tests (test-driven)
 
-- **Pure/Unit:** `packFor(LCD) == AuroraPack`; `descriptorFor`/`FLOATING_NAV`-Auswahl; `parseUiPackSpec` voll +
-  leer/teilweise + kaputt; `toUiPackOrNull` (gesetzte Tokens → UiPack, fehlend → null/Default); E-Ink-Gate
-  (mono-Behavior verwirft Farb-Tokens).
-- **Swap-Preview (debug):** `AuroraPackPreview` (dark+light) + `FloatingNavShellPreview`.
-- **E2E (Emulator):** Smartphone-Display-Modus → Aurora-Look sichtbar (dark+light), schwebende Nav, Card-Tiles;
-  Phase 2: Aurora-Daten-APK entdeckt/installiert → identischer Look; mono-E-Ink-Modus ignoriert die Farb-Tokens.
+- **Pure/unit:** `packFor(LCD) == AuroraPack`; `descriptorFor`/`FLOATING_NAV` selection; `parseUiPackSpec` full +
+  empty/partial + broken; `toUiPackOrNull` (set tokens → UiPack, missing → null/default); E-Ink gate
+  (mono behavior discards colour tokens).
+- **Swap preview (debug):** `AuroraPackPreview` (dark+light) + `FloatingNavShellPreview`.
+- **E2E (emulator):** smartphone display mode → Aurora look visible (dark+light), floating nav, card tiles;
+  phase 2: Aurora data APK discovered/installed → identical look; mono E-Ink mode ignores the colour tokens.
 
-## 7. Bewusste Nicht-Ziele (YAGNI)
+## 7. Deliberate non-goals (YAGNI)
 
-- **Kein** ui-api-Code-ABI-Freeze und **kein** externes Compose-Code-Pack (Plugin-Typ b bleibt Nogo/Soll).
-- **Kein** Reader-Chrome-Umbau, **keine** Font-Bündelung, **keine** per-Slot-Fremd-Packs.
-- **Kein** Bruch bestehender Geräteklassen-Looks (Mono/Kaleido/Lcd-Fallback bleiben).
+- **No** ui-api code-ABI freeze and **no** external Compose code pack (plugin type b stays nogo/should).
+- **No** reader-chrome rework, **no** font bundling, **no** per-slot third-party packs.
+- **No** break of the existing device-class looks (mono/Kaleido/Lcd fallback stay).
 
-## 8. Offene Detailpunkte (für den Implementierungsplan)
-- Genaue Signatur der look-bewussten Shell-Auswahl (`descriptorFor(formFactor, pack)` vs. Aurora-Override-Hook) —
-  Default ohne Aurora muss bitidentisch bleiben.
-- Ob `colorScheme: LIGHT|DARK` (Flag) **und** explizite Farb-Rollen beide unterstützt werden oder nur die
-  expliziten Rollen (Flag ist die kleinere, aber weniger ausdrucksstarke Variante). Empfehlung: explizite Rollen
-  (volle Ausdruckskraft), `colorScheme`-Flag optional als Kurzform.
-```
+## 8. Open detail points (for the implementation plan)
+- Exact signature of the look-aware shell selection (`descriptorFor(formFactor, pack)` vs. Aurora override hook) —
+  default without Aurora must stay bit-identical.
+- Whether `colorScheme: LIGHT|DARK` (flag) **and** explicit colour roles are both supported or only the
+  explicit roles (flag is the smaller but less expressive variant). Recommendation: explicit roles
+  (full expressiveness), `colorScheme` flag optional as shorthand.

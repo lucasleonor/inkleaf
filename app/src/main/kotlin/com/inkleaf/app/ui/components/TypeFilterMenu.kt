@@ -8,10 +8,10 @@ import com.inkleaf.app.i18n.localizedContentType
 import com.inkleaf.domain.model.ContentType
 
 /**
- * Nicht-modales Filter-Menü fürs Stöbern. Zwei Achsen, kombinierbar (UND):
- * Werk-Typ (Mehrfachauswahl, kein „Auto" — das ist Filter, keine Zuweisung) und
- * „Heruntergeladen" (nur lokal gespeicherte Werke). Tippen toggelt, das Menü bleibt
- * offen; Häkchen markiert aktive Einträge. Klappt unter dem Filter-Icon nach links auf.
+ * Not-modal Filter-Menu for Browse. Two Axes, combinable (AND):
+ * Work-Type (Multi-select, no "Auto"  -  they are Filter, no Assignment) and
+ * "Downloaded" (only local saved Works). Tap toggles, the Menu remains
+ * open; Checkmark marked active Entries. Works under the Filter-Icon after left on.
  */
 @Composable
 fun TypeFilterMenu(

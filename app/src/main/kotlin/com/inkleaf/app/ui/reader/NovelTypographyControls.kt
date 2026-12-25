@@ -36,16 +36,16 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /**
- * Die 7 Roman-Typografie-Einstellungen (Schriftgröße, Zeilenabstand, Schriftstärke,
- * Seitenränder, Ausrichtung, Silbentrennung, Schriftart) als **stateless** Reader-Panel-
- * Komponente — reine UI (Werte rein, Callbacks raus), ohne Bezug auf ein ViewModel oder
- * einen Dialog-Rahmen. Genutzt im Typografie-Tab des Settings-Bottom-Sheets ([NovelSettingsSheet]).
+ * The 7 Roman-Typography-Settings (Font, Line, Font,
+ * Page, Alignment, Hyphenation, Font) as **stateless** Reader-Panel-
+ * Component  -  pure UI (Values rein, Callbacks out), without Reference on a ViewModel or
+ * a Dialog-Frame. Used in Typography-Tab the Settings-Bottom-Sheets ([NovelSettingsSheet]).
  *
- * Arbeitet mit den **persistierten Primitiven** (Preset-/Code-Strings); Ranges und Presets
- * aus [NovelSettings] (SSOT — geteilt mit der Settings-Screen-Darstellung
+ * Works with the **persisted Primitives** (Preset-/Code-Strings); Ranges and Presets
+ * out [NovelSettings] (SSOT  -  shared with the Settings-Screen-Representation
  * `NovelTypographySettings`). Tuned for the wide bottom-sheet panel: the four numeric/preset
  * controls (margin, font size, line height, weight) are discrete [EinkSliderRow]s, alignment is
- * a [SegmentedChoiceRow]. **Keine Animation:** reine Sofort-State-Wechsel (`animation-gating`).
+ * a [SegmentedChoiceRow]. **No Animation:** pure Immediately-State-Switch (`animation-gating`).
  */
 @Composable
 fun NovelTypographyControls(
@@ -84,7 +84,7 @@ fun NovelTypographyControls(
 
         // Font size / line height / weight: each a discrete slider over its NovelSettings range.
         // position = round((value-min)/step), stepCount = round((max-min)/step). No landmark label
-        // here — the value text already shows the %/step, so a "100 %"/"+0" tick under the track was
+        // here  -  the value text already shows the %/step, so a "100 %"/"+0" tick under the track what
         // redundant and added an empty-looking gap row (request 2026-06-16). Adjacent to the margin
         // slider (no divider) so the whole numeric cluster reads as one tight group.
         val fontSizeSteps = stepCountOf(NovelSettings.FONT_SIZE_MIN, NovelSettings.FONT_SIZE_MAX, NovelSettings.FONT_SIZE_STEP)
@@ -195,13 +195,13 @@ private fun positionOf(value: Float, min: Float, step: Float): Int =
 private fun valueOf(position: Int, min: Float, step: Float, max: Float): Float =
     (min + position * step).coerceIn(min, max)
 
-/** Hairline-Trennlinie zwischen den Typo-Sektionen (eink-ui: ≥1.5dp, outlineVariant). */
+/** Hairline-Divider between the Typo-Sections (eink-ui: ≥1.5dp, outlineVariant). */
 @Composable
 internal fun PanelDivider() {
     HorizontalDivider(
         thickness = EinkTokens.hairline,
         color = MaterialTheme.colorScheme.outlineVariant,
-        // Tighter than the old 6dp — the whole panel reads too far apart otherwise (request 2026-06-16).
+        // Tighter than the old 6dp  -  the whole panel reads too far apart otherwise (request 2026-06-16).
         modifier = Modifier.padding(vertical = 3.dp),
     )
 }
@@ -209,9 +209,9 @@ internal fun PanelDivider() {
 /**
  * A single font-picker row that mirrors [com.inkleaf.app.ui.components.ChoiceRow]'s flat
  * Onyx-look (dense selectable row with a checkmark on the right) but renders the label [Text] in
- * [sampleFamily] so the user sees the font's own face. Falls back to the theme default when
+ * [sampleFamily] so the user sees the font's own face. That back to the theme default when
  * [sampleFamily] is null (font file not yet loaded or built-in font without a file). No animation
- * — E-Ink invariant holds.
+ *  -  E-Ink invariant holds.
  */
 @Composable
 private fun FontPickerRow(

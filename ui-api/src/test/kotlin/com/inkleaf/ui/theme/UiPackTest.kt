@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 /**
- * `packFor` ist die pure Auswahl Geräteklasse → [UiPack] über die zwei orthogonalen Achsen. Geprüft
- * wird, dass jede der drei realen Klassen ihr eigenes Built-in-Pack bekommt und die sinnlose Kombi
- * `(motion, !accent)` sicher auf mono fällt — die einzige Invariante ohne anderes Netz.
+ * `packFor` is the pure selection device class → [UiPack] along two orthogonal axes. Tested
+ * that each of the three real classes gets its own built-in pack and the nonsensical combo
+ * `(motion, !accent)` safely falls back to mono — the only invariant without another net.
  */
 class UiPackTest {
 
@@ -20,30 +20,30 @@ class UiPackTest {
     private val lcd = DisplayBehavior(allowsMotion = true, allowsAccentColor = true)
 
     @Test
-    fun `jede geräteklasse bekommt ihr eigenes pack`() {
+    fun `each device class gets its own pack`() {
         assertSame(MonoEinkPack, packFor(mono))
         assertSame(KaleidoPack, packFor(kaleido))
         assertSame(AuroraPack, packFor(lcd))
     }
 
     @Test
-    fun `sinnlose kombi (bewegung, kein akzent) fällt sicher auf mono`() {
+    fun `nonsensical combo (motion, no accent) safely falls back to mono`() {
         val nonsensical = DisplayBehavior(allowsMotion = true, allowsAccentColor = false)
         assertSame(MonoEinkPack, packFor(nonsensical))
     }
 
     @Test
-    fun `packs tragen das designToken-mapping ihrer klasse`() {
-        // Mono/Kaleido/Lcd delegieren ihre Tokens an designTokensFor der eigenen Klasse (direkt getestet).
-        // Die LCD-Klasse wird zur Laufzeit von AuroraPack bedient (eigene Cobalt-Tokens) — s. packFor-Test;
-        // LcdPack bleibt hier als eigenständiges Pack mit konsistentem Mapping geprüft.
+    fun `packs carry the designToken mapping of their class`() {
+        // Mono/Kaleido/Lcd delegate their tokens to designTokensFor of their own class (tested directly).
+        // The LCD class is served by AuroraPack at runtime (its own Cobalt tokens) — see packFor test;
+        // LcdPack is still checked here as a standalone pack with a consistent mapping.
         assertEquals(designTokensFor(mono, dark = false), MonoEinkPack.designTokens(false))
         assertEquals(designTokensFor(kaleido, dark = false), KaleidoPack.designTokens(false))
         assertEquals(designTokensFor(lcd, dark = true), LcdPack.designTokens(true))
     }
 
     @Test
-    fun `registry löst packs per id auf und kennt unbekannte nicht`() {
+    fun `registry resolves packs by id and does not know unknown ones`() {
         assertSame(MonoEinkPack, UiPackRegistry.byId("mono-eink"))
         assertSame(KaleidoPack, UiPackRegistry.byId("kaleido"))
         assertSame(AuroraPack, UiPackRegistry.byId("aurora"))
@@ -52,20 +52,20 @@ class UiPackTest {
     }
 
     @Test
-    fun `registry forBehavior liefert dasselbe pack wie packFor`() {
-        // Die Registry ist der Einhängepunkt, ändert aber heute nichts an der Geräteklassen-Auswahl.
+    fun `registry forBehavior returns the same pack as packFor`() {
+        // The registry is the hook point, but today does not change the device-class selection.
         assertSame(packFor(mono), UiPackRegistry.forBehavior(mono))
         assertSame(packFor(kaleido), UiPackRegistry.forBehavior(kaleido))
         assertSame(packFor(lcd), UiPackRegistry.forBehavior(lcd))
     }
 
     @Test
-    fun `registry all listet genau die vier built-in packs`() {
+    fun `registry all lists exactly the four built-in packs`() {
         assertEquals(listOf("mono-eink", "kaleido", "aurora", "lcd"), UiPackRegistry.all().map { it.id })
     }
 
     @Test
-    fun `colorScheme-primary trennt die drei klassen (mono S-W, kaleido gedämpft, lcd voll)`() {
+    fun `colorScheme primary separates the three classes (mono B-W, kaleido muted, lcd full)`() {
         assertEquals(Color.Black, MonoEinkPack.colorScheme(dark = false).primary)
         assertEquals(Color.White, MonoEinkPack.colorScheme(dark = true).primary)
         assertEquals(AccentMuted, KaleidoPack.colorScheme(dark = false).primary)
@@ -74,11 +74,11 @@ class UiPackTest {
     }
 
     @Test
-    fun `look-träger trennen e-ink von lcd (shapes flach-knapp vs weich, typo schwer vs leicht)`() {
-        // Beide E-Ink-Packs teilen knappe Kanten; LCD ist weicher.
+    fun `look carriers separate e-ink from lcd (shapes flat-crisp vs soft, typography heavy vs light)`() {
+        // Both e-ink packs share crisp corners; LCD is softer.
         assertSame(MonoEinkPack.shapes, KaleidoPack.shapes)
         assertNotSame(MonoEinkPack.shapes, LcdPack.shapes)
-        // E-Ink hebt Schriftgewichte (Lesbarkeit ohne Sub-Pixel); LCD bleibt leichter.
+        // E-Ink raises font weights (readability without sub-pixels); LCD stays lighter.
         assertNotEquals(
             MonoEinkPack.typography.bodyMedium.fontWeight,
             LcdPack.typography.bodyMedium.fontWeight,

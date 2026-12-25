@@ -4,7 +4,7 @@
 > progress (`feat/update-flow-feedback`) during this work. Only the non-duplicated part shipped —
 > **Task 4 (`AnimatedAppIcon`)** plus wiring the existing About update icons to it (refresh spins
 > on `Checking`, download bobs on `installing`). Tasks 1–3 and the percent-display of Task 5 were
-> **dropped as redundant** (main already has Float progress + a `"Lädt… NN %"` label). See the
+> **dropped as redundant** (main already has Float progress + a `"Loading… NN %"` label). See the
 > design doc's reconciliation note.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -456,7 +456,7 @@ git commit -m "feat(update): animated refresh/download icons + download percent 
 **Files:**
 - Modify: `.claude/rules/animation-gating.md`
 
-- [ ] **Step 1: Document the central component.** Add a short bullet under the "Muster" or "Lade-Anzeige" section of `animation-gating.md`: icon animations go through `AnimatedAppIcon(imageVector, animation, running)` (`app/ui/components/AnimatedAppIcon.kt`) — the single gated home (LCD = continuous, E-Ink = one bounded cycle then static); `IconAnimation` is the additive vocabulary (`SpinClockwise`, `BobVertical`). Never animate an icon with a raw ungated `animate*`.
+- [ ] **Step 1: Document the central component.** Add a short bullet under the "Pattern" or "Loading indicator" section of `animation-gating.md`: icon animations go through `AnimatedAppIcon(imageVector, animation, running)` (`app/ui/components/AnimatedAppIcon.kt`) — the single gated home (LCD = continuous, E-Ink = one bounded cycle then static); `IconAnimation` is the additive vocabulary (`SpinClockwise`, `BobVertical`). Never animate an icon with a raw ungated `animate*`.
 
 - [ ] **Step 2: Full unit suite**
 
@@ -470,8 +470,8 @@ git add .claude/rules/animation-gating.md
 git commit -m "docs: AnimatedAppIcon as the central gated icon-animation home"
 ```
 
-- [ ] **Step 4: Emulator E2E.** Install (`./gradlew :app:installDebug`), open Settings → Über (About):
-  1. Tap "Nach Updates suchen" → the refresh icon plays its rotation (on the E-Ink test AVD: one bounded fast turn; verify it does not spin forever).
+- [ ] **Step 4: Emulator E2E.** Install (`./gradlew :app:installDebug`), open Settings → About:
+  1. Tap "Check for updates" → the refresh icon plays its rotation (on the E-Ink test AVD: one bounded fast turn; verify it does not spin forever).
   2. If an update is available, tap install → the download icon bobs and a percentage appears to the LEFT of the icon, rising toward 100 %.
   Report observations + a screenshot. (The check may report "up to date"; the icon one-shot is still observable on tap. The continuous-motion LCD path is verified by switching display mode to Smartphone in settings, if practical.)
 

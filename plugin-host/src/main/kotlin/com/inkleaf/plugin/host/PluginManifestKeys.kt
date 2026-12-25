@@ -1,25 +1,25 @@
 package com.inkleaf.plugin.host
 
-/** Manifest-Metadata-Schlüssel, die ein Plugin-APK deklariert. */
+/** Manifest metadata keys declared by a plugin APK. */
 object PluginManifestKeys {
     const val ENTRY_CLASS = "com.inkleaf.plugin.SOURCE"
     const val ABI_VERSION = "com.inkleaf.plugin.ABI_VERSION"
 
     /**
-     * Data-only Color-Preset-Plugin (Typ c): Wert = Asset-Dateiname (relativ zu `assets/`)
-     * einer JSON-Liste von ColorPresetSpec. Anwesenheit dieses Keys → Preset-Plugin, nicht
-     * Quellen-Plugin (das nennt [ENTRY_CLASS]). Der Host liest das Asset OHNE Plugin-Code.
+     * Data-only color-preset plugin (type c): value = asset file name (relative to `assets/`)
+     * of a JSON list of ColorPresetSpec. Presence of this key → preset plugin, not a
+     * source plugin (that one uses [ENTRY_CLASS]). The host reads the asset WITHOUT plugin code.
      */
     const val COLOR_PRESETS = "com.inkleaf.plugin.COLOR_PRESETS"
 
     /**
-     * Generischer data-only Plugin-Kategorie-Key. Wert = einer von
+     * Generic data-only plugin category key. Value = one of
      * [com.inkleaf.plugin.PluginCategory] (`COLOR_PRESET`|`READER_PRESET`|`LANGUAGE`).
-     * Zusammen mit [DATA_ASSET] der Nachfolger des kategorie-spezifischen [COLOR_PRESETS].
+     * Together with [DATA_ASSET], the successor of the category-specific [COLOR_PRESETS].
      */
     const val DATA_CATEGORY = "com.inkleaf.plugin.DATA_CATEGORY"
 
-    /** Asset-Dateiname (relativ zu `assets/`) der data-only JSON-Nutzlast. */
+    /** Asset file name (relative to `assets/`) of the data-only JSON payload. */
     const val DATA_ASSET = "com.inkleaf.plugin.DATA_ASSET"
 
     /**
@@ -29,26 +29,26 @@ object PluginManifestKeys {
      */
     const val LICENSE = "com.inkleaf.plugin.LICENSE"
 
-    /** Asset-Dateiname (relativ zu `assets/`) eines optionalen Config-Schemas (ConfigSchema-JSON) für data-only Plugins. */
+    /** Asset file name (relative to `assets/`) of an optional config schema (ConfigSchema JSON) for data-only plugins. */
     const val DATA_CONFIG = "com.inkleaf.plugin.DATA_CONFIG"
 
     /**
-     * Präfix der Legacy-Keys aus dem vor dem Rebrand veröffentlichten Plugin-ABI
-     * (`com.komgareader.plugin.*`). Wird beim Discovery zusätzlich zu den neuen Keys gelesen
-     * (siehe [dualReadManifestValue]), damit bereits publizierte Plugin-APKs weiter gefunden
-     * werden, bis sie gegen die neuen Keys neu gebaut sind.
+     * Prefix of the legacy keys from the plugin ABI published before the rebrand
+     * (`com.komgareader.plugin.*`). Read additionally to the new keys during discovery
+     * (see [dualReadManifestValue]) so that already published plugin APKs keep being found
+     * until they are rebuilt against the new keys.
      */
     const val LEGACY_KEY_PREFIX = "com.komgareader.plugin."
 
-    /** Mappt einen neuen Key auf seinen Legacy-Key (`com.inkleaf.plugin.X` → `com.komgareader.plugin.X`). */
+    /** Maps a new key to its legacy key (`com.inkleaf.plugin.X` → `com.komgareader.plugin.X`). */
     fun legacyKey(key: String): String = key.replace("com.inkleaf.plugin.", LEGACY_KEY_PREFIX)
 }
 
 /**
- * Dual-Read eines Manifest-Metadata-Keys über einen beliebigen Lookup: neuer
- * `com.inkleaf.plugin.*`-Key zuerst, Legacy-`com.komgareader.plugin.*`-Key als Fallback
- * ([PluginManifestKeys.legacyKey]). `null`, wenn beide Keys fehlen. Hält bereits publizierte
- * Plugin-APKs (altes ABI, z. B. aus dem offiziellen Plugin-Repo) auffindbar.
+ * Dual-read of a manifest metadata key via an arbitrary lookup: new
+ * `com.inkleaf.plugin.*` key first, legacy `com.komgareader.plugin.*` key as fallback
+ * ([PluginManifestKeys.legacyKey]). `null` when both keys are missing. Keeps already published
+ * plugin APKs (old ABI, e.g. from the official plugin repo) discoverable.
  */
 fun dualReadManifestValue(key: String, lookup: (String) -> String?): String? =
     lookup(key) ?: lookup(PluginManifestKeys.legacyKey(key))

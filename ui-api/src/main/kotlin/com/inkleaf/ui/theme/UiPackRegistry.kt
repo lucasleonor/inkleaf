@@ -3,33 +3,33 @@ package com.inkleaf.ui.theme
 import com.inkleaf.domain.model.DisplayBehavior
 
 /**
- * Registry der verfügbaren [UiPack]s — die In-Tree-Stelle, an der Packs **aufgezählt, per `id`
- * aufgelöst und (künftig) registriert** werden. Analog zu `SourceManager` bei den Quellen: heute nur
- * die drei Built-ins, später der Einhängepunkt für ein nutzer-/community-geliefertes Pack.
+ * Registry of the available [UiPack]s — the in-tree place where packs are **enumerated, resolved by `id`
+ * and (later) registered**. Analogous to `SourceManager` for sources: today only
+ * the three built-ins, later the hook for a user-/community-supplied pack.
  *
- * **Bewusst klein und in-tree, kein eingefrorenes ABI / kein APK-Lader** (User-Constraint
- * „ABI nicht freezen jetzt"). Der externe Lade-Weg (separates APK via `PackageManager`,
- * ABI-Versionsgate) ist Phase 4 und hängt sich genau hier ein — erst wenn die drei Built-ins den
- * [UiPack]-Vertrag bewiesen haben. Bis dahin: keine Annahmen ins Interface backen, die ein externes
- * Pack später nicht erfüllen kann.
+ * **Deliberately small and in-tree, no frozen ABI / no APK loader** (user constraint
+ * "do not freeze the ABI now"). The external loading path (separate APK via `PackageManager`,
+ * ABI version gate) is phase 4 and hooks in exactly here — once the three built-ins have proven the
+ * [UiPack] contract. Until then: do not bake assumptions into the interface that an external
+ * pack could not fulfill later.
  *
- * Auswahl-Strategie heute: **automatisch nach Geräteklasse** ([forBehavior] → [packFor]). Ein
- * späteres „UI-Pack auswählen" (manueller Override in den Einstellungen) liest stattdessen [byId];
- * der Vertrag steht dafür schon.
+ * Selection strategy today: **automatic by device class** ([forBehavior] → [packFor]). A later
+ * "choose UI pack" (manual override in the settings) reads [byId] instead;
+ * the contract is already there for that.
  */
 object UiPackRegistry {
 
     private val builtIns: List<UiPack> = listOf(MonoEinkPack, KaleidoPack, AuroraPack, LcdPack)
 
-    /** Alle aktuell verfügbaren Packs (heute die drei Built-ins). */
+    /** All currently available packs (today the three built-ins). */
     fun all(): List<UiPack> = builtIns
 
-    /** Pack per stabiler [UiPack.id], oder `null` wenn unbekannt (z. B. deinstalliertes Pack). */
+    /** Pack by stable [UiPack.id], or `null` when unknown (e.g. uninstalled pack). */
     fun byId(id: String): UiPack? = builtIns.firstOrNull { it.id == id }
 
     /**
-     * Das aktive Pack zur Geräteklasse. Default-Auflösung der Built-ins über [packFor]; fällt für
-     * unbekannte Klassen sicher auf mono. Hier setzt später ein manueller Override / externes Pack an.
+     * The active pack for the device class. Default resolution of the built-ins via [packFor]; safely falls
+     * to mono for unknown classes. A manual override / external pack hooks in here later.
      */
     fun forBehavior(behavior: DisplayBehavior): UiPack = packFor(behavior)
 }

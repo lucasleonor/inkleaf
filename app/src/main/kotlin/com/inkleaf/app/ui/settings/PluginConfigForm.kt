@@ -45,7 +45,7 @@ private fun decimalsFor(step: Double): Int {
 /**
  * Formats [value] with exactly enough decimals for [step] (see [decimalsFor]) using a **dot** decimal
  * separator ([Locale.ROOT]). This is the value that gets STORED and later parsed with
- * [String.toDoubleOrNull], which only accepts a dot — formatting with the default locale would emit a
+ * [String.toDoubleOrNull], which only accepts a dot  -  formatting with the default locale would emit a
  * comma on e.g. German devices, making the round-trip return null and pinning the slider at its
  * minimum. Internal so the locale round-trip is unit-testable.
  */
@@ -53,7 +53,7 @@ internal fun formatForStep(value: Double, step: Double): String =
     String.format(Locale.ROOT, "%.${decimalsFor(step)}f", value)
 
 /**
- * Retained state of a plugin configuration form — lets the caller (e.g. an
+ * Retained state of a plugin configuration form  -  lets the caller (e.g. an
  * [com.inkleaf.app.ui.components.EinkModal]) control the confirm button and read back
  * the values on confirmation, without placing a submit button inside the form.
  *
@@ -86,11 +86,11 @@ class PluginFormState(
  * Creates and remembers a [PluginFormState] for the given [schema].
  *
  * Each field is pre-filled, in order of precedence:
- * 1. [initialValues] — the already-saved value (edit flow: the stored plugin config).
- * 2. [ConfigField.default] — the schema default.
+ * 1. [initialValues]  -  the already-saved value (edit flow: the stored plugin config).
+ * 2. [ConfigField.default]  -  the schema default.
  * 3. a type-specific fallback:
  *    - BOOL   → "false"
- *    - NUMBER → [formatForStep] of (min ?: 0.0) — dot decimal separator, matches the slider storage format
+ *    - NUMBER → [formatForStep] of (min ?: 0.0)  -  dot decimal separator, matches the slider storage format
  *    - else   → "" (required fields → isValid checks for empty string)
  *
  * [initialValues] defaults to empty (add flow → schema defaults only).
@@ -119,7 +119,7 @@ fun rememberPluginFormState(
  * Generic form for a plugin [ConfigSchema] for use inside an
  * [com.inkleaf.app.ui.components.EinkModal]: renders exactly one E-Ink-conformant control
  * per [ConfigField] from [state] and collects the values. Deliberately places NO submit button
- * in the form — the modal's own confirm button is the submit trigger
+ * in the form  -  the modal's own confirm button is the submit trigger
  * (`onConfirm = { onSubmit(state.snapshot()) }`, `confirmEnabled = state.isValid`).
  * [state] must be created by [rememberPluginFormState] in the caller.
  *
@@ -127,17 +127,17 @@ fun rememberPluginFormState(
  *
  * E-Ink invariants:
  * - Flat, 1.5 px border (OutlinedTextField + EinkToggle), no shadows.
- * - No animations — all state transitions are immediate.
- * - Labels come from the plugin (already localised) — no app i18n key needed.
+ * - No animations  -  all state transitions are immediate.
+ * - Labels come from the plugin (already localised)  -  no app i18n key needed.
  *
- * BOOL fields store "true"/"false" internally as strings — consistent with [ServerConfig.extras].
+ * BOOL fields store "true"/"false" internally as strings  -  consistent with [ServerConfig.extras].
  */
 @Composable
 fun PluginConfigForm(state: PluginFormState) {
     PluginConfigFields(state)
 }
 
-/** Renders all schema fields of a [PluginFormState] — shared core of both form variants. */
+/** Renders all schema fields of a [PluginFormState]  -  shared core of both form variants. */
 @Composable
 private fun PluginConfigFields(state: PluginFormState) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -158,7 +158,7 @@ private fun PluginConfigFields(state: PluginFormState) {
  * - NUMBER   → discrete [EinkSliderRow] (E-Ink-safe: no drag/fling, no ghosting)
  * - BOOL     → label row with [EinkToggle] on the right
  *
- * The label comes directly from the plugin ([ConfigField.label], already localised) —
+ * The label comes directly from the plugin ([ConfigField.label], already localised)  - 
  * no app i18n key needed.
  */
 @Composable
@@ -187,7 +187,7 @@ private fun PluginConfigField(
         )
         FieldType.NUMBER -> {
             // Map the floating-point range (min/max/step) onto EinkSliderRow's integer position
-            // space so the control is discrete-only — no continuous drag, no E-Ink ghosting.
+            // space so the control is discrete-only  -  no continuous drag, no E-Ink ghosting.
             val min = field.min ?: 0.0
             val max = field.max ?: 1.0
             val step = field.step?.takeIf { it > 0.0 } ?: DEFAULT_NUMBER_STEP
@@ -200,7 +200,7 @@ private fun PluginConfigField(
                 position = position,
                 stepCount = stepCount,
                 // Format with enough decimals for the step so the stored value round-trips to the
-                // same notch — otherwise a coarse format pins the slider at its minimum.
+                // same notch  -  otherwise a coarse format pins the slider at its minimum.
                 onPosition = { p -> onValueChange(formatForStep(min + p * step, step)) },
             )
         }

@@ -1,16 +1,15 @@
 package com.inkleaf.domain.render
 
 /**
- * Eine gebündelte Lese-Schrift als engine-neutrale Beschreibung. Single Source of
- * Truth für die UI (Auswahlliste + Anzeigename) **und** für die Engine-Anbindung
- * (welche Asset-Datei registriert wird, unter welchem Familiennamen sie wählbar
- * ist).
+ * A bundled reading font as an engine-neutral description. Single source of
+ * truth for the UI (selection list + display name) **and** for the engine binding
+ * (which asset file gets registered, under which family name it is selectable).
  *
- * Wichtig: [family] ist der **registrierte FreeType-Familienname** der TTF (z. B.
- * `"DejaVu Sans"` mit Leerzeichen, nicht `"DejaVuSans"`). Genau dieser String wird
- * in den Settings persistiert und als `font.face.default` an crengine-ng gereicht;
- * crengine-ng wählt die Schrift per exaktem Familiennamen-Abgleich. [label] ist der
- * (verbatim anzeigbare) Name in der Auswahl, [asset] der Pfad im `assets/`-Baum.
+ * Important: [family] is the **registered FreeType family name** of the TTF (e.g.
+ * `"DejaVu Sans"` with a space, not `"DejaVuSans"`). Exactly this string is
+ * persisted in the settings and passed to crengine-ng as `font.face.default`;
+ * crengine-ng picks the font by exact family-name match. [label] is the
+ * (verbatim displayable) name in the selection, [asset] the path in the `assets/` tree.
  */
 data class NovelFont(
     val family: String,
@@ -19,14 +18,14 @@ data class NovelFont(
 )
 
 /**
- * Registry der gebündelten Lese-Schriften (OFL/permissiv, alle DE-fähig). Reihenfolge
- * = Reihenfolge in der Auswahl. Der erste Eintrag ist der Default ([DEFAULT]).
+ * Registry of the bundled reading fonts (OFL/permissive, all German-capable). Order
+ * = order in the selection. The first entry is the default ([DEFAULT]).
  *
- * - **DejaVu Sans** (Sans, Bitstream-Vera/Public-Domain) — gut lesbarer Grotesk.
- * - **Literata** (Serif, OFL-1.1) — für Langform-Lesen entworfene Antiqua.
- * - **Bitter** (Slab-Serif, OFL-1.1) — kräftige Slab-Serife, E-Ink-freundlich.
+ * - **DejaVu Sans** (Sans, Bitstream-Vera/Public-Domain) — highly readable grotesque.
+ * - **Literata** (Serif, OFL-1.1) — old-style serif designed for long-form reading.
+ * - **Bitter** (Slab-Serif, OFL-1.1) — strong slab serifs, E-Ink friendly.
  *
- * Provenance/Lizenzen: `render-crengine/native/PROVENANCE.md`, `NOTICE`.
+ * Provenance/licenses: `render-crengine/native/PROVENANCE.md`, `NOTICE`.
  */
 object NovelFonts {
     val ALL: List<NovelFont> = listOf(
@@ -35,10 +34,10 @@ object NovelFonts {
         NovelFont(family = "Bitter", label = "Bitter", asset = "fonts/Bitter.ttf"),
     )
 
-    /** Default-Schriftfamilie (registrierter Familienname der ersten Schrift). */
+    /** Default font family (registered family name of the first font). */
     val DEFAULT: String = ALL.first().family
 
-    /** Liefert die [NovelFont] zum registrierten Familiennamen oder die Default-Schrift. */
+    /** Returns the [NovelFont] for the registered family name or the default font. */
     fun byFamily(family: String): NovelFont =
         ALL.firstOrNull { it.family == family } ?: ALL.first()
 }

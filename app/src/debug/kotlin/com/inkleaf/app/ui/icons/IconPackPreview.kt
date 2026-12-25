@@ -20,18 +20,18 @@ import com.inkleaf.ui.icons.IconPack
 import com.inkleaf.ui.icons.LucideIcons
 
 /**
- * **Beweis der Icon-Pack-Naht — kein Kern-Umbau nötig.** Ein [AlternativeIconPack] überschreibt nur
- * [IconKey.Home] (→ `Library`-Glyph) und gibt für alle anderen Keys `null` zurück; der Halter
- * [ActiveIconPack] fällt damit pro Key sauber auf das [DefaultIconPack] zurück. Die Call-Sites
- * (`Icon(AppIcons.Home, …)`) ändern sich nicht — sie zeigen plötzlich den Alt-Glyph für `Home`,
- * den Default für den Rest.
+ * **Proof of the icon pack seam — no core refactor needed.** An [AlternativeIconPack] overrides
+ * only [IconKey.Home] (→ `Library` glyph) and returns `null` for all other keys; the holder
+ * [ActiveIconPack] then falls back to the [DefaultIconPack] per key cleanly. The call sites
+ * (`Icon(AppIcons.Home, …)`) do not change — they suddenly show the alt glyph for `Home`,
+ * the default for the rest.
  *
- * Bewusst nur ein **Debug/Preview-Pfad**, **keine** Nutzer-Einstellung (der Pack-Lader/-Wähler ist
- * Soll, L1/L2). Anders als die UI-Slot-Previews wird das Pack **prozess-global** gesetzt (Spec §2:
- * Icons sind app-weiter Look, kein CompositionLocal). Da [ActiveIconPack] globaler Zustand ist, setzt
- * [IconRaster] das Pack in einem [DisposableEffect] und **stellt im `onDispose` den vorherigen Wert
- * wieder her** — sonst leckte ein gerendertes Alternativ-Preview den Glyph in andere Previews
- * desselben Prozesses.
+ * Deliberately only a **debug/preview path**, **not** a user setting (the pack loader/chooser is
+ * target state, L1/L2). Unlike the UI slot previews, the pack is set **process-globally** (spec §2:
+ * icons are an app-wide look, not a CompositionLocal). Since [ActiveIconPack] is global state,
+ * [IconRaster] sets the pack in a [DisposableEffect] and **restores the previous value in
+ * `onDispose`** — otherwise a rendered alternative preview would leak the glyph into other previews
+ * of the same process.
  */
 private val AlternativeIconPack = IconPack { key ->
     if (key == IconKey.Home) LucideIcons.Library else null
@@ -39,11 +39,11 @@ private val AlternativeIconPack = IconPack { key ->
 
 @Composable
 private fun IconRaster(pack: IconPack) {
-    // Im Body setzen, damit die unten gelesenen `AppIcons.*` im selben Composition-Pass den Pack-Glyph
-    // zeigen (ein globaler `var` triggert keine Recomposition — Setzen in einem Effect käme zu spät).
+    // Set in the body so the `AppIcons.*` read below show the pack glyph in the same composition
+    // pass (a global `var` triggers no recomposition — setting it in an effect would come too late).
     ActiveIconPack.current = pack
-    // …und beim Verlassen der Preview zurücksetzen, damit der globale Zustand nicht in andere Previews
-    // desselben Prozesses leckt.
+    // …and reset when leaving the preview, so the global state does not leak into other previews
+    // of the same process.
     DisposableEffect(pack) {
         onDispose { ActiveIconPack.current = DefaultIconPack }
     }
@@ -58,20 +58,20 @@ private fun IconRaster(pack: IconPack) {
                 Icon(AppIcons.Settings, contentDescription = "Settings")
                 Icon(AppIcons.Library, contentDescription = "Library")
             }
-            Text("Home links — restliche Glyphen vom Default-Pack.")
+            Text("Home left — remaining glyphs from the default pack.")
         }
     }
 }
 
-/** Default-Pack: alle Glyphen wie ausgeliefert. */
-@Preview(name = "Icon-Pack · Default", widthDp = 320, heightDp = 160)
+/** Default pack: all glyphs as shipped. */
+@Preview(name = "Icon pack · Default", widthDp = 320, heightDp = 160)
 @Composable
 private fun IconPackDefaultPreview() {
     IconRaster(DefaultIconPack)
 }
 
-/** Alternatives Pack: nur `Home` ersetzt, Rest fällt auf den Default zurück — gleiche Call-Sites. */
-@Preview(name = "Icon-Pack · Alternativ (Home ersetzt)", widthDp = 320, heightDp = 160)
+/** Alternative pack: only `Home` replaced, the rest falls back to the default — same call sites. */
+@Preview(name = "Icon pack · Alternative (Home replaced)", widthDp = 320, heightDp = 160)
 @Composable
 private fun IconPackAlternativePreview() {
     IconRaster(AlternativeIconPack)

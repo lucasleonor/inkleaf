@@ -1,41 +1,41 @@
-# Font-Plugins P2 — Font-Subsystem Implementation Plan
+# Font-Plugins P2 — font subsystem Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Schriftarten als nutzer-installierbare data-only `FONT`-Plugins für den NOVEL-/crengine-Reader — live registriert ohne Neustart, hinter einem harten SPDX-Lizenz-Gate, in die Font-Auswahl mit Live-Sample gemergt.
+**Goal:** Fonts as user-installable data-only `FONT` plugins for the NOVEL/crengine reader — registered live without restart, behind a hard SPDX license gate, merged into the font picker with a live sample.
 
-**Architecture:** Neue data-only Kategorie `PluginCategory.FONT` (additiv, ABI bleibt 2) über den bestehenden `discoverDataPlugins`-Mechanismus. TTFs werden aus dem Fremd-APK in permanenten Speicher extrahiert und über ein neues `nativeAddFont`-JNI zur Laufzeit in crengine registriert (Naht B; Domain bleibt engine-frei). Ein harter Lizenz-Gate (Allowlist, case-insensitiv) blockt bei Repo-Install **und** Sideload. `PluginCatalog` mergt erlaubte Plugin-Fonts in `NovelFonts.ALL`; der Picker zeigt ein Live-Sample in der echten Schrift.
+**Architecture:** New data-only category `PluginCategory.FONT` (additive, ABI stays 2) via the existing `discoverDataPlugins` mechanism. TTFs are extracted from the third-party APK into permanent storage and registered into crengine at runtime via a new `nativeAddFont` JNI (seam B; domain stays engine-free). A hard license gate (allowlist, case-insensitive) blocks on repo install **and** sideload. `PluginCatalog` merges allowed plugin fonts into `NovelFonts.ALL`; the picker shows a live sample in the real font.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room (keine Migration), crengine-ng (C++/JNI, NDK), kotlinx.serialization/org.json, kotlin.test, MockWebServer, Android instrumented tests (Emulator `eink_test`).
+**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room (no migration), crengine-ng (C++/JNI, NDK), kotlinx.serialization/org.json, kotlin.test, MockWebServer, Android instrumented tests (emulator `eink_test`).
 
-**Worktree:** Diese Arbeit läuft im isolierten Worktree `.claude/worktrees/font-plugins-p2` (Branch `feat/font-plugins-p2-font-subsystem`, von lokal `main` @ 224c5825 mit P1). Alle Pfade relativ zur Worktree-Wurzel. Build-Befehle aus der Worktree-Wurzel; `local.properties` ist gesetzt. Der Haupt-Checkout `/home/gabriel/Documents/Projekte/komga-reader` (parallele AppUpdate-Session) wird **nicht** angefasst. Tests/Installs **nur** auf `emulator-5554` — `db4c96d` ist die physische Boox, nie ohne explizites OK.
+**Worktree:** This work runs in the isolated worktree `.claude/worktrees/font-plugins-p2` (branch `feat/font-plugins-p2-font-subsystem`, from local `main` @ 224c5825 with P1). All paths relative to the worktree root. Build commands from the worktree root; `local.properties` is set. The main checkout `/home/gabriel/Documents/Projekte/komga-reader` (parallel AppUpdate session) is **not** touched. Tests/installs **only** on `emulator-5554` — `db4c96d` is the physical Boox, never without explicit OK.
 
-**Konvention:** Code/KDoc/Kommentare **Englisch**; Commit-Messages **Deutsch** (echte Umlaute/ß). Jede Commit-Message endet mit `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
+**Convention:** Code/KDoc/comments **English**; commit messages **German** (real umlaut characters). Every commit message ends with `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 
 **Spec:** `docs/superpowers/specs/2026-06-14-font-plugins-p2-font-subsystem-design.md`.
 
 ---
 
-## Task 1: Additive Verträge (PluginCategory.FONT, FontSpec, registerFont-Default)
+## Task 1: Additive contracts (PluginCategory.FONT, FontSpec, registerFont default)
 
-Drei rein additive Vertrags-Änderungen in `plugin-api` und `domain`. Keine Verhaltensänderung an Bestehendem.
+Three purely additive contract changes in `plugin-api` and `domain`. No behavior change to existing code.
 
 **Files:**
 - Modify: `plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt`
 - Create: `domain/src/main/kotlin/com/komgareader/domain/render/FontSpec.kt`
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/render/Document.kt` (interface `ReflowableDocumentFactory`)
 
-- [ ] **Step 1: PluginCategory.FONT ergänzen**
+- [ ] **Step 1: Add PluginCategory.FONT**
 
-`PluginCategory.kt` — `FONT` ans Ende der Enum (additiv, hält `PluginAbi.VERSION = 2`):
+`PluginCategory.kt` — append `FONT` to the enum (additive, keeps `PluginAbi.VERSION = 2`):
 
 ```kotlin
 enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE, UI_PACK, FONT }
 ```
 
-- [ ] **Step 2: FontSpec anlegen**
+- [ ] **Step 2: FontSpec create**
 
-Neue Datei `domain/.../render/FontSpec.kt` (neben `NovelFont.kt`; nur Primitive, keine plugin-api-/Android-Abhängigkeit):
+New file `domain/.../render/FontSpec.kt` (next to `NovelFont.kt`; primitives only, no plugin-api/Android dependency):
 
 ```kotlin
 package com.komgareader.domain.render
@@ -58,7 +58,7 @@ data class FontSpec(
 
 - [ ] **Step 3: registerFont-Default in ReflowableDocumentFactory**
 
-In `domain/.../render/Document.kt`, im `interface ReflowableDocumentFactory` (lies die Datei, finde das Interface; bestehende Methode `open(...)` unverändert lassen) eine Default-Methode ergänzen:
+In `domain/.../render/Document.kt`, in the `interface ReflowableDocumentFactory` (read the file, find the interface; leave the existing `open(...)` method unchanged), add a default method:
 
 ```kotlin
     /**
@@ -69,29 +69,29 @@ In `domain/.../render/Document.kt`, im `interface ReflowableDocumentFactory` (li
     fun registerFont(absolutePath: String): Boolean = false
 ```
 
-- [ ] **Step 4: Build der berührten Module**
+- [ ] **Step 4: Build the touched modules**
 
 Run: `./gradlew :plugin-api:compileDebugKotlin :domain:compileDebugKotlin -q`
-Expected: BUILD SUCCESSFUL (additive Änderungen, kein bestehender Code bricht).
+Expected: BUILD SUCCESSFUL (additive changes, no existing code breaks).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add plugin-api/src/main/kotlin/com/komgareader/plugin/PluginCategory.kt domain/src/main/kotlin/com/komgareader/domain/render/FontSpec.kt domain/src/main/kotlin/com/komgareader/domain/render/Document.kt
-git commit -m "feat(plugin-api,domain): FONT-Kategorie, FontSpec, ReflowableDocumentFactory.registerFont-Default"
+git commit -m "feat(plugin-api,domain): FONT category, FontSpec, ReflowableDocumentFactory.registerFont-Default"
 ```
 
 ---
 
-## Task 2: parseFontSpecs (data, pur, TDD)
+## Task 2: parseFontSpecs (data, pur, test-driven)
 
-Reiner JSON-Parser für das `FontSpec`-Asset, spiegelt `parseReaderPresetSpecs`. Schlechte Einträge werden übersprungen.
+Pure JSON parser for the `FontSpec` asset, mirrors `parseReaderPresetSpecs`. Bad entries are skipped.
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/FontSpecParser.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/plugin/FontSpecParserTest.kt`
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 `FontSpecParserTest.kt`:
 
@@ -148,10 +148,10 @@ class FontSpecParserTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run test, check failure**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.FontSpecParserTest" -q`
-Expected: FAIL — `parseFontSpecs` unaufgelöst (compile error).
+Expected: FAIL — `parseFontSpecs` unresolved (compile error).
 
 - [ ] **Step 3: Minimal-Implementierung**
 
@@ -184,7 +184,7 @@ fun parseFontSpecs(json: String, manifestAbi: Int): List<FontSpec>? {
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen, grün prüfen**
+- [ ] **Step 4: Run test, check green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.FontSpecParserTest" -q`
 Expected: PASS (5 Tests).
@@ -193,20 +193,20 @@ Expected: PASS (5 Tests).
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/FontSpecParser.kt data/src/test/kotlin/com/komgareader/data/plugin/FontSpecParserTest.kt
-git commit -m "feat(data): parseFontSpecs — reiner Parser für FONT-Plugin-Assets (TDD)"
+git commit -m "feat(data): parseFontSpecs — pure parser for FONT plugin assets (test-driven)"
 ```
 
 ---
 
-## Task 3: FontLicensePolicy (data, pur, TDD)
+## Task 3: FontLicensePolicy (data, pur, test-driven)
 
-Harte SPDX-Allowlist, case-insensitiv nach trim. Blank/unbekannt → blockiert.
+Hard SPDX allowlist, case-insensitive after trim. Blank/unknown → blocked.
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/repo/FontLicensePolicy.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/plugin/repo/FontLicensePolicyTest.kt`
 
-- [ ] **Step 1: Failing test schreiben**
+- [ ] **Step 1: write a failing test**
 
 `FontLicensePolicyTest.kt`:
 
@@ -242,10 +242,10 @@ class FontLicensePolicyTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run test, check failure**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.FontLicensePolicyTest" -q`
-Expected: FAIL — `isLicenseAllowed` unaufgelöst.
+Expected: FAIL — `isLicenseAllowed` unresolved.
 
 - [ ] **Step 3: Minimal-Implementierung**
 
@@ -270,7 +270,7 @@ fun isLicenseAllowed(spdx: String): Boolean {
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen, grün prüfen**
+- [ ] **Step 4: Run test, check green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.FontLicensePolicyTest" -q`
 Expected: PASS (4 Tests).
@@ -279,26 +279,26 @@ Expected: PASS (4 Tests).
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/repo/FontLicensePolicy.kt data/src/test/kotlin/com/komgareader/data/plugin/repo/FontLicensePolicyTest.kt
-git commit -m "feat(data): FontLicensePolicy — harte SPDX-Allowlist für Font-Plugins (TDD)"
+git commit -m "feat(data): FontLicensePolicy — hard SPDX allowlist for font plugins (test-driven)"
 ```
 
 ---
 
-## Task 4: Repo-Kind-Verdrahtung (PluginKind.FONT + Filter + Menü-Zeile)
+## Task 4: Repo-kind wiring (PluginKind.FONT + filter + menu row)
 
-`font` als Repo-Typ durch die reine Schicht (`:data`) und den Filter ziehen, dann die Menü-Zeile + i18n-Label (`:app`).
+Pull `font` as a repo type through the pure layer (`:data`) and the filter, then the menu row + i18n label (`:app`).
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoModels.kt:6`
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoIndexParser.kt:26-32`
-- Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt:4` und `:27-34`
+- Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt:4` and `:27-34`
 - Modify: `data/src/test/kotlin/com/komgareader/data/plugin/repo/RepoIndexParserTest.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` (de + en)
 
-- [ ] **Step 1: Failing test ergänzen**
+- [ ] **Step 1: Add failing test**
 
-In `RepoIndexParserTest.kt` (kotlin.test) zwei Asserts ergänzen (eigene Test-Methode):
+In `RepoIndexParserTest.kt` (kotlin.test) add two asserts (own test method):
 
 ```kotlin
     @Test fun fontTypeMapsToFontKind() {
@@ -307,12 +307,12 @@ In `RepoIndexParserTest.kt` (kotlin.test) zwei Asserts ergänzen (eigene Test-Me
     }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run test, check failure**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.RepoIndexParserTest" -q`
-Expected: FAIL — `PluginKind.FONT` existiert nicht.
+Expected: FAIL — `PluginKind.FONT` does not exist.
 
-- [ ] **Step 3: PluginKind + Mapping + Filter ergänzen**
+- [ ] **Step 3: Add PluginKind + mapping + filter**
 
 `RepoModels.kt:6`:
 
@@ -320,7 +320,7 @@ Expected: FAIL — `PluginKind.FONT` existiert nicht.
 enum class PluginKind { SOURCE, PRESET, LANGUAGE, READER_PRESET, UI_PACK, FONT }
 ```
 
-`RepoIndexParser.kt` — neuen Zweig **vor** dem `else`:
+`RepoIndexParser.kt` — new branch **before** the `else`:
 
 ```kotlin
 fun pluginKindOf(type: String): PluginKind = when {
@@ -339,7 +339,7 @@ fun pluginKindOf(type: String): PluginKind = when {
 enum class PluginTypeFilter { ALL, SOURCES, PRESETS, LANGUAGES, READER_PRESETS, UI_PACKS, FONTS }
 ```
 
-`PluginCatalogFilter.kt` `matches` — neuer Zweig (das `when` ist erschöpfend → muss ergänzt werden):
+`PluginCatalogFilter.kt` `matches` — new branch (the `when` is exhaustive → must be extended):
 
 ```kotlin
 private fun PluginKind.matches(filter: PluginTypeFilter): Boolean = when (filter) {
@@ -353,16 +353,16 @@ private fun PluginKind.matches(filter: PluginTypeFilter): Boolean = when (filter
 }
 ```
 
-- [ ] **Step 4: Data-Test grün prüfen**
+- [ ] **Step 4: Check data test green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.RepoIndexParserTest" -q`
 Expected: PASS.
 
-- [ ] **Step 5: i18n-Key + Menü-Zeile (app)**
+- [ ] **Step 5: i18n key + menu row (app)**
 
-In `Strings.kt`: neuen Key `pluginFilterFonts` in **beiden** Sprachen (an die anderen `pluginFilter*`-Keys gereiht — finde sie und ergänze paritätisch). DE-Wert `"Schriften"`, EN-Wert `"Fonts"`. Echte Umlaute.
+In `Strings.kt`: new key `pluginFilterFonts` in **both** languages (line it up with the other `pluginFilter*` keys — find them and extend with parity). DE value `"Fonts"`, EN value `"Fonts"`. Real umlaut characters where applicable.
 
-In `PluginFilterMenu.kt` nach der `UI_PACKS`-`FilterRow` eine neue ergänzen:
+In `PluginFilterMenu.kt` after the `UI_PACKS` `FilterRow` add a new one:
 
 ```kotlin
         FilterRow(label = s.pluginFilterFonts, checked = selected == PluginTypeFilter.FONTS) {
@@ -370,7 +370,7 @@ In `PluginFilterMenu.kt` nach der `UI_PACKS`-`FilterRow` eine neue ergänzen:
         }
 ```
 
-- [ ] **Step 6: App-Build prüfen**
+- [ ] **Step 6: Check app build**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -379,19 +379,19 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoModels.kt data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoIndexParser.kt data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginCatalogFilter.kt data/src/test/kotlin/com/komgareader/data/plugin/repo/RepoIndexParserTest.kt app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "feat(data,app): Repo-Kind 'font' + FONTS-Filter + Menü-Zeile"
+git commit -m "feat(data,app): repo kind 'font' + FONTS filter + menu row"
 ```
 
 ---
 
-## Task 5: plugin-host — LICENSE-Key + DiscoveredDataPlugin-Felder + Discovery liest sie
+## Task 5: plugin-host — LICENSE key + DiscoveredDataPlugin fields + Discovery reads them
 
 **Files:**
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginManifestKeys.kt`
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/DiscoveredDataPlugin.kt`
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt` (`discoverDataPlugins`)
 
-- [ ] **Step 1: Manifest-Key ergänzen**
+- [ ] **Step 1: Add manifest key**
 
 In `PluginManifestKeys.kt` (object-Body):
 
@@ -399,9 +399,9 @@ In `PluginManifestKeys.kt` (object-Body):
     const val LICENSE = "com.komgareader.plugin.LICENSE"
 ```
 
-- [ ] **Step 2: DiscoveredDataPlugin-Felder ergänzen**
+- [ ] **Step 2: Add DiscoveredDataPlugin fields**
 
-`DiscoveredDataPlugin.kt` — zwei neue Felder **mit Defaults** (bestehende 6-Argument-Konstruktion + Tests bleiben tolerant):
+`DiscoveredDataPlugin.kt` — two new fields **with defaults** (existing 6-arg construction + tests stay tolerant):
 
 ```kotlin
 data class DiscoveredDataPlugin(
@@ -416,9 +416,9 @@ data class DiscoveredDataPlugin(
 )
 ```
 
-- [ ] **Step 3: discoverDataPlugins liest license + versionCode**
+- [ ] **Step 3: discoverDataPlugins reads license + versionCode**
 
-In `PluginHost.kt`, in `discoverDataPlugins` (lies die aktuelle Methode), vor der `DiscoveredDataPlugin(...)`-Konstruktion die beiden Werte lesen und durchreichen. `versionCode` über `PackageInfoCompat.getLongVersionCode(pkg)` (import `androidx.core.content.pm.PackageInfoCompat`):
+In `PluginHost.kt`, in `discoverDataPlugins` (read the current method), before the `DiscoveredDataPlugin(...)` construction read the two values and pass them through. `versionCode` via `PackageInfoCompat.getLongVersionCode(pkg)` (import `androidx.core.content.pm.PackageInfoCompat`):
 
 ```kotlin
         val license = meta.getString(PluginManifestKeys.LICENSE)?.trim().orEmpty()
@@ -428,9 +428,9 @@ In `PluginHost.kt`, in `discoverDataPlugins` (lies die aktuelle Methode), vor de
         )
 ```
 
-(Falls `androidx.core` in `plugin-host` nicht verfügbar ist: `@Suppress("DEPRECATION") pkg.versionCode.toLong()` als Fallback — prüfe `plugin-host/build.gradle.kts` auf `androidx.core:core-ktx`; bevorzugt `PackageInfoCompat`.)
+(If `androidx.core` is not available in `plugin-host`: `@Suppress("DEPRECATION") pkg.versionCode.toLong()` as fallback — check `plugin-host/build.gradle.kts` for `androidx.core:core-ktx`; prefer `PackageInfoCompat`.)
 
-- [ ] **Step 4: Build prüfen**
+- [ ] **Step 4: Check build**
 
 Run: `./gradlew :plugin-host:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -444,18 +444,18 @@ git commit -m "feat(plugin-host): LICENSE-Manifest-Key + license/versionCode in 
 
 ---
 
-## Task 6: PluginHost.extractFontAsset + reiner Pfad-Helfer (TDD)
+## Task 6: PluginHost.extractFontAsset + pure path helper (test-driven)
 
-TTF aus dem Fremd-APK in permanenten, versionierten Speicher extrahieren. Die Pfad-/Cleanup-Logik wird in einen reinen, JVM-testbaren Helfer gezogen; die I/O-Methode ruft ihn.
+Extract TTF from the third-party APK into permanent, versioned storage. The path/cleanup logic is pulled into a pure, JVM-testable helper; the I/O method calls it.
 
 **Files:**
 - Create: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/FontAssetPaths.kt`
 - Test: `plugin-host/src/test/kotlin/com/komgareader/plugin/host/FontAssetPathsTest.kt`
 - Modify: `plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt`
 
-- [ ] **Step 1: Failing test für den reinen Helfer**
+- [ ] **Step 1: Failing test for the pure helper**
 
-`FontAssetPathsTest.kt` (kotlin.test; nutzt `@TempDir`-freie, reine `File`-Pfadlogik):
+`FontAssetPathsTest.kt` (kotlin.test; uses `@TempDir`-free, pure `File` path logic):
 
 ```kotlin
 package com.komgareader.plugin.host
@@ -494,12 +494,12 @@ class FontAssetPathsTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run test, check failure**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "com.komgareader.plugin.host.FontAssetPathsTest" -q`
-Expected: FAIL — `fontAssetTargetFile`/`staleVersionDirs` unaufgelöst.
+Expected: FAIL — `fontAssetTargetFile`/`staleVersionDirs` unresolved.
 
-- [ ] **Step 3: Reinen Helfer implementieren**
+- [ ] **Step 3: Reinen Helfer implement**
 
 `FontAssetPaths.kt`:
 
@@ -528,14 +528,14 @@ fun staleVersionDirs(packageDir: File, keepVersionCode: Long): List<File> {
 }
 ```
 
-- [ ] **Step 4: Test grün prüfen**
+- [ ] **Step 4: Check test green**
 
 Run: `./gradlew :plugin-host:testDebugUnitTest --tests "com.komgareader.plugin.host.FontAssetPathsTest" -q`
 Expected: PASS (3 Tests).
 
 - [ ] **Step 5: extractFontAsset (I/O) in PluginHost**
 
-In `PluginHost.kt` neue öffentliche Methode (nach `discoverDataPlugins`/den Daten-Discovery-Methoden):
+In `PluginHost.kt` new public method (after `discoverDataPlugins`/the data discovery methods):
 
 ```kotlin
     /**
@@ -562,7 +562,7 @@ In `PluginHost.kt` neue öffentliche Methode (nach `discoverDataPlugins`/den Dat
 
 (Import `androidx.core.content.pm.PackageInfoCompat`, `java.io.File`.)
 
-- [ ] **Step 6: Build prüfen**
+- [ ] **Step 6: Check build**
 
 Run: `./gradlew :plugin-host:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -571,7 +571,7 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add plugin-host/src/main/kotlin/com/komgareader/plugin/host/FontAssetPaths.kt plugin-host/src/test/kotlin/com/komgareader/plugin/host/FontAssetPathsTest.kt plugin-host/src/main/kotlin/com/komgareader/plugin/host/PluginHost.kt
-git commit -m "feat(plugin-host): extractFontAsset (versioniert, permanent) + reiner Pfad-Helfer (TDD)"
+git commit -m "feat(plugin-host): extractFontAsset (versioned, permanent) + pure path helper (test-driven)"
 ```
 
 ---
@@ -579,13 +579,13 @@ git commit -m "feat(plugin-host): extractFontAsset (versioniert, permanent) + re
 ## Task 7: render-crengine native — nativeAddFont (JNI + Kotlin) + Instrumented-Test
 
 **Files:**
-- Modify: `render-crengine/src/main/cpp/cr3_bridge.cpp` (nach `nativeInit`, ~Z.100)
-- Modify: `render-crengine/src/main/kotlin/com/komgareader/render/crengine/CrengineNative.kt` (nach `nativeFontFaces`)
-- Test: `render-crengine/src/androidTest/kotlin/com/komgareader/render/crengine/NativeAddFontTest.kt` (Pfad/Package an bestehende androidTests anpassen — prüfe vorhandene Instrumented-Tests im Modul)
+- Modify: `render-crengine/src/main/cpp/cr3_bridge.cpp` (after `nativeInit`, ~line 100)
+- Modify: `render-crengine/src/main/kotlin/com/komgareader/render/crengine/CrengineNative.kt` (after `nativeFontFaces`)
+- Test: `render-crengine/src/androidTest/kotlin/com/komgareader/render/crengine/NativeAddFontTest.kt` (adapt path/package to existing androidTests — check existing instrumented tests in the module)
 
-- [ ] **Step 1: JNI-Funktion in cr3_bridge.cpp**
+- [ ] **Step 1: JNI function in cr3_bridge.cpp**
 
-Direkt nach der schließenden Klammer von `nativeInit` (JNI nutzt Auto-Naming, keine RegisterNatives-Tabelle):
+Directly after the closing brace of `nativeInit` (JNI uses auto-naming, no RegisterNatives table):
 
 ```cpp
 JNIEXPORT jboolean JNICALL
@@ -606,15 +606,15 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeAddFont(
 
 - [ ] **Step 2: Kotlin-Deklaration**
 
-In `CrengineNative.kt` nach `external fun nativeFontFaces(): String`:
+In `CrengineNative.kt` after `external fun nativeFontFaces(): String`:
 
 ```kotlin
     external fun nativeAddFont(absolutePath: String): Boolean
 ```
 
-- [ ] **Step 3: Instrumented-Test schreiben**
+- [ ] **Step 3: write an instrumented test**
 
-Prüfe zuerst, ob im Modul schon ein Instrumented-Test existiert, der `nativeInit` bootet (z. B. einer der `nativeFontFaces` testet) — daran anlehnen (gleiches Boot-Setup: bundled Fonts/Hyph aus den Test-Assets extrahieren, `nativeInit` rufen). Test-Skizze:
+First check whether the module already has an instrumented test that boots `nativeInit` (e.g. one testing `nativeFontFaces`) — follow that (same boot setup: extract bundled fonts/hyph from the test assets, call `nativeInit`). Test sketch:
 
 ```kotlin
 @Test
@@ -631,45 +631,45 @@ fun nativeAddFont_registersAdditionalFontAndExposesItsFace() {
 }
 ```
 
-Lege eine kleine, frei lizenzierte TTF unter `render-crengine/src/androidTest/assets/fonts/ExtraTest.ttf` ab (z. B. eine Kopie einer schon im Repo gebündelten OFL-/Apache-Schrift; den exakten internen Familiennamen via `nativeFontFaces`-Ausgabe ablesen und im Assert verwenden).
+Place a small, freely licensed TTF under `render-crengine/src/androidTest/assets/fonts/ExtraTest.ttf` (e.g. a copy of an OFL/Apache font already bundled in the repo; read the exact internal family name from the `nativeFontFaces` output and use it in the assert).
 
-- [ ] **Step 4: NDK-Build prüfen**
+- [ ] **Step 4: Check NDK build**
 
 Run: `./gradlew :render-crengine:compileDebugKotlin :render-crengine:externalNativeBuildDebug -q`
-Expected: BUILD SUCCESSFUL (NDK kompiliert `nativeAddFont`).
+Expected: BUILD SUCCESSFUL (NDK compiled `nativeAddFont`).
 
-- [ ] **Step 5: Instrumented-Test auf Emulator**
+- [ ] **Step 5: Instrumented test on emulator**
 
-Sicherstellen, dass `emulator-5554` läuft (sonst `eink_test`-AVD starten). 
+Make sure `emulator-5554` is running (otherwise start the `eink_test` AVD).
 Run: `./gradlew :render-crengine:connectedDebugAndroidTest --tests "com.komgareader.render.crengine.NativeAddFontTest" -q`
-Expected: PASS auf `emulator-5554`.
+Expected: PASS on `emulator-5554`.
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add render-crengine/src/main/cpp/cr3_bridge.cpp render-crengine/src/main/kotlin/com/komgareader/render/crengine/CrengineNative.kt render-crengine/src/androidTest
-git commit -m "feat(render-crengine): nativeAddFont (RegisterFont zur Laufzeit) + Instrumented-Test"
+git commit -m "feat(render-crengine): nativeAddFont (register font at runtime) + instrumented test"
 ```
 
 ---
 
-## Task 8: CrengineDocumentFactory.registerFont + Pending-Liste + ensureFontManager
+## Task 8: CrengineDocumentFactory.registerFont + Pending-list + ensureFontManager
 
-Die Live-/Pending-Mechanik. Vor Boot gepufferte Pfade fließen beim einzigen `nativeInit` mit ein; nach Boot direkt über `nativeAddFont`.
+The live/pending mechanics. Paths buffered before boot are passed into the single `nativeInit`; after boot directly via `nativeAddFont`.
 
 **Files:**
 - Modify: `render-crengine/src/main/kotlin/com/komgareader/render/crengine/CrengineDocumentFactory.kt`
 
-- [ ] **Step 1: Pending-Liste + registerFont**
+- [ ] **Step 1: Pending-list + registerFont**
 
-Lies die aktuelle Datei. Feld neben `fontManagerReady` ergänzen:
+Read the current file. Add a field next to `fontManagerReady`:
 
 ```kotlin
     // Plugin font paths registered before the (single) nativeInit boot; flushed in ensureFontManager().
     private val pendingFontPaths = mutableListOf<String>()
 ```
 
-Methode (implementiert das domain-Interface; `override`):
+Method (implements the domain interface; `override`):
 
 ```kotlin
     @Synchronized
@@ -684,9 +684,9 @@ Methode (implementiert das domain-Interface; `override`):
     }
 ```
 
-- [ ] **Step 2: ensureFontManager fügt Pending hinzu**
+- [ ] **Step 2: ensureFontManager adds pending**
 
-Die bestehende `ensureFontManager()` so anpassen, dass `pendingFontPaths` neben `NovelFonts.ALL` an `nativeInit` gehen (lies die aktuelle Implementierung; angepasst):
+Adapt the existing `ensureFontManager()` so that `pendingFontPaths` go into `nativeInit` alongside `NovelFonts.ALL` (read the current implementation; adapted):
 
 ```kotlin
     private fun ensureFontManager() {
@@ -699,9 +699,9 @@ Die bestehende `ensureFontManager()` so anpassen, dass `pendingFontPaths` neben 
     }
 ```
 
-(Wenn `CrengineDocumentFactory` das Interface bisher nicht explizit `: ReflowableDocumentFactory` implementiert hat: prüfen — es sollte; `override` entsprechend. Klassen-Annotation `@Singleton`/Hilt-Bindung in `AppModule` bleibt unverändert.)
+(If `CrengineDocumentFactory` has not explicitly implemented `: ReflowableDocumentFactory` so far: check — it should; mark `override` accordingly. The class annotation `@Singleton`/Hilt binding in `AppModule` stays unchanged.)
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :render-crengine:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -710,31 +710,31 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add render-crengine/src/main/kotlin/com/komgareader/render/crengine/CrengineDocumentFactory.kt
-git commit -m "feat(render-crengine): registerFont live/pending + ensureFontManager bezieht Plugin-Fonts ein"
+git commit -m "feat(render-crengine): registerFont live/pending + ensureFontManager includes plugin fonts"
 ```
 
 ---
 
-## Task 9: PluginCatalog — FONT-Discovery, Gate B, Registrierung, StateFlows, Prune, Gate A
+## Task 9: PluginCatalog — FONT discovery, Gate B, registration, StateFlows, Prune, Gate A
 
-Das zentrale Wiring in `:app`. Lies die ganze Datei zuerst.
+The central wiring in `:app`. Read the whole file first.
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt`
 
-- [ ] **Step 1: Neue Dependency + Imports**
+- [ ] **Step 1: New Dependency + Imports**
 
-Konstruktor um `ReflowableDocumentFactory` erweitern (Hilt liefert die `@Singleton`-Bindung aus `AppModule`):
+Extend the constructor with `ReflowableDocumentFactory` (Hilt provides the `@Singleton` binding from `AppModule`):
 
 ```kotlin
     private val reflowableDocumentFactory: com.komgareader.domain.render.ReflowableDocumentFactory,
 ```
 
-Imports ergänzen: `com.komgareader.domain.render.NovelFont`, `com.komgareader.domain.render.NovelFonts`, `com.komgareader.data.plugin.parseFontSpecs`, `com.komgareader.data.plugin.repo.isLicenseAllowed`, `java.io.File`.
+Add imports: `com.komgareader.domain.render.NovelFont`, `com.komgareader.domain.render.NovelFonts`, `com.komgareader.data.plugin.parseFontSpecs`, `com.komgareader.data.plugin.repo.isLicenseAllowed`, `java.io.File`.
 
-- [ ] **Step 2: StateFlows ergänzen**
+- [ ] **Step 2: Add StateFlows**
 
-Bei den anderen `_uiPack*`-Flows:
+For the other `_uiPack*` flows:
 
 ```kotlin
     // Raw discovered font plugins (Plugins tab; includes license-blocked ones so they stay uninstallable-visible).
@@ -750,9 +750,9 @@ Bei den anderen `_uiPack*`-Flows:
     val fontSampleFiles: StateFlow<Map<String, File>> = _fontSampleFiles.asStateFlow()
 ```
 
-- [ ] **Step 3: FONT-Discovery + Registrierung in scanLocal**
+- [ ] **Step 3: FONT discovery + registration in scanLocal**
 
-Nach dem `rawUiPacks`-Discovery-Block einen FONT-Block ergänzen:
+After the `rawUiPacks` discovery block, add a FONT block:
 
 ```kotlin
         val rawFonts = withContext(Dispatchers.IO) {
@@ -762,7 +762,7 @@ Nach dem `rawUiPacks`-Discovery-Block einen FONT-Block ergänzen:
         }
 ```
 
-Nach den bestehenden `_uiPack*`-Zuweisungen + dem registrieren/extrahieren (auf `Dispatchers.IO`, weil File-I/O + JNI):
+After the existing `_uiPack*` assignments + the register/extract (on `Dispatchers.IO`, because file I/O + JNI):
 
 ```kotlin
         _fontDataPlugins.value = rawFonts
@@ -796,9 +796,9 @@ Nach den bestehenden `_uiPack*`-Zuweisungen + dem registrieren/extrahieren (auf 
         _fontSampleFiles.value = sampleFiles
 ```
 
-- [ ] **Step 4: Active-Font-Prune**
+- [ ] **Step 4: active font prune**
 
-Direkt nach dem bestehenden active-ui-pack-Prune-Block:
+Directly after the existing active-ui-pack prune block:
 
 ```kotlin
         // Active novel font falls back to default if its plugin is gone / license-blocked.
@@ -808,9 +808,9 @@ Direkt nach dem bestehenden active-ui-pack-Prune-Block:
         }
 ```
 
-- [ ] **Step 5: installedEntriesOf + installedEntries um Fonts erweitern**
+- [ ] **Step 5: Extend installedEntriesOf + installedEntries with fonts**
 
-`installedEntriesOf` (top-level fun) um Parameter + Zweig erweitern:
+`installedEntriesOf` (top-level fun) extend with parameter + branch:
 
 ```kotlin
 fun installedEntriesOf(
@@ -829,7 +829,7 @@ fun installedEntriesOf(
         fonts.map { InstalledEntry(it.packageName, it.displayName, PluginKind.FONT) }
 ```
 
-`installedEntries()` (Member) den neuen Arg durchreichen:
+`installedEntries()` (Member) pass through the new arg:
 
 ```kotlin
     fun installedEntries(): List<InstalledEntry> =
@@ -845,7 +845,7 @@ fun installedEntriesOf(
 
 - [ ] **Step 6: Gate A in install(row)**
 
-In `install(row)` nach `if (!ok) { _error.value = "download"; return }`, **vor** dem `installer.verifyAndInstall(...)`-`when`:
+In `install(row)` after `if (!ok) { _error.value = "download"; return }`, **before** the `installer.verifyAndInstall(...)` `when`:
 
 ```kotlin
         if (row.item.kind == PluginKind.FONT && !isLicenseAllowed(row.item.entry.license)) {
@@ -855,7 +855,7 @@ In `install(row)` nach `if (!ok) { _error.value = "download"; return }`, **vor**
         }
 ```
 
-- [ ] **Step 7: Build prüfen**
+- [ ] **Step 7: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -864,12 +864,12 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt
-git commit -m "feat(app): PluginCatalog FONT-Discovery + Lizenz-Gate (A/B) + Live-Registrierung + Merge/Prune"
+git commit -m "feat(app): PluginCatalog FONT discovery + license gate (A/B) + live registration + merge/prune"
 ```
 
 ---
 
-## Task 10: ViewModels exponieren allNovelFonts + fontSampleFiles
+## Task 10: ViewModels expose allNovelFonts + fontSampleFiles
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt`
@@ -877,7 +877,7 @@ git commit -m "feat(app): PluginCatalog FONT-Discovery + Lizenz-Gate (A/B) + Liv
 
 - [ ] **Step 1: SettingsViewModel**
 
-Bei den anderen `catalog.*`-Exposures (lies die Datei):
+With the other `catalog.*` exposures (read the file):
 
 ```kotlin
     val availableNovelFonts =
@@ -886,11 +886,11 @@ Bei den anderen `catalog.*`-Exposures (lies die Datei):
         catalog.fontSampleFiles.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 ```
 
-(Import `com.komgareader.domain.render.NovelFonts`. `catalog: PluginCatalog` ist bereits injiziert.)
+(Import `com.komgareader.domain.render.NovelFonts`. `catalog: PluginCatalog` is already injected.)
 
 - [ ] **Step 2: NovelReaderViewModel**
 
-Prüfen, ob `PluginCatalog` injiziert ist; falls nicht, als Konstruktor-Dep ergänzen (Hilt `@Singleton`). Dann analog:
+Check whether `PluginCatalog` is injected; if not, add it as a constructor dep (Hilt `@Singleton`). Then analogously:
 
 ```kotlin
     val availableNovelFonts =
@@ -899,9 +899,9 @@ Prüfen, ob `PluginCatalog` injiziert ist; falls nicht, als Konstruktor-Dep erg�
         catalog.fontSampleFiles.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 ```
 
-`reflowConfig`/`setFontFamily` bleiben unverändert — die Font-Auswahl läuft weiter über `settings.novelFontFamily` → `reflowConfig` → relayout (Bestand).
+`reflowConfig`/`setFontFamily` stay unchanged — the font selection still runs via `settings.novelFontFamily` → `reflowConfig` → relayout (existing).
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -910,7 +910,7 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt app/src/main/kotlin/com/komgareader/app/ui/reader/NovelReaderViewModel.kt
-git commit -m "feat(app): SettingsVM/NovelReaderVM exponieren allNovelFonts + fontSampleFiles"
+git commit -m "feat(app): SettingsVM/NovelReaderVM expose allNovelFonts + fontSampleFiles"
 ```
 
 ---
@@ -919,11 +919,11 @@ git commit -m "feat(app): SettingsVM/NovelReaderVM exponieren allNovelFonts + fo
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/NovelTypographyControls.kt`
-- Modify: alle Call-Sites von `NovelTypographyControls` (per grep finden: Reader-Typo-Panel + Settings-Reader-Sektion)
+- Modify: all call sites of `NovelTypographyControls` (find via grep: reader typography panel + settings reader section)
 
-- [ ] **Step 1: Parameter ergänzen**
+- [ ] **Step 1: Add parameters**
 
-Signatur um zwei Parameter erweitern (Defaults halten bestehende Call-Sites lauffähig):
+Extend the signature with two parameters (defaults keep existing call sites working):
 
 ```kotlin
     availableFonts: List<NovelFont> = NovelFonts.ALL,
@@ -932,9 +932,9 @@ Signatur um zwei Parameter erweitern (Defaults halten bestehende Call-Sites lauf
 
 (Imports: `com.komgareader.domain.render.NovelFont`, `java.io.File`, `androidx.compose.ui.text.font.Font`, `androidx.compose.ui.text.font.FontFamily`.)
 
-- [ ] **Step 2: Font-Schleife auf availableFonts + Live-Sample**
+- [ ] **Step 2: Font loop over availableFonts + live sample**
 
-Die bestehende `NovelFonts.ALL.forEach { font -> ChoiceRow(...) }`-Schleife ersetzen durch eine über `availableFonts`, die das Label in der echten Schrift rendert. Da `ChoiceRow` nur ein `label: String` nimmt, eine kleine font-fähige Variante inline bauen — das Sample-Composable rendert den Schrift-Namen in seiner eigenen Familie:
+Replace the existing `NovelFonts.ALL.forEach { font -> ChoiceRow(...) }` loop with one over `availableFonts` that renders the label in the real font. Since `ChoiceRow` only takes a `label: String`, build a small font-capable variant inline — the sample composable renders the font name in its own family:
 
 ```kotlin
         availableFonts.forEach { font ->
@@ -950,21 +950,21 @@ Die bestehende `NovelFonts.ALL.forEach { font -> ChoiceRow(...) }`-Schleife erse
         }
 ```
 
-- [ ] **Step 3: ChoiceRow um optionales labelFontFamily erweitern**
+- [ ] **Step 3: Extend ChoiceRow with an optional labelFontFamily**
 
-Lies `ChoiceRow` (vermutlich in `app/ui/components` oder neben den Panels). Optionalen Parameter ergänzen, der die Label-`Text`-Schrift setzt — ohne bestehende Aufrufer zu brechen:
+Read `ChoiceRow` (probably in `app/ui/components` or next to the panels). Add an optional parameter that sets the label `Text` font — without breaking existing callers:
 
 ```kotlin
     labelFontFamily: FontFamily? = null,
 ```
 
-und am Label-`Text`: `fontFamily = labelFontFamily` (ist `null` → Theme-Default; E-Ink-Invariante unberührt, rein statisch). Wenn `ChoiceRow` von vielen geteilt wird und ein Parameter unpassend ist: stattdessen im Picker eine lokale `Text(font.label, fontFamily = sampleFamily, …)`-Zeile statt `ChoiceRow` verwenden (gleiche Klick-/Selektions-Optik). Entscheide nach dem realen `ChoiceRow`-Code; bevorzugt der additive Parameter.
+and on the label `Text`: `fontFamily = labelFontFamily` (if `null` → theme default; E-ink invariant untouched, purely static). If `ChoiceRow` is shared by many and a parameter does not fit: instead use a local `Text(font.label, fontFamily = sampleFamily, …)` row in the picker instead of `ChoiceRow` (same click/selection look). Decide based on the real `ChoiceRow` code; prefer the additive parameter.
 
-- [ ] **Step 4: Call-Sites durchreichen**
+- [ ] **Step 4: Pass through call sites**
 
-Jede Call-Site von `NovelTypographyControls` (Reader-Typo-Panel, Settings-Reader-Sektion) bekommt `availableFonts = <vm>.availableNovelFonts.collectAsState().value` und `fontFiles = <vm>.fontSampleFiles.collectAsState().value` (das jeweilige VM ist dort verfügbar — `NovelReaderViewModel` im Reader, `SettingsViewModel` in Settings). Wo das VM nicht direkt erreichbar ist, die Werte als Parameter durch das umschließende Composable reichen.
+Every call site of `NovelTypographyControls` (reader typography panel, settings reader section) gets `availableFonts = <vm>.availableNovelFonts.collectAsState().value` and `fontFiles = <vm>.fontSampleFiles.collectAsState().value` (the respective VM is available there — `NovelReaderViewModel` in the reader, `SettingsViewModel` in settings). Where the VM is not directly reachable, pass the values as parameters through the enclosing composable.
 
-- [ ] **Step 5: Build prüfen**
+- [ ] **Step 5: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -973,32 +973,32 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/reader/NovelTypographyControls.kt app/src/main/kotlin/com/komgareader/app/ui/
-git commit -m "feat(app): Font-Picker mergt Plugin-Fonts + Live-Sample in der echten Schrift"
+git commit -m "feat(app): font picker merges plugin fonts + live sample in the actual typeface"
 ```
 
 ---
 
-## Task 12: PluginsScreen — license_blocked Fehlermeldung (i18n)
+## Task 12: PluginsScreen — license_blocked error message (i18n)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` (de + en)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (Fehler-`when`)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (error `when`)
 
 - [ ] **Step 1: i18n-Key**
 
-Neuen Key `pluginErrorLicenseBlocked` in **beiden** Sprachen (bei den anderen `pluginError*`-Keys — finde sie):
-- DE: `"Schrift-Lizenz nicht erlaubt — nicht installiert."`
+New key `pluginErrorLicenseBlocked` in **both** languages (with the other `pluginError*` keys — find them):
+- DE: `"Font license not allowed — not installed."`
 - EN: `"Font license not allowed — not installed."`
 
-- [ ] **Step 2: Fehler-Zweig in PluginsScreen**
+- [ ] **Step 2: Error branch in PluginsScreen**
 
-Im Fehler-`when(error)` (oder der Stelle, die `error`-Codes wie `"download"`/`"fingerprint"`/`"install"` auf Strings mappt) den Zweig ergänzen:
+In the error `when(error)` (or the spot mapping `error` codes like `"download"`/`"fingerprint"`/`"install"` to strings), add the branch:
 
 ```kotlin
             "license_blocked" -> s.pluginErrorLicenseBlocked
 ```
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL.
@@ -1007,71 +1007,71 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt
-git commit -m "feat(app): license_blocked-Fehlermeldung im Plugins-Tab (i18n de+en)"
+git commit -m "feat(app): license_blocked error message in the plugins tab (i18n de+en)"
 ```
 
 ---
 
-## Task 13: Doku-Sync (komga-doc-sync)
+## Task 13: docs-Sync (komga-doc-sync)
 
 **Files:**
-- Modify: `.claude/rules/architecture-seams.md` (Naht-B-Live-Font-Registrierung + Daten-Kategorie FONT)
-- Modify: `.claude/rules/source-extensibility.md` (FONT als data-only-Kategorie — kurzer Verweis)
-- Modify: `README.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT-STATUS.md` (sofern vorhanden — Font-Plugins erwähnen)
-- Modify: Memory `font-plugins-research` bzw. `data-plugin-distribution`/`plugin-host-kavita` (über das Memory-Tool, nicht im Repo)
+- Modify: `.claude/rules/architecture-seams.md` (seam-B live font registration + FONT data category)
+- Modify: `.claude/rules/source-extensibility.md` (FONT as a data-only category — short reference)
+- Modify: `README.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT-STATUS.md` (if present — mention font plugins)
+- Modify: Memory `font-plugins-research` resp. `data-plugin-distribution`/`plugin-host-kavita` (via the memory tool, not in the repo)
 
-- [ ] **Step 1: komga-doc-sync-Skill anwenden**
+- [ ] **Step 1: apply the komga-doc-sync skill**
 
-Den Skill `komga-doc-sync` invoken und seinen Anweisungen folgen: die berührten Nähte/Verträge auf den neuen Ist-Stand ziehen (FONT-Kategorie, `nativeAddFont`/`registerFont`, Lizenz-Gate, `extractFontAsset`, Picker-Live-Sample). Knapp, Soll/Ist getrennt, keine nicht-existierenden Typen behaupten. Englisch.
+Invoke the `komga-doc-sync` skill and follow its instructions: bring the touched seams/contracts up to the new actual state (FONT category, `nativeAddFont`/`registerFont`, license gate, `extractFontAsset`, picker live sample). Concise, target/actual separated, do not claim non-existent types. English.
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add .claude/rules README.md docs
-git commit -m "docs: Font-Subsystem (P2) — Naht B Live-Font-Registrierung + FONT-Kategorie nachziehen"
+git commit -m "docs: font subsystem (P2) — seam B Live-Font-registration + FONT category update"
 ```
 
-(Memory-Dateien separat über das Memory-Tool aktualisieren — nicht im Repo committen.)
+(Update memory files separately via the memory tool — do not commit them to the repo.)
 
 ---
 
-## Task 14: E2E-Verifikation auf Emulator (Test-Font-APK)
+## Task 14: E2E verification on emulator (test font APK)
 
-Beweis, dass die ganze Kette real funktioniert. **Nur `emulator-5554`.**
+Proof that the whole chain really works. **Only `emulator-5554`.**
 
 **Files:**
-- Create (außerhalb des App-Repos, standalone): ein minimales data-only Font-Test-APK-Projekt — ODER einen bestehenden data-only-Plugin-Build (z. B. das UI-Pack-Sample) als Vorlage kopieren. Manifest: `DATA_CATEGORY=FONT`, `DATA_ASSET=index.json`, `ABI_VERSION=2`, `LICENSE=OFL-1.1`, `android:hasCode="false"`; `assets/fonts/<eine freie OFL-TTF>`, `assets/index.json` = `[{"family":"<exakter TTF-Familienname>","label":"…","asset":"fonts/<datei>.ttf","license":"OFL-1.1"}]`. Plus ein Negativ-APK mit `LICENSE=GPL-3.0-only`.
+- Create (outside the app repo, standalone): a minimal data-only font test APK project — OR copy an existing data-only plugin build (e.g. the UI pack sample) as a template. Manifest: `DATA_CATEGORY=FONT`, `DATA_ASSET=index.json`, `ABI_VERSION=2`, `LICENSE=OFL-1.1`, `android:hasCode="false"`; `assets/fonts/<one free OFL TTF>`, `assets/index.json` = `[{"family":"<exact TTF family name>","label":"…","asset":"fonts/<file>.ttf","license":"OFL-1.1"}]`. Plus a negative APK with `LICENSE=GPL-3.0-only`.
 
-- [ ] **Step 1: App auf Emulator installieren**
+- [ ] **Step 1: Install app on emulator**
 
 ```bash
 adb -s emulator-5554 get-state  # ensure emulator running; else start eink_test AVD
 ./gradlew :app:installDebug -q
 ```
-Bei versionCode-Downgrade-Block: vorher `adb -s emulator-5554 uninstall com.komgareader.app`.
+Bei versionCode-Downgrade-Block: before `adb -s emulator-5554 uninstall com.komgareader.app`.
 
-- [ ] **Step 2: Positiv-Font-APK installieren + Discovery**
+- [ ] **Step 2: Positiv-Font-APK install + Discovery**
 
-Test-Font-APK bauen, dann `adb -s emulator-5554 install -r <font-apk>`. App öffnen → Plugins-Tab (Filter „Schriften") zeigt das Font-Plugin; ℹ-Info-Modal (P1) greift. Settings → Reader → Schriftart: die neue Schrift erscheint mit Live-Sample in ihrer echten Form.
+Build the test font APK, then `adb -s emulator-5554 install -r <font-apk>`. Open the app → Plugins tab (filter "Fonts") shows the font plugin; the ℹ info modal (P1) applies. Settings → Reader → font family: the new font appears with a live sample in its real form.
 
-- [ ] **Step 3: Reader rendert in der Schrift**
+- [ ] **Step 3: Reader renders in the font**
 
-Einen NOVEL-Titel öffnen, die Plugin-Schrift wählen → Reflow rendert in ihr (Screenshot via `adb -s emulator-5554 exec-out screencap -p > /tmp/font-e2e.png`). Beleg ablegen.
+Open a NOVEL title, select the plugin font → reflow renders in it (screenshot via `adb -s emulator-5554 exec-out screencap -p > /tmp/font-e2e.png`). Save the proof.
 
-- [ ] **Step 4: Negativtest — Lizenz-Block**
+- [ ] **Step 4: Negative test — license block**
 
-Negativ-APK (`LICENSE=GPL-3.0-only`) installieren → in Settings/Picker erscheint die Schrift **nicht** (Gate B skippt). Falls über ein Test-`repo.json` (MockWebServer-Muster) installiert: Install-Versuch → Fehlermeldung „Schrift-Lizenz nicht erlaubt" (Gate A), nichts installiert.
+Install the negative APK (`LICENSE=GPL-3.0-only`) → in Settings/Picker the font does **not** appear (gate B skips). If installed via a test `repo.json` (MockWebServer pattern): install attempt → error message "Font license not allowed" (gate A), nothing installed.
 
-- [ ] **Step 5: Versions-Update**
+- [ ] **Step 5: version update**
 
-Positiv-APK mit höherem `versionCode` neu installieren → `filesDir/plugin-fonts/<pkg>/<neuerVC>/` entsteht, alter VC-Ordner ist weg (per `adb -s emulator-5554 shell run-as com.komgareader.app ls files/plugin-fonts/<pkg>`).
+Reinstall the positive APK with a higher `versionCode` → `filesDir/plugin-fonts/<pkg>/<newVC>/` is created, the old VC folder is gone (via `adb -s emulator-5554 shell run-as com.komgareader.app ls files/plugin-fonts/<pkg>`).
 
-- [ ] **Step 6: Verifikations-Notiz**
+- [ ] **Step 6: Verification note**
 
-Ergebnis (Screenshots + adb-Ausgaben) im finishing-Schritt festhalten. Kein Commit nötig (das Test-APK lebt außerhalb des Repos).
+Record the result (screenshots + adb output) in the finishing step. No commit needed (the test APK lives outside the repo).
 
 ---
 
 ## Abschluss
 
-Nach Task 14: `superpowers:finishing-a-development-branch` zur Integration nach lokal `main` (kein Push ohne OK — `origin/main` ist eine fremde Linie ohne P1; der Haupt-Checkout der parallelen Session bleibt unberührt).
+After Task 14: `superpowers:finishing-a-development-branch` for integration into local `main` (no push without OK — `origin/main` is a foreign line without P1; the main checkout of the parallel session stays untouched).

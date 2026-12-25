@@ -2,30 +2,30 @@
 
 > REQUIRED SUB-SKILL: subagent-driven-development.
 
-**Goal:** Ein Buch von Komga herunterladen (ganze Datei → lokaler App-Speicher), Status-Badge REMOTE→DOWNLOADING→LOCAL, und heruntergeladene Bücher **offline** lesen — gerendert via MuPDF (`:render-core`) direkt aus der lokalen Datei (cbz/cbr/pdf/epub).
+**Goal:** Download a book from Komga (whole file → local app storage), status badge REMOTE→DOWNLOADING→LOCAL, and read downloaded books **offline** — rendered via MuPDF (`:render-core`) directly from the local file (cbz/cbr/pdf/epub).
 
-**Architecture:** `DownloadEntity` + `DownloadDao` in `:data` (Room) merken `bookRemoteId → lokaler Pfad + Format + Titel`. Ein `DownloadManager` (in `:data`, Hilt) lädt via `KomgaSource.downloadFile` und schreibt nach `context.filesDir/downloads/{bookId}.{ext}`. Der Reader prüft beim Öffnen: existiert ein Download → lokale Datei-Bytes → `MupdfDocumentFactory().open(bytes, ".ext")` (MuPDF rendert alle Formate, kein Netz nötig); sonst bestehender Streaming-/EPUB-Pfad.
+**Architecture:** `DownloadEntity` + `DownloadDao` in `:data` (Room) remember `bookRemoteId → local path + format + title`. A `DownloadManager` (in `:data`, Hilt) downloads via `KomgaSource.downloadFile` and writes to `context.filesDir/downloads/{bookId}.{ext}`. When opening, the reader checks: does a download exist → local file bytes → `MupdfDocumentFactory().open(bytes, ".ext")` (MuPDF renders all formats, no network needed); otherwise the existing streaming/EPUB path.
 
 **Tech:** Room · Hilt · `:render-core` · `:source-komga` · Coroutines IO.
 
-## Test-Komga: Berserk vol01 (id `0QKVPRDV42BFA`, cbz, 4 Seiten) @ `http://10.0.2.2:25600/api/v1/`, Key `<KOMGA_API_KEY>`.
+## Test Komga: Berserk vol01 (id `0QKVPRDV42BFA`, cbz, 4 pages) @ `http://10.0.2.2:25600/api/v1/`, key `<KOMGA_API_KEY>`.
 
 ---
 
-### Task 0: DownloadEntity + DAO + DB-Migration
+### Task 0: DownloadEntity + DAO + DB migration
 
-**Files:** `data/.../db/Entities.kt` (DownloadEntity ergänzen), neue `DownloadDao.kt`, `AppDatabase.kt` (Version 2 + Dao).
+**Files:** `data/.../db/Entities.kt` (add DownloadEntity), new `DownloadDao.kt`, `AppDatabase.kt` (version 2 + dao).
 
 - [ ] `DownloadEntity(@PrimaryKey bookRemoteId: String, sourceId: Long, seriesRemoteId: String, title: String, format: String, localPath: String, totalPages: Int)`.
 - [ ] `DownloadDao`: `@Query("SELECT * FROM downloads") fun observeAll(): Flow<List<DownloadEntity>>`, `@Query("SELECT * FROM downloads WHERE bookRemoteId=:id") suspend fun get(id:String): DownloadEntity?`, `@Insert(onConflict=REPLACE) suspend fun put(e)`, `@Query("DELETE FROM downloads WHERE bookRemoteId=:id") suspend fun delete(id:String)`.
-- [ ] `AppDatabase`: `entities` um `DownloadEntity` ergänzen, `version = 2`, `abstract fun downloadDao(): DownloadDao`. In der Hilt-DB-Provider `Room.databaseBuilder(...).fallbackToDestructiveMigration().build()` (kein released Schema → destruktiv ok).
+- [ ] `AppDatabase`: add `DownloadEntity` to `entities`, `version = 2`, `abstract fun downloadDao(): DownloadDao`. In the Hilt DB provider `Room.databaseBuilder(...).fallbackToDestructiveMigration().build()` (no released schema → destructive ok).
 - [ ] `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `feat(data): DownloadEntity + DAO (DB v2)`.
 
 ---
 
 ### Task 1: Domain — DownloadRepository
 
-**Files:** `domain/.../repository/DownloadRepository.kt`; `data/.../repository/RoomDownloadRepository.kt`; `data/.../di/DataModule.kt` (Provider).
+**Files:** `domain/.../repository/DownloadRepository.kt`; `data/.../repository/RoomDownloadRepository.kt`; `data/.../di/DataModule.kt` (provider).
 
 - [ ] Domain:
 ```kotlin
@@ -42,11 +42,11 @@ interface DownloadRepository {
     suspend fun remove(bookRemoteId: String)
 }
 ```
-- [ ] `RoomDownloadRepository(dao)` mapped Entity↔DownloadedBook. Hilt-Provider in DataModule. `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `feat(data): DownloadRepository (Room)`.
+- [ ] `RoomDownloadRepository(dao)` mapped entity↔DownloadedBook. Hilt provider in DataModule. `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `feat(data): DownloadRepository (Room)`.
 
 ---
 
-### Task 2: DownloadManager (lädt + speichert Datei)
+### Task 2: DownloadManager (downloads + stores file)
 
 **Files:** `data/.../download/DownloadManager.kt`.
 
@@ -55,7 +55,7 @@ interface DownloadRepository {
     @ApplicationContext private val ctx: Context,
     private val downloads: DownloadRepository,
 ) {
-    /** Lädt Bytes (vom Aufrufer geliefert, da KomgaSource im :app-Layer gebaut wird) und speichert lokal. */
+    /** Downloads bytes (supplied by the caller, since KomgaSource is built in the :app layer) and stores them locally. */
     suspend fun store(bookRemoteId: String, seriesRemoteId: String, title: String,
                       format: String, totalPages: Int, bytes: ByteArray) = withContext(Dispatchers.IO) {
         val dir = File(ctx.filesDir, "downloads").apply { mkdirs() }
@@ -71,47 +71,47 @@ interface DownloadRepository {
     fun bytesOf(d: DownloadedBook): ByteArray = File(d.localPath).readBytes()
 }
 ```
-(Imports: `android.content.Context`, `dagger.hilt.android.qualifiers.ApplicationContext`, `java.io.File`, coroutines.) `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `feat(data): DownloadManager (Datei speichern/löschen)`.
+(Imports: `android.content.Context`, `dagger.hilt.android.qualifiers.ApplicationContext`, `java.io.File`, coroutines.) `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `feat(data): DownloadManager (store/delete file)`.
 
 ---
 
-### Task 3: SeriesDetail — Download-Button + Status; Reader liest lokal
+### Task 3: SeriesDetail — download button + status; reader reads locally
 
 **Files:** `app/.../ui/series/SeriesDetailViewModel.kt`/`Screen.kt`, `app/.../ui/reader/ReaderViewModel.kt`.
 
-- [ ] **SeriesDetailViewModel:** injiziere `DownloadManager` + `DownloadRepository` + `KomgaSourceProvider` + `ServerRepository`. Exponiere pro Buch den Download-Status (`downloads`-Flow → Set der bookRemoteIds). `fun download(book: Book)`: `viewModelScope.launch`: source = provider.from(config); `val bytes = source.downloadFile(book.remoteId)`; `manager.store(book.remoteId, seriesId, book.title, book.format.name, book.pageCount, bytes)`. `fun removeDownload(id)`.
-- [ ] **SeriesDetailScreen:** pro Buchzeile ein Icon: nicht geladen → `Icons.Filled.CloudDownload` (Tap = download), lädt → `CircularProgressIndicator`, lokal → `Icons.Filled.CheckCircle` (Tap = löschen). 
-- [ ] **ReaderViewModel:** beim Laden zuerst `downloadRepo.get(bookId)` prüfen. Wenn vorhanden → `val bytes = downloadManager.bytesOf(it)`; `document = MupdfDocumentFactory().open(bytes, ".\${it.format.lowercase()}")`; `ReaderContent.Epub(...)`-artiger **lokaler** Render-Pfad (benenne ggf. `ReaderContent.Local` ⇒ identisch zum Epub-Bitmap-Pfad, nutzt `renderEpubPage`/`renderLocalPage`). Kein Netz. Sonst bestehende Logik (EPUB-Download / Streaming).
-  - Refactor-Hinweis: Der MuPDF-Bitmap-Render-Pfad (aus 2b) wird hier wiederverwendet — generalisiere `ReaderContent.Epub` zu „MuPDF-gerendert aus Document" (z.B. `ReaderContent.Rendered(pageCount, initialPage)`), genutzt von EPUB-Streaming UND lokalem Download. `EpubReaderScreen` bleibt der Renderer.
-- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL + Smoke PASS. Commit: `feat(app): Download-Button + Offline-Lesen via MuPDF`.
+- [ ] **SeriesDetailViewModel:** inject `DownloadManager` + `DownloadRepository` + `KomgaSourceProvider` + `ServerRepository`. Expose the download status per book (`downloads` flow → set of bookRemoteIds). `fun download(book: Book)`: `viewModelScope.launch`: source = provider.from(config); `val bytes = source.downloadFile(book.remoteId)`; `manager.store(book.remoteId, seriesId, book.title, book.format.name, book.pageCount, bytes)`. `fun removeDownload(id)`.
+- [ ] **SeriesDetailScreen:** per book row an icon: not downloaded → `Icons.Filled.CloudDownload` (tap = download), downloading → `CircularProgressIndicator`, local → `Icons.Filled.CheckCircle` (tap = delete). 
+- [ ] **ReaderViewModel:** when loading, first check `downloadRepo.get(bookId)`. If present → `val bytes = downloadManager.bytesOf(it)`; `document = MupdfDocumentFactory().open(bytes, ".\${it.format.lowercase()}")`; `ReaderContent.Epub(...)`-like **local** render path (rename if needed `ReaderContent.Local` ⇒ identical to the Epub bitmap path, uses `renderEpubPage`/`renderLocalPage`). No network. Otherwise existing logic (EPUB download / streaming).
+  - Refactor note: the MuPDF bitmap render path (from 2b) is reused here — generalize `ReaderContent.Epub` to "MuPDF-rendered from Document" (e.g. `ReaderContent.Rendered(pageCount, initialPage)`), used by EPUB streaming AND local download. `EpubReaderScreen` stays the renderer.
+- [ ] `./gradlew :app:assembleDebug` → SUCCESSFUL + Smoke PASS. Commit: `feat(app): download button + offline reading via MuPDF`.
 
 ---
 
-### Task 4: Instrumented-E2E (Download + Offline-Render)
+### Task 4: Instrumented E2E (download + offline render)
 
 **Files:** `app/src/androidTest/.../DownloadInstrumentedTest.kt`.
 
 - [ ] ```kotlin
-@Test fun download_und_offline_render() = runTest {
+@Test fun download_and_offline_render() = runTest {
     val ctx = ApplicationProvider.getApplicationContext<Context>()
     val source = KomgaSourceProvider().from(ServerConfig("T","http://10.0.2.2:25600/api/v1/","<KOMGA_API_KEY>"))!!
     val bytes = source.downloadFile("0QKVPRDV42BFA")     // Berserk vol01 cbz
     val dir = File(ctx.filesDir, "downloads-test").apply { mkdirs() }
     val f = File(dir, "b.cbz"); f.writeBytes(bytes)
-    // Offline lesen aus der lokalen Datei (kein Netz):
+    // Offline reading from the local file (no network):
     val doc = MupdfDocumentFactory().open(f.readBytes(), ".cbz")
     assertTrue(doc.pageCount() >= 4)
     val page = doc.renderPage(0, 2f, 0)
     val dark = page.pixels.count { val r=(it shr 16)and 0xff; val g=(it shr 8)and 0xff; val b=it and 0xff; (r+g+b)/3<80 }
-    assertTrue("nicht leer: $dark", dark > 100)
+    assertTrue("not empty: $dark", dark > 100)
     doc.close(); f.delete()
 }
 ```
-- [ ] `docker start komga-test`; `./gradlew :app:connectedDebugAndroidTest` → alle grün. Commit: `test(app): Instrumented-E2E Download + Offline-MuPDF-Render`.
+- [ ] `docker start komga-test`; `./gradlew :app:connectedDebugAndroidTest` → all green. Commit: `test(app): Instrumented-E2E Download + Offline-MuPDF-Render`.
 
 ---
 
 ## Self-Review
-- **Spec §7 Download/Offline:** Datei lokal speichern + offline via MuPDF lesen → Tasks 2,3,4; Badge-Status → Task 3.
-- **Verschoben:** Hintergrund-Download-Queue/Fortschritt (jetzt einfacher suspend-Download), Teil-Download/Streaming-Range, automatische Lib-Spiegelung. Cbz-Offline rendert via MuPDF (statt entpackte Bilder) — einheitlich, ausreichend.
-- **Abnahme:** Build grün, Smoke PASS, `connectedDebugAndroidTest` lädt echte Datei + rendert offline via MuPDF.
+- **Spec §7 Download/Offline:** store file locally + read offline via MuPDF → tasks 2,3,4; badge status → task 3.
+- **Deferred:** background download queue/progress (for now a simple suspending download), partial download/streaming range, automatic library mirroring. Cbz offline renders via MuPDF (instead of extracted images) — uniform, sufficient.
+- **Acceptance:** build green, smoke PASS, `connectedDebugAndroidTest` downloads a real file + renders offline via MuPDF.

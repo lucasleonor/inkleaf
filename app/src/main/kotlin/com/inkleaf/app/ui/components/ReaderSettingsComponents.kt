@@ -32,20 +32,20 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Eine wählbare Option eines [SegmentedChoiceRow]: stabiler [key] (persistierter Wert) +
- * anzeigbares [label]. Quellen-/geräte-neutral — kein i18n-Zwang im Modell.
+ * A selectable Option a [SegmentedChoiceRow]: stable [key] (persisted Value) +
+ * displayable [label]. Sources-/devices-neutral  -  no i18n-Force in Model.
  */
 data class SegmentOption(val key: String, val label: String)
 
 /**
- * **Dominanter Scope-Kopf** für die scope-gruppierte Hierarchie der Reader-Settings
- * („Allgemein", „Roman-Reader", „Webtoon", „Comic"). Bewusst stärker als der
- * [SectionHeader] einer Untergruppe: fetter Titel + dünne Trennlinie (Hairline,
- * `outlineVariant`) darunter, die den Scope optisch vom vorherigen abgrenzt. Flach,
- * monochrom, E-Ink-konform — kein Schatten, keine Akzentfarbe (neutrale Chrome).
+ * **Dominant Scope-Header** for the scope-grouped Hierarchy the Reader-Settings
+ * ("General", "Roman-Reader", "Webtoon", "Comic"). Aware stronger as the
+ * [SectionHeader] a Subgroup: fetter Title + thin Divider (Hairline,
+ * `outlineVariant`) below, the the Scope optical from previous bounds. Flat,
+ * monochrom, E-Ink-conforming  -  no Shadow, no Accent (neutral Chrome).
  *
- * Eigenständiger, parametrisierter Baustein (modulare-UI-Richtung): ein UI-Pack könnte
- * den Scope-Kopf gegen eine Alternative tauschen, ohne den Screen anzufassen.
+ * Independent, parameterized Building (modular-UI-Direction): a UI-Pack could
+ * the Scope-Header against a Alternative exchange, without the Screen to.
  */
 @Composable
 fun ScopeHeader(title: String, modifier: Modifier = Modifier) {
@@ -69,15 +69,15 @@ fun ScopeHeader(title: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * **Label + horizontaler Segment-Selektor**: die Optionen liegen gleich breit
- * (`weight(1f)`) nebeneinander, das gewählte Segment ist **aktiv gefüllt**. Verallgemeinert
- * das `DitherSelectorRow`-Muster aus den Farbfilter-Settings — selbe Akzent-/Auswahl-Optik,
- * damit die App konsistent bleibt.
+ * **Label + horizontal Segment-Selector**: the Options lie same wide
+ * (`weight(1f)`) side-by-side, the selected Segment is **active filled**. Generalized
+ * the `DitherSelectorRow`-Muster out the Color-Settings  -  same Accent-/Selection-Look,
+ * so the App consistent remains.
  *
- * **Geräteklassen-Disziplin:** der aktive Zustand nutzt `LocalDesignTokens.accent` /
- * `onAccent` (mono = schwarz/weiß, Kaleido/LCD = Farbe) — nie hartkodiert, nie an Bewegung
- * gekoppelt. Unausgewählte Segmente tragen einen Hairline-Rahmen, neutrales `onSurface`.
- * [query] hebt Treffer im Label hervor.
+ * **Device-Discipline:** the active State uses `LocalDesignTokens.accent` /
+ * `onAccent` (mono = schwarz/knows, Kaleido/LCD = Color)  -  never hardcoded, never an Motion
+ * coupled. Unselected Segments carry a Hairline-Frame, neutral `onSurface`.
+ * [query] lifts Hit in Label emphasizes.
  */
 @Composable
 fun SegmentedChoiceRow(
@@ -136,11 +136,11 @@ fun SegmentedChoiceRow(
 }
 
 /**
- * **Antippbare Wert-Zeile:** Label links, aktueller [value] + Chevron rechts. Öffnet einen
- * Auswahl-Dialog ([PickerModal]). Neutrale Chrome (`onSurface`/`onSurfaceVariant`) — kein
- * Akzent, kein aktiver Zustand (die Auswahl selbst passiert im Modal). [query] hebt Treffer
- * im Label hervor. Für lange/seltene Auswahllisten (Schriftart, Anzeige-Modus), die als
- * Segmente zu breit würden.
+ * **Tappable Value-Row:** Label links, current [value] + Chevron right. Opens a
+ * Selection-Dialog ([PickerModal]). Neutral Chrome (`onSurface`/`onSurfaceVariant`)  -  no
+ * Accent, no active State (the Selection itself happens in Modal). [query] lifts Hit
+ * in Label emphasizes. For long/rare Selection (Font, Display-Mode), the as
+ * Segments to wide would.
  */
 @Composable
 fun PickerRow(
@@ -179,18 +179,18 @@ fun PickerRow(
 }
 
 /**
- * **Auswahl-Dialog** für eine [PickerRow]: Titel + vertikale Liste einfach-wählbarer Optionen
- * ([ChoiceRow] mit Häkchen). Tippen wählt und schließt sofort (genau **ein** Modal gleichzeitig,
- * E-Ink-Invariante). Erscheint ohne Animation. Baut auf [EinkInfoDialog] (read-only-Rahmen mit
- * X) — die Auswahl ist die einzige Aktion, ein Bestätigen-Button wäre überflüssig.
+ * **Selection-Dialog** for a [PickerRow]: Title + vertical List simple-selectable Options
+ * ([ChoiceRow] with Checkmark). Tap selects and closes immediately (exact **a** Modal simultaneously,
+ * E-Ink-Invariant). Appears without Animation. Builds on [EinkInfoDialog] (read-only-Frame with
+ * X)  -  the Selection is the only Action, a Confirm-Button would superfluous.
  *
- * Generisch über [T]: [options] beliebige Werte, [keyOf]/[labelOf] mappen auf
- * Persistenz-Schlüssel + Anzeigename. [descriptionOf] ist optional — wenn gesetzt und nicht
- * null, wird eine kleinere sekundäre Zeile unter dem Option-Label gerendert (nur im offenen
- * Picker sichtbar, nicht in der kollabierten [PickerRow]).
+ * Generic over [T]: [options] arbitrary Values, [keyOf]/[labelOf] mappen on
+ * Persistence-Key + Display. [descriptionOf] are optional  -  if set and not
+ * null, becomes a smaller secondary Row under the Option-Label rendered (only in open
+ * Picker visible, not in the collapsed [PickerRow]).
  *
- * [labelFontFamilyOf] is optional — when provided, each option's label is rendered in the
- * returned [FontFamily] (live font sample). Falls back to the theme default when the resolver
+ * [labelFontFamilyOf] is optional  -  when provided, each option's label is rendered in the
+ * returned [FontFamily] (live font sample). That back to the theme default when the resolver
  * returns null. When non-null, [ChoiceRow] is bypassed so the label [Text] can carry a
  * custom [fontFamily] (ChoiceRow delegates to HighlightText which has no fontFamily slot).
  * All existing callers pass null implicitly and are unaffected.
@@ -215,7 +215,7 @@ fun <T> PickerModal(
             val description = descriptionOf?.invoke(option)
             val customFont = labelFontFamilyOf?.invoke(option)
             if (customFont != null) {
-                // Render label in the option's own font face — mirrors FontPickerRow in
+                // Render label in the option's own font face  -  mirrors FontPickerRow in
                 // NovelTypographyControls. ChoiceRow/HighlightText has no fontFamily slot,
                 // so we use a flat Row that mirrors ChoiceRow's dense Onyx-look.
                 Column {

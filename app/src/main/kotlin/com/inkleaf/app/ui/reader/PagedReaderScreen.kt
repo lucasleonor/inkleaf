@@ -89,7 +89,7 @@ fun PagedReaderScreen(
         val spreadActive = spreadOverride
             ?: (spreadMode == "ON" || (spreadMode == "AUTO" && landscape))
 
-        // Intrinsic sizes per page, once Coil has decoded the image — used for wide-page
+        // Intrinsic sizes per page, once Coil has decoded the image  -  used for wide-page
         // (finished double spread) detection. Unknown pages are treated as portrait.
         var pageSizes by remember { mutableStateOf<Map<Int, IntSize>>(emptyMap()) }
         val onPageSize: (Int, IntSize) -> Unit = { idx, size ->
@@ -120,7 +120,7 @@ fun PagedReaderScreen(
 
         // Button navigation: scroll to the slot of the requested page. Hardware buttons emit
         // raw page indices (_currentPage + 1), so a request landing inside the current 2-page
-        // slot must step to the next slot — otherwise the press is dead (only _currentPage moves).
+        // slot must step to the next slot  -  otherwise the press is dead (only _currentPage moves).
         LaunchedEffect(requestedPage) {
             if (requestedPage >= 0) {
                 val current = pagerState.currentPage.coerceIn(0, slots.lastIndex)
@@ -152,9 +152,9 @@ fun PagedReaderScreen(
             if (target != pagerState.currentPage) pagerState.scrollToPage(target)
         }
 
-        // Swipe-Versuch an der Kante (#18): endet eine Scroll-Session ohne Seitenwechsel, während
-        // der Pager am letzten/ersten Slot steht, war das ein Vorwärts-/Rückwärts-Versuch —
-        // Tap-Zonen und Tasten laufen über prevSlot/nextSlot bzw. updateEdgeState.
+        // Swipe-Attempt to the Edge (#18): ends a Scroll-Session without Page, while
+        // the Pager at the last/first slot stands, was the a Forward-/Backward-Attempt  - 
+        // Tap-Zones and Tasten run over prevSlot/nextSlot or updateEdgeState.
         LaunchedEffect(pagerState, slots) {
             var scrolled = false
             var pageAtScrollStart = pagerState.currentPage
@@ -194,8 +194,8 @@ fun PagedReaderScreen(
         val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
         val title = "${currentSlot.firstPage + 1} / $pageCount"
 
-        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. An der
-        // Kante (erster/letzter Slot) ist der Tap ein Buch-Wechsel bzw. eine Warnung (#18).
+        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. To the
+        // Edge (first/last Slot) is the Tap a Book-Switch or a Warning (#18).
         val prevSlot = {
             if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
             else {
@@ -222,10 +222,10 @@ fun PagedReaderScreen(
             onNext = nextSlot,
             actions = {
                 ReaderModeAction({ viewModel.toggleSpreadOverride(spreadActive) }, s.readerToggleSpread, icon = AppIcons.Spread)
-                ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
+                ReaderModeAction(onToggleMode, "To Webtoon-Mode switch")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is
-            // physically on the LEFT — swap the tap zones so taps follow the pager. The hint
+            // physically on the LEFT  -  swap the tap zones so taps follow the pager. The hint
             // arrows are drawn LTR-only, so they are suppressed in RTL instead of mirrored.
             tapZones = pagedTapZones(isRtl, prev = prevSlot, center = viewModel::toggleChrome, next = nextSlot),
             showTapZoneHints = !isRtl,
@@ -234,15 +234,15 @@ fun PagedReaderScreen(
             val prevPage by viewModel.previousPage.collectAsState()
             val prev = prevPage
             val eink = LocalEinkMode.current
-            // Mirror the drag locally, commit only on release — otherwise every tick starts a
+            // Mirror the drag locally, commit only on release  -  otherwise every tick starts a
             // new pager animation and every intermediate page fires pushProgress.
             // On E-Ink the tick only lands in `pendingValue` (read only in event callbacks, no
-            // recompose/redraw per tick — no ghosting while scrubbing); commit on release/tap.
+            // recompose/redraw per tick  -  no ghosting while scrubbing); commit on release/tap.
             val interactionSource = remember { MutableInteractionSource() }
             val dragging by interactionSource.collectIsDraggedAsState()
-            // Slider läuft im Seitenraum, nicht im Slotraum: bei aktivierten Spreads ist ein
-            // Slot zwei Seiten — ein Slot-Index als Seitenzahl landet nach jedem Sprung auf
-            // einer anderen Seite und der Slider driftet auseinander.
+            // Slider runs in Page, not in Slot: at activated Spreads are a
+            // Slot two Pages  -  a Slot-Index as Page lands after each jump on
+            // a other Page and the Slider drifts apart.
             var sliderValue by remember { mutableStateOf(currentPage.toFloat()) }
             var pendingValue by remember { mutableStateOf(currentPage.toFloat()) }
             LaunchedEffect(pagerState.currentPage, slots) {
@@ -311,8 +311,8 @@ fun PagedReaderScreen(
                         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     ) {
                         // Centered row; each page is scaled to fit its share of the row
-                        // (half the width in a pair) — height-driven in landscape,
-                        // width-driven in portrait — so the pair always fits the screen
+                        // (half the width in a pair)  -  height-driven in landscape,
+                        // width-driven in portrait  -  so the pair always fits the screen
                         // and the pages still meet at the center seam (no black bar).
                         val perPageWidth = maxWidth / slot.pages.size
                         val screenHeight = maxHeight
@@ -352,7 +352,7 @@ internal fun fitPageSize(availW: Float, availH: Float, aspect: Float): Pair<Floa
 
 /**
  * Tap zones for the paged reader. In RTL the pager runs with `reverseLayout`, so slot 0 sits on
- * the RIGHT and higher slots extend to the LEFT — the next spread is physically on the left.
+ * the RIGHT and higher slots extend to the LEFT  -  the next spread is physically on the left.
  * The left screen zone must therefore fire [next] (and the right one [prev]); otherwise tap
  * navigation runs backwards for RTL manga, contradicting both the reversed pager and the
  * hardware buttons (PAGE_NEXT emits +1, rendered leftward).
@@ -370,7 +370,7 @@ internal fun pagedTapZones(
     }
 
 /**
- * Single page: loads the image (fit), reports errors and — once decoded — its intrinsic
+ * Single page: loads the image (fit), reports errors and  -  once decoded  -  its intrinsic
  * size (basis for wide-spread detection in the slot plan).
  */
 @Composable
@@ -393,7 +393,7 @@ private fun PageImage(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FilteredReaderAsyncImage(
             model = request,
-            contentDescription = "Seite ${pageIndex + 1}",
+            contentDescription = "Page ${pageIndex + 1}",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
             onState = { state ->
@@ -410,7 +410,7 @@ private fun PageImage(
 
 /**
  * Centered failure message shown over the (black) reader background when a page image cannot
- * be loaded — most often a server-side error. Static (no motion) so it is E-Ink-safe; light
+ * be loaded  -  most often a server-side error. Static (no motion) so it is E-Ink-safe; light
  * foreground for contrast on the dark reader surface.
  */
 @Composable

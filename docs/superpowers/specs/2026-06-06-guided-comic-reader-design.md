@@ -1,131 +1,130 @@
-# Guided Comic Reader — Design-Spec
+# Guided Comic Reader — Design spec
 
-**Datum:** 2026-06-06
-**Status:** genehmigt (Brainstorming abgeschlossen)
-**Bezug:** Spec §11 (Guided-View-UI offen), `guided-view`-Modul (Detektor fertig),
-Invariante 4 (deterministische Viewer-Auflösung), Naht B (Render/E-Ink).
+**Date:** 2026-06-06
+**Status:** approved (brainstorming complete)
+**Reference:** Spec §11 (guided-view UI open), `guided-view` module (detector done),
+invariant 4 (deterministic viewer resolution), seam B (render/E-Ink).
 
-## Ziel
+## Goal
 
-Ein **geführter Comic-Lesemodus** für E-Ink: im Kern ein Paged-Reader (volle Seite,
-Seitenblättern), erweitert um Panel-für-Panel-Zoom. Comics haben oft kleinen Text;
-auf 7"-E-Ink ist eine ganze Seite schwer lesbar. Der Nutzer tippt ein Panel an und
-liest es vergrößert; vorwärts springt zum nächsten Panel — ohne Zoom-Out — und über
-Seitengrenzen hinweg.
+A **guided comic reading mode** for E-Ink: essentially a paged reader (full page,
+page turning), extended with panel-by-panel zoom. Comics often have small text;
+on a 7" E-Ink display a full page is hard to read. The user taps a panel and
+reads it enlarged; forward jumps to the next panel — without zoom-out — and across
+page boundaries.
 
-Der `PanelDetector` (`guided-view`, pure Kotlin XY-Cut) liefert Panels **bereits in
-Leserichtung sortiert**. Damit ist „in welche Richtung liegt das nächste Bild" gelöst:
-**nächstes Panel = nächster Index der geordneten Liste.** Keine zusätzliche
-Richtungserkennung nötig.
+The `PanelDetector` (`guided-view`, pure Kotlin XY-Cut) already delivers panels **sorted in
+reading direction**. That solves "which direction is the next panel":
+**next panel = next index of the sorted list.** No additional direction detection needed.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Keine ML-/OpenCV-Panel-Erkennung — der XY-Cut-Detektor genügt.
-- Kein MuPDF-Render-Pfad für Comics — Streaming via Coil bleibt.
-- Kein Auto-Erkennen des Inhaltstyps — Viewer-Auflösung bleibt deterministisch.
-- Kein Panel-Übergang mit Animation/Pan — E-Ink, sofortige Zustandswechsel.
+- No ML/OpenCV panel detection — the XY-Cut detector suffices.
+- No MuPDF render path for comics — streaming via Coil stays.
+- No auto-detection of content type — viewer resolution stays deterministic.
+- No panel transition with animation/pan — E-Ink, instant state changes.
 
-## Architektur
+## Architecture
 
-### 1. Naht B — neuer `ViewerType.COMIC`
+### 1. Seam B — new `ViewerType.COMIC`
 
-`ViewerType` erweitern: `PAGED, WEBTOON, EPUB, COMIC`.
+Extend `ViewerType`: `PAGED, WEBTOON, EPUB, COMIC`.
 
-`ResolveViewerType.map(ContentType)` ändern — **nur eine Zeile**:
+Change `ResolveViewerType.map(ContentType)` — **only one line**:
 
 ```
-ContentType.MANGA   -> ViewerType.PAGED      // unverändert
-ContentType.COMIC   -> ViewerType.COMIC      // war PAGED
-ContentType.WEBTOON -> ViewerType.WEBTOON    // unverändert
-ContentType.NOVEL   -> ViewerType.EPUB       // unverändert
+ContentType.MANGA   -> ViewerType.PAGED      // unchanged
+ContentType.COMIC   -> ViewerType.COMIC      // was PAGED
+ContentType.WEBTOON -> ViewerType.WEBTOON    // unchanged
+ContentType.NOVEL   -> ViewerType.EPUB       // unchanged
 ```
 
-`ContentType` hat COMIC bereits — **kein neuer Enum-Wert**. Die 6-stufige
-Prioritätsregel (Override → EPUB → VERTICAL/WEBTOON → Shelf-Fallback → Format → sonst)
-bleibt unangetastet. Ein Comic-Regal (`defaultContentType = COMIC`) oder ein
-Serien-Override `COMIC` löst künftig auf `ViewerType.COMIC` auf.
+`ContentType` already has COMIC — **no new enum value**. The 6-level
+priority rule (override → EPUB → VERTICAL/WEBTOON → shelf fallback → format → else)
+stays untouched. A comic shelf (`defaultContentType = COMIC`) or a
+series override `COMIC` will resolve to `ViewerType.COMIC` from now on.
 
-App-Seite: `ViewerMode` (aktuell `PAGED, WEBTOON`) um `COMIC` erweitern;
-`ViewerType.COMIC → ViewerMode.COMIC`. `ReaderRoute` routet `ViewerMode.COMIC` auf den
-neuen `ComicReaderScreen`. `komga-viewer-type-resolution`-Skill entsprechend nachziehen.
+App side: extend `ViewerMode` (currently `PAGED, WEBTOON`) with `COMIC`;
+`ViewerType.COMIC → ViewerMode.COMIC`. `ReaderRoute` routes `ViewerMode.COMIC` to the
+new `ComicReaderScreen`. Update the `komga-viewer-type-resolution` skill accordingly.
 
-### 2. Pixelquelle — Coil-Bitmap, kein MuPDF
+### 2. pixels source — Coil bitmap, no MuPDF
 
-Der Detektor braucht `RenderedPage` (Pixel-Array). Die Komga-Seite wird von Coil
-ohnehin zu einem Bitmap dekodiert.
+The detector needs `RenderedPage` (pixel array). The Komga page is decoded to a bitmap
+by Coil anyway.
 
-- Coil-`AsyncImage`/`ImageRequest` mit `target`/`listener`, das dekodierte Bitmap abgreifen.
-- Bitmap auf Detektions-Auflösung **downscalen** (~1000px Breite) — XY-Cut braucht keine
-  volle Auflösung, das spart Speicher und Zeit.
-- `RenderedPage(pixels, width, height)` aus dem Downscale-Bitmap bauen
+- Coil `AsyncImage`/`ImageRequest` with `target`/`listener` to grab the decoded bitmap.
+- **Downscale** the bitmap to detection resolution (~1000px width) — XY-Cut does not need
+  full resolution, that saves memory and time.
+- Build `RenderedPage(pixels, width, height)` from the downscale bitmap
   (`getPixels` → IntArray ARGB_8888).
-- `PanelDetector.detect(page, direction)` → `List<PanelRect>` (im Downscale-Raum).
-- **Koordinaten zurückskalieren** auf die tatsächliche Anzeigegröße der Seite für das
-  Zoom-Rechteck (`scaleX = displayW / detectW` etc.).
+- `PanelDetector.detect(page, direction)` → `List<PanelRect>` (in downscale space).
+- **Rescale coordinates** back to the actual display size of the page for the
+  zoom rectangle (`scaleX = displayW / detectW` etc.).
 
-**Leserichtung:** aus `Series.readingDirection`: `LTR → LEFT_TO_RIGHT`,
-`RTL → RIGHT_TO_LEFT`. (VERTICAL/WEBTOON landen nie hier — die sind WEBTOON.)
-Default ohne Angabe: `LEFT_TO_RIGHT`.
+**Reading direction:** from `Series.readingDirection`: `LTR → LEFT_TO_RIGHT`,
+`RTL → RIGHT_TO_LEFT`. (VERTICAL/WEBTOON never land here — those are WEBTOON.)
+Default when unspecified: `LEFT_TO_RIGHT`.
 
-**Caching:** erkannte Panels pro Seitenindex cachen (`Map<Int, List<PanelRect>>`),
-Detektion läuft je Seite genau einmal, auf `Dispatchers.Default`.
+**Caching:** cache detected panels per page index (`Map<Int, List<PanelRect>>`),
+detection runs exactly once per page, on `Dispatchers.Default`.
 
-### 3. Zustände & Interaktion
+### 3. States & interaction
 
-Zwei Zustände: **Vollseite** und **Gezoomt**.
+Two states: **full page** and **zoomed**.
 
-| Zustand | Tap auf Panel | Tap Gutter/Rand | Tap links / rechts | HW-Tasten (Boox/Volume) |
+| State | Tap on panel | Tap gutter/edge | Tap left / right | HW buttons (Boox/volume) |
 |---|---|---|---|---|
-| **Vollseite** (≥2 Panels) | Zoom in **dieses** Panel | Chrome-Overlay | — (ganze Tap-Fläche = Panel-Trefferzonen) | ganze Seite blättern |
-| **Gezoomt** | — | — | links = voriges Panel, rechts = nächstes Panel | voriges / nächstes Panel |
-| **Vollseite** (0/1 Panel, Fallback) | — | Mitte = Chrome | links = vorige, rechts = nächste Seite | ganze Seite blättern |
+| **Full page** (≥2 panels) | Zoom into **this** panel | Chrome overlay | — (whole tap area = panel hit zones) | turn whole page |
+| **Zoomed** | — | — | left = previous panel, right = next panel | previous / next panel |
+| **Full page** (0/1 panel, fallback) | — | center = chrome | left = previous, right = next page | turn whole page |
 
-Regeln:
-- **Einstieg:** Tap auf ein beliebiges Panel startet Guided **genau dort** (Tap auf
-  Panel 3 von 4 → Start bei Index 2). Tap **nicht** auf ein Panel (Gutter/Rand) →
-  Chrome-Overlay. Wird nie ein Panel getippt, bleibt es ein reiner Paged-Reader und die
-  Tasten blättern Seiten.
-- **Gezoomt, Mitte-Tap:** Zoom-Out zurück auf die Vollseite.
-- **Panel-Zoom:** Panel-Rechteck mit kleinem Rand bildschirmfüllend einpassen,
-  **sofort** (keine Animation).
-- **Seitengrenze:** „nächstes" über das letzte Panel hinaus → Seite still im Hintergrund
-  umblättern, erstes Panel der Folgeseite zeigen. „voriges" vor dem ersten Panel →
-  letztes Panel der Vorseite. Hat die Nachbarseite 0/1 Panel → ihre Vollseite zeigen.
+Rules:
+- **Entry:** tap on any panel starts guided **exactly there** (tap on
+  panel 3 of 4 → start at index 2). Tap **not** on a panel (gutter/edge) →
+  chrome overlay. If no panel is ever tapped, it stays a pure paged reader and the
+  buttons turn pages.
+- **Zoomed, center tap:** zoom out back to the full page.
+- **Panel zoom:** fit the panel rectangle with a small margin to fill the screen,
+  **instantly** (no animation).
+- **Page boundary:** "next" beyond the last panel → silently turn the page in the background,
+  show the first panel of the next page. "previous" before the first panel →
+  last panel of the previous page. If the neighboring page has 0/1 panel → show its full page.
 
-### 4. Fallback + Toggle
+### 4. Fallback + toggle
 
-- **Auto-Fallback:** Detektor liefert 0 oder 1 Panel → diese Seite verhält sich wie
-  reiner Paged (ganze Seite, Seiten-Tap-Zonen Drittel-Layout). Splash-/Doppelseiten
-  kommen so am Stück. Detektor-Schwellen bleiben Default.
-- **Manueller Toggle:** Chrome-Overlay enthält einen Guided-Toggle (an/aus). Aus →
-  der ganze `ComicReaderScreen` verhält sich wie ein Paged-Reader (keine Panel-Detektion,
-  keine Panel-Taps). Zustand lebt im `ComicReaderViewModel` (Session). Default: an.
+- **Auto-fallback:** detector returns 0 or 1 panel → this page behaves like pure
+  paged (full page, page-tap zones thirds layout). Splash/double pages
+  thus come as a whole. Detector thresholds stay at defaults.
+- **Manual toggle:** the chrome overlay contains a guided toggle (on/off). Off →
+  the whole `ComicReaderScreen` behaves like a paged reader (no panel detection,
+  no panel taps). State lives in the `ComicReaderViewModel` (session). Default: on.
 
-### 5. E-Ink-Refresh
+### 5. E-Ink refresh
 
-Panel-Wechsel und Zoom-Out sind Bildwechsel → **Full-Refresh** über den bestehenden
-`OnyxRefresher`/`RefreshScheduler` (analog Seitenwechsel im Paged-Reader). Kein blindes
-`invalidate`. Auf Nicht-Boox No-Op (HW-gated).
+Panel change and zoom-out are image changes → **full refresh** via the existing
+`OnyxRefresher`/`RefreshScheduler` (analogous to page turns in the paged reader). No blind
+`invalidate`. No-op on non-Boox (HW-gated).
 
-## Komponenten (Schnitt)
+## Components (cut)
 
-| Einheit | Modul | Aufgabe | Hängt ab von |
+| Unit | Module | Task | Depends on |
 |---|---|---|---|
-| `PanelDetector` (vorhanden) | `guided-view` | XY-Cut → geordnete `List<PanelRect>` | `domain` (RenderedPage) |
-| `ViewerType.COMIC` + `ResolveViewerType` | `domain` | Auflösung COMIC | — |
-| `PanelGeometry` (neu, pure) | `app` o. `guided-view` | Koordinaten-Rückskalierung Downscale→Display, Zoom-Rechteck | — |
-| `GuidedNavigator` (neu, pure) | `app` | Panel-Sequenz-Logik inkl. Seitengrenzen (Index→(Seite,Panel)) | — |
-| `ComicReaderViewModel` (neu) | `app` | Zustand (Vollseite/Gezoomt, aktuelle Seite/Panel), Detektion anstoßen, Cache, Toggle | `guided-view`, Source, Settings |
-| `ComicReaderScreen` (neu) | `app` | Compose: Vollseite (Coil) + gezoomtes Panel + Tap-Zonen + Chrome | ViewModel |
+| `PanelDetector` (existing) | `guided-view` | XY-Cut → sorted `List<PanelRect>` | `domain` (RenderedPage) |
+| `ViewerType.COMIC` + `ResolveViewerType` | `domain` | resolve COMIC | — |
+| `PanelGeometry` (new, pure) | `app` or `guided-view` | coordinate rescaling downscale→display, zoom rectangle | — |
+| `GuidedNavigator` (new, pure) | `app` | panel sequence logic incl. page boundaries (index→(page,panel)) | — |
+| `ComicReaderViewModel` (new) | `app` | state (full page/zoomed, current page/panel), trigger detection, cache, toggle | `guided-view`, source, settings |
+| `ComicReaderScreen` (new) | `app` | Compose: full page (Coil) + zoomed panel + tap zones + chrome | ViewModel |
 
-`GuidedNavigator` und `PanelGeometry` sind **pure** → TDD-freundlich, isoliert testbar.
-Der Screen ist dünne imperative Shell.
+`GuidedNavigator` and `PanelGeometry` are **pure** → test-driven-friendly, testable in isolation.
+The screen is a thin imperative shell.
 
-## Datenfluss
+## Data flow
 
 ```
 Series.readingDirection ─┐
-Komga-Seite (URL) → Coil → Bitmap ─ downscale → RenderedPage
+Komga page (URL) → Coil → bitmap ─ downscale → RenderedPage
                                                     │
                               PanelDetector.detect ─┴→ List<PanelRect> (cache[page])
                                                     │
@@ -136,34 +135,34 @@ Komga-Seite (URL) → Coil → Bitmap ─ downscale → RenderedPage
    PanelGeometry.zoomRect(panel, displaySize) → Compose graphicsLayer/Crop
 ```
 
-## Fehlerbehandlung
+## Error handling
 
-- Bitmap-Decode schlägt fehl / Coil liefert nichts → Seite als Vollseite ohne Panels
-  (Fallback). Kein Crash.
-- Detektion wirft/leer → leere Liste → Fallback.
-- Nachbarseite noch nicht dekodiert beim Seitengrenzen-Sprung → Vollseite zeigen, bis
-  ihre Panels da sind (lazy), dann erstes Panel.
+- Bitmap decode fails / Coil delivers nothing → page as full page without panels
+  (fallback). No crash.
+- Detection throws/empty → empty list → fallback.
+- Neighboring page not yet decoded on a page-boundary jump → show its full page until
+  its panels are there (lazy), then the first panel.
 
-## Tests (TDD)
+## Tests (test-driven)
 
-Pure Unit-Tests zuerst (Red-Green-Refactor):
+Pure unit tests first (red-green-refactor):
 
-- `PanelGeometry`: Rückskalierung Downscale→Display (gesetzt), Zoom-Rechteck mit Rand,
-  `hitTest` trifft richtiges Panel / trifft kein Panel (Gutter) → null.
-- `GuidedNavigator`: vorwärts innerhalb Seite; vorwärts über letztes Panel → nächste
-  Seite Panel 0; rückwärts vor erstes Panel → Vorseite letztes Panel; Nachbarseite mit
-  0/1 Panel → Vollseite; Grenzen (erste/letzte Seite des Buchs).
-- Fallback: 0/1 Panel → Paged-Verhalten.
-- `ResolveViewerType`: COMIC-Override und COMIC-Shelf-Fallback → `ViewerType.COMIC`
-  (Ergänzung zu bestehenden Stufen-Tests).
-- `PanelDetector`: bestehende Tests bleiben grün.
+- `PanelGeometry`: rescaling downscale→display (set), zoom rectangle with margin,
+  `hitTest` hits the right panel / hits no panel (gutter) → null.
+- `GuidedNavigator`: forward within a page; forward beyond the last panel → next
+  page panel 0; backward before the first panel → previous page last panel; neighboring page with
+  0/1 panel → full page; boundaries (first/last page of the book).
+- Fallback: 0/1 panel → paged behavior.
+- `ResolveViewerType`: COMIC override and COMIC shelf fallback → `ViewerType.COMIC`
+  (addition to the existing level tests).
+- `PanelDetector`: existing tests stay green.
 
-E2E: lokale Test-Komga (siehe `local-test-komga`), Comic-Serie, `COMIC`-Tag via
-`PATCH /api/v1/series/{id}/metadata` setzen → Reader öffnet `ComicReaderScreen`,
-Panel-Tap zoomt, Vorwärts läuft über Seitengrenze. Verifikation auf Emulator
-`eink_test` (1264×1680@300) bzw. echter Boox.
+E2E: local test Komga (see `local-test-komga`), comic series, set the `COMIC` tag via
+`PATCH /api/v1/series/{id}/metadata` → reader opens `ComicReaderScreen`,
+panel tap zooms, forward runs across a page boundary. Verify on the `eink_test`
+emulator (1264×1680@300) or a real Boox.
 
-## Abschluss-Artefakt
+## Final artifact
 
-Domain-Skill `komga-guided-comic-reader` (`.claude/skills/`), Onyx-/Naht-konform, hält die
-verbindlichen Interaktions- und Auflösungsregeln fest (analog `komga-viewer-type-resolution`).
+Domain skill `komga-guided-comic-reader` (`.claude/skills/`), Onyx/seam-conformant, holding the
+binding interaction and resolution rules (analogous to `komga-viewer-type-resolution`).

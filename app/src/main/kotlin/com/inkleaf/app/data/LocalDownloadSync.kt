@@ -17,7 +17,7 @@ import javax.inject.Singleton
  * 2026-06-14: local works are downloaded works).
  *
  * Reconciles, not just inserts: every local book is upserted; rows for the local source whose files
- * no longer exist are removed. When the local folder is gone, all its rows are cleared. Idempotent —
+ * no longer exist are removed. When the local folder is gone, all its rows are cleared. Idempotent  - 
  * safe to run on every app-start / server-change / manual reload.
  *
  * The wiring layer is allowed to know the concrete [LocalSource] type (same as [SourceRegistration]).
@@ -35,7 +35,7 @@ class LocalDownloadSync @Inject constructor(
         val books = source?.asDownloadedBooks().orEmpty()
         val desiredIds = books.mapTo(mutableSetOf()) { it.bookRemoteId }
 
-        // Remove stale local rows (file/folder gone) — only ours (sourceId == LOCAL), never servers'.
+        // Remove stale local rows (file/folder gone)  -  only ours (sourceId == LOCAL), never servers'.
         downloads.downloads.first()
             .filter { it.sourceId == SourceId.LOCAL && it.bookRemoteId !in desiredIds }
             .forEach { downloads.remove(it.bookRemoteId) }
@@ -45,7 +45,7 @@ class LocalDownloadSync @Inject constructor(
 
         // Precompute the render-heavy covers (PDF/EPUB/CBR) in the background so the library grid
         // loads instantly instead of rendering each cover synchronously in Coil's fetch. Off the
-        // sync path (non-blocking) — never delays app-start; idempotent on cache hits.
+        // sync path (non-blocking)  -  never delays app-start; idempotent on cache hits.
         appScope.launch { coverStore.prewarmAndPrune(books) }
     }
 }

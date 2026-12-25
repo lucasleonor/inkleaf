@@ -59,7 +59,7 @@ The former in‑tree `guided-view` module has been removed. **comic‑cutter 0.4
 (Room key, SAF tree URI, no migration) gates a capture button that writes the page PNG + a pixel‑space
 sidecar JSON (`misdetectionSidecarJson`, mllabeltool format) via `MisdetectionWriter`.
 
-The novel reader gained **tap‑a‑word bookmarks** (Ist 2026-06-15): two new engine‑neutral render‑seam
+The novel reader gained **tap‑a‑word bookmarks** (as of 2026-06-15): two new engine‑neutral render‑seam
 methods `ReflowableDocument.wordAt(page, …)` / `rectsFor(page, …)` (crengine JNI `nativeXPointerAtPoint` /
 `nativeRectsForXPointers`), a **local‑only** `novel_bookmark` Room table (`AppDatabase` v19 via
 `MIGRATION_18_19`, deliberately off the sync queue), a `BookmarkMarkerStyle{UNDERLINE,MARGIN,FLAG}` (later per‑bookmark; see the wide‑panel overhaul below), and tap wiring via
@@ -80,7 +80,7 @@ edges** (`Modifier.systemGestureExclusion`; the system home swipe‑up is an OS 
 disabled); (6) the typography/TOC bottom sheet no longer dims the page (transparent dismisser → live
 preview). Gesture behaviour remains **device‑verification pending** on a real Boox.
 
-**Novel‑reader wide‑panel sheet overhaul (Ist 2026-06-16, UI/UX only).** The novel settings/TOC bottom
+**Novel‑reader wide‑panel sheet overhaul (as of 2026-06-16, UI/UX only).** The novel settings/TOC bottom
 sheet was redesigned for a wide panel. Marker style **and colour** are now **per bookmark**
 (`NovelBookmark.markerStyle` default FLAG + `color` ARGB default black; `AppDatabase` **v20** /
 `MIGRATION_19_20` with a `COALESCE` backfill that preserves existing bookmarks' prior look; the
@@ -231,7 +231,7 @@ The user's explicit goal is to open‑source this. Status of the must‑fix item
 | **Architecture doc (English)** | ✅ **added in this pass** | — |
 | **Committed test API key** | ✅ **fixed** — removed from source | dev‑local tests now read it from `BuildConfig` (sourced from gitignored `local.properties` / env), skip when unset (`LocalTestServer`); CI suite uses static fixture Basic‑Auth. Scrubbed from the plan docs too (git history still retains it). |
 | Secrets / credentials in prod code | ✅ none found | `local.properties` is gitignored |
-| Example plugins discoverable | ✅ in the `KomgaReaderPlugins` monorepo | all official plugin sources now live there (built/signed/released by CI); two UI packs in the index — **Tablet-UI** (floating-nav modern look) and **Smartphone-UI** (drawer/sidebar nav); five OFL‑1.1 reading fonts in the index (EB Garamond, Lora, Merriweather, Source Serif 4, Atkinson Hyperlegible Next). README points to it |
+| Example plugins discoverable | ✅ in the `KomgaReaderPlugins` monorepo | all official plugin sources now live there (built/signed/released by CI); two UI packs in the index — **Tablet-UI** (floating-nav modern look) and **smartphone UI** (drawer/sidebar nav); five OFL‑1.1 reading fonts in the index (EB Garamond, Lora, Merriweather, Source Serif 4, Atkinson Hyperlegible Next). README points to it |
 | Internal docs language | ⚠️ specs/rules are German | community‑facing docs are now English; translating specs is a follow‑up |
 | Insecure Boox Maven repo (HTTP) | ✅ **hardened** | external (Onyx's HTTP server, unfixable TLS) — neutralised: the Onyx `.aar` SHA‑256 is pinned in `gradle/verification-metadata.xml` (tamper‑tested), and the Boox + Ghostscript repos are content‑filtered to their one group each (no dependency‑confusion/MITM vector). |
 | Native build reproducibility | 🟡 crengine is arm64‑only with a **committed 386‑file prefix** | documented & reproducible, but it makes the repo heavy and x86 emulators unsupported |

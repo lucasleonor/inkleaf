@@ -11,9 +11,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * End-to-End-Test: ein simulierter OPDS-Katalog liefert einen Feed → browse →
- * erste Serie → downloadFile → Bytes. Beweist den vollständigen Fluss durch die
- * OPDS-Quelle ohne echtes Netzwerk.
+ * End-to-end test: a simulated OPDS catalog delivers a feed → browse →
+ * first series → downloadFile → bytes. Proves the complete flow through the
+ * OPDS source without real networking.
  */
 class OpdsE2ETest {
 
@@ -22,8 +22,8 @@ class OpdsE2ETest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `browse bis downloadFile als durchgehender Fluss`() = runTest {
-        // 1. Feed für browse
+    fun `browse to downloadFile as one continuous flow`() = runTest {
+        // 1. Feed for browse
         server.enqueue(MockResponse().setBody("""<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Vinland Saga 01</title><id>urn:vs:1</id>
@@ -33,34 +33,34 @@ class OpdsE2ETest {
     <link rel="http://opds-spec.org/acquisition" href="/dl/mb.epub" type="application/epub+zip"/></entry>
 </feed>""").addHeader("Content-Type", "application/atom+xml"))
 
-        // 2. Die eigentliche Datei — kein zweiter Feed-Abruf nötig: browse hat den
-        //    Eintrag bereits gecacht, downloadFile löst ihn ohne Re-Fetch auf.
-        server.enqueue(MockResponse().setBody("CBZ_DATEI_INHALT"))
+        // 2. The actual file — no second feed fetch needed: browse has already
+        //    cached the entry, downloadFile resolves it without a re-fetch.
+        server.enqueue(MockResponse().setBody("CBZ_FILE_CONTENT"))
 
         val source = OpdsSourceFactory.create(
-            name = "E2E-Katalog",
+            name = "E2E catalog",
             catalogUrl = server.url("/opds/v1.2/catalog").toString()
         )
 
-        // browse: zwei Serien werden aus dem Feed gelesen
+        // browse: two series are read from the feed
         val browseResult = source.browse(page = 0, filter = SourceFilter())
         assertEquals(2, browseResult.items.size)
         assertEquals(false, browseResult.hasNextPage)
 
-        val ersteSerie = browseResult.items.first()
-        assertEquals("Vinland Saga 01", ersteSerie.title)
-        assertEquals("urn:vs:1", ersteSerie.remoteId)
-        assertNotNull(ersteSerie.coverUrl)
-        assertTrue(ersteSerie.coverUrl!!.contains("/cover/1.jpg"))
+        val firstSeries = browseResult.items.first()
+        assertEquals("Vinland Saga 01", firstSeries.title)
+        assertEquals("urn:vs:1", firstSeries.remoteId)
+        assertNotNull(firstSeries.coverUrl)
+        assertTrue(firstSeries.coverUrl!!.contains("/cover/1.jpg"))
 
-        // downloadFile: liefert die rohen Bytes des Acquisition-Links
-        val bytes = source.downloadFile(ersteSerie.remoteId)
-        assertEquals("CBZ_DATEI_INHALT", bytes.decodeToString())
+        // downloadFile: returns the raw bytes of the acquisition link
+        val bytes = source.downloadFile(firstSeries.remoteId)
+        assertEquals("CBZ_FILE_CONTENT", bytes.decodeToString())
 
-        // Requests prüfen: nur Feed (browse) + Download — der Eintrags-Cache spart den Re-Fetch.
+        // Check requests: only feed (browse) + download — the entry cache saves the re-fetch.
         val feedRequest = server.takeRequest()
-        assertTrue(feedRequest.path!!.contains("catalog"), "Erster Request: ${feedRequest.path}")
+        assertTrue(feedRequest.path!!.contains("catalog"), "First request: ${feedRequest.path}")
         val downloadRequest = server.takeRequest()
-        assertTrue(downloadRequest.path!!.endsWith("/dl/1.cbz"), "Download-Pfad: ${downloadRequest.path}")
+        assertTrue(downloadRequest.path!!.endsWith("/dl/1.cbz"), "Download path: ${downloadRequest.path}")
     }
 }

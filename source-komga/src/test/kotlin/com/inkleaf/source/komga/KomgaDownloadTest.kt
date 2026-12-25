@@ -12,12 +12,12 @@ class KomgaDownloadTest {
 
     private val server = MockWebServer()
     private fun source(): KomgaSource =
-        KomgaSourceFactory.create(name = "Mein Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
+        KomgaSourceFactory.create(name = "My Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
 
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `downloadFile laedt die ganze Datei`() = runTest {
+    fun `downloadFile loads the whole file`() = runTest {
         server.enqueue(MockResponse().setBody("EPUBBYTES"))
         val bytes = source().downloadFile("B1")
         assertEquals("EPUBBYTES", bytes.decodeToString())
@@ -25,7 +25,7 @@ class KomgaDownloadTest {
     }
 
     @Test
-    fun `downloadTo streamt die ganze Datei in den OutputStream`() = runTest {
+    fun `downloadTo streams the whole file into the OutputStream`() = runTest {
         server.enqueue(MockResponse().setBody("CBZBYTES"))
         val out = java.io.ByteArrayOutputStream()
         source().downloadTo("B1", out)
@@ -34,7 +34,7 @@ class KomgaDownloadTest {
     }
 
     @Test
-    fun `downloadTo meldet Fortschritt`() = runTest {
+    fun `downloadTo reports progress`() = runTest {
         server.enqueue(MockResponse().setBody("0123456789"))
         var lastRead = 0L
         source().downloadTo("B1", java.io.ByteArrayOutputStream()) { read, _ -> lastRead = read }

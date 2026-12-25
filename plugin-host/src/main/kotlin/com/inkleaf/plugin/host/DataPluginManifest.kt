@@ -3,15 +3,15 @@ package com.inkleaf.plugin.host
 import com.inkleaf.plugin.PluginCategory
 
 /**
- * Reine Ableitung der data-only Plugin-Identität aus den Manifest-Metadaten. Kein Android,
- * kein I/O — der Host reicht die drei Roh-Werte herein.
+ * Pure derivation of the data-only plugin identity from the manifest metadata. No Android,
+ * no I/O — the host passes in the three raw values.
  *
- * - Explizites [PluginManifestKeys.DATA_CATEGORY] + [PluginManifestKeys.DATA_ASSET] hat Vorrang.
- * - Legacy: nur [PluginManifestKeys.COLOR_PRESETS] vorhanden → ([PluginCategory.COLOR_PRESET], dessen Wert).
- *   So bleiben alte Color-Preset-APKs ohne Neubau ladbar.
+ * - An explicit [PluginManifestKeys.DATA_CATEGORY] + [PluginManifestKeys.DATA_ASSET] takes precedence.
+ * - Legacy: only [PluginManifestKeys.COLOR_PRESETS] present → ([PluginCategory.COLOR_PRESET], its value).
+ *   This keeps old color-preset APKs loadable without a rebuild.
  *
- * Gibt `null`, wenn keine data-only Deklaration vorliegt, das Asset fehlt oder die Kategorie
- * unbekannt ist.
+ * Returns `null` when no data-only declaration is present, the asset is missing, or the category
+ * is unknown.
  */
 fun resolveDataPluginManifest(
     dataCategory: String?,

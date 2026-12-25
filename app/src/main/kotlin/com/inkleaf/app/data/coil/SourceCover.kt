@@ -1,7 +1,7 @@
 package com.inkleaf.app.data.coil
 
 /**
- * Coil-Model für ein quellen-geladenes **Cover** (Titelbild). [isSeries] unterscheidet
- * Serien- von Buch-/Kapitel-Cover; [remoteId] ist die quellen-interne Serien- bzw. Buch-ID.
+ * Coil-Model for a sources-loaded **Cover** (Cover). [isSeries] distinguishes
+ * Series- from Book-/Chapter-Cover; [remoteId] is the sources-internal Series- or Book-ID.
  */
 data class SourceCover(val sourceId: Long, val remoteId: String, val isSeries: Boolean)

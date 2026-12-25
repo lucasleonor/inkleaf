@@ -1,51 +1,51 @@
-# Bidirektionaler Collections-Sync (Push + Pull)
+# Bidirectional Collections Sync (Push + Pull)
 
-**Datum:** 2026-06-10
-**Status:** Design freigegeben
+**Date:** 2026-06-10
+**Status:** Design approved
 **Branch:** `feat/collections-bidirectional-sync`
 
 ## Problem
 
-Der Sammlungen-Sync ist heute **einseitig (nur Push)**. App-Änderungen werden zum Server
-geschoben (`CollectionSyncManager.push()` nach jeder Member-Änderung / per `syncNow`), aber
-es gibt **keinen produktiven Pull**:
+Today the collections sync is **one-directional (push only)**. App changes are pushed to the server
+(`CollectionSyncManager.push()` after every member change / via `syncNow`), but there is
+**no productive pull**:
 
-1. `CollectionSyncManager.refresh()` wird **nie** aus dem Produktionscode aufgerufen (nur Tests).
-2. `refresh()` ist für das Kern-Szenario **strukturell ungeeignet**: es iteriert über
-   `collection.members.map { it.sourceId }` — also nur über Quellen, in denen lokal **bereits
-   Mitglieder** existieren. Eine Sammlung, die **lokal noch gar nicht existiert** (Erstverbindung:
-   Server hat bereits Sammlungen), wird **nie entdeckt**. `refresh()` kann nur bekannte Sammlungen
-   mergen, keine neuen **discovern**.
+1. `CollectionSyncManager.refresh()` is **never** called from production code (tests only).
+2. `refresh()` is **structurally unsuitable** for the core scenario: it iterates over
+   `collection.members.map { it.sourceId }` — i.e. only over sources in which members already
+   exist locally. A collection that **does not exist locally at all** (first connection:
+   server already has collections) is **never discovered**. `refresh()` can only merge known
+   collections, not **discover** new ones.
 
-**Gewünscht:** Echter bidirektionaler Sync. Beim Erstverbinden eines Servers (Server hat schon
-Sammlungen) erscheinen diese in der App. Laufend bei jedem Sync wird **beidseitig** abgeglichen —
-auch Änderungen, die der Nutzer offline direkt am Server gemacht hat.
+**Desired:** Real bidirectional sync. When connecting to a server for the first time (server already
+has collections), they appear in the app. On every sync, changes are reconciled **both ways** —
+including changes the user made offline directly on the server.
 
-## Ziel-Verhalten
+## Target behavior
 
-- **Discovery (Pull):** Server-Sammlungen, die lokal fehlen, werden lokal angelegt.
-- **Merge bei Member-Änderung:** Geänderte Sammlungen werden per **Last-Write-Wins** abgeglichen.
-- **Push:** Lokale Änderungen gehen weiterhin zum Server (unverändert).
-- **Löschungen vom Server:** Mit Nutzer-Bestätigung lokal nachvollziehen (Modal).
+- **Discovery (pull):** server collections missing locally are created locally.
+- **Merge on member change:** changed collections are reconciled via **last-write-wins**.
+- **Push:** local changes still go to the server (unchanged).
+- **Deletions on the server:** replay locally with user confirmation (modal).
 
-## Architektur-Einordnung
+## Architectural classification
 
-Folgt den Projekt-Invarianten:
+Follows the project invariants:
 
-- **Naht A (Quellen):** `RemoteCollection` wird um einen UTC-Zeitstempel erweitert — Pflichtteil
-  des Quellen-Vertrags. Jede `CollectionSyncSource` liefert ihn.
-- **Domain bleibt pur:** Die gesamte Sync-**Entscheidungslogik** (anlegen / pushen /
-  pull-überschreiben / verschwunden) liegt in einer **reinen** Domain-Funktion `planCollectionSync`.
-  Voll unit-testbar, kein I/O.
-- **`app` ist die Shell:** `CollectionSyncManager.fullSync()` ist die dünne I/O-Hülle (Server
-  listen, Planner rufen, Plan ausführen). Quellen-Auflösung agnostisch über `ActiveSource`.
-- **Geräteklassen-Bewusstsein:** Sync-Trigger sind nach Geräteklasse gegated (E-Ink sparsam,
-  LCD aggressiver) — kein binäres `isEink` zementiert.
-- **E-Ink-Designsprache:** Das Bestätigungs-Modal nutzt `BaseDialog`, `AppIcons`, flach/Border.
+- **Seam A (sources):** `RemoteCollection` is extended with a UTC timestamp — mandatory part
+  of the source contract. Every `CollectionSyncSource` provides it.
+- **Domain stays pure:** all sync **decision logic** (create / push /
+  pull-overwrite / vanished) lives in a **pure** domain function `planCollectionSync`.
+  Fully unit-testable, no I/O.
+- **`app` is the shell:** `CollectionSyncManager.fullSync()` is the thin I/O wrapper (list servers,
+  call planner, execute plan). Source resolution agnostic via `ActiveSource`.
+- **Device-class awareness:** sync triggers are gated by device class (E-Ink frugal,
+  LCD more aggressive) — no binary `isEink` cemented.
+- **E-Ink design language:** the confirmation modal uses `BaseDialog`, `AppIcons`, flat/border.
 
-## Komponenten
+## Components
 
-### 1. Naht-Erweiterung (UTC-Zeitstempel)
+### 1. Seam extension (UTC timestamp)
 
 #### `RemoteCollection` (`source-api`)
 
@@ -54,22 +54,22 @@ data class RemoteCollection(
     val remoteId: String,
     val name: String,
     val memberRemoteIds: List<String>,
-    val updatedAt: Long,   // UTC epoch millis (GMT), niemals zonenbehaftet
+    val updatedAt: Long,   // UTC epoch millis (GMT), never zone-affected
 )
 ```
 
-- **Einheit überall:** UTC-Epoch-Millis (absoluter Instant, zeitzonenfrei).
-- **Komga-Mapping:** `lastModifiedDate` (ISO-8601, trägt `Z`/Offset) → UTC-Millis über
-  `Instant.parse(...)` bzw. `OffsetDateTime.parse(...).toInstant().toEpochMilli()`.
-  **Niemals `LocalDateTime.parse`** (verliert den Offset → Sync-Bug).
+- **Unit everywhere:** UTC epoch millis (absolute instant, timezone-free).
+- **Komga mapping:** `lastModifiedDate` (ISO-8601, carries `Z`/offset) → UTC millis via
+  `Instant.parse(...)` or `OffsetDateTime.parse(...).toInstant().toEpochMilli()`.
+  **Never `LocalDateTime.parse`** (loses the offset → sync bug).
   Helper: `KomgaMapper.parseIsoUtcMillis(s: String): Long`.
-- DTOs `CollectionDto` / `ReadListDto` um `lastModifiedDate: String` ergänzen.
-- OPDS/Stub implementieren `CollectionSyncSource` **nicht** → unberührt.
+- Extend DTOs `CollectionDto` / `ReadListDto` with `lastModifiedDate: String`.
+- OPDS/stub do **not** implement `CollectionSyncSource` → untouched.
 
-#### Domain-`CollectionSyncLink` (`domain`)
+#### Domain `CollectionSyncLink` (`domain`)
 
-Das in der Entity `collection_sync_links` bereits vorhandene `updatedAt` (lokale Änderungszeit,
-ebenfalls UTC-Epoch-Millis via `System.currentTimeMillis()`) wird ins Domain-Modell exponiert:
+The `updatedAt` already present in the entity `collection_sync_links` (local change time,
+also UTC epoch millis via `System.currentTimeMillis()`) is exposed in the domain model:
 
 ```kotlin
 data class CollectionSyncLink(
@@ -78,13 +78,13 @@ data class CollectionSyncLink(
     val remoteCollectionId: String?,
     val status: SyncStatus,
     val dirty: Boolean,
-    val updatedAt: Long,   // NEU: UTC epoch millis, lokale Änderungszeit
+    val updatedAt: Long,   // NEW: UTC epoch millis, local change time
 )
 ```
 
-`RoomCollectionRepository`-Mapping + `updateSyncLink` ziehen `updatedAt` durch.
+`RoomCollectionRepository` mapping + `updateSyncLink` pass `updatedAt` through.
 
-### 2. Reiner Domain-Planner (`domain/usecase/CollectionSyncPlan.kt`)
+### 2. Pure domain planner (`domain/usecase/CollectionSyncPlan.kt`)
 
 ```kotlin
 data class DiscoveredCollection(
@@ -105,149 +105,147 @@ data class VanishedCollection(
 )
 
 data class SyncPlan(
-    val createLocal: List<DiscoveredCollection>,   // Server hat, lokal fehlt → lokal anlegen
-    val pushLocal: List<Long>,                     // collectionId: lokal gewinnt → push()
-    val pullOverwrite: List<PullOverwrite>,        // Server gewinnt für diese Quelle
-    val vanished: List<VanishedCollection>,        // war synced, am Server weg → Modal
+    val createLocal: List<DiscoveredCollection>,   // server has it, local is missing → create locally
+    val pushLocal: List<Long>,                     // collectionId: local wins → push()
+    val pullOverwrite: List<PullOverwrite>,        // server wins for this source
+    val vanished: List<VanishedCollection>,        // was synced, gone on the server → modal
 )
 
 fun planCollectionSync(
     local: List<UserCollection>,
     links: Map<Long, List<CollectionSyncLink>>,         // collectionId → links
-    remotePerSource: Map<Long, List<RemoteCollection>>, // sourceId → Server-Liste (beide kind zusammengeführt)
+    remotePerSource: Map<Long, List<RemoteCollection>>, // sourceId → server list (both kinds merged)
 ): SyncPlan
 ```
 
-> Anmerkung: `remotePerSource` enthält pro Quelle die zusammengeführte Liste beider `kind`
-> (Collections = SERIES, Read-Lists = BOOK). Da `RemoteCollection` das `kind` nicht trägt, hält
-> die Shell die Trennung beim Listen/Ausführen; der Planner matcht über `remoteId`/Name, was pro
-> Quelle eindeutig ist. (Falls Namens-Kollision SERIES↔BOOK real wird: `kind` in `RemoteCollection`
-> nachziehen — vorerst YAGNI.)
+> Note: `remotePerSource` contains per source the merged list of both `kind`s
+> (collections = SERIES, read lists = BOOK). Since `RemoteCollection` does not carry `kind`,
+> the shell keeps the separation when listing/executing; the planner matches via `remoteId`/name, which is
+> unique per source. (If a name collision SERIES↔BOOK becomes real: add `kind` to `RemoteCollection`
+> — for now YAGNI.)
 
-#### Logik (pro Quelle × kind)
+#### Logic (per source × kind)
 
-1. **Match** lokal↔Server: zuerst `link.remoteCollectionId`, sonst Name (innerhalb `sourceId`).
-2. **Beide vorhanden** → **LWW**: `link.updatedAt` (lokal) vs `remote.updatedAt` (Server).
-   - Server **neuer** → `pullOverwrite` (Server-Subset gewinnt für diese Quelle).
-   - Lokal **neuer oder gleich** → `pushLocal`.
-3. **Nur Server** (kein lokaler Match) → `createLocal` (Discovery / Erstverbindung).
-4. **Nur lokal, nie synced** (`remoteCollectionId == null`, LOCAL_ONLY) → `pushLocal` (am Server anlegen).
-5. **Nur lokal, war synced** (`remoteCollectionId != null`, am Server weg) → `vanished`.
+1. **Match** local↔server: first `link.remoteCollectionId`, otherwise name (within `sourceId`).
+2. **Both present** → **LWW**: `link.updatedAt` (local) vs `remote.updatedAt` (server).
+   - Server **newer** → `pullOverwrite` (server subset wins for this source).
+   - Local **newer or equal** → `pushLocal`.
+3. **Server only** (no local match) → `createLocal` (discovery / first connection).
+4. **Local only, never synced** (`remoteCollectionId == null`, LOCAL_ONLY) → `pushLocal` (create on server).
+5. **Local only, was synced** (`remoteCollectionId != null`, gone on server) → `vanished`.
 
-- **LWW-Granularität:** pro **(Sammlung, Quelle)-Link**. Jede Quelle trägt eigenes `updatedAt` +
-  eigenes Member-Subset → bleibt multi-source-kohärent und nutzt `mergeSubsets`-Semantik weiter.
-- Der **Pull-Overwrite** wird in der Shell via `mergeSubsets(canonical, mapOf(sourceId to serverIds), titleFor)`
-  in die kanonische Liste eingespielt und über `repo.setMembers` persistiert; der Link wird danach
-  auf `updatedAt = remote.updatedAt`, `dirty = false`, `SYNCED` gesetzt (verhindert Sync-Ping-Pong).
+- **LWW granularity:** per **(collection, source) link**. Each source carries its own `updatedAt` +
+  its own member subset → stays multi-source coherent and keeps using `mergeSubsets` semantics.
+- The **pull overwrite** is applied in the shell via `mergeSubsets(canonical, mapOf(sourceId to serverIds), titleFor)`
+  into the canonical list and persisted via `repo.setMembers`; afterwards the link is set
+  to `updatedAt = remote.updatedAt`, `dirty = false`, `SYNCED` (prevents sync ping-pong).
 
-### 3. `CollectionSyncManager.fullSync()` (`app/data`, Shell)
+### 3. `CollectionSyncManager.fullSync()` (`app/data`, shell)
 
 ```kotlin
 suspend fun fullSync(): List<VanishedCollection>
 ```
 
-Ablauf:
-1. Alle lokalen Sammlungen + Links laden.
-2. Über alle aktiven `CollectionSyncSource`-Quellen `listCollections(SERIES)` + `listCollections(BOOK)`
-   ziehen (best-effort pro Quelle; eine offline → Rest läuft weiter), zu `remotePerSource` mergen.
+Flow:
+1. Load all local collections + links.
+2. Via all active `CollectionSyncSource` sources, fetch `listCollections(SERIES)` + `listCollections(BOOK)`
+   (best-effort per source; one offline → the rest continue), merge into `remotePerSource`.
 3. `planCollectionSync(...)` → `SyncPlan`.
-4. Plan ausführen:
-   - `createLocal` → `repo.create(name, kind)` + `repo.setMembers(...)` (Member aus Server,
-     Titel-Auflösung soweit möglich) + Link `SYNCED, dirty=false, updatedAt = remote.updatedAt`.
-   - `pushLocal` → bestehendes `push(collection)` wiederverwenden (unverändert).
-   - `pullOverwrite` → `mergeSubsets` + `repo.setMembers` + Link auf Server-Stand schreiben.
-   - `vanished` → **nicht** automatisch löschen; als Rückgabe an die UI durchreichen.
-5. `vanished` zurückgeben.
+4. Execute plan:
+   - `createLocal` → `repo.create(name, kind)` + `repo.setMembers(...)` (members from server,
+     title resolution as far as possible) + link `SYNCED, dirty=false, updatedAt = remote.updatedAt`.
+   - `pushLocal` → reuse existing `push(collection)` (unchanged).
+   - `pullOverwrite` → `mergeSubsets` + `repo.setMembers` + write link to server state.
+   - `vanished` → **do not** delete automatically; pass through as return value to the UI.
+5. Return `vanished`.
 
-`push()`, `deleteEverywhere()` bleiben unverändert. `refresh()` wird durch `fullSync()` ersetzt
-und **entfernt** (inkl. seines Tests, dessen Szenarien in `CollectionSyncPlanTest` aufgehen).
+`push()`, `deleteEverywhere()` stay unchanged. `refresh()` is replaced by `fullSync()` and
+**removed** (including its test, whose scenarios move into `CollectionSyncPlanTest`).
 
-### 4. Trigger + Geräteklassen-Gating (`CollectionsViewModel`)
+### 4. Trigger + device-class gating (`CollectionsViewModel`)
 
-Neue Methode `fullSync()` ruft `CollectionSyncManager.fullSync()` und schiebt das Ergebnis in
-einen `StateFlow<List<VanishedCollection>>`.
+New method `fullSync()` calls `CollectionSyncManager.fullSync()` and pushes the result into
+a `StateFlow<List<VanishedCollection>>`.
 
 | Trigger | E-Ink | LCD/Smartphone |
 |---|---|---|
-| Server-Verbindung / App-Start (Collections-Tab erstmals sichtbar) | ✅ | ✅ |
-| Manueller Sync-Button (`syncNow` → bidirektional) | ✅ | ✅ |
-| Tab-Öffnen (jedes Mal) | ❌ | ✅ |
-| Periodisch im Hintergrund | ❌ | ❌ (vorerst nicht — YAGNI) |
+| Server connection / app start (collections tab visible for the first time) | ✅ | ✅ |
+| Manual sync button (`syncNow` → bidirectional) | ✅ | ✅ |
+| Tab opened (every time) | ❌ | ✅ |
+| Periodic in background | ❌ | ❌ (not for now — YAGNI) |
 
-- **Gating-Quelle:** persistierte Display-Mode-Einstellung aus `SettingsRepository` (dieselbe, die
-  `LocalEinkMode` speist) — **nicht** der Compose-`LocalEinkMode` (im VM nicht verfügbar). Abgeleitetes
-  „darf aggressiver syncen"-Flag (≈ `allowsMotion`). Bewusst kein binäres `isEink` zementiert.
-- `syncNow` wird auf `fullSync` umgestellt. Der bisherige Kommentar („kein refresh, sonst Badge
-  falsch") wird obsolet: `fullSync` schreibt Links **korrekt** (`dirty=false` + Server-`updatedAt`),
-  statt blind DIRTY zu setzen.
-- Das „erstmals sichtbar"-Trigger wird einmalig pro VM-Leben ausgelöst (Guard-Flag), damit
-  Recompositions keinen Sync-Sturm erzeugen.
+- **Gating source:** persisted display-mode setting from `SettingsRepository` (the same one that
+  feeds `LocalEinkMode`) — **not** the Compose `LocalEinkMode` (not available in the VM). Derived
+  "may sync more aggressively" flag (≈ `allowsMotion`). Deliberately no binary `isEink` cemented.
+- `syncNow` is switched to `fullSync`. The previous comment ("no refresh, otherwise badge
+  wrong") becomes obsolete: `fullSync` writes links **correctly** (`dirty=false` + server `updatedAt`),
+  instead of blindly setting DIRTY.
+- The "visible for the first time" trigger fires once per VM lifetime (guard flag), so
+  recompositions don't cause a sync storm.
 
-### 5. Vanished-Modal (E-Ink-konform)
+### 5. Vanished modal (E-Ink conformant)
 
-Wenn `vanished` nicht leer → **ein** `BaseDialog`:
-- Titel: „Am Server gelöscht". Body: Liste der betroffenen Sammlungsnamen.
-- **[Hier auch löschen]** → je Sammlung `repo.delete(id)`.
-- **[Hier behalten]** → Link auf `LOCAL_ONLY` / `dirty=true` → nächster Push legt sie am Server neu an.
-- Hardware-Back = abbrechen (= behalten).
-- Lucide-Icons via `AppIcons`, flach, 1.5px-Border, keine Animation — Designsprache-Pflicht.
-- Max. **ein** Dialog gleichzeitig (Invariante).
+If `vanished` is not empty → **one** `BaseDialog`:
+- Title: "Deleted on the server". Body: list of the affected collection names.
+- **[Delete here too]** → per collection `repo.delete(id)`.
+- **[Keep here]** → set link to `LOCAL_ONLY` / `dirty=true` → next push re-creates it on the server.
+- Hardware back = cancel (= keep).
+- Lucide icons via `AppIcons`, flat, 1.5px border, no animation — design-language requirement.
+- Max. **one** dialog at a time (invariant).
 
-Discovery (`createLocal`) + LWW-Pulls laufen **stumm** (kein Modal) — nur Löschungen brauchen
-Bestätigung.
+Discovery (`createLocal`) + LWW pulls run **silently** (no modal) — only deletions need
+confirmation.
 
-## Bekannte Grenzen (dokumentiert, nicht gelöst)
+## Known limitations (documented, not solved)
 
-- **Uhr-Drift:** LWW vergleicht Geräte-Uhr (lokale Änderung) gegen Server-Uhr (`lastModifiedDate`),
-  beide in UTC. Die **Zeitzonen**-Fehlerquelle ist durch UTC eliminiert. Es bleibt **echter
-  Uhr-Drift** (Gerät vs. Server falsch gestellt, NTP nicht gelaufen) — bei starkem Drift kann die
-  „falsche" Seite gewinnen. Tritt nur auf, wenn **dieselbe** Sammlung im engen Drift-Fenster auf
-  **beiden** Seiten editiert wird → für einen Single-User-E-Ink-Reader praktisch nie. Echte Lösung
-  (Vektor-Uhren/Tombstones) ist massiver Overkill und bewusst ausgeschlossen.
-- **Periodischer Hintergrund-Sync:** bewusst nicht gebaut (Akku auf E-Ink). Sync läuft an
-  Server-Connect/App-Start, manuell und (nur LCD) bei Tab-Öffnen.
+- **Clock drift:** LWW compares device clock (local change) against server clock (`lastModifiedDate`),
+  both in UTC. The **timezone** error source is eliminated by UTC. What remains is **real
+  clock drift** (device vs. server set wrong, NTP not run) — with strong drift the
+  "wrong" side can win. Only occurs when the **same** collection is edited on
+  **both** sides within a tight drift window → practically never for a single-user E-Ink reader. A real solution
+  (vector clocks/tombstones) is massive overkill and deliberately excluded.
+- **Periodic background sync:** deliberately not built (battery on E-Ink). Sync runs on
+  server connect/app start, manually and (LCD only) on tab open.
 
 ## Tests
 
-### Pure Unit (TDD, Kern) — `CollectionSyncPlanTest`
-Je ein Test pro Pfad:
-- Server-only → `createLocal` (Erstverbindung: lokal leer, Server hat 2 Sammlungen).
-- Beide, Server `updatedAt` neuer → `pullOverwrite`; lokal neuer → `pushLocal`; gleich → `pushLocal`.
-- Lokal-only nie synced → `pushLocal`; war synced + Server weg → `vanished`.
-- Multi-Source: eine Sammlung über zwei Quellen, eine Quelle pullt, die andere pusht.
-- Match per `remoteCollectionId` **und** Fallback per Name.
+### Pure unit (test-driven, core) — `CollectionSyncPlanTest`
+One test per path:
+- Server-only → `createLocal` (first connection: local empty, server has 2 collections).
+- Both, server `updatedAt` newer → `pullOverwrite`; local newer → `pushLocal`; equal → `pushLocal`.
+- Local-only never synced → `pushLocal`; was synced + gone on server → `vanished`.
+- Multi-source: one collection across two sources, one source pulls, the other pushes.
+- Match via `remoteCollectionId` **and** fallback via name.
 
-### Mapper-Unit
-- `KomgaMapper.parseIsoUtcMillis` mit `Z` **und** explizitem Offset (`+02:00`) → identischer UTC-Wert.
-- `toRemoteCollection` mappt `lastModifiedDate` korrekt (gesetzt) — Collection + Read-List.
+### Mapper unit
+- `KomgaMapper.parseIsoUtcMillis` with `Z` **and** explicit offset (`+02:00`) → identical UTC value.
+- `toRemoteCollection` maps `lastModifiedDate` correctly (set) — collection + read list.
 
-### SyncManager (Fakes) — `CollectionSyncManagerTest`
-- `fullSync` führt einen gemischten Plan korrekt aus, schreibt Links richtig, gibt `vanished` durch.
-- Best-effort: eine Quelle wirft beim Listen → andere Quelle wird trotzdem gesynct.
+### SyncManager (fakes) — `CollectionSyncManagerTest`
+- `fullSync` executes a mixed plan correctly, writes links correctly, passes `vanished` through.
+- Best-effort: one source throws while listing → the other source is still synced.
 
-### E2E gegen lokale Test-Komga
-- Am Server via `POST /api/v1/collections` eine Sammlung anlegen, die lokal **nicht** existiert →
-  App-Start/Sync → erscheint lokal (Discovery-Beweis).
-- Lokal Member adden → Server hat ihn (Push).
-- Server-seitig Member ändern, dann syncen → lokal übernommen (Pull/LWW).
-- Server-seitig Sammlung löschen → Modal erscheint → „Hier auch löschen" entfernt lokal.
+### E2E against local test Komga
+- On the server via `POST /api/v1/collections` create a collection that **does not** exist locally →
+  app start/sync → appears locally (discovery proof).
+- Add member locally → server has it (push).
+- Change member server-side, then sync → adopted locally (pull/LWW).
+- Delete collection server-side → modal appears → "Delete here too" removes it locally.
 
-## Build-Reihenfolge
+## Build order
 
-1. Naht-Erweiterung: `RemoteCollection.updatedAt` + Komga-DTOs/Mapper (`parseIsoUtcMillis`) + Tests.
-2. Domain: `CollectionSyncLink.updatedAt` exponieren + Room-Mapping durchziehen.
-3. Pure Planner `planCollectionSync` + `CollectionSyncPlanTest` (TDD, zuerst).
-4. `CollectionSyncManager.fullSync()` (Shell) + Fake-Tests; `refresh()` entfernen.
-5. `CollectionsViewModel.fullSync()` + Geräteklassen-Gating + `vanished`-StateFlow; `syncNow` umstellen.
-6. Vanished-`BaseDialog` im Collections-Screen.
-7. E2E gegen lokale Test-Komga; Emulator-Verifikation.
+1. Seam extension: `RemoteCollection.updatedAt` + Komga DTOs/mapper (`parseIsoUtcMillis`) + tests.
+2. Domain: expose `CollectionSyncLink.updatedAt` + pull through Room mapping.
+3. Pure planner `planCollectionSync` + `CollectionSyncPlanTest` (test-driven, first).
+4. `CollectionSyncManager.fullSync()` (shell) + fake tests; remove `refresh()`.
+5. `CollectionsViewModel.fullSync()` + device-class gating + `vanished` StateFlow; switch `syncNow`.
+6. Vanished `BaseDialog` in the collections screen.
+7. E2E against local test Komga; emulator verification.
 
-## Bezug
+## References
 
-- `architecture-seams.md` (Naht A — `RemoteCollection`-Erweiterung im selben Commit nachziehen),
-  `source-agnostic-integration.md` (Quellen-Auflösung über `ActiveSource`),
-  `eink-design-language.md` + `animation-gating.md` (Modal),
-  `big-picture-and-goals.md` (Geräteklassen-Gating statt binärem `isEink`),
-  `roadmap-and-invariants.md` (TDD + E2E pro Feature).
-</content>
-</invoke>
+- `architecture-seams.md` (seam A — pull the `RemoteCollection` extension along in the same commit),
+  `source-agnostic-integration.md` (source resolution via `ActiveSource`),
+  `eink-design-language.md` + `animation-gating.md` (modal),
+  `big-picture-and-goals.md` (device-class gating instead of binary `isEink`),
+  `roadmap-and-invariants.md` (test-driven + E2E per feature).

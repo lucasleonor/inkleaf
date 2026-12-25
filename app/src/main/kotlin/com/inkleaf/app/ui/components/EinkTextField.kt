@@ -25,23 +25,23 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.ui.icons.AppIcons
 
 /**
- * Geteiltes E-Ink-Eingabefeld — ein [OutlinedTextField] mit den projektweit gewünschten
- * Bequemlichkeiten als Trailing-Icons (statt sie in jedem Formular einzeln zu verdrahten,
+ * Shared E-Ink-Input  -  a [OutlinedTextField] with the project-wide desired
+ * Conveniences as Trailing-Icons (instead they in each Formular individual to wired,
  * `shared-structure-before-variants`):
  *
- * - **X-Löschen:** bei nicht-leerem Inhalt ein Schließen-Icon, das den ganzen Feldinhalt leert.
- * - **Auge:** bei [isPassword] ein Sichtbar/Unsichtbar-Umschalter (anzeigen/bearbeiten des Werts).
- * - **Pfeil-Bestätigen:** wenn [onConfirm] gesetzt ist, ein Pfeil-rechts als Inline-Bestätigung
- *   (ersetzt einen separaten Button) — zusätzlich auf der Tastatur als IME-„Los".
+ * - **X-Delete:** at not-empty Content a Close-Icon, the the whole Field clears.
+ * - **Eye:** at [isPassword] a Visible/Invisible-Toggle (display/edit the Value).
+ * - **Arrow-Confirm:** if [onConfirm] set is, a Arrow-right as Inline-Confirmation
+ *   (replaces a separate Button)  -  additional on the Keyboard as IME-"Los".
  *
- * Bei [isPassword] erscheinen Auge **und** X nebeneinander; bei [onConfirm] verdrängt der Pfeil
- * das X (ein einzelnes Bestätigungs-Feld braucht kein Leeren). Das Feld ist immer volle Breite.
+ * At [isPassword] appear Eye **and** X side-by-side; at [onConfirm] displaced the Arrow
+ * the X (a individual Confirmation-Field needs no Empty). The Field is always full Wide.
  *
- * E-Ink-Invarianten: flach, 1.5px-Rand (OutlinedTextField), keine Animation — alle Zustandswechsel
- * sind sofortig. Beschriftungen kommen aus [LocalStrings] (X/Auge) bzw. vom Aufrufer ([confirmLabel]).
+ * E-Ink-Invariants: flat, 1.5px-Rand (OutlinedTextField), no Animation  -  all State
+ * are immediate. Labels come out [LocalStrings] (X/Eye) or from Caller ([confirmLabel]).
  *
- * Der [modifier] wird auf das Feld gelegt (vor `fillMaxWidth`) — so können Aufrufer z. B. die
- * Autofill-Verdrahtung (`onGloballyPositioned`/`onFocusChanged`) durchreichen.
+ * The [modifier] becomes on the Feld placed (before `fillMaxWidth`)  -  so can Caller e.g. the
+ * Autofill-Wiring (`onGloballyPositioned`/`onFocusChanged`) pass.
  */
 @Composable
 fun EinkTextField(

@@ -3,15 +3,15 @@ package com.inkleaf.ui.slots
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** Die einzelnen Settings-Sektionen. Reihenfolge = Sidebar-/Accordion-Reihenfolge. */
+/** The individual settings sections. Order = sidebar/accordion order. */
 enum class SettingsSectionId { CONNECTION, APPEARANCE, COLOR_FILTER, READER, EINK_DYNAMICS, DOWNLOADS, LANGUAGE, STATISTICS, ABOUT }
 
 /**
- * Eine Settings-Sektion: Metadaten + such-Terme + ihr Inhalt.
+ * A settings section: metadata + search terms + its content.
  *
- * @param scrollable false, wenn die Sektion ihr eigenes Scrollen verwaltet (z. B. Farbfilter
- *   pinnt die Vorschau und scrollt nur die Regler) — der Host gibt dann eine gebundene Höhe
- *   statt selbst zu scrollen.
+ * @param scrollable false when the section manages its own scrolling (e.g. color filter
+ *   pins the preview and scrolls only the sliders) — the host then provides a bound height
+ *   instead of scrolling itself.
  */
 data class SettingsSection(
     val id: SettingsSectionId,

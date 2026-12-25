@@ -7,9 +7,9 @@ import com.inkleaf.domain.color.applyPixelPipeline
 import com.inkleaf.domain.model.ColorProfile
 
 /**
- * Coil-Transformation: wendet die volle E-Ink-Pixel-Pipeline ([applyPixelPipeline]) auf das
- * dekodierte Seiten-Bitmap an. Nur an Reader-Seiten-Requests hängen (nie an Cover). Der
- * [cacheKey] enthält alle Profil-Werte → Coil cacht das Ergebnis pro Bild+Profil (einmal rechnen).
+ * Coil-Transformation: turns the full E-Ink-Pixel-Pipeline ([applyPixelPipeline]) on the
+ * decoded pages bitmap. Only an Reader-Pages-Requests depend (never an Cover). The
+ * [cacheKey] contains all Profile-Values → Coil cache the Result per Picture+Profile (ONCE compute).
  */
 class ColorPipelineTransformation(private val profile: ColorProfile) : Transformation {
 

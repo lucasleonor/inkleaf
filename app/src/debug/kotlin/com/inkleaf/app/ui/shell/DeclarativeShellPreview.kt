@@ -18,18 +18,18 @@ import com.inkleaf.ui.shell.ShellDestinationId
 import com.inkleaf.ui.shell.ShellNavStyle
 
 /**
- * Swap-Beweis: **dieselbe** [AppShellState] wird einmal als Drawer- und einmal als Bottom-Bar-Skelett
- * gerendert — allein der [ShellDescriptor] schaltet das Skelett. Belegt den 1→3-Pfad in-tree: ein
- * externer Pack (L2) müsste nur den Deskriptor liefern, der Renderer ([DeclarativeShell]) bleibt.
- * NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: the **same** [AppShellState] is rendered once as a drawer and once as a bottom-bar
+ * skeleton — only the [ShellDescriptor] switches the skeleton. Proves the 1→3 path in-tree: an
+ * external pack (L2) would only have to supply the descriptor, the renderer ([DeclarativeShell])
+ * stays. ONLY debug/preview, not a user setting.
  */
 private fun previewShellState(): AppShellState {
     val destinations = listOf(
-        ShellDestination(ShellDestinationId.LIBRARY, AppIcons.Library, "Bibliothek", header = null) {
-            Box(Modifier.fillMaxSize()) { Text("Bibliothek-Inhalt", Modifier.padding(16.dp)) }
+        ShellDestination(ShellDestinationId.LIBRARY, AppIcons.Library, "Library", header = null) {
+            Box(Modifier.fillMaxSize()) { Text("Library content", Modifier.padding(16.dp)) }
         },
-        ShellDestination(ShellDestinationId.GROUPS, AppIcons.Groups, "Gruppen", header = null) {
-            Box(Modifier.fillMaxSize()) { Text("Gruppen-Inhalt", Modifier.padding(16.dp)) }
+        ShellDestination(ShellDestinationId.GROUPS, AppIcons.Groups, "Groups", header = null) {
+            Box(Modifier.fillMaxSize()) { Text("Groups content", Modifier.padding(16.dp)) }
         },
     )
     return AppShellState(

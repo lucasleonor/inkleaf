@@ -148,7 +148,7 @@ class PluginsViewModel @Inject constructor(
         _readmeState.value = ReadmeState.Empty
     }
 
-    /** Gefilterte, anzeigefertige Sicht: installiert oben, entdeckt unten, Divider-Flag. */
+    /** Filtered, display-ready Sicht: installed top, discovered bottom, Divider-Flag. */
     @Suppress("UNCHECKED_CAST")
     val visible: StateFlow<VisibleRows> =
         combine(
@@ -178,15 +178,15 @@ class PluginsViewModel @Inject constructor(
             visibleRows(installedEntries, disc, q, f)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VisibleRows(emptyList(), emptyList(), false))
 
-    /** Tab-`onResume`: lokaler Re-Scan über den Koordinator (kein Netz) — entdeckt Install/Uninstall,
-     *  prunt Verwaistes, zieht Entdeckungs-Install-States nach. Sync-Entscheidung liegt im Koordinator. */
+    /** Tab-`onResume`: local Re-Scan over the Coordinator (no Network)  -  discovered Install/Uninstall,
+     *  prunt Orphaned, pulls Discovery-Install-States after. Sync-Decision lies in Coordinator. */
     fun rescanLocal() = viewModelScope.launch { coordinator.onPluginsTabResumed() }.let {}
 
-    /** True while [reload] runs — drives the spinning reload button. */
+    /** True while [reload] runs  -  drives the spinning reload button. */
     private val _reloading = MutableStateFlow(false)
     val reloading: StateFlow<Boolean> = _reloading.asStateFlow()
 
-    /** Reload-Button: Netz-Repo-Fetch + lokaler Scan über den Koordinator. */
+    /** Reload-Button: Network-Repo-Fetch + local Scan over the Coordinator. */
     fun reload() = viewModelScope.launch {
         _reloading.holdSpinning { coordinator.onManualReload() }
     }.let {}
@@ -197,7 +197,7 @@ class PluginsViewModel @Inject constructor(
     /**
      * Sideloads a user-picked local APK (any plugin kind) from a SAF document [uri]. Copies the
      * content stream to a cache file and commits it through the shared [ApkSessionInstaller] (the OS
-     * install dialog confirms). No fingerprint check: the file is user-chosen, not from a repo index —
+     * install dialog confirms). No fingerprint check: the file is user-chosen, not from a repo index  - 
      * the repo install path keeps its fingerprint gate. The tab re-scan on resume discovers it; the
      * font license gate (`scanLocal`) and source-plugin TOFU still apply at discovery/registration.
      */
@@ -219,9 +219,9 @@ class PluginsViewModel @Inject constructor(
     fun setOfficialEnabled(enabled: Boolean) = viewModelScope.launch { catalog.setOfficialEnabled(enabled) }.let {}
 
     /**
-     * Persistiert eine bestätigte Plugin-Quelle als [ServerConfig] (kind = PLUGIN). Extras tragen
-     * neben den Nutzerwerten die reservierten Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin).
-     * Nach dem Speichern Sync anstoßen (neue Sammlungen pullen).
+     * Persisted a confirmed Plugin-Source as [ServerConfig] (kind = PLUGIN). Extras carry
+     * next the User the reserved Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin).
+     * After the Save Sync trigger (new Collections pullen).
      */
     fun addPluginSource(plugin: DiscoveredPlugin, values: Map<String, String>) = viewModelScope.launch {
         servers.save(pluginServerConfig(plugin, values))
@@ -229,16 +229,16 @@ class PluginsViewModel @Inject constructor(
     }.let {}
 
     /**
-     * Importiert ein Preset eines Plugins als getaggtes Profil (builtIn bleibt false,
-     * `pluginPackage` markiert es als Plugin-eigen → in der UI nicht editierbar). Inkompatible/
-     * fehlerhafte Specs werden still verworfen (ABI-/Wert-Validierung in ColorPresetImporter).
+     * Imported a Preset a Plugins as tagged Profile (builtIn remains false,
+     * `pluginPackage` marked it as Plugin-own → in the UI not editable). Incompatible/
+     * erroneous Specs are still discarded (ABI-/Value-Validation in ColorPresetImporter).
      */
     fun importPreset(pkg: String, spec: ColorPresetSpec) = viewModelScope.launch {
         val profile = ColorPresetImporter.toProfileOrNull(spec) ?: return@launch
         colorProfiles.upsert(profile.copy(pluginPackage = pkg))
     }.let {}
 
-    /** Entfernt ein einzeln importiertes Plugin-Profil wieder (per id). */
+    /** Removed a individual imported Plugin-Profile again (per id). */
     fun removeImportedProfile(profile: ColorProfile) = viewModelScope.launch {
         colorProfiles.delete(profile.id)
     }.let {}
@@ -247,8 +247,8 @@ class PluginsViewModel @Inject constructor(
      * Parsed config schema for a data-only plugin, or null if none declared.
      *
      * For the panel-model plugin we enforce a sane built-in `min_confidence` field
-     * ([PANEL_MIN_CONFIDENCE_FIELD]): the in-app slider then always has correct bounds (0.10–0.95)
-     * and the 0.55 default, regardless of what the external plugin's `config.json` declares — a
+     * ([PANEL_MIN_CONFIDENCE_FIELD]): the in-app slider then always has correct bounds (0.10-0.95)
+     * and the 0.55 default, regardless of what the external plugin's `config.json` declares  -  a
      * broken/missing range previously left the slider pinned at its minimum. Any other fields the
      * plugin declares are preserved.
      */
@@ -259,7 +259,7 @@ class PluginsViewModel @Inject constructor(
         return ConfigSchema(listOf(PANEL_MIN_CONFIDENCE_FIELD) + others)
     }
 
-    /** Returns the currently saved values for all schema fields (falls back to field defaults). */
+    /** Returns the currently saved values for all schema fields (that back to field defaults). */
     suspend fun savedConfig(pkg: String, schema: ConfigSchema): Map<String, String> =
         schema.fields.associate { f -> f.key to (settings.pluginConfig(pkg, f.key).first() ?: f.default) }
 

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Verteilt physische Tasten-Events (Volume = Blättern) an den aktiven Reader. */
+/** Distributed physical Tasten-Events (Volume = Scroll) to the active Reader. */
 @Singleton
 class HardwareButtonBus @Inject constructor() {
     private val _events = MutableSharedFlow<ButtonEvent>(extraBufferCapacity = 8)

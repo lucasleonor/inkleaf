@@ -14,7 +14,7 @@ class SeriesFilterTest {
         series("Berserk", ContentType.MANGA),
         series("Saga", ContentType.COMIC),
         series("Tower", ContentType.WEBTOON),
-        series("Roman ohne Typ", null),
+        series("Novel without type", null),
     )
 
     @Test fun `empty query and empty filter returns all`() {
@@ -56,10 +56,10 @@ class SeriesFilterTest {
     }
 
     @Test fun `query matches untyped series when filter is empty`() {
-        assertEquals(listOf("Roman ohne Typ"), filterSeries(all, "Roman", emptySet()).map { it.title })
+        assertEquals(listOf("Novel without type"), filterSeries(all, "Novel", emptySet()).map { it.title })
     }
 
-    // --- Fuzzy / Tippfehler-Toleranz ---
+    // --- Fuzzy / typo tolerance ---
 
     @Test fun `typo within a long token still matches`() {
         // "berserc" -> "berserk": one substitution, token length 7 -> tolerance 2.
@@ -84,10 +84,10 @@ class SeriesFilterTest {
         assertEquals(listOf("Tower of God"), filterSeries(list, "towr god", emptySet()).map { it.title })
     }
 
-    // --- typeOf-Injektion: Filter nutzt den hereingereichten effektiven Typ (= das Tag) ---
+    // --- typeOf injection: filter uses the passed-in effective type (= the tag) ---
 
     @Test fun `filter uses injected effective type not the override field`() {
-        // Serien OHNE contentTypeOverride, Typ kommt von außen (z. B. Bibliotheks-Default).
+        // Series WITHOUT contentTypeOverride, type comes from outside (e.g. library default).
         val list = listOf(series("Tower of God"), series("Berserk"))
         val effective = mapOf("Tower of God" to ContentType.WEBTOON, "Berserk" to ContentType.MANGA)
         assertEquals(
@@ -97,14 +97,14 @@ class SeriesFilterTest {
     }
 
     @Test fun `series with unknown effective type falls out under active filter`() {
-        val list = listOf(series("Ohne Tag"))
+        val list = listOf(series("Without tag"))
         assertEquals(
             emptyList<String>(),
             filterSeries(list, "", setOf(ContentType.WEBTOON), typeOf = { null }).map { it.title },
         )
     }
 
-    // --- Heruntergeladen-Filter ---
+    // --- Downloaded filter ---
 
     @Test fun `downloaded filter keeps only locally available series`() {
         val downloaded = setOf("Berserk")
@@ -121,7 +121,7 @@ class SeriesFilterTest {
 
     @Test fun `downloaded combines with type and query`() {
         val downloaded = setOf("Berserk", "Saga")
-        // Typ Manga + heruntergeladen → nur Berserk (Saga ist Comic).
+        // Type manga + downloaded → only Berserk (Saga is a comic).
         assertEquals(
             listOf("Berserk"),
             filterSeries(

@@ -1,31 +1,31 @@
-# Design: Kapitel-Ansicht Liste ↔ Kachel-Gitter (global persistiert)
+# Design: Chapter view list ↔ tile grid (globally persisted)
 
-**Datum:** 2026-06-07
-**Status:** Freigegeben (Brainstorming)
-**Betrifft:** Serien-Detail-Ansicht (`SeriesDetailScreen`), Settings-Persistenz, i18n
+**Date:** 2026-06-07
+**Status:** Approved (brainstorming)
+**Affects:** Series detail view (`SeriesDetailScreen`), settings persistence, i18n
 
-## Problem & Ziel
+## Problem & goal
 
-Die Serien-Detail-Ansicht zeigt die Kapitel aktuell als reine Textliste
-(`ChapterRow`) unter einem **kollabierbaren** Kapitel-Header. Zwei Defizite:
+The series detail view currently shows the chapters as a pure text list
+(`ChapterRow`) under a **collapsible** chapter header. Two deficits:
 
-1. Das Ein-/Ausklappen der Kapitelliste ist überflüssig — es ergibt nie Sinn,
-   die Kapitel zu verbergen.
-2. Viele Kapitel haben ein eigenes Cover, das ungenutzt bleibt.
+1. Collapsing/expanding the chapter list is superfluous — it never makes sense
+   to hide the chapters.
+2. Many chapters have their own cover that remains unused.
 
-Ziel: ein **Umschalter Liste ⇄ Kachel-Gitter**. Im Kachel-Modus erscheint je
-Kapitel das eigene Cover in einem adaptiven Gitter, mit Status-/Aktions-Icons als
-**Ecken-Overlays**. Der gewählte Modus gilt **global** und wird wie die anderen
-Settings persistiert.
+Goal: a **list ⇄ tile-grid toggle**. In tile mode, each chapter
+shows its own cover in an adaptive grid, with status/action icons as
+**corner overlays**. The chosen mode applies **globally** and is persisted like the other
+settings.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Kein Modus-Wechsel pro Serie (nur global).
-- Keine Änderung am Listen-Modus (`ChapterRow` bleibt funktional unverändert).
-- Keine neue Cover-Abstraktion in `domain` (siehe Naht-A-Hinweis).
-- Keine Animation am Toggle/Grid (E-Ink, Ghosting).
+- No per-series mode switch (global only).
+- No change to list mode (`ChapterRow` stays functionally unchanged).
+- No new cover abstraction in `domain` (see seam-A note).
+- No animation on the toggle/grid (E-Ink, ghosting).
 
-## Architektur-Überblick
+## Architecture overview
 
 ```
 SettingsRepository (domain)  ── chapterViewMode: Flow<String>  ("LIST"|"GRID")
@@ -34,63 +34,63 @@ RoomSettingsRepository (data) ── Key "chapter_view_mode", Default "LIST"
         ↓
 SettingsViewModel (app)      ── StateFlow<String> + setChapterViewMode(mode)
         ↓
-SeriesDetailScreen           ── liest Modus, rendert EIN LazyVerticalGrid:
+SeriesDetailScreen           ── reads mode, renders ONE LazyVerticalGrid:
                                  LIST → ChapterRow (full-span)
-                                 GRID → ChapterTile (adaptive Zelle)
+                                 GRID → ChapterTile (adaptive cell)
 ```
 
-## Komponenten im Detail
+## Components in detail
 
 ### 1. Setting `chapterViewMode`
 
-Exakt das bestehende `webtoonOverlapPercent`-Muster:
+Exactly the existing `webtoonOverlapPercent` pattern:
 
 - **`SettingsRepository`** (domain): `val chapterViewMode: Flow<String>` +
   `suspend fun setChapterViewMode(mode: String)`.
-- **`RoomSettingsRepository`** (data): Key-Konstante `KEY_CHAPTER_VIEW_MODE =
+- **`RoomSettingsRepository`** (data): key constant `KEY_CHAPTER_VIEW_MODE =
   "chapter_view_mode"`. Flow: `dao.observe(KEY).map { it ?: "LIST" }`. Setter:
-  `dao.put(SettingEntity(KEY, mode))`. **Keine** Room-Schema-Migration nötig —
-  die `settings`-Tabelle ist generisch (key/value).
+  `dao.put(SettingEntity(KEY, mode))`. **No** Room schema migration needed —
+  the `settings` table is generic (key/value).
 - **`SettingsViewModel`** (app): `val chapterViewMode =
   settings.chapterViewMode.stateIn(viewModelScope, Eagerly, "LIST")` +
   `fun setChapterViewMode(mode: String)`.
 
-Wert ist ein String (`"LIST"`/`"GRID"`), konsistent mit den anderen Settings
-(themeMode, displayMode sind ebenfalls String-Enums). Default `"LIST"` =
-heutiges Verhalten.
+Value is a string (`"LIST"`/`"GRID"`), consistent with the other settings
+(themeMode, displayMode are also string enums). Default `"LIST"` =
+today's behavior.
 
-### 2. Header-Umbau — Einklappen raus, Toggle rein
+### 2. header refactor — collapse out, toggle in
 
 `ChaptersSectionHeader`:
 
-- **Entfernt:** `expanded`/`onToggle`-Parameter, das `clickable` auf der Zeile,
-  die `ExpandLess`/`ExpandMore`-Icon-Logik.
-- **Entfernt in `SeriesDetailContent`:** `chaptersExpanded`-State, die
-  `AnimatedVisibility`-Wrapper um die Kapitelliste. Kapitel sind immer sichtbar.
-- **Neu:** rechts in der Header-Zeile (wo das Expand-Icon saß) ein
-  **Toggle-`IconButton`**: `Outlined.ViewList` wenn aktuell GRID (tippt → LIST),
-  `Outlined.GridView` wenn aktuell LIST (tippt → GRID). 24dp, `onSurface`.
-  contentDescription lokalisiert.
+- **Removed:** `expanded`/`onToggle` parameters, the `clickable` on the row,
+  the `ExpandLess`/`ExpandMore` icon logic.
+- **Removed in `SeriesDetailContent`:** the `chaptersExpanded` state, the
+  `AnimatedVisibility` wrappers around the chapter list. Chapters are always visible.
+- **New:** on the right in the header row (where the expand icon was) a
+  **toggle `IconButton`**: `Outlined.ViewList` when currently GRID (tap → LIST),
+  `Outlined.GridView` when currently LIST (tap → GRID). 24dp, `onSurface`.
+  contentDescription localized.
 
-### 3. EIN LazyVerticalGrid statt LazyColumn
+### 3. ONE LazyVerticalGrid instead of LazyColumn
 
-Wichtig: `LazyVerticalGrid` darf **nicht** in `LazyColumn` verschachtelt werden
-(doppeltes Scrollen). Lösung: der gesamte Detail-Screen wird **ein**
+Important: `LazyVerticalGrid` must **not** be nested in a `LazyColumn`
+(double scrolling). Solution: the entire detail screen becomes **one**
 `LazyVerticalGrid(GridCells.Adaptive(minSize = 150.dp))`:
 
-- **Hero-Card** → `item(span = { GridItemSpan(maxLineSpan) })` (volle Breite).
-- **Kapitel-Header** → `item(span = full)`.
-- **LIST-Modus:** jede `ChapterRow` als `item(span = full)` + `HorizontalDivider`.
-  Bestehende `ChapterRow` unverändert wiederverwendet.
-- **GRID-Modus:** jedes `ChapterTile` als normale Zelle (`items(books)`),
-  Abstand `EinkTokens.tileGap` (8dp), Ränder `screenPadding`.
+- **Hero card** → `item(span = { GridItemSpan(maxLineSpan) })` (full width).
+- **Chapter header** → `item(span = full)`.
+- **LIST mode:** each `ChapterRow` as `item(span = full)` + `HorizontalDivider`.
+  Existing `ChapterRow` reused unchanged.
+- **GRID mode:** each `ChapterTile` as a normal cell (`items(books)`),
+  spacing `EinkTokens.tileGap` (8dp), padding `screenPadding`.
 
-`GridCells.Adaptive(150.dp)` ergibt auf 1264px @ ~1.875 Dichte (≈674dp Breite)
-rund 4 Spalten und skaliert robust auf andere Geräte.
+`GridCells.Adaptive(150.dp)` yields on 1264px @ ~1.875 density (≈674dp width)
+around 4 columns and scales robustly to other devices.
 
-### 4. Neue Composable `ChapterTile`
+### 4. New composable `ChapterTile`
 
-Signatur analog `ChapterRow` (gleiche Callbacks/State):
+Signature analogous to `ChapterRow` (same callbacks/state):
 
 ```
 ChapterTile(
@@ -104,66 +104,66 @@ ChapterTile(
 )
 ```
 
-Aufbau:
+Structure:
 
-- **`Column`**, ganze Kachel auf `surfaceVariant` wenn `isSelected` (sonst
-  `surface`) — gleiche Selektions-Sprache wie `ChapterRow`.
-- **Cover-`Box`**: `FilteredAsyncImage` (E-Ink-Farbfilter via `LocalImageFilter`),
-  `aspectRatio(2f/3f)`, `ContentScale.Crop`, 1.5dp `outlineVariant`-Border,
-  Radius `EinkTokens.tileRadius` (10dp). URL wie das bestehende Series-Cover
-  gebaut (`SeriesHeroCard`-Muster).
-  - **Ecken-Overlays — kontraststark auf jedem Kaleido-Cover:** kein nacktes Icon,
-    sondern ein **opaker Chip** — `surface`-Fläche + 1.5dp `outlineVariant`-Border,
-    Radius 6dp, **Outlined**-Icon ~18dp `onSurface`.
-    - **oben-rechts** (`Alignment.TopEnd`): vertikal gestapelt — Lesezeichen
-      (`Outlined.Bookmark`, wenn `showBookmark`) oben, Häkchen (`Outlined.Check`,
-      wenn `readCompleted`) darunter. Nur was zutrifft.
-    - **unten-rechts** (`Alignment.BottomEnd`): Aktions-Chip, 36dp Touch-Target —
-      `isDownloading` → Spinner (`LoadingIndicator`); `isLocal` → `Outlined.Delete`
-      (`onRemoveDownload`); sonst `Outlined.CloudDownload` (`onDownload`).
-- **Titel-Zeile** unter dem Cover: Nummer fett + Titel, `bodySmall`, max. 2 Zeilen,
-  `TextOverflow.Ellipsis`, `onSurface`. Bold wenn `isSelected`.
-- **Gesten:** tap = `onOpen`; long-press = `EinkActionMenu` mit
-  gelesen/ungelesen (identisch zu `ChapterRow`).
+- **`Column`**, whole tile on `surfaceVariant` when `isSelected` (else
+  `surface`) — same selection language as `ChapterRow`.
+- **Cover `Box`**: `FilteredAsyncImage` (E-Ink color filter via `LocalImageFilter`),
+  `aspectRatio(2f/3f)`, `ContentScale.Crop`, 1.5dp `outlineVariant` border,
+  radius `EinkTokens.tileRadius` (10dp). URL built like the existing series cover
+  (`SeriesHeroCard` pattern).
+  - **Corner overlays — high-contrast on every Kaleido cover:** no bare icon,
+    but an **opaque chip** — `surface` background + 1.5dp `outlineVariant` border,
+    radius 6dp, **Outlined** icon ~18dp `onSurface`.
+    - **top-right** (`Alignment.TopEnd`): stacked vertically — bookmark
+      (`Outlined.Bookmark`, when `showBookmark`) on top, checkmark (`Outlined.Check`,
+      when `readCompleted`) below. Only what applies.
+    - **bottom-right** (`Alignment.BottomEnd`): action chip, 36dp touch target —
+      `isDownloading` → spinner (`LoadingIndicator`); `isLocal` → `Outlined.Delete`
+      (`onRemoveDownload`); otherwise `Outlined.CloudDownload` (`onDownload`).
+- **Title row** below the cover: number bold + title, `bodySmall`, max. 2 lines,
+  `TextOverflow.Ellipsis`, `onSurface`. Bold when `isSelected`.
+- **Gestures:** tap = `onOpen`; long-press = `EinkActionMenu` with
+  read/unread (identical to `ChapterRow`).
 
-### 5. i18n (DE + EN, echte Umlaute)
+### 5. i18n (DE + EN, real umlauts)
 
-Neue `Strings`-Keys:
+New `Strings` keys:
 
-- `chapterViewSwitchToGrid` — DE „Kachelansicht" / EN „Grid view"
-  (contentDescription wenn aktuell Liste).
-- `chapterViewSwitchToList` — DE „Listenansicht" / EN „List view"
-  (contentDescription wenn aktuell Gitter).
+- `chapterViewSwitchToGrid` — DE "Grid view" / EN "Grid view"
+  (contentDescription when currently list).
+- `chapterViewSwitchToList` — DE "List view" / EN "List view"
+  (contentDescription when currently grid).
 
-Bestehende Keys (`download`, `removeDownload`, `resumeHere`, `statusRead`,
-`markRead`, `markUnread`) werden in `ChapterTile` wiederverwendet.
+Existing keys (`download`, `removeDownload`, `resumeHere`, `statusRead`,
+`markRead`, `markUnread`) are reused in `ChapterTile`.
 
-## Naht-A-Hinweis (akzeptierte Konsistenz)
+## Seam-A note (accepted consistency)
 
-Die Cover-URL wird in der UI aus `serverConfig.baseUrl` gebaut
-(`"${baseUrl}books/${remoteId}/thumbnail"`) — Komga-spezifisches URL-Schema.
-Das **spiegelt 1:1** das bereits existierende Series-Cover-Muster in
-`SeriesHeroCard`. Bewusste Entscheidung: Konsistenz mit dem vorhandenen Code
-statt einer neuen Cover-Abstraktion in `domain`. Wird der per-Buch-Cover-Abruf
-später quellen-agnostisch gebraucht, ist das ein eigener Refactor entlang Naht A
-(`source-extensibility.md`, Kochrezept A) — nicht Teil dieses Specs.
+The cover URL is built in the UI from `serverConfig.baseUrl`
+(`"${baseUrl}books/${remoteId}/thumbnail"`) — Komga-specific URL schema.
+This **mirrors 1:1** the already existing series cover pattern in
+`SeriesHeroCard`. Deliberate decision: consistency with the existing code
+instead of a new cover abstraction in `domain`. If the per-book cover fetch
+is needed source-agnostically later, that is a separate refactor along seam A
+(`source-extensibility.md`, recipe A) — not part of this spec.
 
 ## Testing
 
-- **Unit (TDD, zuerst):** `RoomSettingsRepository` — `chapterViewMode` liefert
-  Default `"LIST"` ohne gesetzten Wert; nach `setChapterViewMode("GRID")` liefert
-  der Flow `"GRID"`. (Muster wie bestehende Settings-Tests.)
-- **E2E:** Screenshot der Detail-Ansicht im Listen-Modus, Toggle, Screenshot im
-  Kachel-Modus — gegen die lokale Test-Komga (Emulator `eink_test`,
-  1264×1680@300). Verifiziert: Toggle schaltet, Cover + Ecken-Overlays sichtbar,
-  Persistenz über Re-Open.
+- **Unit (test-driven, first):** `RoomSettingsRepository` — `chapterViewMode` returns
+  default `"LIST"` with no value set; after `setChapterViewMode("GRID")` the
+  flow returns `"GRID"`. (Pattern like existing settings tests.)
+- **E2E:** Screenshot of the detail view in list mode, toggle, screenshot in
+  tile mode — against the local test Komga (emulator `eink_test`,
+  1264×1680@300). Verified: toggle switches, cover + corner overlays visible,
+  persistence across re-open.
 
-## E-Ink-Konformität (Checkliste)
+## E-Ink conformity (checklist)
 
-- Tokens aus `EinkTokens`/`colorScheme`, keine Magic-Werte.
-- **Outlined**-Icons durchgängig in der neuen Kachel.
-- Rahmen ≥ 1.5dp `outlineVariant` (auf E-Ink sichtbar).
-- Keine Animationen/Schatten/Verläufe; Toggle = sofortiger State-Wechsel.
-- Teil-Update statt Voll-Reload: Toggle ist reiner Settings-Flow, kein
-  `Loading`-Durchlauf; `SeriesDetailViewModel`-Override-Muster bleibt unangetastet.
+- Tokens from `EinkTokens`/`colorScheme`, no magic values.
+- **Outlined** icons throughout the new tile.
+- Borders ≥ 1.5dp `outlineVariant` (visible on E-Ink).
+- No animations/shadows/gradients; toggle = immediate state change.
+- Partial update instead of full reload: the toggle is a pure settings flow, no
+  `Loading` pass; `SeriesDetailViewModel` override pattern stays untouched.
 ```

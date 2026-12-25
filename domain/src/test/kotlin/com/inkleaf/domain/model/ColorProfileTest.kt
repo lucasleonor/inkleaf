@@ -11,7 +11,7 @@ class ColorProfileTest {
     )
 
     @Test
-    fun `neutrales Profil ist isNeutral und braucht keine Pixel-Pipeline`() {
+    fun `neutral profile is isNeutral and needs no pixel pipeline`() {
         val p = base()
         assertTrue(p.isLinearNeutral)
         assertFalse(p.needsPixelPipeline)
@@ -19,7 +19,7 @@ class ColorProfileTest {
     }
 
     @Test
-    fun `nur lineare Werte gesetzt braucht keine Pixel-Pipeline`() {
+    fun `only linear values set needs no pixel pipeline`() {
         val p = base().copy(saturation = 1.4f)
         assertFalse(p.isLinearNeutral)
         assertFalse(p.needsPixelPipeline)
@@ -27,12 +27,12 @@ class ColorProfileTest {
     }
 
     @Test
-    fun `Gamma ungleich 1 braucht die Pixel-Pipeline`() {
+    fun `gamma not equal to 1 needs the pixel pipeline`() {
         assertTrue(base().copy(gamma = 1.2f).needsPixelPipeline)
     }
 
     @Test
-    fun `Levels Unsharp und Dither lösen die Pixel-Pipeline aus`() {
+    fun `levels unsharp and dither trigger the pixel pipeline`() {
         assertTrue(base().copy(blackPoint = 0.05f).needsPixelPipeline)
         assertTrue(base().copy(whitePoint = 0.9f).needsPixelPipeline)
         assertTrue(base().copy(sharpenAmount = 0.5f).needsPixelPipeline)

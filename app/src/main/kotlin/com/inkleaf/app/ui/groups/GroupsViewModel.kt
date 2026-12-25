@@ -32,10 +32,10 @@ data class GroupsUiState(
 )
 
 /**
- * Eine im Bibliotheks-Modal wählbare Container-Option, quellen-getaggt. [container] `null` = die
- * ganze Quelle (Quellen ohne auflistbare Container, z. B. OPDS/lokal). So kann eine App-Bibliothek
- * Container **mehrerer** Quellen bündeln (Naht A: `Shelf.sources` ist eine Liste) — nicht nur der
- * ersten. Siehe R2 / source-agnostic-integration.
+ * A in Library-Modal selectable Container-Option, sources-tagged. [container] `null` = the
+ * whole Source (Sources without listable Container, e.g. OPDS/local). So can a App-Library
+ * Container **several** Sources bundle (Seam A: `Shelf.sources` is a List)  -  not only the
+ * first. See R2 / source-agnostic-integration.
  */
 data class ContainerOption(
     val sourceId: Long,
@@ -44,9 +44,9 @@ data class ContainerOption(
 )
 
 /**
- * Reine Abbildung der im Modal gewählten [ContainerOption]s auf [ShelfSource]s: nach `sourceId`
- * gruppiert, eine „ganze Quelle"-Option (container == null) ergibt eine leere `containerIds`-Liste
- * (= ganze Quelle). Reihenfolge stabil nach erster Nennung je Quelle.
+ * Pure Mapping the in Modal selected [ContainerOption]s on [ShelfSource]s: after `sourceId`
+ * grouped, a "whole Source"-Option (container == null) results a empty `containerIds`-List
+ * (= whole Source). Order stable after first Mention je Source.
  */
 internal fun buildShelfSources(selected: List<ContainerOption>): List<ShelfSource> =
     selected.groupBy { it.sourceId }.map { (sourceId, opts) ->
@@ -62,7 +62,7 @@ class GroupsViewModel @Inject constructor(
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    /** Anzeigemodus des Bibliotheken-Tabs (Liste/Kachel/große Kachel), persistiert. Default LIST. */
+    /** Display the Libraries-Tabs (List/Tile/big Tile), persisted. Default LIST. */
     val viewMode: StateFlow<String> =
         settings.librariesViewMode.stateIn(viewModelScope, SharingStarted.Eagerly, "LIST")
 
@@ -80,19 +80,19 @@ class GroupsViewModel @Inject constructor(
     private val _options = MutableStateFlow<List<ContainerOption>>(emptyList())
     val options: StateFlow<List<ContainerOption>> = _options
 
-    /** Erste bis zu 4 Cover je Bibliothek (shelfId → Cover) für das Collage-Grid. */
+    /** First until to 4 Cover je Library (shelfId → Cover) for the Collage-Grid. */
     private val _covers = MutableStateFlow<Map<Long, List<SourceCover>>>(emptyMap())
     val covers: StateFlow<Map<Long, List<SourceCover>>> = _covers
 
     /**
-     * Lädt für jede Bibliothek die ersten vier Titel und cacht deren Cover-URLs.
-     * Wird bei Änderung der Bibliotheksliste vom Screen angestoßen.
+     * Loads for each Library the first four Title and cache whose Cover-URLs.
+     * Becomes at Change the Library from Screen triggered.
      */
     fun loadCovers() {
         viewModelScope.launch {
             state.value.shelves.forEach { shelf ->
-                // Multi-source: jede Quelle (Naht A) des Regals über ihre `sourceId` auflösen
-                // und ihre ersten Cover beisteuern — bis zu 4 über alle Quellen des Regals.
+                // Multi-source: each Source (Seam A) the Shelf over their `sourceId` resolve
+                // and their first Cover contribute  -  until to 4 over all Sources the Shelf.
                 val covers = shelf.sources.flatMap { ss ->
                     val source = active.get(ss.sourceId) ?: return@flatMap emptyList()
                     runCatching {
@@ -107,10 +107,10 @@ class GroupsViewModel @Inject constructor(
     }
 
     /**
-     * Sammelt die Container **aller** aktiven Quellen (Naht A) für das Modal — jede getaggt mit
-     * ihrer `sourceId`. Eine Quelle ohne auflistbare Container ([ContainerSource] nicht implementiert)
-     * steuert eine „ganze Quelle"-Option bei (container == null). So kann eine Bibliothek Container
-     * mehrerer Quellen bündeln, statt nur an der ersten zu hängen.
+     * Collects the Container **aller** active Sources (Seam A) for the Modal  -  each tagged with
+     * their `sourceId`. A Source without listable Container ([ContainerSource] not implemented)
+     * controls a "whole Source"-Option at (container == null). So can a Library Container
+     * several Sources bundle, instead only to the first to depend.
      */
     fun loadContainers() {
         viewModelScope.launch {
@@ -130,8 +130,8 @@ class GroupsViewModel @Inject constructor(
     }
 
     /**
-     * Erstellt (id == 0) oder aktualisiert eine App-Bibliothek aus den gewählten [ContainerOption]s.
-     * Die Quellenzuordnung folgt der Auswahl (pro Quelle eine [ShelfSource]) — nicht der ersten Quelle.
+     * Creates (id == 0) or updates a App-Library out the selected [ContainerOption]s.
+     * The Source follows the Selection (per Source a [ShelfSource])  -  not the first Source.
      */
     fun saveGroup(id: Long, name: String, selected: List<ContainerOption>, defaultContentType: ContentType?) {
         val sources = buildShelfSources(selected)

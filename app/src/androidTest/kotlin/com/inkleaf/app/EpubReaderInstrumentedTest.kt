@@ -12,12 +12,12 @@ import org.junit.runner.RunWith
 class EpubReaderInstrumentedTest {
 
     @Test
-    fun rendert_epub_von_komga() = runTest {
+    fun renders_epub_from_komga() = runTest {
         val source = KomgaSourceProvider().from(LocalTestServer.config(name = "T"))!!
         val bytes = source.downloadFile("0QKW4K6NW233C")     // Novels/mistborn.epub
         assertTrue("epub bytes", bytes.size > 500)
         val doc = MupdfDocumentFactory().open(bytes, ".epub")
-        assertTrue("seiten > 0", doc.pageCount() > 0)
+        assertTrue("pages > 0", doc.pageCount() > 0)
         val page = doc.renderPage(0, 2f, 0)
         val dark = page.pixels.count { pixel ->
             val r = (pixel shr 16) and 0xff
@@ -25,7 +25,7 @@ class EpubReaderInstrumentedTest {
             val b = pixel and 0xff
             (r + g + b) / 3 < 80
         }
-        assertTrue("nicht leer: $dark", dark > 50)
+        assertTrue("not empty: $dark", dark > 50)
         doc.close()
     }
 }

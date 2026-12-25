@@ -15,10 +15,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifiziert das Fresh-Install-Seeding (onCreate-Callback): eine frische DB erhält die
- * drei Built-in-Profile und den aktiven Pointer auf das Go-7-Profil — ohne dass eine
- * Migration läuft. Deckt damit den realistischen Neu-Installationspfad ab; die Seed-SQL
- * ist mit der v6→v7-Migration geteilt.
+ * Verifies the fresh-install seeding (onCreate callback): a fresh DB gets the
+ * three built-in profiles and the active pointer to the Go-7 profile — without any
+ * migration running. Covers the realistic new-install path; the seed SQL
+ * is shared with the v6→v7 migration.
  */
 @RunWith(AndroidJUnit4::class)
 class ColorProfileSeedTest {
@@ -41,16 +41,16 @@ class ColorProfileSeedTest {
         val profiles = db.colorProfileDao().observeAll().first()
         assertEquals(3, profiles.size)
         assertTrue(profiles.any { it.name == "Boox Go Color 7 Gen2" && it.builtIn })
-        assertTrue(profiles.any { it.name == "Aus" && it.builtIn })
+        assertTrue(profiles.any { it.name == "Off" && it.builtIn })
         assertEquals("2", db.settingsDao().observe("active_color_profile_id").first())
     }
 
     @Test
-    fun freshInstall_enthältDemoBuiltinVoll() = runBlocking {
+    fun freshInstall_containsDemoBuiltinFull() = runBlocking {
         val all = db.colorProfileDao().observeAll().first()
-        val voll = all.firstOrNull { it.name == "Boox Go Color 7 — Voll" }
-        assertTrue(voll != null && voll.builtIn)
-        assertEquals(1.2f, voll!!.gamma, 0.0001f)
-        assertTrue(voll.sharpenAmount > 0f)
+        val full = all.firstOrNull { it.name == "Boox Go Color 7 — Full" }
+        assertTrue(full != null && full.builtIn)
+        assertEquals(1.2f, full!!.gamma, 0.0001f)
+        assertTrue(full.sharpenAmount > 0f)
     }
 }

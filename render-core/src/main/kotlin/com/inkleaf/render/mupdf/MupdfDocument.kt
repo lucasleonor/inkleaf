@@ -8,10 +8,10 @@ import com.inkleaf.domain.render.RenderedPage
 import com.artifex.mupdf.fitz.Document as FitzDocument
 
 /**
- * MuPDF-Implementierung der Render-Naht. Hält ein natives Fitz-Dokument; rendert
- * Seiten in eine Android-Bitmap und extrahiert die Pixel in ein [RenderedPage],
- * damit das Domain-Modell Android-frei bleibt. Nicht thread-sicher — pro Lesefluss
- * eine Instanz; [close] gibt die nativen Ressourcen frei.
+ * MuPDF implementation of the render seam. Holds a native Fitz document; renders
+ * pages into an Android bitmap and extracts the pixels into a [RenderedPage],
+ * so the domain model stays Android-free. Not thread-safe — one instance per reading
+ * session; [close] releases the native resources.
  */
 class MupdfDocument(doc: FitzDocument) : Document {
 
@@ -50,7 +50,7 @@ class MupdfDocument(doc: FitzDocument) : Document {
     override fun close() = doc.destroy()
 }
 
-/** Öffnet MuPDF-Dokumente aus Bytes. */
+/** Opens MuPDF documents from bytes. */
 class MupdfDocumentFactory : DocumentFactory {
     override fun open(bytes: ByteArray, formatHint: String): Document =
         MupdfDocument(FitzDocument.openDocument(bytes, formatHint))

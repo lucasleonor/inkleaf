@@ -4,12 +4,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 
 /**
- * Unterer Freiraum, den scrollende Inhalte als `contentPadding` reservieren sollen, damit ihre
- * **letzten Items über der schwebenden Bottom-Menubar frei stehen** — während der Inhalt selbst
- * voll bis zur Unterkante reicht und **hinter den transparenten Rändern der Bar durchscheint**.
+ * Lower Free, the scrolling Contents as `contentPadding` reserve should, so their
+ * **last Items over the floating Bottom-Menubar free stand**  -  while the Content itself
+ * full until to Bottom suffices and **behind the transparent Margins the Bar shines**.
  *
- * Vom App-Gerüst ([com.inkleaf.app.ui.home.HomeScreen]) auf die gemessene Bar-Höhe gesetzt.
- * Ein Scroller liest `LocalContentBottomInset.current` in seinem `contentPadding(bottom = …)`.
- * Default 0 — Screens ohne überlagernde Bar bleiben unberührt.
+ * From App-Scaffold ([com.inkleaf.app.ui.home.HomeScreen]) on the measured Bar-Height set.
+ * A Scroller liest `LocalContentBottomInset.current` in his `contentPadding(bottom = …)`.
+ * Default 0  -  Screens without overlaying Bar stay untouched.
  */
 val LocalContentBottomInset = compositionLocalOf { 0.dp }

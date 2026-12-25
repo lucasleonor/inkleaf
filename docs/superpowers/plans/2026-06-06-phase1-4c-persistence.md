@@ -1,21 +1,21 @@
-# Phase 1 · Plan 4c/… — Persistenz-Fundament (Hilt + Room)
+# Phase 1 · Plan 4c/… — Persistence foundation (Hilt + Room)
 
 > REQUIRED SUB-SKILL: subagent-driven-development / executing-plans. Checkbox steps.
 
-**Goal:** Komga-Server-Verbindung (`ServerConfig`) und App-Einstellungen (Theme, Sprache) dauerhaft speichern, über Hilt injizierbar. Instrumented-getestet auf dem Emulator (echtes Room).
+**Goal:** Persist the Komga server connection (`ServerConfig`) and app settings (theme, language) permanently, injectable via Hilt. Instrumented-tested on the emulator (real Room).
 
-**Architecture:** Neues Android-Lib-Modul `:data` mit Room (Entities + DAO + DB) und Repository-Impls; Domain bekommt schlanke Repository-Interfaces. Hilt verdrahtet alles; `:app` wird Hilt-fähig. Volle Bibliotheks-Spiegelung (Series/Books-Cache) bewusst später (1.4d+).
+**Architecture:** New Android lib module `:data` with Room (entities + DAO + DB) and repository impls; the domain gets slim repository interfaces. Hilt wires everything; `:app` becomes Hilt-enabled. Full library mirroring (series/books cache) deliberately later (1.4d+).
 
-**Tech Stack:** Room 2.6.1 · Hilt 2.52 · KSP 2.0.21-1.0.25 · androidx.test (Instrumented).
+**Tech stack:** Room 2.6.1 · Hilt 2.52 · KSP 2.0.21-1.0.25 · androidx.test (instrumented).
 
-## Versionen (Catalog erweitern)
+## Versions (extend catalog)
 `[versions]`: `room = "2.6.1"`, `hilt = "2.52"`, `ksp = "2.0.21-1.0.25"`, `hiltNavigationCompose = "1.2.0"`.
 `[libraries]`: `room-runtime`(androidx.room:room-runtime), `room-ktx`(androidx.room:room-ktx), `room-compiler`(androidx.room:room-compiler), `hilt-android`(com.google.dagger:hilt-android), `hilt-compiler`(com.google.dagger:hilt-android-compiler), `hilt-navigation-compose`(androidx.hilt:hilt-navigation-compose:1.2.0).
-`[plugins]`: `ksp`(com.google.devtools.ksp ref ksp), `hilt`(com.google.dagger.hilt.android ref hilt). Root `build.gradle.kts`: beide `apply false` ergänzen.
+`[plugins]`: `ksp`(com.google.devtools.ksp ref ksp), `hilt`(com.google.dagger.hilt.android ref hilt). Root `build.gradle.kts`: add both `apply false`.
 
 ---
 
-### Task 0: Domain — Repository-Interfaces
+### Task 0: Domain — repository interfaces
 
 **Files:** Create `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt`, `ServerRepository.kt`.
 
@@ -27,7 +27,7 @@ package com.komgareader.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** App-weite Einstellungen (Theme, Sprache) als Strings (UI-neutral). */
+/** App-wide settings (theme, language) as strings (UI-neutral). */
 interface SettingsRepository {
     val themeMode: Flow<String>   // "LIGHT" | "DARK" | "SYSTEM"
     val language: Flow<String>    // "de" | "en"
@@ -42,7 +42,7 @@ package com.komgareader.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** Persistierte Komga-Verbindung. Genau eine im MVP (null = nicht konfiguriert). */
+/** Persisted Komga connection. Exactly one in the MVP (null = not configured). */
 data class ServerConfig(val name: String, val baseUrl: String, val apiKey: String)
 
 interface ServerRepository {
@@ -52,11 +52,11 @@ interface ServerRepository {
 }
 ```
 
-- [ ] **Step 2** `./gradlew :domain:test` → 17 grün. Commit: `feat(domain): Settings-/Server-Repository-Interfaces`.
+- [ ] **Step 2** `./gradlew :domain:test` → 17 green. Commit: `feat(domain): Settings-/Server-Repository-Interfaces`.
 
 ---
 
-### Task 1: `:data`-Modul (Room) anlegen
+### Task 1: Create the `:data` module (Room)
 
 **Files:** settings.gradle.kts (`include(":data")`), `data/build.gradle.kts`, `data/src/main/AndroidManifest.xml`.
 
@@ -93,11 +93,11 @@ dependencies {
 ```
 `AndroidManifest.xml`: `<manifest />`.
 
-- [ ] **Step 2** `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `build: :data-Modul (Room + Hilt)`.
+- [ ] **Step 2** `./gradlew :data:assembleDebug` → SUCCESSFUL. Commit: `build: :data module (Room + Hilt)`.
 
 ---
 
-### Task 2: Room — Entities, DAO, Database
+### Task 2: Room — entities, DAO, database
 
 **Files:** Create under `data/src/main/kotlin/com/komgareader/data/db/`: `Entities.kt`, `SettingsDao.kt`, `ServerDao.kt`, `AppDatabase.kt`.
 
@@ -108,11 +108,11 @@ package com.komgareader.data.db
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** Key-Value-Settings (id = Key). */
+/** Key-value settings (id = key). */
 @Entity(tableName = "settings")
 data class SettingEntity(@PrimaryKey val key: String, val value: String)
 
-/** Einzelne Server-Verbindung (id fix = 1 im MVP). */
+/** Single server connection (id fixed = 1 in the MVP). */
 @Entity(tableName = "server")
 data class ServerEntity(
     @PrimaryKey val id: Int = 1,
@@ -179,11 +179,11 @@ abstract class AppDatabase : RoomDatabase() {
 }
 ```
 
-- [ ] **Step 2** `./gradlew :data:assembleDebug` → SUCCESSFUL (Room-Codegen läuft). Commit: `feat(data): Room Entities/DAO/Database`.
+- [ ] **Step 2** `./gradlew :data:assembleDebug` → SUCCESSFUL (Room codegen runs). Commit: `feat(data): Room Entities/DAO/Database`.
 
 ---
 
-### Task 3: Repository-Impls
+### Task 3: Repository impls
 
 **Files:** Create `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt`, `RoomServerRepository.kt`.
 
@@ -232,7 +232,7 @@ class RoomServerRepository(private val dao: ServerDao) : ServerRepository {
 
 ---
 
-### Task 4: Hilt-Modul (DI-Verdrahtung)
+### Task 4: Hilt module (DI wiring)
 
 **Files:** Create `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`.
 
@@ -274,11 +274,11 @@ object DataModule {
 
 ---
 
-### Task 5: `:app` Hilt-fähig machen
+### Task 5: Make `:app` Hilt-enabled
 
 **Files:** Modify `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`; Create `app/src/main/kotlin/com/komgareader/app/KomgaReaderApp.kt`; Modify `MainActivity.kt`.
 
-- [ ] **Step 1** `app/build.gradle.kts`: Plugins ergänzen `alias(libs.plugins.ksp)`, `alias(libs.plugins.hilt)`. Dependencies ergänzen: `implementation(project(":data"))`, `implementation(project(":domain"))`, `implementation(libs.hilt.android)`, `ksp(libs.hilt.compiler)`, `implementation(libs.hilt.navigation.compose)`.
+- [ ] **Step 1** `app/build.gradle.kts`: add plugins `alias(libs.plugins.ksp)`, `alias(libs.plugins.hilt)`. Add dependencies: `implementation(project(":data"))`, `implementation(project(":domain"))`, `implementation(libs.hilt.android)`, `ksp(libs.hilt.compiler)`, `implementation(libs.hilt.navigation.compose)`.
 
 - [ ] **Step 2** Create `KomgaReaderApp.kt`:
 ```kotlin
@@ -291,15 +291,15 @@ import dagger.hilt.android.HiltAndroidApp
 class KomgaReaderApp : Application()
 ```
 
-`AndroidManifest.xml`: am `<application>`-Tag `android:name=".KomgaReaderApp"` ergänzen.
+`AndroidManifest.xml`: add `android:name=".KomgaReaderApp"` to the `<application>` tag.
 
-`MainActivity.kt`: Klasse mit `@AndroidEntryPoint` annotieren (Import `dagger.hilt.android.AndroidEntryPoint`). Sonst unverändert (ViewModel-Anbindung kommt in 1.4d).
+`MainActivity.kt`: annotate the class with `@AndroidEntryPoint` (import `dagger.hilt.android.AndroidEntryPoint`). Otherwise unchanged (view model binding comes in 1.4d).
 
-- [ ] **Step 3** `./gradlew :app:assembleDebug` → SUCCESSFUL. Commit: `feat(app): Hilt aktiviert (Application + AndroidEntryPoint)`.
+- [ ] **Step 3** `./gradlew :app:assembleDebug` → SUCCESSFUL. Commit: `feat(app): Hilt enabled (Application + AndroidEntryPoint)`.
 
 ---
 
-### Task 6: Instrumented-E2E — Persistenz überlebt (Room auf Emulator)
+### Task 6: Instrumented E2E — persistence survives (Room on emulator)
 
 **Files:** Create `data/src/androidTest/kotlin/com/komgareader/data/PersistenceInstrumentedTest.kt`.
 
@@ -333,7 +333,7 @@ class PersistenceInstrumentedTest {
     }
     @After fun teardown() = db.close()
 
-    @Test fun server_wird_gespeichert_und_gelesen() = runTest {
+    @Test fun server_is_saved_and_read() = runTest {
         val repo = RoomServerRepository(db.serverDao())
         assertNull(repo.config.first())
         repo.save(ServerConfig(name = "NAS", baseUrl = "https://nas.local/api/v1/", apiKey = "k"))
@@ -344,7 +344,7 @@ class PersistenceInstrumentedTest {
         assertNull(repo.config.first())
     }
 
-    @Test fun settings_default_und_ueberschreiben() = runTest {
+    @Test fun settings_defaults_and_overwrite() = runTest {
         val repo = RoomSettingsRepository(db.settingsDao())
         assertEquals("SYSTEM", repo.themeMode.first())
         assertEquals("de", repo.language.first())
@@ -356,11 +356,11 @@ class PersistenceInstrumentedTest {
 }
 ```
 
-- [ ] **Step 2** `./gradlew :data:connectedDebugAndroidTest` → 2 Tests grün auf dem Emulator. Commit: `test(data): Instrumented-Persistenz (Room) auf Emulator`.
+- [ ] **Step 2** `./gradlew :data:connectedDebugAndroidTest` → 2 tests green on the emulator. Commit: `test(data): instrumented persistence (Room) on emulator`.
 
 ---
 
-## Self-Review-Notiz
-- **Spec-Abdeckung:** §3 `:data`-Modul, §8 persistierte Settings, §5 Server-Verbindung persistiert. Hilt-DI verdrahtet.
-- **Bewusst verschoben:** Series/Book-Cache + Sync-Queue (1.4d/e), DataStore (Room reicht), ViewModel-Anbindung der Settings-UI an die Repos (1.4d).
-- **Abnahme:** alle Module bauen; `:data:connectedDebugAndroidTest` 2 grün; `:app:assembleDebug` mit Hilt grün.
+## Self-Review note
+- **Spec coverage:** §3 `:data` module, §8 persisted settings, §5 persisted server connection. Hilt DI wired.
+- **Deliberately deferred:** series/book cache + sync queue (1.4d/e), DataStore (Room is enough), view model binding of the settings UI to the repos (1.4d).
+- **Acceptance:** all modules build; `:data:connectedDebugAndroidTest` 2 green; `:app:assembleDebug` with Hilt green.

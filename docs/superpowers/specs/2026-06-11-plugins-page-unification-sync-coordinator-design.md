@@ -1,227 +1,227 @@
-# Plugins-Seite vereinheitlichen + zentraler SyncCoordinator
+# Unify the plugins page + central SyncCoordinator
 
-**Datum:** 2026-06-11
-**Status:** Design (genehmigt, vor Implementierungsplan)
+**Date:** 2026-06-11
+**Status:** Design (approved, before implementation plan)
 
 ## Problem
 
-Zwei Beschwerden, ein Schnitt:
+Two complaints, one cut:
 
-1. **Geteilte Plugins-UI.** Plugins leben heute auf zwei Flächen: dem Plugins-Tab
-   (`PluginsScreen`/`PluginsViewModel` — installierte Quellen + Color-Presets verwalten)
-   und einer separaten, gepushten Seite „Plugins entdecken" (`RepoBrowserScreen`/
-   `RepoBrowserViewModel` — Repo-Index browsen + installieren). Der Wechsel über einen
-   „Plugins entdecken"-Button ist überflüssig; alles gehört auf **eine** Seite.
+1. **Split plugins UI.** Plugins live on two surfaces today: the plugins tab
+   (`PluginsScreen`/`PluginsViewModel` — manage installed sources + colour presets)
+   and a separate pushed page "Discover plugins" (`RepoBrowserScreen`/
+   `RepoBrowserViewModel` — browse repo index + install). Switching via a
+   "Discover plugins" button is superfluous; everything belongs on **one** page.
 
-2. **Verstreute Sync-Trigger.** Jedes ViewModel triggert seinen Sync selbst und einzeln:
+2. **Scattered sync triggers.** Every ViewModel triggers its sync itself, individually:
    - `CollectionsViewModel.syncOnceOnEnter()` / `syncOnTabOpen()` → `CollectionSyncManager.fullSync()`
    - `SettingsViewModel.saveServer()` → `CollectionSyncManager.pullOnlySync()`
    - `PluginsViewModel.addPluginSource()` → `CollectionSyncManager.pullOnlySync()`
-   - `PluginsViewModel.refresh()` (onResume) → `PluginHost.discoverPlugins()` / `discoverColorPresetPlugins()` (isoliert, keine Koordination)
-   - `LibraryViewModel` lädt reaktiv über `ActiveSource.all()` (refreshTrigger)
+   - `PluginsViewModel.refresh()` (onResume) → `PluginHost.discoverPlugins()` / `discoverColorPresetPlugins()` (isolated, uncoordinated)
+   - `LibraryViewModel` loads reactively via `ActiveSource.all()` (refreshTrigger)
 
-   Die Sync-**Entscheidung** („was synct wann") ist über den Code verteilt statt an einer
-   Stelle. Sync betrifft **Sammlungen, Werke/Libs von den Servern UND Plugin-Discovery** —
-   alles soll der Koordinator besitzen.
+   The sync **decision** ("what syncs when") is distributed across the code instead of living in one
+   place. Sync covers **collections, works/libs from the servers AND plugin discovery** —
+   the coordinator should own all of it.
 
-## Ziele
+## Goals
 
-- **Ein** Plugins-Tab vereint Verwaltung + Entdeckung. Keine separate Route, kein
-  „Plugins entdecken"-Button.
-- **Ein** zentraler `SyncCoordinator` besitzt die Sync-Entscheidung. Call-Sites melden nur
-  noch das *Ereignis* („Server hinzugefügt", „App gestartet", „manueller Reload"), nicht die
-  konkrete Sync-Aktion.
-- App lädt am Start **einmalig** (akkuschonend auf E-Ink). Netz-Fetch nicht bei jedem onResume.
-- Bestehende Naht-Invarianten unberührt: quellen-agnostisch (kein Komga-Wissen im Koordinator),
-  E-Ink-Designsprache, geteilte `Eink*`-Komponenten.
+- **One** plugins tab unites management + discovery. No separate route, no
+  "Discover plugins" button.
+- **One** central `SyncCoordinator` owns the sync decision. Call sites only
+  report the *event* ("server added", "app started", "manual reload"), not the
+  concrete sync action.
+- App loads **once** at start (battery-kind on E-Ink). No network fetch on every onResume.
+- Existing seam invariants untouched: source-agnostic (no Komga knowledge in the coordinator),
+  E-Ink design language, shared `Eink*` components.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- **Kein** Repo-Index-Cache (Room). Ohne Netz ist kein Download möglich; offline werden ohnehin
-  nur lokale/installierte Plugins angezeigt. Repo-Einträge zu cachen bringt nichts.
-- Keine Änderung an Install-/Config-/Uninstall-Flows, Fingerprint-Verify, TOFU-Pinning,
-  `planPluginPrune`, ABI-Gate — alles unverändert wiederverwendet.
-- Keine Worker/Background-Sync-Infrastruktur (WorkManager o. Ä.).
+- **No** repo-index cache (Room). Without network no download is possible; offline only
+  local/installed plugins are shown anyway. Caching repo entries buys nothing.
+- No change to install/config/uninstall flows, fingerprint verify, TOFU pinning,
+  `planPluginPrune`, ABI gate — all reused unchanged.
+- No worker/background-sync infrastructure (WorkManager etc.).
 
 ---
 
-## Teil A — `SyncCoordinator` (Sync-Vereinheitlichung)
+## Part A — `SyncCoordinator` (sync unification)
 
-Neue Klasse `SyncCoordinator` (`app/data`, `@Singleton`). Die **eine** Stelle, an der die
-Sync-Entscheidungen leben. Besitzt drei Sync-Domänen: Sammlungen, Werke/Libs von Servern,
-Plugin-Discovery.
+New class `SyncCoordinator` (`app/data`, `@Singleton`). The **one** place where the
+sync decisions live. Owns three sync domains: collections, works/libs from servers,
+plugin discovery.
 
-### Verträge (Ereignis rein, Sync-Entscheidung drin)
+### Contracts (event in, sync decision inside)
 
-| Methode | Wann gerufen | Tut |
+| Method | Called when | Does |
 |---|---|---|
-| `onAppStart()` | **einmalig** pro App-Launch (aus `MainActivity`, nicht onResume) | App-Start-Latch prüfen (max. 1×); lokaler Plugin-Scan; **einmaliger** Repo-Live-Fetch; Collection-`fullSync()` (E-Ink-gegatet); Library-Refresh-Trigger |
-| `onServerAdded()` | nach Server-Add/Update (Settings, Plugin-Quelle hinzufügen) | `pullOnlySync()` |
-| `onServerRemoved()` | nach Server-Entfernen | bestehende Cleanup-Pfade (`CollectionRepository.removeSource` läuft schon in den VMs; Koordinator bündelt nur den Sync-Anteil, falls vorhanden) |
-| `onManualReload()` | Reload-Button im Plugins-Tab | Repo-Live-Fetch + lokaler Plugin-Scan |
-| `onCollectionsTabEntered()` | Collections-Tab sichtbar (heute `syncOnceOnEnter`/`syncOnTabOpen`) | `fullSync()` bzw. gegateter Re-Sync je `aggressiveSyncAllowed` |
+| `onAppStart()` | **once** per app launch (from `MainActivity`, not onResume) | app-start latch check (max. 1×); local plugin scan; **one-time** repo live fetch; collection `fullSync()` (E-Ink gated); library refresh trigger |
+| `onServerAdded()` | after server add/update (settings, add plugin source) | `pullOnlySync()` |
+| `onServerRemoved()` | after server removal | existing cleanup paths (`CollectionRepository.removeSource` already runs in the VMs; the coordinator only bundles the sync part, if any) |
+| `onManualReload()` | reload button in the plugins tab | repo live fetch + local plugin scan |
+| `onCollectionsTabEntered()` | collections tab visible (today `syncOnceOnEnter`/`syncOnTabOpen`) | `fullSync()` or gated re-sync per `aggressiveSyncAllowed` |
 
 ### Gating
 
-E-Ink-Disziplin bleibt: `aggressiveSyncAllowed(displayMode)` (`SyncGating.kt`) entscheidet wie
-heute. Auf E-Ink: aggressiver Sync nur an App-Start / manuell, nicht bei jedem Tab-Open. Die
-**Logik** zieht in den Koordinator, das Gate-Helfer bleibt rein/unit-getestet.
+E-Ink discipline stays: `aggressiveSyncAllowed(displayMode)` (`SyncGating.kt`) decides as
+today. On E-Ink: aggressive sync only at app start / manually, not on every tab open. The
+**logic** moves into the coordinator, the gate helper stays pure/unit-tested.
 
-### App-Start-Latch
+### App-start latch
 
-Einmal-pro-Launch über ein Flag im Koordinator (Singleton lebt App-weit). `onAppStart()` aus
-`MainActivity` (Lifecycle `ON_CREATE` / einmaliger `LaunchedEffect(Unit)`), **nicht** onResume.
-Begründung: akkuschonend auf E-Ink, deckt sich mit der Nutzer-Entscheidung „einmal am Anfang laden".
+Once-per-launch via a flag in the coordinator (the singleton lives app-wide). `onAppStart()` from
+`MainActivity` (lifecycle `ON_CREATE` / one-time `LaunchedEffect(Unit)`), **not** onResume.
+Rationale: battery-kind on E-Ink, matches the user decision "load once at the beginning".
 
-### Agnostik
+### Agnosticism
 
-Der Koordinator nutzt ausschließlich `CollectionSyncManager`, `ActiveSource`, `PluginHost` und
-das Repo-Fetch der Plugins — **kein** `KomgaSource`/`*Provider`-Wissen. (`source-agnostic-integration.md`.)
+The coordinator uses only `CollectionSyncManager`, `ActiveSource`, `PluginHost` and
+the plugins repo fetch — **no** `KomgaSource`/`*Provider` knowledge. (`source-agnostic-integration.md`.)
 
-### Plugin-Discovery: lokaler Scan vs. Netz-Fetch (Nuance)
+### Plugin discovery: local scan vs. network fetch (nuance)
 
-Zwei getrennte Dinge:
+Two separate things:
 
-- **Lokaler Scan** (`PluginHost.discoverPlugins()` / `discoverColorPresetPlugins()`, **kein Netz**,
-  billig): läuft bei App-Start **und** weiterhin onResume des Plugins-Tabs — damit OS-Uninstall-/
-  Install-Cleanup (`planPluginPrune`) sofort greift, wenn der Nutzer aus dem OS-Dialog zurückkommt.
-- **Netz-Repo-Fetch** (Repo-Index laden, mergen, Install-State berechnen): nur bei **App-Start 1×**
-  + manuellem **Reload**. Nicht onResume.
+- **Local scan** (`PluginHost.discoverPlugins()` / `discoverColorPresetPlugins()`, **no network**,
+  cheap): runs at app start **and** still onResume of the plugins tab — so OS uninstall/
+  install cleanup (`planPluginPrune`) applies immediately when the user returns from the OS dialog.
+- **Network repo fetch** (load repo index, merge, compute install state): only at **app start 1×**
+  + manual **reload**. Not onResume.
 
 ---
 
-## Teil B — Eine Plugins-Seite
+## Part B — One plugins page
 
-### Entfällt
+### Removed
 
 - `RepoBrowserScreen.kt`, `RepoBrowserViewModel.kt`
-- Route `"plugin-repos"` (`MainActivity` NavHost) + Callback `onOpenRepoBrowser`
-- „Plugins entdecken"/„Repo-Browser öffnen"-Button in `PluginsScreen`
+- Route `"plugin-repos"` (`MainActivity` NavHost) + callback `onOpenRepoBrowser`
+- "Discover plugins"/"Open repo browser" button in `PluginsScreen`
 
 ### TopBar (HomeScreen, `TAB_PLUGINS`)
 
-Analog zum Library-Tab-Muster (geteilte Komponenten, nichts roh):
+Analogous to the library-tab pattern (shared components, nothing raw):
 
-- `EinkSearchBar` zentral. `leading` = **Typ-Filter-Chip** (Alle / Quellen / Presets) — gleicher
-  Slot/Stil wie die Library-Filter-Chips.
-- Rechts zwei Action-Icons (`AppIcons`, 24 dp, nur funktionierende Aktionen):
-  - **⚙ Repo-Settings** → öffnet das bestehende `RepoManagementModal` (Repos hinzufügen/entfernen,
-    offizielles Repo togglen).
+- `EinkSearchBar` centered. `leading` = **type-filter chip** (All / Sources / Presets) — same
+  slot/style as the library filter chips.
+- Right: two action icons (`AppIcons`, 24 dp, only working actions):
+  - **⚙ Repo settings** → opens the existing `RepoManagementModal` (add/remove repos,
+    toggle the official repo).
   - **⟳ Reload** → `SyncCoordinator.onManualReload()`.
 
-### Liste (`PluginsScreen`)
+### List (`PluginsScreen`)
 
-Gefiltert nach aktivem Typ-Chip **und** Suchtext. Innerhalb des Filters:
+Filtered by the active type chip **and** the search text. Within the filter:
 
 ```
-[ Installierte ]   Quellen + Presets (gefiltert), immer oben
-———— Divider ————  (nur wenn beide Abschnitte Inhalt haben)
-[ Entdeckte ]      aus Repos (gefiltert); offline/leer → nur dieser Abschnitt leer
+[ Installed ]   sources + presets (filtered), always on top
+———— Divider ————  (only when both sections have content)
+[ Discovered ]      from repos (filtered); offline/empty → only this section empty
 ```
 
-- Suchtext filtert **beide** Abschnitte; installierte bleiben oben.
-- Der **Divider** erscheint **nur, wenn der installierte Abschnitt nach Filterung nicht leer ist**
-  (und entdeckte vorhanden sind) — keine schwebende Linie über leerem „Installierte"-Bereich.
-  Unabhängig vom Typ-Chip, aber abhängig vom tatsächlichen Inhalt.
-- Offline / kein Repo erreichbar: installierte bleiben sichtbar, nur „Entdeckte" ist leer
-  (kein harter Fehler).
-- E-Ink-Layout-Stabilität: feste Rahmen-Platzhalter, kein Loading→Content-Höhensprung.
+- Search text filters **both** sections; installed stay on top.
+- The **divider** appears **only when the installed section is non-empty after filtering**
+  (and discovered entries exist) — no floating line above an empty "Installed" area.
+  Independent of the type chip, but dependent on actual content.
+- Offline / no repo reachable: installed stay visible, only "Discovered" is empty
+  (no hard error).
+- E-Ink layout stability: fixed frame placeholders, no loading→content height jump.
 
-### Wiederverwendet (unverändert)
+### Reused (unchanged)
 
-Install-Flow + Fingerprint-Verify (`PluginInstaller`), Config-/TOFU-Flow für Quellen,
-Preset-Import/-Entfernen, Uninstall via OS-Intent, `planPluginPrune`, `RepoManagementModal`,
-Install-State-Anzeige (`NOT_INSTALLED`/`INSTALLED`/`UPDATE_AVAILABLE`) + ABI-Gate.
+Install flow + fingerprint verify (`PluginInstaller`), config/TOFU flow for sources,
+preset import/removal, uninstall via OS intent, `planPluginPrune`, `RepoManagementModal`,
+install-state display (`NOT_INSTALLED`/`INSTALLED`/`UPDATE_AVAILABLE`) + ABI gate.
 
 ---
 
-## Teil C — Vereinter `PluginsViewModel`
+## Part C — Unified `PluginsViewModel`
 
-Merge `PluginsViewModel` + `RepoBrowserViewModel` → ein `PluginsViewModel`.
+Merge `PluginsViewModel` + `RepoBrowserViewModel` → one `PluginsViewModel`.
 
 ### State
 
-| Feld | Quelle |
+| Field | Source |
 |---|---|
 | `installedSources: List<DiscoveredPlugin>` | `PluginHost.discoverPlugins()` |
 | `installedPresets: List<DiscoveredPresetPlugin>` | `PluginHost.discoverColorPresetPlugins()` |
-| `profiles: List<ColorProfile>` | `ColorProfileRepository` (Import-Status-Abgleich) |
-| `discovered: List<BrowserRow>` | Repo-Fetch (`PluginRepoClient` + `parseRepoIndex`/`mergeRepoEntries`) |
-| `query: String` | Suchleiste |
-| `typeFilter: PluginTypeFilter` (ALLE/QUELLEN/PRESETS) | Filter-Chip |
-| `loading: Boolean`, `error: String?` | Repo-Fetch |
+| `profiles: List<ColorProfile>` | `ColorProfileRepository` (import-state reconciliation) |
+| `discovered: List<BrowserRow>` | repo fetch (`PluginRepoClient` + `parseRepoIndex`/`mergeRepoEntries`) |
+| `query: String` | search bar |
+| `typeFilter: PluginTypeFilter` (ALL/SOURCES/PRESETS) | filter chip |
+| `loading: Boolean`, `error: String?` | repo fetch |
 | `repos: List<RepoSource>` | `RepoStore.observeActive()` |
 
-### Aktionen
+### Actions
 
 `addPluginSource` · `importPreset` · `removeImportedProfile` · `installFromRepo` (=
-`PluginInstaller.verifyAndInstall`) · `addRepo`/`removeRepo`/`setOfficialEnabled` · lokaler
-`rescan()` (onResume, kein Netz). Repo-Fetch + lokaler Scan werden zusätzlich vom
-`SyncCoordinator` getrieben (App-Start / Reload).
+`PluginInstaller.verifyAndInstall`) · `addRepo`/`removeRepo`/`setOfficialEnabled` · local
+`rescan()` (onResume, no network). Repo fetch + local scan are additionally driven by the
+`SyncCoordinator` (app start / reload).
 
-### Reine Funktionen (in `:data`, unit-getestet)
+### Pure functions (in `:data`, unit-tested)
 
-Bestehend: `parseRepoIndex`, `mergeRepoEntries`, `installState`, `planPluginPrune`,
-`fingerprintMatches`. **Neu:** reine Filterfunktion `visibleRows(installed, discovered, query,
-typeFilter) → (installedVisible, discoveredVisible)` — Chip + Query → sichtbare Abschnitte,
-ohne I/O, voll testbar.
+Existing: `parseRepoIndex`, `mergeRepoEntries`, `installState`, `planPluginPrune`,
+`fingerprintMatches`. **New:** pure filter function `visibleRows(installed, discovered, query,
+typeFilter) → (installedVisible, discoveredVisible)` — chip + query → visible sections,
+no I/O, fully testable.
 
 ---
 
-## Datenfluss
+## Data flow
 
 ```
 MainActivity ──onAppStart()──▶ SyncCoordinator
-                                  ├─ lokaler Plugin-Scan ─▶ PluginsViewModel.installed*
-                                  ├─ Repo-Live-Fetch 1× ──▶ PluginsViewModel.discovered
-                                  ├─ CollectionSyncManager.fullSync() (E-Ink-gegatet)
-                                  └─ Library-Refresh-Trigger ─▶ LibraryViewModel
+                                  ├─ local plugin scan ─▶ PluginsViewModel.installed*
+                                  ├─ repo live fetch 1× ──▶ PluginsViewModel.discovered
+                                  ├─ CollectionSyncManager.fullSync() (E-Ink gated)
+                                  └─ library refresh trigger ─▶ LibraryViewModel
 
-Plugins-Tab:
-  Filter-Chip / Suche ─▶ visibleRows(...) ─▶ [Installierte] ─Divider─ [Entdeckte]
+Plugins tab:
+  filter chip / search ─▶ visibleRows(...) ─▶ [Installed] ─Divider─ [Discovered]
   ⚙ ─▶ RepoManagementModal      ⟳ ─▶ SyncCoordinator.onManualReload()
-  onResume ─▶ rescan() (lokal, kein Netz) ─▶ planPluginPrune
+  onResume ─▶ rescan() (local, no network) ─▶ planPluginPrune
 ```
 
-## Fehlerbehandlung
+## Error handling
 
-- Repo-Fetch-Fehler / offline: `error` gesetzt **oder** still; „Entdeckte" leer; installierte bleiben.
-  Kein Crash, kein leerer Gesamt-Screen.
-- Fingerprint-Mismatch beim Install: harter Abbruch, APK gelöscht (bestehend, unverändert).
-- App-Start-Sync-Fehler einzelner Domänen isoliert (`runCatching` je Domäne) — eine fehlschlagende
-  Domäne reißt die anderen nicht mit.
+- Repo fetch error / offline: `error` set **or** silent; "Discovered" empty; installed stay.
+  No crash, no empty whole screen.
+- Fingerprint mismatch on install: hard abort, APK deleted (existing, unchanged).
+- App-start sync errors of individual domains isolated (`runCatching` per domain) — one failing
+  domain does not take the others down.
 
 ## Testing
 
-- **Unit (pure, `:data`/`domain`):** neue `visibleRows`-Filterfunktion (gesetzt/leer/Chip-Varianten);
-  bestehende Parse/Merge/Prune/Fingerprint-Tests bleiben.
-- **Unit (Koordinator-Logik):** Gating-Entscheidung je `displayMode` (E-Ink vs. LCD), App-Start-Latch
-  (nur 1× pro Launch), Ereignis→Aktion-Zuordnung mit gemockten Managern.
-- **E2E (Emulator `eink_test` 1264×1680@300, lokale Test-Komga + Docker-Kavita):** eine Plugins-Seite
-  zeigt installierte oben / entdeckte unten mit Divider; Filter-Chip + Suche filtern; Reload holt Repo;
-  Install aus Repo (Fingerprint-Verify) grün; App-Start lädt einmalig; „Plugins entdecken"-Button weg.
+- **Unit (pure, `:data`/`domain`):** new `visibleRows` filter function (set/empty/chip variants);
+  existing parse/merge/prune/fingerprint tests stay.
+- **Unit (coordinator logic):** gating decision per `displayMode` (E-Ink vs. LCD), app-start latch
+  (only 1× per launch), event→action mapping with mocked managers.
+- **E2E (emulator `eink_test` 1264×1680@300, local test Komga + Docker Kavita):** one plugins page
+  shows installed on top / discovered below with divider; filter chip + search filter; reload fetches repo;
+  install from repo (fingerprint verify) green; app start loads once; "Discover plugins" button gone.
 
-## Betroffene Dateien (Richtwert)
+## Affected files (guideline)
 
-**Neu:** `app/data/SyncCoordinator.kt` (+ Test); reine `visibleRows` in `:data` (+ Test).
-**Geändert:** `PluginsScreen.kt`, `PluginsViewModel.kt` (Merge), `HomeScreen.kt` (TopBar TAB_PLUGINS),
-`MainActivity.kt` (Route + onAppStart), `CollectionsViewModel.kt` / `SettingsViewModel.kt`
-(Sync-Trigger → Koordinator). **Gelöscht:** `RepoBrowserScreen.kt`, `RepoBrowserViewModel.kt`.
+**New:** `app/data/SyncCoordinator.kt` (+ test); pure `visibleRows` in `:data` (+ test).
+**Changed:** `PluginsScreen.kt`, `PluginsViewModel.kt` (merge), `HomeScreen.kt` (TopBar TAB_PLUGINS),
+`MainActivity.kt` (route + onAppStart), `CollectionsViewModel.kt` / `SettingsViewModel.kt`
+(sync triggers → coordinator). **Deleted:** `RepoBrowserScreen.kt`, `RepoBrowserViewModel.kt`.
 
-## Doku nachziehen (docs-match-code — Pflicht, im selben Commit)
+## Docs follow-up (docs-match-code — mandatory, same commit)
 
-- **`komga-collection-server-sync`-Skill** beschreibt heute die **verstreuten** Sync-Einstiegspunkte
-  (`syncOnceOnEnter`/`syncOnTabOpen`, Server-Connect → `pullOnlySync`, Plugin-Add → `pullOnlySync`).
-  Mit dem `SyncCoordinator` ist das überholt: der Skill muss den Koordinator als **die** Sync-Naht
-  beschreiben (Ereignis→Aktion-Verträge, App-Start-Latch, Gating darin) und die alten Einzel-Trigger
-  als „rufen jetzt den Koordinator" markieren. Sonst führt der Skill den nächsten Leser in die Irre.
-- **`architecture-seams.md`** (oder die Sync-relevante Stelle) auf den Koordinator-Ist-Stand nachziehen.
-- Memory `collection-sync` / projekt-relevante Memos prüfen und angleichen.
+- The **`komga-collection-server-sync` skill** today describes the **scattered** sync entry points
+  (`syncOnceOnEnter`/`syncOnTabOpen`, server connect → `pullOnlySync`, plugin add → `pullOnlySync`).
+  With the `SyncCoordinator` that is outdated: the skill must describe the coordinator as **the** sync seam
+  (event→action contracts, app-start latch, gating inside) and mark the old single triggers
+  as "now call the coordinator". Otherwise the skill misleads the next reader.
+- Bring **`architecture-seams.md`** (or the sync-relevant spot) up to the coordinator actual state.
+- Check and align the `collection-sync` memory / project-relevant memos.
 
-## Bezug
+## References
 
-`architecture-seams.md` (Naht A, agnostisch), `source-agnostic-integration.md`,
-`shared-structure-before-variants.md` (Gemeinsames vor Variante — hier: ein VM/eine Seite statt zwei,
-ein Sync-Koordinator statt N Trigger), `eink-design-language.md` + `komga-eink-ui-polish`
-(TopBar/Liste/Divider/Chips), `roadmap-and-invariants.md` (Phase 4 Plugin-Loader),
-`komga-collection-server-sync`-Skill (muss nachgezogen werden, s. o.).
+`architecture-seams.md` (seam A, agnostic), `source-agnostic-integration.md`,
+`shared-structure-before-variants.md` (shared before variant — here: one VM/one page instead of two,
+one sync coordinator instead of N triggers), `eink-design-language.md` + `komga-eink-ui-polish`
+(top bar/list/divider/chips), `roadmap-and-invariants.md` (phase 4 plugin loader),
+`komga-collection-server-sync` skill (must be updated, see above).

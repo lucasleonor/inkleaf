@@ -21,7 +21,7 @@ class Migration16To17Test {
     @After fun cleanup() { ctx.deleteDatabase(dbName) }
 
     @Test
-    fun migrate16To17_legtPluginReposTabelleAn_leer() {
+    fun migrate16To17_createsPluginReposTableEmpty() {
         createV16Database()
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_16_17)

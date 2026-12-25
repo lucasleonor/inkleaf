@@ -1,10 +1,10 @@
 # External Book File Handler — Design
 
 Date: 2026-06-15
-Status: Implemented (2026-06-15) — device-verification pending (see Ist note below).
+Status: Implemented (2026-06-15) — device-verification pending (see actual-state note below).
 Scope: one implementation plan.
 
-> **Ist (2026-06-15):** Built and verified at the unit/build level (`detectBookFormat` unit
+> **Actual (2026-06-15):** Built and verified at the unit/build level (`detectBookFormat` unit
 > tests green, `:app:assembleDebug` green, `DownloadDaoSourceIdTest` androidTest green on the
 > emulator). The VIEW `<intent-filter>` (content scheme, book MIME types + `application/octet-stream`)
 > is registered in `MainActivity`; the activity captures the intent in `onCreate`/`onNewIntent`,
@@ -18,7 +18,7 @@ Scope: one implementation plan.
 > `SyncCoordinator.onAppStart`. `LocalDownloadSync` only reconciles `sourceId == SourceId.LOCAL`,
 > so EXTERNAL rows are left untouched. The Settings → Downloads download-folder picker now also
 > sets the local folder (`setBothFolders` is the default; the separate "same folder" button was
-> removed). **Soll — not yet device-verified** (gated on a real arm64 Boox): the EPUB ephemeral
+> removed). **Target — not yet device-verified** (gated on a real arm64 Boox): the EPUB ephemeral
 > open path (crengine `.so` is arm64-only) and confirming the app actually appears as an
 > "open with" handler in the Boox file manager.
 
@@ -41,7 +41,7 @@ stock settings) — it adds our app as a file-type handler / "open with" target.
 | Reader integration | Reuse the existing reader pipeline by inserting a **transient download row** (the reader already reads `content://` URIs via the download table). No reader rewrite. |
 | Import target | Copy into the **configured local folder**, which by default **is the same as the download folder**. LocalSource then turns it into a normal local work on next scan. |
 | Folder default | Choosing the **download folder** also sets the **local folder** to the same SAF tree (`setBothFolders` becomes the default path, not an extra button). One folder serves downloads + local library. |
-| Remember choice | The import prompt has a **"Auswahl merken"** checkbox; checked → writes `externalOpenBehavior`. Editable in Settings → Downloads (a Fragen / Immer importieren / Nur lesen row). |
+| Remember choice | The import prompt has a **"Remember choice"** checkbox; checked → writes `externalOpenBehavior`. Editable in Settings → Downloads (an Ask / Always import / Read-only row). |
 | Viewer type | `ResolveViewerType` with no series/shelf → format drives it (EPUB→NOVEL, CBZ/CBR/PDF→PAGED). In-reader toggle stays. |
 
 ## Why this approach
@@ -116,12 +116,12 @@ MIME and extension variant + unknown.
 - New persisted setting `SettingsRepository.externalOpenBehavior: Flow<String>`
   (default `"ASK"`, Room key `external_open_behavior`, no migration) +
   `setExternalOpenBehavior`, wired like `bookmarkMarkerStyle`/`shellLayoutMode`.
-- **Prompt logic on external open:** `ASK` → an `EinkModal` "Diese Datei in deine
-  Bibliothek übernehmen?" with **[Importieren] / [Nur lesen]** and a **"Auswahl merken"**
+- **Prompt logic on external open:** `ASK` → an `EinkModal` "Diese file in your
+  Add file to your library?" with **[Import] / [Read only]** and a **"Remember choice"**
   checkbox; confirming with the checkbox set writes `externalOpenBehavior`. `IMPORT` /
   `READ_ONLY` → act directly, no modal.
-- **Settings → Downloads:** a `SegmentedChoiceRow` (Fragen / Immer importieren / Nur
-  lesen) in the existing Downloads group, plus the folder default change above.
+- **Settings → Downloads:** a `SegmentedChoiceRow` (Ask / Always import / Read
+  read) in the existing Downloads group, plus the folder default change above.
 
 ## E-Ink invariants
 

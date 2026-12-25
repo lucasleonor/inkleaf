@@ -1,59 +1,59 @@
-# Font-Plugins P1 — Generische Discover-UX (Info-Modal + Vorschau-Bild) — Implementation Plan
+# Font-Plugins P1 — Generic Discover UX (info modal + preview image) — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Jede entdeckte Plugin-Zeile im Plugins-Tab bekommt einen ℹ-Info-Button, der ein Modal mit gerendertem README (inkl. Remote-Bildern) + optionalem Vorschau-Bild öffnet — generisch für alle Plugin-Typen.
+**Goal:** Every discovered plugin row in the plugins tab gets an ℹ info button that opens a modal with the rendered README (incl. remote images) + optional preview image — generic for all plugin types.
 
-**Architecture:** Drei optionale, vorwärtskompatible Metadaten-Felder (`previewUrl`/`readmeUrl`/`license`) in `RepoPluginEntry` (Modul `:data`) fließen über die bestehende `BrowsableEntry`/`BrowserRow`-Kette unverändert zur UI. `PluginRepoClient` lädt das README-Markdown (neues `fetchText`), `PluginCatalog` reicht es durch, `PluginsViewModel` hält den Modal-Zustand, `PluginsScreen` rendert ℹ-Button + `PluginInfoModal` (auf `EinkInfoDialog`-Basis). Markdown rendert die Lib `com.mikepenz:multiplatform-markdown-renderer` (Apache-2.0, coil2-Variante), E-Ink-Bewegung host-gegated.
+**Architecture:** Three optional, forward-compatible metadata fields (`previewUrl`/`readmeUrl`/`license`) in `RepoPluginEntry` (module `:data`) flow unchanged via the existing `BrowsableEntry`/`BrowserRow` chain to the UI. `PluginRepoClient` loads the README markdown (new `fetchText`), `PluginCatalog` passes it through, `PluginsViewModel` holds the modal state, `PluginsScreen` renders the ℹ button + `PluginInfoModal` (based on `EinkInfoDialog`). Markdown is rendered by the lib `com.mikepenz:multiplatform-markdown-renderer` (Apache-2.0, coil2 variant), E-Ink motion host-gated.
 
 **Tech Stack:** Kotlin, Jetpack Compose (Material3), Coil 2.7.0, kotlinx.serialization, OkHttp/MockWebServer, JUnit5; `com.mikepenz:multiplatform-markdown-renderer:0.41.0` (android + m3 + coil2).
 
-> **Ist-Nachtrag (2026-06-13):** Tatsächlich gepinnt auf **0.28.0** (nicht 0.41.0). 0.41.0 ist mit Kotlin 2.2
-> gebaut → Metadata-Inkompatibilität mit dem Projekt-Kotlin 2.0.21. 0.28.0 = neueste 2.0.21-kompatible Release,
-> **identische API** (m3-`Markdown`/`Coil2ImageTransformerImpl`/`markdownAnimations`), transitiv Coil 2.7.0 —
-> **kein** Kotlin-/compileSdk-Bump (compileSdk bleibt 34). Alle „0.41.0"/„compileSdk 36"-Erwähnungen unten sind
-> damit überholt; der gebaute Ist ist 0.28.0 auf compileSdk 34. Loading-Zustand: `LoadingIndicator` (Review-Fix).
+> **Actual addendum (2026-06-13):** Actually pinned to **0.28.0** (not 0.41.0). 0.41.0 is
+> built with Kotlin 2.2 → metadata incompatibility with the project Kotlin 2.0.21. 0.28.0 = newest 2.0.21-compatible release,
+> **identical API** (m3-`Markdown`/`Coil2ImageTransformerImpl`/`markdownAnimations`), transitively Coil 2.7.0 —
+> **no** Kotlin/compileSdk bump (compileSdk stays 34). All "0.41.0"/"compileSdk 36" mentions below are
+> superseded by this; the built actual is 0.28.0 on compileSdk 34. Loading state: `LoadingIndicator` (review fix).
 
-**Spec:** `docs/superpowers/specs/2026-06-13-font-plugins-p1-discover-ux-design.md`. **Recherche-Belege:** Memory `font-plugins-research` (Lib-Lizenz/AGPL verifiziert).
+**Spec:** `docs/superpowers/specs/2026-06-13-font-plugins-p1-discover-ux-design.md`. **Research evidence:** memory `font-plugins-research` (lib license/AGPL verified).
 
 ---
 
-## Dateistruktur (was wird angefasst)
+## File structure (what gets touched)
 
-| Datei | Rolle | Aktion |
+| File | Role | Action |
 |---|---|---|
-| `gradle/libs.versions.toml` | Version-Catalog | Modify — Lib-Version + 3 Library-Einträge |
-| `app/build.gradle.kts` | App-Deps | Modify — 3 `implementation`-Zeilen |
-| `data/.../plugin/repo/RepoModels.kt` | Repo-Datenmodell | Modify — 3 Felder an `RepoPluginEntry` |
-| `data/.../plugin/repo/RepoIndexParser.kt` | URL-Auflösung | Modify — `resolveApkUrl` → `resolveRepoUrl` (generisch) |
-| `data/.../plugin/repo/PluginRepoClient.kt` | HTTPS-I/O | Modify — `fetchText(url)` |
-| `data/src/test/.../RepoIndexParserTest.kt` | Parser-Tests | Modify — neue Felder + Rename |
-| `data/src/test/.../PluginRepoClientTest.kt` | Client-Tests | Modify — `fetchText`-Tests |
-| `app/.../data/PluginCatalog.kt` | Wiring/Discovery | Modify — `fetchReadme`-Delegation + Rename-Call-Site |
-| `app/.../ui/plugins/PluginsViewModel.kt` | Tab-State | Modify — Info-Modal-Zustand |
-| `app/.../ui/plugins/PluginInfoModal.kt` | Info-Modal | **Create** |
-| `app/.../ui/plugins/PluginsScreen.kt` | Tab-UI | Modify — ℹ-Button + Modal-Verdrahtung |
-| `app/.../i18n/Strings.kt` | i18n | Modify — neue Keys (de+en) |
-| `NOTICE`, `README.md` | Lizenz/Doku | Modify — Lib-Attribution + Link |
-| `app/src/androidTest/.../PluginInfoModalTest.kt` | UI-Test | **Create** |
+| `gradle/libs.versions.toml` | Version catalog | Modify — lib version + 3 library entries |
+| `app/build.gradle.kts` | App deps | Modify — 3 `implementation` lines |
+| `data/.../plugin/repo/RepoModels.kt` | Repo data model | Modify — 3 fields on `RepoPluginEntry` |
+| `data/.../plugin/repo/RepoIndexParser.kt` | URL resolution | Modify — `resolveApkUrl` → `resolveRepoUrl` (generic) |
+| `data/.../plugin/repo/PluginRepoClient.kt` | HTTPS I/O | Modify — `fetchText(url)` |
+| `data/src/test/.../RepoIndexParserTest.kt` | Parser tests | Modify — new fields + rename |
+| `data/src/test/.../PluginRepoClientTest.kt` | Client tests | Modify — `fetchText` tests |
+| `app/.../data/PluginCatalog.kt` | Wiring/discovery | Modify — `fetchReadme` delegation + rename call site |
+| `app/.../ui/plugins/PluginsViewModel.kt` | Tab state | Modify — info modal state |
+| `app/.../ui/plugins/PluginInfoModal.kt` | Info modal | **Create** |
+| `app/.../ui/plugins/PluginsScreen.kt` | Tab UI | Modify — ℹ button + modal wiring |
+| `app/.../i18n/Strings.kt` | i18n | Modify — new keys (de+en) |
+| `NOTICE`, `README.md` | License/docs | Modify — lib attribution + link |
+| `app/src/androidTest/.../PluginInfoModalTest.kt` | UI test | **Create** |
 
 ---
 
-## Task 1: Markdown-Renderer-Abhängigkeit + API-Spike
+## Task 1: Markdown renderer dependency + API spike
 
 **Files:**
 - Modify: `gradle/libs.versions.toml`
-- Modify: `app/build.gradle.kts:69` (bei den Compose/Coil-Deps)
+- Modify: `app/build.gradle.kts:69` (with the Compose/Coil deps)
 
-- [ ] **Step 1: Version + Library-Einträge in den Catalog**
+- [ ] **Step 1: Version + library entries in the catalog**
 
-In `gradle/libs.versions.toml` unter `[versions]` (z. B. nach `coil = "2.7.0"`):
+In `gradle/libs.versions.toml` under `[versions]` (e.g. after `coil = \"2.7.0\"`):
 
 ```toml
 mikepenzMarkdown = "0.41.0"
 ```
 
-Unter `[libraries]` (z. B. nach `coil-compose = ...`):
+Under `[libraries]` (e.g. after `coil-compose = ...`):
 
 ```toml
 markdown-renderer-android = { module = "com.mikepenz:multiplatform-markdown-renderer-android", version.ref = "mikepenzMarkdown" }
@@ -61,9 +61,9 @@ markdown-renderer-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-
 markdown-renderer-coil2 = { module = "com.mikepenz:multiplatform-markdown-renderer-coil2", version.ref = "mikepenzMarkdown" }
 ```
 
-- [ ] **Step 2: App-Modul-Deps**
+- [ ] **Step 2: App module deps**
 
-In `app/build.gradle.kts` direkt nach `implementation(libs.coil.compose)` (Zeile ~69):
+In `app/build.gradle.kts` directly after `implementation(libs.coil.compose)` (line ~69):
 
 ```kotlin
 implementation(libs.markdown.renderer.android)
@@ -71,43 +71,43 @@ implementation(libs.markdown.renderer.m3)
 implementation(libs.markdown.renderer.coil2)
 ```
 
-- [ ] **Step 3: Auflösung verifizieren**
+- [ ] **Step 3: Verify resolution**
 
 Run: `./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep -i markdown`
-Expected: drei `com.mikepenz:multiplatform-markdown-renderer-*:0.41.0`-Zeilen (aufgelöst, kein FAILED).
+Expected: three `com.mikepenz:multiplatform-markdown-renderer-*:0.41.0` lines (resolved, no FAILED).
 
-- [ ] **Step 4: API-Spike — exakte 0.41.0-Symbole festnageln**
+- [ ] **Step 4: API spike — pin the exact 0.41.0 symbols**
 
-Die exakten Paket-/Klassennamen gegen das aufgelöste Artefakt bestätigen (NICHT raten). Quelle:
-`https://github.com/mikepenz/multiplatform-markdown-renderer/tree/v0.41.0` bzw. die entpackten
-`.aar`/`-sources`. Drei Symbole notieren (als Kommentar in `PluginInfoModal.kt` in Task 5 eintragen):
-1. Der M3-`Markdown`-Composable-Entrypoint (erwartet: `com.mikepenz.markdown.m3.Markdown`).
-2. Der coil2-Image-Transformer (erwartet: `com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl`).
-3. Die Animations-Factory + ihr Opt-out-Parameter (erwartet: `com.mikepenz.markdown.model.markdownAnimations`, Param `animateTextSize: Modifier.() -> Modifier`).
+Confirm the exact package/class names against the resolved artifact (do NOT guess). Source:
+`https://github.com/mikepenz/multiplatform-markdown-renderer/tree/v0.41.0` or the unpacked
+`.aar`/`-sources`. Note three symbols (to be entered as a comment in `PluginInfoModal.kt` in Task 5):
+1. The M3 `Markdown` composable entrypoint (expected: `com.mikepenz.markdown.m3.Markdown`).
+2. The coil2 image transformer (expected: `com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl`).
+3. The animations factory + its opt-out parameter (expected: `com.mikepenz.markdown.model.markdownAnimations`, param `animateTextSize: Modifier.() -> Modifier`).
 
-Run (Hilfe beim Finden): `find ~/.gradle/caches -path '*multiplatform-markdown-renderer-m3*' -name '*.aar' 2>/dev/null | head` und ggf. `unzip -l <aar>`.
-Expected: die drei Symbole existieren; Task 5 verwendet die bestätigten Namen.
+Run (help for finding): `find ~/.gradle/caches -path '*multiplatform-markdown-renderer-m3*' -name '*.aar' 2>/dev/null | head` and, if needed, `unzip -l <aar>`.
+Expected: the three symbols exist; Task 5 uses the confirmed names.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add gradle/libs.versions.toml app/build.gradle.kts
-git commit -m "build: multiplatform-markdown-renderer 0.41.0 (android+m3+coil2) für Plugin-Info-Modal"
+git commit -m "build: multiplatform-markdown-renderer 0.41.0 (android+m3+coil2) for plugin info modal"
 ```
 
 ---
 
-## Task 2: `RepoPluginEntry`-Felder + generische URL-Auflösung (`:data`, pure, TDD)
+## Task 2: `RepoPluginEntry` fields + generic URL resolution (`:data`, pure, test-driven)
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoModels.kt:20-31`
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoIndexParser.kt:18-22`
 - Modify: `data/src/test/kotlin/com/komgareader/data/plugin/repo/RepoIndexParserTest.kt`
-- Modify: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt:20,242` (Rename-Call-Site)
+- Modify: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt:20,242` (rename call site)
 
-- [ ] **Step 1: Failing-Tests schreiben**
+- [ ] **Step 1: Write failing tests**
 
-In `RepoIndexParserTest.kt` ergänzen (die bestehenden `resolveApkUrl_*`-Tests auf den neuen Namen `resolveRepoUrl` umbenennen — verbatim ersetzen, gleiche Assertions):
+In `RepoIndexParserTest.kt` add (rename the existing `resolveApkUrl_*` tests to the new name `resolveRepoUrl` — verbatim replace, same assertions):
 
 ```kotlin
 @Test fun parsesOptionalMetadataFields() {
@@ -141,16 +141,16 @@ In `RepoIndexParserTest.kt` ergänzen (die bestehenden `resolveApkUrl_*`-Tests a
 }
 ```
 
-Die alten `resolveApkUrl_absolutePassesThrough` / `resolveApkUrl_relativeAgainstRepoBase` (Zeilen 44-51) löschen (durch obige ersetzt).
+Delete the old `resolveApkUrl_absolutePassesThrough` / `resolveApkUrl_relativeAgainstRepoBase` (lines 44-51) (replaced by the above).
 
-- [ ] **Step 2: Test ausführen, Fehlschlag bestätigen**
+- [ ] **Step 2: Run the test, confirm failure**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.RepoIndexParserTest"`
-Expected: FAIL — `previewUrl`/`readmeUrl`/`license` unbekannt, `resolveRepoUrl` nicht aufgelöst.
+Expected: FAIL — `previewUrl`/`readmeUrl`/`license` unknown, `resolveRepoUrl` not resolved.
 
-- [ ] **Step 3: Felder + Rename implementieren**
+- [ ] **Step 3: Implement fields + rename**
 
-`RepoModels.kt` — `RepoPluginEntry` um drei Felder erweitern (ans Ende, vor `)`):
+`RepoModels.kt` — extend `RepoPluginEntry` with three fields (at the end, before `)`):
 
 ```kotlin
     val apkUrl: String = "",
@@ -161,18 +161,18 @@ Expected: FAIL — `previewUrl`/`readmeUrl`/`license` unbekannt, `resolveRepoUrl
 )
 ```
 
-`RepoIndexParser.kt` — `resolveApkUrl` in `resolveRepoUrl` umbenennen + generischen Doc:
+`RepoIndexParser.kt` — rename `resolveApkUrl` to `resolveRepoUrl` + generic doc:
 
 ```kotlin
-/** Löst eine repo-relative URL gegen die Basis der [repoUrl] auf; absolute http(s)-URL unverändert.
- *  Generisch für apkUrl/previewUrl/readmeUrl. */
+/** Resolves a repo-relative URL against the base of [repoUrl]; absolute http(s) URLs unchanged.
+ *  Generic for apkUrl/previewUrl/readmeUrl. */
 fun resolveRepoUrl(repoUrl: String, path: String): String {
     if (path.startsWith("http://") || path.startsWith("https://")) return path
     return URI(repoUrl).resolve(path).toString()
 }
 ```
 
-`PluginCatalog.kt` — Import (Zeile 20) + Call-Site (Zeile 242) auf den neuen Namen ziehen:
+`PluginCatalog.kt` — pull import (line 20) + call site (line 242) to the new name:
 
 ```kotlin
 import com.komgareader.data.plugin.repo.resolveRepoUrl
@@ -181,41 +181,41 @@ import com.komgareader.data.plugin.repo.resolveRepoUrl
         val url = resolveRepoUrl(row.item.repoUrl, row.item.entry.apkUrl)
 ```
 
-- [ ] **Step 4: Tests grün**
+- [ ] **Step 4: Tests green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.RepoIndexParserTest"`
-Expected: PASS (alle, inkl. der umbenannten resolve-Tests).
+Expected: PASS (all, incl. the renamed resolve tests).
 
-- [ ] **Step 5: App kompiliert (Rename-Call-Site)**
+- [ ] **Step 5: App compiles (rename call site)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (kein verbleibendes `resolveApkUrl`).
+Expected: BUILD SUCCESSFUL (no remaining `resolveApkUrl`).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoModels.kt data/src/main/kotlin/com/komgareader/data/plugin/repo/RepoIndexParser.kt data/src/test/kotlin/com/komgareader/data/plugin/repo/RepoIndexParserTest.kt app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt
-git commit -m "feat(data): repo.json previewUrl/readmeUrl/license (generisch) + resolveApkUrl→resolveRepoUrl"
+git commit -m "feat(data): repo.json previewUrl/readmeUrl/license (generic) + resolveApkUrl→resolveRepoUrl"
 ```
 
 ---
 
-## Task 3: `PluginRepoClient.fetchText` (`:data`, TDD mit MockWebServer)
+## Task 3: `PluginRepoClient.fetchText` (`:data`, test-driven with MockWebServer)
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginRepoClient.kt:14-23`
 - Modify: `data/src/test/kotlin/com/komgareader/data/plugin/repo/PluginRepoClientTest.kt`
 
-- [ ] **Step 1: Failing-Tests schreiben**
+- [ ] **Step 1: Write failing tests**
 
-In `PluginRepoClientTest.kt` (Muster der vorhandenen `fetchIndex`-Tests, Zeilen 20-31):
+In `PluginRepoClientTest.kt` (pattern of the existing `fetchIndex` tests, lines 20-31):
 
 ```kotlin
 @Test fun fetchTextReturnsBody() = runTest {
-    server.enqueue(MockResponse().setBody("# Hallo\n![x](https://h/x.png)"))
+    server.enqueue(MockResponse().setBody("# Hello\n![x](https://h/x.png)"))
     val client = PluginRepoClient(OkHttpClient())
     val body = client.fetchText(server.url("/README.md").toString())
-    assertEquals("# Hallo\n![x](https://h/x.png)", body)
+    assertEquals("# Hello\n![x](https://h/x.png)", body)
 }
 
 @Test fun fetchTextReturnsNullOn404() = runTest {
@@ -225,19 +225,19 @@ In `PluginRepoClientTest.kt` (Muster der vorhandenen `fetchIndex`-Tests, Zeilen 
 }
 ```
 
-(Imports `assertEquals`/`assertNull` sind in der Datei vorhanden — sonst ergänzen.)
+(Imports `assertEquals`/`assertNull` are present in the file — otherwise add them.)
 
-- [ ] **Step 2: Test ausführen, Fehlschlag bestätigen**
+- [ ] **Step 2: Run the test, confirm failure**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.PluginRepoClientTest"`
-Expected: FAIL — `fetchText` existiert nicht.
+Expected: FAIL — `fetchText` does not exist.
 
-- [ ] **Step 3: `fetchText` implementieren**
+- [ ] **Step 3: Implement `fetchText`**
 
-In `PluginRepoClient.kt` nach `fetchIndex` (vor `download`):
+In `PluginRepoClient.kt` after `fetchIndex` (before `download`):
 
 ```kotlin
-    /** Lädt beliebigen Text (z. B. README-Markdown); null bei Netz-/HTTP-Fehler. */
+    /** Loads arbitrary text (e.g. README markdown); null on network/HTTP error. */
     suspend fun fetchText(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
@@ -248,7 +248,7 @@ In `PluginRepoClient.kt` nach `fetchIndex` (vor `download`):
     }
 ```
 
-- [ ] **Step 4: Tests grün**
+- [ ] **Step 4: Tests green**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.repo.PluginRepoClientTest"`
 Expected: PASS.
@@ -257,44 +257,44 @@ Expected: PASS.
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/repo/PluginRepoClient.kt data/src/test/kotlin/com/komgareader/data/plugin/repo/PluginRepoClientTest.kt
-git commit -m "feat(data): PluginRepoClient.fetchText für README-Markdown"
+git commit -m "feat(data): PluginRepoClient.fetchText for README markdown"
 ```
 
 ---
 
-## Task 4: `fetchReadme`-Delegation + Info-Modal-State (`:app`)
+## Task 4: `fetchReadme` delegation + info modal state (`:app`)
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt` (neue Methode)
+- Modify: `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt` (new method)
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt`
 
 - [ ] **Step 1: `fetchReadme` in `PluginCatalog`**
 
-In `PluginCatalog.kt` (z. B. nach `dismissError()`, Zeile ~126) — der Catalog kapselt den
-`client`, das ViewModel kennt `PluginRepoClient` nicht:
+In `PluginCatalog.kt` (e.g. after `dismissError()`, line ~126) — the catalog encapsulates the
+`client`, the ViewModel does not know `PluginRepoClient`:
 
 ```kotlin
-    /** README-Markdown eines entdeckten Plugins laden (null bei Fehler/leer). */
+    /** Load the README markdown of a discovered plugin (null on error/blank). */
     suspend fun fetchReadme(url: String): String? =
         if (url.isBlank()) null else client.fetchText(url)
 ```
 
-- [ ] **Step 2: Info-State im `PluginsViewModel`**
+- [ ] **Step 2: Info state in `PluginsViewModel`**
 
 In `PluginsViewModel.kt`:
 
-ReadmeState-Typ (oben in der Datei, vor der Klasse):
+ReadmeState type (top of the file, before the class):
 
 ```kotlin
-/** Zustand des README-Bereichs im Plugin-Info-Modal. */
+/** State of the README area in the plugin info modal. */
 sealed interface ReadmeState {
     data object Loading : ReadmeState
     data class Loaded(val markdown: String) : ReadmeState
-    data object Empty : ReadmeState   // kein README / Fehler → description-Fallback in der UI
+    data object Empty : ReadmeState   // no README / error → description fallback in the UI
 }
 ```
 
-In der Klasse (z. B. nach den `typeFilter`-Feldern):
+In the class (e.g. after the `typeFilter` fields):
 
 ```kotlin
     private val _infoFor = MutableStateFlow<BrowserRow?>(null)
@@ -303,7 +303,7 @@ In der Klasse (z. B. nach den `typeFilter`-Feldern):
     private val _readmeState = MutableStateFlow<ReadmeState>(ReadmeState.Empty)
     val readmeState: StateFlow<ReadmeState> = _readmeState.asStateFlow()
 
-    /** Öffnet das Info-Modal für [row] und lädt — falls vorhanden — dessen README. */
+    /** Opens the info modal for [row] and loads — if present — its README. */
     fun openInfo(row: BrowserRow) {
         _infoFor.value = row
         val raw = row.item.entry.readmeUrl
@@ -316,13 +316,13 @@ In der Klasse (z. B. nach den `typeFilter`-Feldern):
         }
     }
 
-    /** Schließt das Info-Modal. */
+    /** Closes the info modal. */
     fun closeInfo() { _infoFor.value = null; _readmeState.value = ReadmeState.Empty }
 ```
 
-Import ergänzen: `import com.komgareader.data.plugin.repo.resolveRepoUrl`.
+Add import: `import com.komgareader.data.plugin.repo.resolveRepoUrl`.
 
-- [ ] **Step 3: Kompilieren**
+- [ ] **Step 3: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -331,21 +331,21 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsViewModel.kt
-git commit -m "feat(app): Plugin-Info-Modal-State + fetchReadme-Delegation"
+git commit -m "feat(app): plugin info modal state + fetchReadme delegation"
 ```
 
 ---
 
-## Task 5: `PluginInfoModal` + ℹ-Button + i18n (`:app`)
+## Task 5: `PluginInfoModal` + ℹ button + i18n (`:app`)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginInfoModal.kt`
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (RepoRow + Verdrahtung)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (RepoRow + wiring)
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: i18n-Keys (Interface + de + en)**
+- [ ] **Step 1: i18n keys (interface + de + en)**
 
-In `Strings.kt` im Strings-Interface (bei den `plugin*`-Keys, ~Zeile 294):
+In `Strings.kt` in the Strings interface (with the `plugin*` keys, ~line 294):
 
 ```kotlin
     val pluginInfo: String
@@ -354,16 +354,7 @@ In `Strings.kt` im Strings-Interface (bei den `plugin*`-Keys, ~Zeile 294):
     val pluginInfoNoDescription: String
 ```
 
-In der DE-Impl (`GermanStrings`, bei den `plugin*`-Overrides):
-
-```kotlin
-    override val pluginInfo = "Info"
-    override val pluginInfoLicense = "Lizenz"
-    override val pluginInfoLoadingReadme = "README wird geladen…"
-    override val pluginInfoNoDescription = "Keine Beschreibung verfügbar."
-```
-
-In der EN-Impl (`EnglishStrings`):
+In the DE impl (`GermanStrings`, with the `plugin*` overrides):
 
 ```kotlin
     override val pluginInfo = "Info"
@@ -372,10 +363,19 @@ In der EN-Impl (`EnglishStrings`):
     override val pluginInfoNoDescription = "No description available."
 ```
 
-- [ ] **Step 2: `PluginInfoModal` erstellen**
+In the EN impl (`EnglishStrings`):
 
-> Vor dem Schreiben: die in **Task 1 Step 4** notierten exakten 0.41.0-Symbole verwenden. Unten
-> stehen die erwarteten Namen — bei Abweichung die bestätigten einsetzen.
+```kotlin
+    override val pluginInfo = "Info"
+    override val pluginInfoLicense = "License"
+    override val pluginInfoLoadingReadme = "Loading README…"
+    override val pluginInfoNoDescription = "No description available."
+```
+
+- [ ] **Step 2: Create `PluginInfoModal`**
+
+> Before writing: use the exact 0.41.0 symbols noted in **Task 1 Step 4**. Below are the
+> expected names — on deviation, use the confirmed ones.
 
 Create `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginInfoModal.kt`:
 
@@ -405,9 +405,9 @@ import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.model.markdownAnimations
 
 /**
- * Plugin-Info-Modal: Kopf (Name/Typ/Version/Lizenz), optionales Vorschau-Bild, gerendertes
- * README (Remote-Bilder an) mit description-Fallback. Onyx-Look über [EinkInfoDialog];
- * Bewegung host-gegated (kein animateContentSize auf E-Ink).
+ * Plugin info modal: header (name/type/version/license), optional preview image, rendered
+ * README (remote images on) with description fallback. Onyx look via [EinkInfoDialog];
+ * motion host-gated (no animateContentSize on E-Ink).
  */
 @Composable
 fun PluginInfoModal(
@@ -467,22 +467,21 @@ fun PluginInfoModal(
 }
 ```
 
-> Falls `Markdown` in 0.41.0 nicht-optionale `colors`/`typography`-Parameter erwartet: die
-> M3-Defaults aus dem `-m3`-Modul übergeben (`com.mikepenz.markdown.m3.markdownColor()` /
-> `markdownTypography()`). Falls die coil2-Transformer-Instanz einen `ImageLoader` braucht, den
-> App-Loader (`LocalContext`-Coil-Singleton bzw. via Konstruktor) reichen — in Task 1 Step 4
-> geklärt.
+> If `Markdown` in 0.41.0 expects non-optional `colors`/`typography` parameters: pass the
+> M3 defaults from the `-m3` module (`com.mikepenz.markdown.m3.markdownColor()` /
+> `markdownTypography()`). If the coil2 transformer instance needs an `ImageLoader`, pass the
+> app loader (`LocalContext` Coil singleton or via constructor) — clarified in Task 1 Step 4.
 
-- [ ] **Step 3: ℹ-Button in `RepoRow` + Verdrahtung in `PluginsScreen`**
+- [ ] **Step 3: ℹ button in `RepoRow` + wiring in `PluginsScreen`**
 
-In `PluginsScreen.kt` — `RepoRow`-Signatur um `onInfo` erweitern und den Button **vor** dem
-Install-Block rendern. Ersetze den `when { … }`-Block-Anfang so, dass davor der ℹ-Button steht:
+In `PluginsScreen.kt` — extend the `RepoRow` signature with `onInfo` and render the button **before** the
+install block. Replace the start of the `when { … }` block so that the ℹ button comes before it:
 
 ```kotlin
 private fun RepoRow(row: BrowserRow, onInfo: () -> Unit, onInstall: () -> Unit) {
 ```
 
-Im `Row { … }` direkt vor dem `when { … }` (nach der `Column(Modifier.weight(1f)) { … }`):
+In the `Row { … }` directly before the `when { … }` (after the `Column(Modifier.weight(1f)) { … }`):
 
 ```kotlin
         IconButton(onClick = onInfo) {
@@ -490,7 +489,7 @@ Im `Row { … }` direkt vor dem `when { … }` (nach der `Column(Modifier.weight
         }
 ```
 
-Call-Site (Zeile ~191) anpassen:
+Adjust the call site (line ~191):
 
 ```kotlin
         visible.discovered.forEach { row ->
@@ -498,7 +497,7 @@ Call-Site (Zeile ~191) anpassen:
         }
 ```
 
-Modal rendern — am Ende von `PluginsScreen` (z. B. nach dem `presetDetailFor`-Block):
+Render the modal — at the end of `PluginsScreen` (e.g. after the `presetDetailFor` block):
 
 ```kotlin
     val infoFor by viewModel.infoFor.collectAsState()
@@ -508,47 +507,47 @@ Modal rendern — am Ende von `PluginsScreen` (z. B. nach dem `presetDetailFor`-
     }
 ```
 
-(`collectAsState`/`getValue` sind bereits importiert.)
+(`collectAsState`/`getValue` are already imported.)
 
-- [ ] **Step 4: Kompilieren**
+- [ ] **Step 4: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Bei Markdown-API-Fehlern die in Task 1 Step 4 bestätigten Symbole einsetzen.
+Expected: BUILD SUCCESSFUL. On Markdown API errors, use the symbols confirmed in Task 1 Step 4.
 
-- [ ] **Step 5: i18n-Parität prüfen**
+- [ ] **Step 5: Check i18n parity**
 
-Run: `./gradlew :app:compileDebugKotlin` (die `Strings`-Schnittstelle erzwingt Compile-Parität — fehlt ein Override in DE/EN, bricht der Build).
-Expected: BUILD SUCCESSFUL (beide Sprachen vollständig).
+Run: `./gradlew :app:compileDebugKotlin` (the `Strings` interface enforces compile parity — if an override is missing in DE/EN, the build breaks).
+Expected: BUILD SUCCESSFUL (both languages complete).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginInfoModal.kt app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "feat(app): ℹ-Info-Button + Plugin-Info-Modal (README-Render + Vorschau-Bild)"
+git commit -m "feat(app): ℹ info button + plugin info modal (README render + preview image)"
 ```
 
 ---
 
-## Task 6: Lizenz-/Doku-Pflichten (NOTICE + README)
+## Task 6: License/doc obligations (NOTICE + README)
 
 **Files:**
 - Modify: `NOTICE`
 - Modify: `README.md`
 
-- [ ] **Step 1: NOTICE-Eintrag**
+- [ ] **Step 1: NOTICE entry**
 
-In `NOTICE` unter „Drittsoftware:" eine Zeile ergänzen:
+In `NOTICE` under "Third-party software:" add a line:
 
 ```
-- multiplatform-markdown-renderer (Markdown-Render im Plugin-Info-Modal) — Apache-2.0, Mike Penz.
-  https://github.com/mikepenz/multiplatform-markdown-renderer — enthält Teile unter MIT (Copyright 2021 Erik Hellman); Remote-Bilder via Coil (Apache-2.0).
+- multiplatform-markdown-renderer (markdown rendering in the plugin info modal) — Apache-2.0, Mike Penz.
+  https://github.com/mikepenz/multiplatform-markdown-renderer — contains parts under MIT (Copyright 2021 Erik Hellman); remote images via Coil (Apache-2.0).
 ```
 
-- [ ] **Step 2: README-Lizenzzeile + Link**
+- [ ] **Step 2: README license line + link**
 
-In `README.md` in der `## License`-Sektion die „Bundled assets"-Zeile bzw. eine
-Dependency-Zeile um die Lib ergänzen (mit Link, User-Wunsch). Beispiel-Ergänzung nach der
-Bundled-assets-Zeile:
+In `README.md` in the `## License` section, extend the "Bundled assets" line or a
+dependency line with the lib (with link, user request). Example addition after the
+bundled-assets line:
 
 ```markdown
 Key UI dependency: [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer)
@@ -559,20 +558,20 @@ Key UI dependency: [multiplatform-markdown-renderer](https://github.com/mikepenz
 
 ```bash
 git add NOTICE README.md
-git commit -m "docs: NOTICE + README — multiplatform-markdown-renderer (Apache-2.0) Attribution"
+git commit -m "docs: NOTICE + README — multiplatform-markdown-renderer (Apache-2.0) attribution"
 ```
 
 ---
 
-## Task 7: UI-Test — Info-Modal (`:app` androidTest)
+## Task 7: UI test — info modal (`:app` androidTest)
 
 **Files:**
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ui/plugins/PluginInfoModalTest.kt`
 
-- [ ] **Step 1: Compose-UI-Test schreiben**
+- [ ] **Step 1: Write the Compose UI test**
 
-Testet die zwei verifizierbaren UI-Pfade ohne Netz: (a) `Empty` → description-Fallback sichtbar;
-(b) `Loaded` ohne Remote-Bild → Markdown-Text sichtbar. (Remote-Bild-Render = manueller E2E,
+Tests the two verifiable UI paths without network: (a) `Empty` → description fallback visible;
+(b) `Loaded` without remote image → markdown text visible. (Remote image render = manual E2E,
 Step 3.)
 
 ```kotlin
@@ -606,79 +605,79 @@ class PluginInfoModalTest {
 
     @Test fun emptyReadmeShowsDescription() {
         rule.setContent {
-            PluginInfoModal(row = row(description = "Eine Demo-Beschreibung."), readme = ReadmeState.Empty, onDismiss = {})
+            PluginInfoModal(row = row(description = "A demo description."), readme = ReadmeState.Empty, onDismiss = {})
         }
-        rule.onNodeWithText("Eine Demo-Beschreibung.").assertIsDisplayed()
+        rule.onNodeWithText("A demo description.").assertIsDisplayed()
     }
 
     @Test fun loadedReadmeShowsMarkdownText() {
         rule.setContent {
-            PluginInfoModal(row = row(), readme = ReadmeState.Loaded("Hallo Welt Markdown"), onDismiss = {})
+            PluginInfoModal(row = row(), readme = ReadmeState.Loaded("Hello world markdown"), onDismiss = {})
         }
-        rule.onNodeWithText("Hallo Welt Markdown", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Hello world markdown", substring = true).assertIsDisplayed()
     }
 }
 ```
 
-> Falls `PluginInfoModal` `LocalStrings`/`LocalEinkMode` ohne Provider liest und der Test crasht:
-> den Inhalt in den App-Theme-/Strings-Provider wrappen (Muster aus einem bestehenden
-> `*SlotPreview`/androidTest übernehmen — z. B. `KomgaReaderTheme { CompositionLocalProvider(LocalStrings provides GermanStrings) { … } }`).
+> If `PluginInfoModal` reads `LocalStrings`/`LocalEinkMode` without a provider and the test crashes:
+> wrap the content in the app theme/strings provider (pattern from an existing
+> `*SlotPreview`/androidTest — e.g. `KomgaReaderTheme { CompositionLocalProvider(LocalStrings provides GermanStrings) { … } }`).
 
-- [ ] **Step 2: Test ausführen**
+- [ ] **Step 2: Run the test**
 
-Run: `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.ui.plugins.PluginInfoModalTest"` (Emulator `eink_test` läuft).
-Expected: PASS (2 Tests).
+Run: `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.ui.plugins.PluginInfoModalTest"` (emulator `eink_test` running).
+Expected: PASS (2 tests).
 
-- [ ] **Step 3: Manuelle E2E-Verifikation (Remote-Bild + README-Render)**
+- [ ] **Step 3: Manual E2E verification (remote image + README render)**
 
-Mit einem lokalen HTTP-Server eine `repo.json` + `README.md` + Specimen-`PNG` servieren (oder
-das spätere P3-Test-Repo). Im Emulator: Plugins-Tab → entdeckte Zeile → ℹ → Modal zeigt
-Vorschau-Bild + gerendertes README inkl. eingebettetem Bild, **ohne** Bewegung (E-Ink-Modus).
-Beweis per Screenshot ablegen.
+Serve a `repo.json` + `README.md` + specimen `PNG` via a local HTTP server (or
+the later P3 test repo). In the emulator: plugins tab → discovered row → ℹ → modal shows
+preview image + rendered README incl. embedded image, **without** motion (E-Ink mode).
+Save proof via screenshot.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/androidTest/kotlin/com/komgareader/app/ui/plugins/PluginInfoModalTest.kt
-git commit -m "test(app): Plugin-Info-Modal UI-Test (description-Fallback + Markdown-Render)"
+git commit -m "test(app): plugin info modal UI test (description fallback + markdown render)"
 ```
 
 ---
 
-## Task 8: Doku-Sync + Abschluss
+## Task 8: Doc sync + wrap-up
 
 **Files:**
-- Modify: ggf. `CLAUDE.md` / `.claude/rules/*` / `docs/*` (nur falls P1 sie veraltet)
+- Modify: possibly `CLAUDE.md` / `.claude/rules/*` / `docs/*` (only if P1 outdated them)
 
-- [ ] **Step 1: `komga-doc-sync` durchgehen**
+- [ ] **Step 1: Go through `komga-doc-sync`**
 
-Prüfen, ob P1 (generische Plugin-Discover-UX, neue repo.json-Felder) eine Rule/Doku veraltet
-(z. B. Erwähnung der repo.json-Felder in `architecture-seams.md`/README-Extending). Betroffenes
-im selben Schritt nachziehen. `data-provenance.md` betrifft P1 **nicht** (keine Datenquelle).
+Check whether P1 (generic plugin discover UX, new repo.json fields) outdated any rule/doc
+(e.g. mention of the repo.json fields in `architecture-seams.md`/README-Extending). Pull along
+affected ones in the same step. `data-provenance.md` does **not** concern P1 (no data source).
 
-- [ ] **Step 2: Volle Test-Runde**
+- [ ] **Step 2: Full test round**
 
 Run: `./gradlew :data:testDebugUnitTest :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
-- [ ] **Step 3: Commit (falls Doku-Änderungen)**
+- [ ] **Step 3: Commit (if doc changes)**
 
 ```bash
-git add -A && git commit -m "docs: P1 Discover-UX Ist-Stand nachgezogen (doc-sync)"
+git add -A && git commit -m "docs: P1 discover UX actual state synced (doc-sync)"
 ```
 
 ---
 
-## Selbst-Review (Spec-Abdeckung)
+## Self-review (spec coverage)
 
-- Ziel 1 (3 Felder) → Task 2. ✓
-- Ziel 2 (ℹ-Button Discover-Zeile) → Task 5 Step 3. ✓
-- Ziel 3 (Modal: Kopf/Lizenz/Bild/README+Fallback) → Task 5 Step 2. ✓
-- Ziel 4 (AGPL-kompatible compose-native Lib, E-Ink-Anim gegated) → Task 1 + Task 5 (`markdownAnimations`-Opt-out). ✓
-- Ziel 5 (Lizenz/Doku-Pflicht) → Task 6. ✓
-- Fehlerbehandlung (readme leer/Fehler → description; previewUrl leer → weg) → Task 4 (`openInfo`) + Task 5 (conditional Render). ✓
-- E-Ink (keine Bewegung, crossfade(false), EinkInfoDialog) → Task 5. ✓
-- Tests (parser/client pure + UI + manuell E2E) → Tasks 2,3,7. ✓
-- Nicht-Ziele (Font-Kategorie/Lizenz-Block/Specimen) bewusst draußen → P2/P3. ✓
+- Goal 1 (3 fields) → Task 2. ✓
+- Goal 2 (ℹ button discover row) → Task 5 Step 3. ✓
+- Goal 3 (modal: header/license/image/README+fallback) → Task 5 Step 2. ✓
+- Goal 4 (AGPL-compatible compose-native lib, E-Ink anim gated) → Task 1 + Task 5 (`markdownAnimations` opt-out). ✓
+- Goal 5 (license/doc obligation) → Task 6. ✓
+- Error handling (readme empty/error → description; previewUrl empty → omit) → Task 4 (`openInfo`) + Task 5 (conditional render). ✓
+- E-Ink (no motion, crossfade(false), EinkInfoDialog) → Task 5. ✓
+- Tests (parser/client pure + UI + manual E2E) → Tasks 2,3,7. ✓
+- Non-goals (font category/license block/specimen) deliberately out → P2/P3. ✓
 
-Typkonsistenz: `ReadmeState`/`openInfo`/`closeInfo`/`fetchReadme`/`resolveRepoUrl`/`PluginInfoModal(row, readme, onDismiss)` über Tasks 4/5/7 identisch verwendet. ✓
+Type consistency: `ReadmeState`/`openInfo`/`closeInfo`/`fetchReadme`/`resolveRepoUrl`/`PluginInfoModal(row, readme, onDismiss)` used identically across Tasks 4/5/7. ✓

@@ -7,37 +7,37 @@ import kotlin.test.assertEquals
 class OpdsFormatTest {
 
     @Test
-    fun `application-x-cbz wird zu CBZ`() {
+    fun `application-x-cbz maps to CBZ`() {
         assertEquals(BookFormat.CBZ, opdsTypeToFormat("application/x-cbz"))
     }
 
     @Test
-    fun `application-zip wird zu CBZ`() {
+    fun `application-zip maps to CBZ`() {
         assertEquals(BookFormat.CBZ, opdsTypeToFormat("application/zip"))
     }
 
     @Test
-    fun `application-x-cbr wird zu CBR`() {
+    fun `application-x-cbr maps to CBR`() {
         assertEquals(BookFormat.CBR, opdsTypeToFormat("application/x-cbr"))
     }
 
     @Test
-    fun `application-pdf wird zu PDF`() {
+    fun `application-pdf maps to PDF`() {
         assertEquals(BookFormat.PDF, opdsTypeToFormat("application/pdf"))
     }
 
     @Test
-    fun `application-epub-zip wird zu EPUB`() {
+    fun `application-epub-zip maps to EPUB`() {
         assertEquals(BookFormat.EPUB, opdsTypeToFormat("application/epub+zip"))
     }
 
     @Test
-    fun `null faellt auf CBZ zurueck`() {
+    fun `null falls back to CBZ`() {
         assertEquals(BookFormat.CBZ, opdsTypeToFormat(null))
     }
 
     @Test
-    fun `unbekannter Typ faellt auf CBZ zurueck`() {
+    fun `unknown type falls back to CBZ`() {
         assertEquals(BookFormat.CBZ, opdsTypeToFormat("application/unknown"))
     }
 }

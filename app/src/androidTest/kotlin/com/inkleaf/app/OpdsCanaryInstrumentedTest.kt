@@ -21,13 +21,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * OPDS-Canary (Lackmustest aus `source-agnostic-integration.md`): browsen **und lesen** über
- * eine **OPDS**-Quelle, end-to-end auf dem Gerät, **ohne eine Zeile Komga-Code** im Pfad.
+ * OPDS canary (smoke test from `source-agnostic-integration.md`): browse **and read** via
+ * an **OPDS** source, end-to-end on the device, **without a single line of Komga code** in the path.
  *
- * Beweist die Naht: Die Quelle wird nur als [BrowsableSource] über den [SourceManager] benutzt;
- * `downloadFile` liefert die Bytes über den Acquisition-Link; MuPDF (Naht B) rendert sie. OPDS
- * ist in dieser App download-/reflow-only — gelesen wird also über den Download-Pfad, nicht über
- * `openPage`. Genau das deckt dieser Test ab.
+ * Proves the seam: the source is only used as a [BrowsableSource] via the [SourceManager];
+ * `downloadFile` delivers the bytes via the acquisition link; MuPDF (seam B) renders them. OPDS
+ * in this app is download-/reflow-only — reading therefore happens via the download path, not
+ * via `openPage`. This is exactly what this test covers.
  */
 @RunWith(AndroidJUnit4::class)
 class OpdsCanaryInstrumentedTest {
@@ -37,7 +37,7 @@ class OpdsCanaryInstrumentedTest {
     @Before fun setUp() { server = MockWebServer(); server.start() }
     @After fun tearDown() { server.shutdown() }
 
-    /** Minimale, gültige CBZ (ZIP mit einem PNG) — MuPDF kann sie als 1-seitiges Dokument öffnen. */
+    /** Minimal, valid CBZ (ZIP with one PNG) — MuPDF can open it as a 1-page document. */
     private fun cbzWithOnePage(): ByteArray {
         val png = ByteArrayOutputStream().use { out ->
             Bitmap.createBitmap(4, 6, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -63,28 +63,28 @@ class OpdsCanaryInstrumentedTest {
               </entry>
             </feed>""".trimIndent()
 
-        // browse() liest den Katalog; downloadFile() folgt dem Acquisition-Link → CBZ-Bytes.
+        // browse() reads the catalog; downloadFile() follows the acquisition link → CBZ bytes.
         server.enqueue(MockResponse().setBody(catalog))                                  // browse
-        server.enqueue(MockResponse().setBody(catalog))                                  // downloadFile: Eintrag auflösen
-        server.enqueue(MockResponse().setBody(Buffer().write(cbzWithOnePage())))         // downloadFile: Bytes
+        server.enqueue(MockResponse().setBody(catalog))                                  // downloadFile: resolve entry
+        server.enqueue(MockResponse().setBody(Buffer().write(cbzWithOnePage())))         // downloadFile: bytes
 
-        // Die Quelle wird NUR über die Naht benutzt — registriert im SourceManager, getypt als BrowsableSource.
+        // The source is ONLY used via the seam — registered in the SourceManager, typed as BrowsableSource.
         val sources = SourceManager()
         val opds = OpdsSourceFactory.create(name = "Canary", catalogUrl = server.url("/opds").toString())
         sources.register(opds)
         val source = sources.get(opds.id) as BrowsableSource
 
-        // 1) Browsen über OPDS.
+        // 1) Browse via OPDS.
         val series = source.browse(0, com.inkleaf.domain.source.SourceFilter()).items
         assertEquals(1, series.size)
         assertEquals("Canary Saga 01", series.first().title)
 
-        // 2) Lesen: Bytes über die Naht, Rendern über MuPDF (Naht B) — kein Komga im Pfad.
+        // 2) Read: bytes via the seam, rendering via MuPDF (seam B) — no Komga in the path.
         val fileBytes = source.downloadFile(series.first().remoteId)
         val doc = MupdfDocumentFactory().open(fileBytes, ".cbz")
-        assertTrue("CBZ sollte mindestens eine Seite haben", doc.pageCount() >= 1)
+        assertTrue("CBZ should have at least one page", doc.pageCount() >= 1)
         val page = doc.renderPage(0, zoom = 1f, rotation = 0)
-        assertTrue("gerenderte Seite hat Pixel", page.width > 0 && page.height > 0)
+        assertTrue("Rendered page has pixels", page.width > 0 && page.height > 0)
         doc.close()
     }
 }

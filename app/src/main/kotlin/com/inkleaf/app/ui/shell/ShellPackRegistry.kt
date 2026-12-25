@@ -6,18 +6,18 @@ import com.inkleaf.ui.shell.ShellPack
 import com.inkleaf.ui.shell.descriptorFor
 
 /**
- * Registry der Shell-Packs — analog [com.inkleaf.app.ui.theme.UiPackRegistry], eine Schicht höher.
- * Liefert die EINE host-eigene [DeclarativeShell], geschaltet über den Form-Faktor-Deskriptor
- * ([descriptorFor]). Hier hängt sich später ein externer APK-Pack-Lader (Ansatz 3, Phase 4 / L2) ein,
- * der nur den [com.inkleaf.ui.shell.ShellDescriptor] extern liefert — der Renderer bleibt derselbe.
- * Die [DeclarativeShell] koppelt an app-Komponenten/i18n und bleibt deshalb in `:app` — der
- * [ShellPack]-Vertrag selbst liegt im Modul `:ui-api` (A1).
+ * Registry the Shell-Packs  -  analog [com.inkleaf.app.ui.theme.UiPackRegistry], a Layer higher.
+ * Provides the A host-own [DeclarativeShell], switched over the Form-Factor-Descriptor
+ * ([descriptorFor]). Here depends itself later a external APK-Pack-Lader (Approach 3, Phase 4 / L2) a,
+ * the only the [com.inkleaf.ui.shell.ShellDescriptor] extern provides  -  the Renderer remains same.
+ * The [DeclarativeShell] couples an app-Components/i18n and remains therefore in `:app`  -  the
+ * [ShellPack]-Contract itself lies in Module `:ui-api` (A1).
  */
 object ShellPackRegistry {
     /**
-     * Wählt das Shell-Pack. [override] (ein externer UI-Pack, L2) **schlägt** den Form-Faktor-Default:
-     * ist ein navStyle-Override gesetzt, gewinnt dessen [ShellDescriptor], sonst der breitenbasierte
-     * [descriptorFor]. So erzwingt ein installierter UI-Pack z. B. den Drawer auch auf Boox-Breite.
+     * Selects the Shell-Pack. [override] (a external UI-Pack, L2) **suggests** the Form-Factor-Default:
+     * if a navStyle override is set, its [ShellDescriptor] wins, otherwise the width-based
+     * [descriptorFor]. So forces a installed UI-Pack e.g. the Drawer also on Boox-Wide.
      */
     fun forFormFactor(formFactor: ShellFormFactor, override: ShellDescriptor? = null): ShellPack =
         DeclarativeShell(override ?: descriptorFor(formFactor))

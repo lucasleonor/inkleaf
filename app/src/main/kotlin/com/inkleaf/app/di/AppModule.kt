@@ -36,18 +36,18 @@ import javax.inject.Singleton
 object AppModule {
 
     /**
-     * Die eine prozessweite Quellen-Registry (Naht A). Als Singleton bereitgestellt, damit
-     * [com.inkleaf.app.data.SourceRegistration] und der [SourcePageFetcher] dieselbe
-     * Instanz teilen — der Fetcher sieht genau die Quellen, die registriert wurden.
+     * The a process-wide Sources-Registry (Seam A). As Singleton provided, so
+     * [com.inkleaf.app.data.SourceRegistration] and the [SourcePageFetcher] same
+     * Instance share  -  the Fetcher sees exact the Sources, the registered became.
      */
     @Provides
     @Singleton
     fun sourceManager(): SourceManager = SourceManager()
 
     /**
-     * App-weiter Coil-[ImageLoader] mit registriertem [SourcePageFetcher.Factory]: Bilder
-     * werden über die Quellen-Naht ([SourceManager] → [com.inkleaf.domain.source.BrowsableSource.openPage])
-     * geladen, statt quellenspezifische URLs + Auth-Header durch die UI zu reichen.
+     * App-further Coil-[ImageLoader] with registered [SourcePageFetcher.Factory]: Bilder
+     * are over the Sources-Seam ([SourceManager] → [com.inkleaf.domain.source.BrowsableSource.openPage])
+     * loaded, instead source-specific URLs + Auth-Header through the UI to reach.
      */
     @Provides
     @Singleton
@@ -71,19 +71,19 @@ object AppModule {
     fun novelProgressMapper(): NovelProgressMapper = NovelProgressMapper()
 
     /**
-     * Render-Factory (Naht B) hinter dem [DocumentFactory]-Interface (DIP): MuPDF rendert
-     * cbz/cbr/pdf für lokale Downloads. Der Reader kennt nur das Interface — eine andere
-     * Engine klinkt sich hier ein, ohne den Reader zu berühren.
+     * Render-Factory (Seam B) behind the [DocumentFactory]-Interface (DIP): MuPDF renders
+     * cbz/cbr/pdf for local Downloads. The Reader knows only the Interface  -  a other
+     * Engine sounds itself here a, without the Reader to touch.
      */
     @Provides
     @Singleton
     fun documentFactory(): DocumentFactory = MupdfDocumentFactory()
 
     /**
-     * Reflow-Engine-Factory (Naht B) hinter dem [ReflowableDocumentFactory]-Interface.
-     * Der Reader kennt nur das Interface, nie die konkrete crengine-Implementierung —
-     * die Naht bleibt geschlossen. Singleton, damit der prozessweite Font-Manager-
-     * Bootstrap genau einmal über die App-Lebenszeit läuft.
+     * Reflow-Engine-Factory (Seam B) behind the [ReflowableDocumentFactory]-Interface.
+     * The Reader knows only the Interface, never the concrete crengine-Implementation  - 
+     * the Seam remains closed. Singleton, so the process-wide Font-Manager-
+     * Bootstrap exact ONCE over the App-Lifetime runs.
      */
     @Provides
     @Singleton
@@ -91,10 +91,10 @@ object AppModule {
         CrengineDocumentFactory(ctx)
 
     /**
-     * App-weit lebender [CoroutineScope] für Arbeit, die den Lifecycle einer einzelnen
-     * Komponente (z. B. eines ViewModels) überdauern muss — etwa das Persistieren des
-     * Lesefortschritts beim Schließen des Readers (offline-first, darf nicht verloren
-     * gehen). [SupervisorJob], damit ein Fehler in einem Job die anderen nicht abbricht.
+     * App-wide living [CoroutineScope] for Work, the the Life a individual
+     * Component (e.g. a ViewModels) outlast must  -  about the Persist the
+     * Reading at Close the Readers (offline-first, may not lost
+     * go). [SupervisorJob], so a Error in a Job the other not aborts.
      */
     @Provides
     @Singleton
@@ -102,9 +102,9 @@ object AppModule {
     fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
-     * Plugin-Lader (Naht A, Phase 4): entdeckt und lädt Quellen-Plugin-APKs via PackageManager.
-     * Sicherheits-Gate: TOFU-Signatur-Pin in [SourceRegistration] — Plugins werden nur ausgeführt,
-     * wenn die aktuelle APK-Signatur mit dem beim Hinzufügen gepinnten Cert-SHA-256 übereinstimmt.
+     * Plugin-Lader (Seam A, Phase 4): discovered and loads Sources-Plugin-APKs via PackageManager.
+     * Security-Gate: TOFU-Signature-Pin in [SourceRegistration]  -  Plugins are only executed,
+     * if the current APK-Signature with the at Add pinned Cert-SHA-256 matches.
      */
     @Provides
     @Singleton

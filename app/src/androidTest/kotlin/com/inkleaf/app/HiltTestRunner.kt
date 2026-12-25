@@ -5,12 +5,12 @@ import android.content.Context
 import androidx.test.runner.AndroidJUnitRunner
 
 /**
- * Ersetzt die App-Application im Instrumented-Test durch [HiltWorkManagerTestApp_Application]
- * (generiert aus [WorkManagerTestApplication] via `@CustomTestApplication`), damit die
- * `@TestInstallIn`-Module (z.B. in-memory-DB) greifen **und** WorkManager on-demand initialisiert
- * ist (wie in Produktion [InkLeafApp]). Der frühere `HiltTestApplication` implementierte kein
- * `Configuration.Provider` → jeder Reader-Open warf `WorkManager is not initialized properly`.
- * Referenziert in `app/build.gradle.kts` als `testInstrumentationRunner`.
+ * Replaces the app application in the instrumented test with [HiltWorkManagerTestApp_Application]
+ * (generated from [WorkManagerTestApplication] via `@CustomTestApplication`) so that the
+ * `@TestInstallIn` modules (e.g. in-memory DB) take effect **and** WorkManager is initialized
+ * on demand (as in production [InkLeafApp]). The earlier `HiltTestApplication` did not implement
+ * a `Configuration.Provider` → every reader open threw `WorkManager is not initialized properly`.
+ * Referenced in `app/build.gradle.kts` as `testInstrumentationRunner`.
  */
 class HiltTestRunner : AndroidJUnitRunner() {
     override fun newApplication(cl: ClassLoader?, name: String?, context: Context?): Application =

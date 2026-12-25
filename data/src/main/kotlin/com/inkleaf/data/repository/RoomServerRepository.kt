@@ -13,12 +13,12 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Room-gestützte Implementierung von [ServerRepository]. **Mehrere** Verbindungen gleichzeitig
- * (mehrere Komga, OPDS, später Plugin-Server — beliebig gemischt), jede mit eigener Rowid.
+ * Room-backed implementation of [ServerRepository]. **Multiple** connections at once
+ * (several Komga, OPDS, later plugin servers — arbitrarily mixed), each with its own rowid.
  *
- * Credentials (API-Key, Passwort) werden AES/GCM-verschlüsselt als Blobs direkt in der
- * server-Tabelle abgelegt. Der AndroidKeyStore-Schlüssel überlebt App-Updates — daher
- * überleben auch die Credentials einen `adb install -r`.
+ * Credentials (API key, password) are stored AES/GCM-encrypted as blobs directly in the
+ * server table. The AndroidKeyStore key survives app updates — so the
+ * credentials survive an `adb install -r` too.
  */
 class RoomServerRepository(
     private val dao: ServerDao,
@@ -34,10 +34,10 @@ class RoomServerRepository(
     override suspend fun save(config: ServerConfig) {
         val apiBlob = config.apiKey?.takeIf { it.isNotBlank() }?.let { credentialStore.encrypt(it) }
         val pwBlob = config.password?.takeIf { it.isNotBlank() }?.let { credentialStore.encrypt(it) }
-        // Leere extras → beide Spalten null; sonst JSON-Blob Keystore-verschlüsselt (wie apiKey).
+        // Empty extras → both columns null; otherwise JSON blob Keystore-encrypted (like apiKey).
         val extrasBlob = if (config.extras.isEmpty()) null
         else credentialStore.encrypt(Json.encodeToString(config.extras))
-        // Neue Verbindung (id == 0) bekommt die nächste freie Rowid; eine bestehende wird ersetzt.
+        // New connection (id == 0) gets the next free rowid; an existing one is replaced.
         val id = if (config.id != 0L) config.id else dao.maxId() + 1
         dao.save(
             ServerEntity(
@@ -82,9 +82,9 @@ class RoomServerRepository(
     }
 
     /**
-     * Entschlüsselt den extras-JSON-Blob und deserialisiert ihn zu [Map<String, String>].
-     * Gibt eine leere Map zurück, wenn keine extras vorhanden oder die Entschlüsselung
-     * fehlschlägt (Altbestand hat null in beiden Spalten).
+     * Decrypts the extras JSON blob and deserializes it to [Map<String, String>].
+     * Returns an empty map when no extras are present or decryption
+     * fails (legacy data has null in both columns).
      */
     private fun decryptExtras(ciphertext: String?, iv: String?): Map<String, String> {
         val json = decryptIfPresent(ciphertext, iv) ?: return emptyMap()

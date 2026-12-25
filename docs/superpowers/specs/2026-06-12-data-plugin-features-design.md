@@ -1,121 +1,121 @@
-# Data-Plugin-Features — Design-Spec (Spec 2)
+# Data plugin features — design spec (spec 2)
 
-**Datum:** 2026-06-12
-**Branch:** `feat/json-data-plugins` (Worktree)
-**Baut auf:** Spec 1 `2026-06-12-data-plugin-foundation-design.md` (generisches `PluginCategory` +
-`discoverDataPlugins` — bereits gebaut). Dies ist die zweite von zwei Runden: die **drei Features**.
+**Date:** 2026-06-12
+**Branch:** `feat/json-data-plugins` (worktree)
+**Builds on:** Spec 1 `2026-06-12-data-plugin-foundation-design.md` (generic `PluginCategory` +
+`discoverDataPlugins` — already built). This is the second of two rounds: the **three features**.
 
 ## Features
 
-1. **Quellen-Plugin im „Server hinzufügen"-Selektor** (Bugfix: Kavita/Quellen-Plugins fehlen neben Komga/OPDS).
-2. **Reader-Preset-Plugins** (`READER_PRESET`) — benannte Teil-Snapshots der Reader-Settings, data-only.
-3. **Sprach-Plugins** (`LANGUAGE`) — es/fr/it als data-only JSON, Runtime-Override über `MapBackedStrings`.
+1. **Source plugin in the "Add server" selector** (bugfix: Kavita/source plugins missing next to Komga/OPDS).
+2. **Reader preset plugins** (`READER_PRESET`) — named partial snapshots of the reader settings, data-only.
+3. **Language plugins** (`LANGUAGE`) — es/fr/it as data-only JSON, runtime override via `MapBackedStrings`.
 
 ---
 
-## Feature A — Quellen-Plugin im „Server hinzufügen"
+## Feature A — source plugin in "Add server"
 
-**Problem:** `AddConnectionModal` (`app/ui/settings/SettingsContent.kt`) hardcodet den Quellen-Typ-Selektor
-auf nur `KOMGA`/`OPDS`. Installierte Quellen-Plugins (Kavita) sind nur über den Plugins-Tab hinzufügbar,
-nicht hier — entgegen der Nutzererwartung „Quelle neben Komga/OPDS".
+**Problem:** `AddConnectionModal` (`app/ui/settings/SettingsContent.kt`) hardcodes the source-type selector
+to only `KOMGA`/`OPDS`. Installed source plugins (Kavita) can only be added via the Plugins tab,
+not here — contrary to the user expectation "source next to Komga/OPDS".
 
-**Entwurf:**
-- Der Typ-Selektor bekommt ein drittes Segment **„Plugin"**. `KOMGA`/`OPDS` → bestehendes URL-/Credentials-
-  Formular. **„Plugin"** → Liste der entdeckten Quellen-Plugins (`pluginHost.discoverPlugins()` via
-  `PluginCatalog`); Auswahl → **bestehender** TOFU-Bestätigungs-Modal + generisches `PluginConfigForm` →
+**Design:**
+- The type selector gets a third segment **"Plugin"**. `KOMGA`/`OPDS` → existing URL/credentials
+  form. **"Plugin"** → list of discovered source plugins (`pluginHost.discoverPlugins()` via
+  `PluginCatalog`); selection → **existing** TOFU confirmation modal + generic `PluginConfigForm` →
   `addPluginSource(...)`.
-- **Shared-structure-before-variants:** der Plugin-Add-Flow (TOFU → Config → Persistieren als
-  `ServerConfig` mit `SourceKind.PLUGIN` + `__pkg`/`__entry`/`__sig`) wird als **ein** geteiltes Stück
-  extrahiert, das Plugins-Tab **und** AddConnectionModal aufrufen. Kein Duplikat der Persistier-Logik.
-- **Leerzustand:** keine Quellen-Plugins installiert → Hinweistext „Im Plugins-Tab installieren" statt leerer Liste.
+- **Shared-structure-before-variants:** the plugin-add flow (TOFU → config → persist as
+  `ServerConfig` with `SourceKind.PLUGIN` + `__pkg`/`__entry`/`__sig`) is extracted as **one** shared piece
+  that the Plugins tab **and** AddConnectionModal call. No duplicate persistence logic.
+- **Empty state:** no source plugins installed → hint text "Install in the Plugins tab" instead of an empty list.
 
-**Lackmustest:** ein neu installiertes Quellen-Plugin erscheint ohne Code-Änderung im „Plugin"-Segment.
+**Paint-it test:** a newly installed source plugin appears in the "Plugin" segment without code changes.
 
 ---
 
-## Feature B — Reader-Preset-Plugins (`READER_PRESET`)
+## Feature B — reader preset plugins (`READER_PRESET`)
 
-**Entwurf:**
-- **JSON (data-only Asset):** Array benannter **Teil-**Snapshots:
+**Design:**
+- **JSON (data-only asset):** array of named **partial** snapshots:
   ```json
-  [{ "abiVersion": 2, "name": "E-Ink Roman komfortabel",
+  [{ "abiVersion": 2, "name": "E-Ink novel comfortable",
      "settings": { "novelFontSizeEm": 1.2, "novelLineHeight": 1.4, "novelMarginPreset": "WIDE" } }]
   ```
-  Erlaubte Keys = die ~11 Reader-Felder: `displayMode`, `deviceManagedRefresh`, `webtoonOverlapPercent`,
+  Allowed keys = the ~11 reader fields: `displayMode`, `deviceManagedRefresh`, `webtoonOverlapPercent`,
   `novelFontSizeEm`, `novelLineHeight`, `novelMarginPreset`, `novelFontFamily`, `novelTextAlign`,
-  `novelHyphenationLang`, `novelFontWeight`, `guidedPanelOverlay`. **Fehlt ein Key → unberührt** (partiell).
-- **Domain:** `ReaderPresetOverrides` (alle Felder nullable, `null` = nicht gesetzt) + `name`.
-  Apply: pro Nicht-Null-Feld den passenden `SettingsRepository.setX(...)`-Setter aufrufen.
-- **Parser `parseReaderPresetSpecs(json, manifestAbi): List<ReaderPreset>?`** (rein, org.json, `:data`) —
-  analog `parsePresetSpecs`. Unbekannte/typ-falsche Keys werden übersprungen, gültige bleiben.
-- **Kein Room-Table (YAGNI):** Presets werden **live** aus installierten `READER_PRESET`-Plugins entdeckt
-  (`discoverDataPlugins(READER_PRESET)` → `parseReaderPresetSpecs`); Apply mutiert nur die bestehenden
-  Settings. Keine Persistenz des Presets, keine Migration.
-- **UI:** Reader-Settings bekommt eine „Preset anwenden"-Zeile (Picker der entdeckten Presets). Auswahl →
-  `BaseDialog`-Bestätigung („überschreibt: …") → Apply. Animation E-Ink-gegatet (host-erzwungen).
-- **Plugins-Tab-Hub:** listet installierte Reader-Preset-Plugins (Deinstall), Typ-Filter-Chip deckt die Kategorie.
+  `novelHyphenationLang`, `novelFontWeight`, `guidedPanelOverlay`. **Missing key → untouched** (partial).
+- **Domain:** `ReaderPresetOverrides` (all fields nullable, `null` = not set) + `name`.
+  Apply: for each non-null field call the matching `SettingsRepository.setX(...)` setter.
+- **Parser `parseReaderPresetSpecs(json, manifestAbi): List<ReaderPreset>?`** (pure, org.json, `:data`) —
+  analogous to `parsePresetSpecs`. Unknown/type-wrong keys are skipped, valid ones remain.
+- **No Room table (YAGNI):** presets are discovered **live** from installed `READER_PRESET` plugins
+  (`discoverDataPlugins(READER_PRESET)` → `parseReaderPresetSpecs`); apply only mutates the existing
+  settings. No preset persistence, no migration.
+- **UI:** reader settings gets an "Apply preset" row (picker of the discovered presets). Selection →
+  `BaseDialog` confirmation ("overwrites: …") → apply. Animation E-Ink gated (host-enforced).
+- **Plugins tab hub:** lists installed reader preset plugins (uninstall), type filter chip covers the category.
 
 ---
 
-## Feature C — Sprach-Plugins (`LANGUAGE`)
+## Feature C — language plugins (`LANGUAGE`)
 
-**Entwurf:**
+**Design:**
 - **`MapBackedStrings(overrides: Map<String,String>, fallback: Strings) : Strings`** (`app/i18n/`) —
-  implementiert alle 273 Properties + die 5 parametrisierten Funktionen. Jede Property:
-  `overrides["propertyName"] ?: fallback.propertyName`. Funktionen als **Template** mit Platzhaltern
+  implements all 273 properties + the 5 parameterized functions. Each property:
+  `overrides["propertyName"] ?: fallback.propertyName`. Functions as **template** with placeholders
   (`overrides["downloadingChapters"]?.let{ it.replace("{count}", count.toString()) } ?: fallback.downloadingChapters(count)`).
-  **Hand-generiert** (mechanisch aus `Strings.kt`); drift-sicher, weil das Interface alle Member erzwingt.
-  Fallback = `StringsEn` (ein partielles Sprach-Plugin fällt pro Key auf Englisch zurück).
-- **JSON (data-only Asset):** ein Objekt je Sprach-Plugin:
+  **Hand-generated** (mechanically from `Strings.kt`); drift-proof because the interface enforces all members.
+  Fallback = `StringsEn` (a partial language plugin falls back to English per key).
+- **JSON (data-only asset):** one object per language plugin:
   ```json
   { "abiVersion": 2, "code": "es", "name": "Español",
     "strings": { "appName": "Komga Reader", "libraryTitle": "Biblioteca",
                  "downloadingChapters": "Cargando {count} capítulos…", "...": "..." } }
   ```
-- **Parser `parseLanguageSpec(json, manifestAbi): LanguageSpec?`** (rein, org.json, `:data`) →
-  `LanguageSpec(code, name, strings: Map<String,String>, abiVersion)`. `null` bei fehlendem `code`/`name`/`strings`.
-- **Auswahl/Resolution:** das `language`-Setting hält jetzt **beliebigen Code** (nicht nur „de"/„en").
-  `PluginCatalog` entdeckt installierte Sprachen einmalig als `StateFlow<List<LanguageSpec>>`
-  (`discoverDataPlugins(LANGUAGE)` → `parseLanguageSpec`). MainActivity baut die aktive `Strings`:
-  - Code ∈ Built-in (`de`/`en`) → `stringsFor(builtin)`.
-  - sonst Plugin-Spec mit diesem Code gefunden → `MapBackedStrings(spec.strings, StringsEn)`.
-  - sonst → `StringsEn` (sicherer Default).
-- **Picker:** Settings → Sprache listet `Deutsch`/`English` **+ jede installierte Sprache** (per `name`);
-  Auswahl setzt `language=code`.
-- **Maschinen-Übersetzung:** die es/fr/it-JSONs werden aus den EN-Strings generiert (Platzhalter `{…}`
-  erhalten), roh aber vollständig — Muttersprachler verfeinern später.
+- **Parser `parseLanguageSpec(json, manifestAbi): LanguageSpec?`** (pure, org.json, `:data`) →
+  `LanguageSpec(code, name, strings: Map<String,String>, abiVersion)`. `null` if `code`/`name`/`strings` missing.
+- **Selection/resolution:** the `language` setting now holds **any code** (not just "de"/"en").
+  `PluginCatalog` discovers installed languages once as `StateFlow<List<LanguageSpec>>`
+  (`discoverDataPlugins(LANGUAGE)` → `parseLanguageSpec`). MainActivity builds the active `Strings`:
+  - Code ∈ built-in (`de`/`en`) → `stringsFor(builtin)`.
+  - Otherwise a plugin spec with this code found → `MapBackedStrings(spec.strings, StringsEn)`.
+  - Otherwise → `StringsEn` (safe default).
+- **Picker:** Settings → Language lists `Deutsch`/`English` **+ every installed language** (by `name`);
+  selection sets `language=code`.
+- **Machine translation:** the es/fr/it JSONs are generated from the EN strings (placeholders `{…}`
+  preserved), raw but complete — native speakers refine later.
 
 ---
 
-## Querschnitt
+## Cross-cutting
 
-- **`PluginCatalog`** ergänzt Discovery für `LANGUAGE` + `READER_PRESET` (über `discoverDataPlugins`),
-  hält sie als `StateFlow`. Plugins-Tab-Hub zeigt sie (Deinstall), Typ-Filter-Chip deckt die neuen Kategorien.
-- **Neue UI-Strings** in `StringsDe`/`StringsEn` (Segment „Plugin", „Preset anwenden", Bestätigungstexte,
-  Leerzustände). **Wichtig:** `MapBackedStrings` wird **nach** dem Hinzufügen aller neuen Strings generiert.
-- **Deliverables** (Korrektur 2026-06-12: **nicht** unter `komga-reader/plugins/`, sondern als
-  gebaute, debug-signierte APKs + `repo.json`-Einträge im Distributions-Repo
+- **`PluginCatalog`** adds discovery for `LANGUAGE` + `READER_PRESET` (via `discoverDataPlugins`),
+  holds them as `StateFlow`. Plugins tab hub shows them (uninstall), type filter chip covers the new categories.
+- **New UI strings** in `StringsDe`/`StringsEn` (segment "Plugin", "Apply preset", confirmation texts,
+  empty states). **Important:** `MapBackedStrings` is generated **after** adding all new strings.
+- **Deliverables** (correction 2026-06-12: **not** under `komga-reader/plugins/`, but as
+  built, debug-signed APKs + `repo.json` entries in the distribution repo
   `Gabriel-Graf/KomgaReaderPlugins`): `komga-lang-es`, `komga-lang-fr`, `komga-lang-it` (LANGUAGE)
-  + `komga-reader-preset-eink` (READER_PRESET-Sample).
-- **Tests:** Parser-Units (`parseReaderPresetSpecs`, `parseLanguageSpec` — gesetzt **und** leer/fehlend);
-  `MapBackedStrings`-Unit (override greift, fehlender Key → Fallback, Template-Interpolation);
-  `ReaderPresetOverrides`-Apply-Logik (nur Nicht-Null gesetzt). E2E je Kategorie (Discovery→Parse→
-  Select/Apply), `assumeTrue`-gegated wie Color-Preset.
+  + `komga-reader-preset-eink` (READER_PRESET sample).
+- **Tests:** parser units (`parseReaderPresetSpecs`, `parseLanguageSpec` — set **and** empty/missing);
+  `MapBackedStrings` unit (override applies, missing key → fallback, template interpolation);
+  `ReaderPresetOverrides` apply logic (only non-null set). E2E per category (discovery→parse→
+  select/apply), `assumeTrue`-gated like Color-Preset.
 
-## Architektur-Bezug
+## Architecture references
 
-- `architecture-seams.md` (Naht-A-Integration für Feature A, data-only-Loader für B/C),
-  `source-agnostic-integration.md` (Feature A: kein konkreter Quellen-Typ ins VM),
-  `eink-design-language.md` + `animation-gating.md` (Picker/Dialog host-erzwungen),
-  `shared-structure-before-variants.md` (Plugin-Add-Flow-Extraktion), `plugin-domain` (Kategorie-Rezept),
-  `docs-match-code` (Regeln im selben Commit nachziehen).
+- `architecture-seams.md` (seam-A integration for feature A, data-only loader for B/C),
+  `source-agnostic-integration.md` (feature A: no concrete source type in the VM),
+  `eink-design-language.md` + `animation-gating.md` (picker/dialog host-enforced),
+  `shared-structure-before-variants.md` (plugin-add-flow extraction), `plugin-domain` (category recipe),
+  `docs-match-code` (apply rules in the same commit).
 
-## Entscheidungen (festgehalten)
+## Decisions (recorded)
 
-| Fork | Entscheidung |
+| Fork | Decision |
 |---|---|
-| Feature A Surfacing | „Plugin"-Segment → Picker → bestehender TOFU/`PluginConfigForm`-Flow (extrahiert, geteilt). |
-| Reader-Preset Umfang | Import + Apply, **partiell** erlaubt; kein Save-current, kein Room-Table. |
-| i18n | `MapBackedStrings` hand-generiert, Fallback `StringsEn`; `language`-Setting = beliebiger Code. |
-| Sprach-Inhalt | es/fr/it maschinen-übersetzt, vollständig, jetzt. |
-| Deliverables | 3 Sprach-Plugin-Repos + 1 Reader-Preset-Sample. |
+| Feature A surfacing | "Plugin" segment → picker → existing TOFU/`PluginConfigForm` flow (extracted, shared). |
+| Reader preset scope | Import + apply, **partial** allowed; no save-current, no Room table. |
+| i18n | `MapBackedStrings` hand-generated, fallback `StringsEn`; `language` setting = any code. |
+| Language content | es/fr/it machine-translated, complete, now. |
+| Deliverables | 3 language plugin repos + 1 reader preset sample. |

@@ -8,21 +8,21 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
-      Plugin-Deinstallation: das Trash-Icon im Plugins-Tab startet die System-UninstallerActivity
-      via ACTION_DELETE. Ohne diese Permission lehnt sie ab ("Uid does not have
-      REQUEST_DELETE_PACKAGES") und das Paket bleibt installiert. Normale (install-time) Permission,
-      kein Runtime-Prompt — symmetrisch zu REQUEST_INSTALL_PACKAGES für den Install-Pfad.
+      Plugin uninstallation: the trash icon in the Plugins tab launches the system UninstallerActivity
+      via ACTION_DELETE. Without this permission it refuses ("Uid does not have
+      REQUEST_DELETE_PACKAGES") and the package stays installed. Normal (install-time) permission,
+      no runtime prompt — symmetric to REQUEST_INSTALL_PACKAGES for the install path.
     -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!--
-      Plugin-Entdeckung (Phase 4): ab Android 11 (API 30) filtert das OS die Sicht auf andere
-      installierte Pakete. Der Plugin-Loader (PluginHost.discoverPlugins via getInstalledPackages)
-      braucht daher Paket-Sichtbarkeit. QUERY_ALL_PACKAGES hält den Plugin-Vertrag MINIMAL — ein
-      Plugin deklariert nur Manifest-Metadata, KEINE Discovery-Komponente (Mihon-Modell). Alternative
-      wäre ein intent-basiertes <queries> (Play-policy-konform), das aber jedem Plugin einen
-      exportierten Discovery-Stub aufzwingt = mehr ABI-Last. Die App wird sideloaded (AGPL/MuPDF,
-      nicht über Play), daher ist die Play-sensitive Permission hier vertretbar.
+      Plugin discovery (phase 4): from Android 11 (API 30) the OS filters visibility of other
+      installed packages. The plugin loader (PluginHost.discoverPlugins via getInstalledPackages)
+      therefore needs package visibility. QUERY_ALL_PACKAGES keeps the plugin contract MINIMAL — a
+      plugin only declares manifest metadata, NO discovery component (Mihon model). The alternative
+      would be an intent-based <queries> (Play-policy-compliant), but that forces an
+      exported discovery stub on every plugin = more ABI overhead. The app is sideloaded (AGPL/MuPDF,
+      not via Play), so the Play-sensitive permission is justified here.
     -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />

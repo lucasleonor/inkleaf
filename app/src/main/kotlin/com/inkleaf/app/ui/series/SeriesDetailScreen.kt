@@ -64,7 +64,7 @@ fun SeriesDetailScreen(
 ) {
     val s = LocalStrings.current
     val state by viewModel.state.collectAsState()
-    // Für den Lesezeichen-Aktiv-Zustand: gehört die Serie irgendeiner Collection an?
+    // For the Bookmark-Active-State: belongs the Series some Collection an?
     val collections by collectionsVm.collections.collectAsState()
     val localIds by viewModel.localBookIds.collectAsState()
     val downloadingIds by viewModel.downloadingIds.collectAsState()
@@ -76,10 +76,10 @@ fun SeriesDetailScreen(
     var typeMenuOpen by remember { mutableStateOf(false) }
     var burgerAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var showAddToCollection by remember { mutableStateOf(false) }
-    // Entfernen eines LOKALEN Werks löscht die ECHTE Datei auf dem Gerät → erst Warn-Modal bestätigen.
+    // Remove a LOCAL Work deletes the REAL File on the Device → only Warn-Modal confirm.
     var pendingLocalDelete by remember { mutableStateOf<LocalDelete?>(null) }
 
-    // Fehler-Events als Snackbar anzeigen
+    // Error-Events as Snackbar display
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -91,11 +91,11 @@ fun SeriesDetailScreen(
 
     val title = when (val c = state) {
         is SeriesDetailUiState.Content -> c.seriesTitle
-        else -> "Serie"
+        else -> "Series"
     }
-    // Detail-Gerüst über die Slot-Naht (austauschbar durch UI-Packs): Scaffold + Header + Snackbar +
-    // Body. Header-Aktionen (RowScope): Collections-Bookmark + „Zur Bibliothek" (springt über
-    // LocalOnHome bis zur Graph-Wurzel, von jedem Detail-Screen aus). Zurück-Navigation trägt onBack.
+    // Detail-Scaffold over the Slot-Seam (interchangeable through UI-Packs): Scaffold + Header + Snackbar +
+    // Body. Header-Actions (RowScope): Collections-Bookmark + "To Library" (jumps over
+    // LocalOnHome until to Graph-Wurzel, from each Detail-Screen out). Back-Navigation carries onBack.
     LocalResolvedSlots.current.detail(
         DetailScaffoldState(
             title = title,
@@ -129,7 +129,7 @@ fun SeriesDetailScreen(
                     }
                     is SeriesDetailUiState.NoServer -> {
                         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                            Text("Kein Server verbunden.")
+                            Text("No Server connected.")
                         }
                     }
                     is SeriesDetailUiState.Error -> {
@@ -202,7 +202,7 @@ fun SeriesDetailScreen(
         )
     }
 
-    // Serie zu einer (Serien-)Collection hinzufügen — sourceId der Serie aus ihren Büchern.
+    // Series to a (Series-)Collection add  -  sourceId the Series out their Books.
     val seriesSourceId = content?.books?.firstOrNull()?.sourceId
     if (showAddToCollection && content != null && seriesSourceId != null) {
         AddToCollectionSheet(
@@ -212,8 +212,8 @@ fun SeriesDetailScreen(
         )
     }
 
-    // Warnung vor dem Löschen LOKALER Dateien: anders als ein Server-Download ist das die echte
-    // Datei im Geräteordner — sie wird unwiderruflich entfernt (kein Papierkorb).
+    // Warning before deleting LOCAL files: unlike a server download, these are the real
+    // File in Device  -  they becomes irrevocable removed (no Trash).
     pendingLocalDelete?.let { target ->
         EinkModal(
             title = s.deleteLocalFileTitle,
@@ -233,7 +233,7 @@ fun SeriesDetailScreen(
     }
 }
 
-/** Ziel einer bestätigungspflichtigen Löschung lokaler Dateien (ein Werk oder die ganze Serie). */
+/** Target a requiring Deletion local Files (a Work or the whole Series). */
 private sealed interface LocalDelete {
     data class One(val bookRemoteId: String) : LocalDelete
     data object All : LocalDelete
@@ -269,24 +269,24 @@ private fun SeriesDetailContent(
     onToggleViewMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // „Weiterlesen": erstes noch nicht abgeschlossenes Kapitel (laufendes oder nächstes
-    // ungelesenes); sind alle gelesen, das erste. So öffnet „Lesen" das richtige Kapitel.
+    // "Keep": first still not completed Chapter (ongoing or next
+    // unread); are all read, the first. So opens "Read" the right Chapter.
     val continueBookId = books.firstOrNull { !it.readCompleted }?.remoteId ?: books.firstOrNull()?.remoteId
     var selectedBook by rememberSaveable(books) { mutableStateOf(continueBookId) }
 
     val currentBook = books.firstOrNull { it.remoteId == selectedBook } ?: books.firstOrNull()
-    // Genau EIN Lesezeichen: am weitesten gelesenen Kapitel (letztes mit Leseposition in
-    // Lesereihenfolge). Springt man von Kapitel 1 zu 5, wandert es zu 5 — kein Sammeln.
+    // Exact A Bookmark: am furthest read Chapter (last with Reading in
+    // Reading). Jumps man from Chapter 1 to 5, migrates it to 5  -  no Collect.
     val bookmarkBookId = books.lastOrNull { it.lastReadPage != null }?.remoteId
-    // Beschreibung: Serien-Summary hat Vorrang, sonst Summary des ausgewählten Buchs.
+    // Description: Series-Summary has Priority, otherwise Summary the selected Book.
     val description = seriesSummary?.takeIf { it.isNotBlank() }
         ?: currentBook?.summary?.takeIf { it.isNotBlank() }
-    // Wenn ein Kapitel per Info-Icon gewählt ist, ersetzt seine Beschreibung die Hero-Karte.
+    // If a chapter is selected via the info icon, its description replaces the hero card.
     var infoBook by remember(books) { mutableStateOf<Book?>(null) }
-    // Kapitel, das per Long-Press „Zu Collection hinzufügen" gewählt wurde (öffnet das Sheet, kind=BOOK).
+    // Chapter, the per Long-Press "To Collection add" selected was (opens the Sheet, kind=BOOK).
     var bookForCollection by remember(books) { mutableStateOf<Book?>(null) }
-    // „Selektiert" = das Kapitel, das gerade im Hero steht: das per Info gewählte, sonst das
-    // aktuelle (Continue-)Kapitel. Daran hängt der Auswahl-Rahmen der Kachel.
+    // "Selected" = the Chapter, the just in Hero stands: the per Info selected, otherwise the
+    // current (Continue-)Chapter. Thereof depends the Selection-Frame the Tile.
     val heroBook = infoBook ?: currentBook
 
     LazyVerticalGrid(
@@ -296,7 +296,7 @@ private fun SeriesDetailContent(
         verticalArrangement = Arrangement.spacedBy(EinkTokens.tileGap),
         contentPadding = PaddingValues(horizontal = EinkTokens.screenPadding, vertical = EinkTokens.tileGap),
     ) {
-        // Hero-Karte: normal die Serie; per Info-Icon das gewählte Kapitel (in-place ersetzt).
+        // Hero-Card: normal the Series; per Info-Icon the selected Chapter (in-place replaces).
         item(span = { GridItemSpan(maxLineSpan) }) {
             val info = infoBook
             if (info != null) {
@@ -412,7 +412,7 @@ private fun SeriesDetailContent(
         }
     }
 
-    // Einzelnes Kapitel zu einer Buch-Collection (Read-List) hinzufügen — über Long-Press.
+    // Individual Chapter to a Book-Collection (Read-List) add  -  over Long-Press.
     bookForCollection?.let { book ->
         AddToCollectionSheet(
             kind = CollectionKind.BOOK,
@@ -423,8 +423,8 @@ private fun SeriesDetailContent(
 }
 
 /**
- * Burger-Menü zur manuellen Typ-Zuweisung (auch ohne Bibliothek). Bordered E-Ink-Popup,
- * Häkchen am aktuell gewählten Typ; „Automatisch" löscht die manuelle Zuweisung.
+ * Burger menu for manual type assignment (also without a library). Bordered E-Ink popup,
+ * Checkmark on the currently selected type; "Automatic" deletes the manual assignment.
  */
 @Composable
 private fun TypeMenu(
@@ -441,7 +441,7 @@ private fun TypeMenu(
         ContentType.WEBTOON to s.tagWebtoon,
         ContentType.NOVEL to s.tagNovel,
     )
-    // alignEnd: klappt unter dem Burger oben rechts nach links auf.
+    // alignEnd: works under the Burger top right after links on.
     AnchoredMenuPopup(anchor = anchor, alignEnd = true, onDismiss = onDismiss) {
         options.forEachIndexed { index, (type, label) ->
             Row(

@@ -6,19 +6,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Reaktive Registry aller aktiven Quellen (id → Source). Bibliothek, Reader und
- * Sync greifen ausschließlich hierüber zu und bleiben damit quellen-agnostisch.
- * [getOrStub] garantiert, dass ein fehlendes Backend die Bibliothek nicht bricht.
+ * Reactive registry of all active sources (id → source). Library, reader and
+ * sync access them exclusively through here and thus remain source-agnostic.
+ * [getOrStub] guarantees that a missing backend does not break the library.
  *
- * [sources] wird ohne eigenen CoroutineScope direkt aus dem Backing-StateFlow
- * exponiert — kein Leak, keine Coroutine-Maschinerie im Domain-Modul. Konsumenten
- * (UI-Schicht) mappen die Map bei Bedarf mit ihrem eigenen Scope auf eine Liste.
+ * [sources] is exposed directly from the backing StateFlow without its own
+ * CoroutineScope — no leak, no coroutine machinery in the domain module.
+ * Consumers (UI layer) map the map to a list with their own scope when needed.
  */
 class SourceManager {
 
     private val registry = MutableStateFlow<Map<Long, MediaSource>>(emptyMap())
 
-    /** Beobachtbare Map aller registrierten Quellen (id → Quelle). */
+    /** Observable map of all registered sources (id → source). */
     val sources: StateFlow<Map<Long, MediaSource>> = registry.asStateFlow()
 
     fun register(source: MediaSource) {

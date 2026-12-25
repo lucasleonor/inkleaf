@@ -1,42 +1,42 @@
-# Phase 2e — Guided View (Panel-Erkennung)
+# Phase 2e — Guided View (panel detection)
 
 > REQUIRED SUB-SKILL: subagent-driven-development.
 
-**Goal:** Den Kern von „Guided View" liefern: eine Comic-Seite in **Panels** segmentieren und in Lese-Reihenfolge zurückgeben. Damit kann der Reader später Panel-für-Panel zoomen (Tap → nächstes Panel im Vollbild).
+**Goal:** Deliver the core of "Guided View": segment a comic page into **panels** and return them in reading order. With that, the reader can later zoom panel-by-panel (tap → next panel in fullscreen).
 
-**Architecture-Entscheidung:** Statt OpenCV (NDK-schwer, gerätegebunden) ein **reiner Kotlin-Algorithmus** (Projection-Profile / rekursiver XY-Cut) über die `RenderedPage`-Pixel (ARGB-`IntArray`, bereits Android-frei). Voll host-testbar mit synthetischen Seiten bekannter Panel-Anordnung — kein Gerät, kein OpenCV. Neues JVM-Modul `:guided-view` (Dep `:domain`).
+**Architecture decision:** Instead of OpenCV (NDK-heavy, device-bound), a **pure Kotlin algorithm** (projection profiles / recursive XY-cut) over the `RenderedPage` pixels (ARGB `IntArray`, already Android-free). Fully host-testable with synthetic pages of known panel arrangement — no device, no OpenCV. New JVM module `:guided-view` (dep `:domain`).
 
 **Tech:** Kotlin/JVM · JUnit5.
 
-## Algorithmus (rekursiver XY-Cut)
-1. „Dunkel" = Pixel-Helligkeit `(r+g+b)/3 < darkThreshold` (z.B. 128).
-2. Zeilen-/Spalten-Profil: Anteil dunkler Pixel pro Zeile/Spalte.
-3. „Gutter" = zusammenhängendes Band aus Zeilen/Spalten mit Dunkel-Anteil `< gutterMaxInk` (fast leer), Mindestbreite `minGutter`.
-4. Rekursiv: zuerst horizontale Gutter (→ Zeilenbänder), in jedem Band vertikale Gutter (→ Panels), wechselweise, bis keine Teilung mehr. Ränder (Whitespace) trimmen.
-5. Reihenfolge: Bänder oben→unten; innerhalb eines Bands je nach `ReadingDirection` links→rechts (Comic) oder rechts→links (Manga).
+## Algorithm (recursive XY-cut)
+1. "Dark" = pixel brightness `(r+g+b)/3 < darkThreshold` (e.g. 128).
+2. Row/column profile: share of dark pixels per row/column.
+3. "Gutter" = contiguous band of rows/columns with dark share `< gutterMaxInk` (almost empty), minimum width `minGutter`.
+4. Recursive: first horizontal gutters (→ row bands), in each band vertical gutters (→ panels), alternating, until no more splits. Trim borders (whitespace).
+5. Order: bands top→bottom; within a band per `ReadingDirection` left→right (comic) or right→left (manga).
 
 ---
 
-### Task 0: Modul `:guided-view`
+### Task 0: Module `:guided-view`
 
 **Files:** `settings.gradle.kts` (`include(":guided-view")`), `guided-view/build.gradle.kts`.
 
-- [ ] `kotlin("jvm")`, Dep `implementation(project(":domain"))`, test `kotlin("test")` + junit-jupiter; `useJUnitPlatform()`, `jvmToolchain(21)`.
-- [ ] `./gradlew :guided-view:build` → SUCCESSFUL. Commit: `build: Modul :guided-view`.
+- [ ] `kotlin("jvm")`, dep `implementation(project(":domain"))`, test `kotlin("test")` + junit-jupiter; `useJUnitPlatform()`, `jvmToolchain(21)`.
+- [ ] `./gradlew :guided-view:build` → SUCCESSFUL. Commit: `build: module :guided-view`.
 
 ---
 
-### Task 1: PanelDetector (TDD)
+### Task 1: PanelDetector (test-driven)
 
 **Files:** `guided-view/.../Panel.kt`, `PanelDetector.kt`; test `PanelDetectorTest.kt`.
 
-- [ ] Typen:
+- [ ] Types:
 ```kotlin
 package com.komgareader.guidedview
 data class PanelRect(val x: Int, val y: Int, val width: Int, val height: Int)
 enum class ReadingDirection { LEFT_TO_RIGHT, RIGHT_TO_LEFT }
 ```
-- [ ] **TDD — Test-Helper** baut eine `RenderedPage` (weiß = 0xFFFFFFFF) und füllt gegebene Rects dunkel (0xFF000000):
+- [ ] **test-driven — test helper** builds a `RenderedPage` (white = 0xFFFFFFFF) and fills given rects dark (0xFF000000):
 ```kotlin
 private fun page(w: Int, h: Int, panels: List<PanelRect>): RenderedPage {
     val px = IntArray(w * h) { 0xFFFFFFFF.toInt() }
@@ -45,27 +45,27 @@ private fun page(w: Int, h: Int, panels: List<PanelRect>): RenderedPage {
     return RenderedPage(w, h, px)
 }
 ```
-- [ ] **Tests (Verhalten):**
-  1. **Eine ganzseitige Fläche** → genau 1 Panel, ~Vollseite.
-  2. **2×2-Raster** (4 dunkle Blöcke mit weißen Guttern dazwischen) → 4 Panels; Reihenfolge LEFT_TO_RIGHT: oben-links, oben-rechts, unten-links, unten-rechts. Prüfe die x/y-Reihenfolge der Mittelpunkte.
-  3. **2×2-Raster, RIGHT_TO_LEFT** → oben-rechts vor oben-links.
-  4. **3 horizontale Streifen** (übereinander) → 3 Panels von oben nach unten.
-  5. **Leere/weiße Seite** → leere Liste (oder 1 Panel = ganze Seite; entscheide und teste konsistent — empfohlen: leere Liste bei <`minInk` Gesamt-Tinte).
-  Baue die Rects mit klaren Guttern (z.B. 600×800-Seite, 40px Gutter), sodass die Erkennung eindeutig ist.
-- [ ] `PanelDetector(darkThreshold=128, gutterMaxInk=0.02, minGutter=12, minPanel=20)` mit `fun detect(page: RenderedPage, direction: ReadingDirection): List<PanelRect>`. Implementiere den rekursiven XY-Cut. → GREEN.
-- [ ] Commit: `feat(guided-view): PanelDetector (XY-Cut, TDD)`.
+- [ ] **Tests (behavior):**
+  1. **One full-page area** → exactly 1 panel, ~full page.
+  2. **2×2 grid** (4 dark blocks with white gutters between) → 4 panels; order LEFT_TO_RIGHT: top-left, top-right, bottom-left, bottom-right. Check the x/y order of the centers.
+  3. **2×2 grid, RIGHT_TO_LEFT** → top-right before top-left.
+  4. **3 horizontal strips** (stacked) → 3 panels top to bottom.
+  5. **Empty/white page** → empty list (or 1 panel = whole page; decide and test consistently — recommended: empty list when <`minInk` total ink).
+  Build the rects with clear gutters (e.g. 600×800 page, 40px gutter), so detection is unambiguous.
+- [ ] `PanelDetector(darkThreshold=128, gutterMaxInk=0.02, minGutter=12, minPanel=20)` with `fun detect(page: RenderedPage, direction: ReadingDirection): List<PanelRect>`. Implement the recursive XY-cut. → GREEN.
+- [ ] Commit: `feat(guided-view): PanelDetector (XY-Cut, test-driven)`.
 
 ---
 
-### Task 2: E2E mit „realistischer" Multi-Panel-Seite
+### Task 2: E2E with a "realistic" multi-panel page
 
 **Files:** `PanelDetectorE2ETest.kt`.
 
-- [ ] Baue eine Seite mit gemischtem Layout (z.B. oben ein breites Panel über volle Breite, darunter zwei nebeneinander) → erwarte 3 Panels in korrekter Lesereihenfolge (oben, dann unten-links, unten-rechts bei LTR). `./gradlew :guided-view:test` → alle grün. Commit: `test(guided-view): E2E Multi-Panel-Layout`.
+- [ ] Build a page with a mixed layout (e.g. a wide panel across the full width on top, two side-by-side below) → expect 3 panels in correct reading order (top, then bottom-left, bottom-right for LTR). `./gradlew :guided-view:test` → all green. Commit: `test(guided-view): E2E multi-panel layout`.
 
 ---
 
 ## Self-Review
-- **Spec §11 P2 Guided-View:** Panel-Segmentierung als testbarer Kern → Tasks 1,2. Bewusst pure-Kotlin statt OpenCV (einfacher, testbar, kein NDK) — dokumentiert.
-- **Verschoben:** UI-Integration (Tap→Panel-Vollbild-Zoom im PagedReader), Bleed-/überlappende-Panels (XY-Cut deckt rechteckige Gutter-Layouts ab; komplexe Layouts → Fallback ganze Seite), Webtoon (braucht keine Panels).
-- **Abnahme:** `:guided-view:test` grün — Panel-Erkennung für 1-Panel, Raster (LTR/RTL), Streifen, leer, gemischt.
+- **Spec §11 P2 Guided-View:** panel segmentation as a testable core → tasks 1,2. Deliberately pure Kotlin instead of OpenCV (simpler, testable, no NDK) — documented.
+- **Deferred:** UI integration (tap→panel-fullscreen-zoom in PagedReader), bleed/overlapping panels (XY-cut covers rectangular gutter layouts; complex layouts → fallback whole page), webtoon (needs no panels).
+- **Acceptance:** `:guided-view:test` green — panel detection for 1-panel, grid (LTR/RTL), strips, empty, mixed.

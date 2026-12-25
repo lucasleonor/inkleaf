@@ -28,10 +28,10 @@ import androidx.compose.ui.unit.dp
 import com.inkleaf.ui.icons.AppIcons
 
 /**
- * Schlanke Suchzeile im E-Ink-Stil: niedrige (40 dp) gerundete Pille mit
- * Hairline-Rahmen (wie die Tiles), Platzhalter und kompakter Lupe rechts zum
- * Bestätigen; Enter/IME-Search löst ebenfalls aus. Eigener BasicTextField statt
- * Material-OutlinedTextField, damit Höhe und Look zum Rest der UI passen.
+ * Sleek Search in E-Ink-Style: low (40 dp) rounded Pill with
+ * Hairline-Frame (how the Tiles), Placeholder and compact Lupe right to
+ * Confirm; Enter/IME-Search triggers also out. Own BasicTextField instead
+ * Material-OutlinedTextField, so Height and Look to Rest the UI passen.
  */
 @Composable
 fun EinkSearchBar(

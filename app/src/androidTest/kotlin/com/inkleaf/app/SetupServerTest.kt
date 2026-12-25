@@ -14,17 +14,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Persistenz-Roundtrip: beweist, dass eine [ServerConfig] über den verschlüsselten
- * [KeystoreCredentialStore] in Room geschrieben und unverändert wieder entschlüsselt gelesen wird
- * (Schutz gegen die bekannte Room-Migrations-/Keystore-Wipe-Falle). Braucht KEINEN echten Server
- * → in-memory-DB + eindeutiger Keystore-Alias (isoliert, fasst die echte App-DB nicht an) + ein
- * Konstanten-Probe-Key (kein Secret). Läuft daher immer, nicht nur mit konfigurierter dev-local-Komga.
+ * Persistence roundtrip: proves that a [ServerConfig] written via the encrypted
+ * [KeystoreCredentialStore] into Room is read back decrypted and unchanged
+ * (protection against the known Room migration/keystore wipe pitfall). Needs NO real server
+ * → in-memory DB + unique keystore alias (isolated, does not touch the real app DB) + a
+ * constant probe key (not a secret). Therefore always runs, not only with a configured dev-local Komga.
  */
 @RunWith(AndroidJUnit4::class)
 class SetupServerTest {
 
     @Test
-    fun persistiert_und_entschluesselt_serverkonfiguration() = runTest {
+    fun persists_and_decrypts_server_config() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
         val store = KeystoreCredentialStore("setup-roundtrip-${System.nanoTime()}")
@@ -35,7 +35,7 @@ class SetupServerTest {
             apiKey = "roundtrip-probe-key-not-a-secret",
         )
         repo.save(saved)
-        // Aus Room entschlüsselt gelesen — der ganze Datensatz muss den Roundtrip überleben.
+        // Read back decrypted from Room — the whole record must survive the roundtrip.
         val loaded = repo.config.first()!!
         assertEquals(saved.name, loaded.name)
         assertEquals(saved.baseUrl, loaded.baseUrl)

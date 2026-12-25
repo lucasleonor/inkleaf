@@ -1,93 +1,93 @@
-# Komga E-Ink Reader — Design-Spec
+# Komga E-Ink Reader — Design Spec
 
-**Status:** Entwurf · **Datum:** 2026-06-06 · **Arbeitstitel:** Komga E-Ink Reader
+**Status:** Draft · **Date:** 2026-06-06 · **Working title:** Komga E-Ink Reader
 
 ---
 
 ## 1. Problem & Vision
 
-E-Ink-Geräte (konkret: Onyx Boox Go Color 7 Gen 2) haben keinen Reader, der gleichzeitig:
+E-Ink devices (specifically: Onyx Boox Go Color 7 Gen 2) have no reader that simultaneously:
 
-- mit einem **Komga-Server** spricht (Browsen, Streamen, Download, Fortschritts-Sync),
-- **drei Lesemodi** beherrscht — paged Comic/Manga, vertikaler Webtoon-Endlos-Scroll, EPUB-Reflow für Romane,
-- **E-Ink-optimiert** ist (Refresh-Kontrolle gegen Ghosting, kräftige monochrome Darstellung, Cover-Farbkorrektur),
-- die **physischen Boox-Tasten** sauber zum Blättern belegt.
+- talks to a **Komga server** (browse, stream, download, progress sync),
+- masters **three reading modes** — paged comic/manga, vertical webtoon endless scroll, EPUB reflow for novels,
+- is **E-Ink optimized** (refresh control against ghosting, strong monochrome rendering, cover color correction),
+- maps the **physical Boox buttons** cleanly to page turning.
 
-Bestehende Apps erzwingen einen Kompromiss: Mihon (top Comic/Webtoon, nativ Komga, aber **null EPUB-Text** — Architektur ist Bild-Parser), KOReader/Moon+ (top EPUB + E-Ink, aber nur OPDS, schwaches Webtoon-Scroll), Komelia (nativ Komga + Comic+EPUB, aber **keine nachweisbare E-Ink-/Button-Optimierung**). Kein Single-App-Produkt schließt die Lücke.
+Existing apps force a compromise: Mihon (top comic/webtoon, native Komga, but **zero EPUB text** — architecture is image parser), KOReader/Moon+ (top EPUB + E-Ink, but OPDS only, weak webtoon scroll), Komelia (native Komga + comic+EPUB, but **no demonstrable E-Ink/button optimization**). No single-app product closes the gap.
 
-**Vision:** Eine native Android-App (Kotlin), die diese Lücke schließt — und durch eine **quellen-agnostische Architektur** von Tag 1 für mehr als nur Komga offen ist: weitere Server (Kavita, OPDS), mehrere Quellen gleichzeitig, lokale Ordner und später nutzer-installierbare Online-Quellen-Plugins (Mihon-Modell).
+**Vision:** A native Android app (Kotlin) that closes this gap — and, through a **source-agnostic architecture**, is open to more than just Komga from day 1: other servers (Kavita, OPDS), multiple sources at once, local folders, and later user-installable online source plugins (Mihon model).
 
-## 2. Ziele & Nicht-Ziele
+## 2. Goals & Non-Goals
 
-### Ziele
-- Native Android-App in **Kotlin + Jetpack Compose**.
-- **Eine** Render-Engine (MuPDF via JNI) für cbz/cbr/pdf **und** EPUB-Reflow, gerendert auf **Bitmap** für volle Pixel-/Refresh-Kontrolle.
-- Quellen-Naht (`MediaSource`) als **stabile API ab Tag 1** — Runtime-Plugin-Loader erst später, aber nicht verbaut.
-- Nutzer-definierte **Regale (Shelves)**, die mehrere Quellen bündeln und per Typ-Tag den Viewer festlegen.
-- **Offline-first** Fortschritts-Sync mit Komga; Streamen UND Download.
-- **E-Ink-Adaption:** eigener Refresh-Scheduler, Boox-SDK-Kapselung mit No-Op-Fallback, Hardware-Button-Mapping, Cover-Farbfilter.
-- **i18n** (mind. DE + EN) und **Theme** (Hell / Dunkel / System) ab Start.
+### Goals
+- Native Android app in **Kotlin + Jetpack Compose**.
+- **One** render engine (MuPDF via JNI) for cbz/cbr/pdf **and** EPUB reflow, rendered to **bitmap** for full pixel/refresh control.
+- Source seam (`MediaSource`) as a **stable API from day 1** — runtime plugin loader only later, but not blocked.
+- User-defined **shelves**, bundling multiple sources and fixing the viewer per type tag.
+- **Offline-first** progress sync with Komga; streaming AND download.
+- **E-Ink adaptation:** own refresh scheduler, Boox SDK encapsulation with no-op fallback, hardware button mapping, cover color filter.
+- **i18n** (at least DE + EN) and **theme** (light / dark / system) from the start.
 
-### Nicht-Ziele (vorerst)
-- iOS / Desktop.
-- Eigene EPUB-Reflow-Engine **from scratch** (wir wrappen MuPDF; crengine nur als optionaler Phase-4-Fallback).
-- Runtime-APK-Plugin-Loader im MVP (nur stabile Interface-Vorbereitung).
-- Komga-Admin-Features (Server verwalten, Scannen anstoßen) — Lese-Client, kein Verwaltungs-Client.
-- OPDS im MVP (native Komga-REST zuerst; OPDS Phase 2).
+### Non-goals (for now)
+- iOS / desktop.
+- Own EPUB reflow engine **from scratch** (we wrap MuPDF; crengine only as optional phase-4 fallback).
+- Runtime APK plugin loader in the MVP (only stable interface preparation).
+- Komga admin features (manage server, trigger scans) — reading client, not an admin client.
+- OPDS in the MVP (native Komga REST first; OPDS phase 2).
 
-## 3. Architektur-Überblick
+## 3. Architecture Overview
 
-Clean Architecture (Mihon-Vorbild) mit einer eigenen Engine-Schicht (KOReader-Vorbild). **Zwei tragende Nähte** kapseln die gesamte Variabilität:
+Clean Architecture (Mihon model) with its own engine layer (KOReader model). **Two load-bearing seams** encapsulate all variability:
 
 ```
 ┌─ UI (Compose) ─────────────────────────────────────────────┐
-│  Bibliothek (Regal-Tabs, Grid, Badges) · Reader-Host ·      │
-│  Settings · BaseDialog · Theme (Hell/Dunkel/System) · i18n  │
+│  Library (shelf tabs, grid, badges) · Reader host ·        │
+│  Settings · BaseDialog · Theme (light/dark/system) · i18n  │
 └──────────────────────────── ↓ ─────────────────────────────┘
-┌─ Domain (kennt weder UI noch Daten) ───────────────────────┐
-│  Modelle: Source · Shelf · Series · Book · Page · Progress  │
-│  UseCases · Repository-Interfaces · ViewerType-Auflösung    │
-└────────── ↓ NAHT A: Quellen ──────── ↓ NAHT B: Engine ─────┘
+┌─ Domain (knows neither UI nor data) ───────────────────────┐
+│  Models: Source · Shelf · Series · Book · Page · Progress  │
+│  UseCases · Repository interfaces · ViewerType resolution  │
+└────────── ↓ SEAM A: sources ──────── ↓ SEAM B: engine ─────┘
 ┌─ MediaSource ───────────┐   ┌─ PageRenderer / Viewer ───────┐
 │ KomgaSource (REST)      │   │ MuPDF (C++/JNI) → Bitmap      │
 │ LocalSource (id=0)      │   │ RefreshScheduler (E-Ink)      │
-│ [OpdsSource, Plugins…]  │   │ EinkController (Onyx ⟂ No-Op) │
-│ SourceManager + Stub    │   │ Paged/Webtoon/Epub-Viewer     │
+│ [OpdsSource, plugins…]  │   │ EinkController (Onyx ⟂ No-Op) │
+│ SourceManager + Stub    │   │ Paged/Webtoon/Epub viewer     │
 └─────────────────────────┘   └───────────────────────────────┘
-┌─ Data (imperative Shell) ──────────────────────────────────┐
-│  Room-DB (quellenübergreifend) · Offline-Sync-Queue ·       │
-│  Download-Manager · PageCache (Hash+mtime, Prefetch)        │
+┌─ Data (imperative shell) ──────────────────────────────────┐
+│  Room DB (cross-source) · Offline sync queue ·             │
+│  Download manager · PageCache (hash+mtime, prefetch)       │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Leitprinzip:** Alles über den Nähten ist quellen- und geräte-agnostisch. Eine neue Quelle oder ein neues E-Ink-Gerät = neue Implementierung hinter dem Interface, **kein Kern-Umbau**.
+**Guiding principle:** Everything above the seams is source- and device-agnostic. A new source or a new E-Ink device = new implementation behind the interface, **no core rework**.
 
-### Gradle-Module
-| Modul | Inhalt |
+### Gradle modules
+| Module | Content |
 |---|---|
-| `app` | Compose-UI, ViewModels, Reader-Host, DI-Setup (imperative Shell) |
-| `domain` | Modelle, UseCases, Repository-**Interfaces** — keine Android-/Netz-Abhängigkeit |
-| `data` | Room-Impls der Repos, Sync-Queue, Download-Manager |
-| `source-api` | Stabile `MediaSource`-API (Naht A) — Kandidat für späteres `compileOnly` der Plugins |
-| `source-komga` | Komga-REST-Implementierung |
-| `source-local` | `LocalSource` (Dateisystem, id=0) |
-| `render-core` | `PageRenderer`/`Document`-Interface + MuPDF-JNI-Wrapper (Naht B) |
-| `eink` | `EinkController`, `RefreshScheduler`, Boox-SDK-Adapter + No-Op |
-| `i18n` | Typsichere String-Keys, DE + EN |
-| `ui-core` | Theme-Tokens, BaseDialog, gemeinsame Composables, Icon-Registry |
+| `app` | Compose UI, ViewModels, reader host, DI setup (imperative shell) |
+| `domain` | Models, use cases, repository **interfaces** — no Android/network dependency |
+| `data` | Room repo impls, sync queue, download manager |
+| `source-api` | Stable `MediaSource` API (seam A) — candidate for later `compileOnly` of plugins |
+| `source-komga` | Komga REST implementation |
+| `source-local` | `LocalSource` (file system, id=0) |
+| `render-core` | `PageRenderer`/`Document` interface + MuPDF JNI wrapper (seam B) |
+| `eink` | `EinkController`, `RefreshScheduler`, Boox SDK adapter + no-op |
+| `i18n` | Type-safe string keys, DE + EN |
+| `ui-core` | Theme tokens, BaseDialog, shared composables, icon registry |
 
-## 4. Domain-Modell
+## 4. Domain Model
 
 ```kotlin
-// Eine Backend-Verbindung. Stabile, deterministische ID (Hash aus name/typ/config).
+// A backend connection. Stable, deterministic ID (hash of name/type/config).
 interface MediaSource { val id: Long; val name: String; val kind: SourceKind /* KOMGA, LOCAL, OPDS, PLUGIN */ }
 
-// Nutzer-definiertes Regal: bündelt Quellen, deklariert den Lesemodus.
+// User-defined shelf: bundles sources, declares the reading mode.
 data class Shelf(
     val id: Long,
     val name: String,
-    val contentType: ContentType,      // COMIC | NOVEL | WEBTOON  → Default-Viewer
-    val sourceIds: List<Long>,         // n:m zu MediaSource
+    val contentType: ContentType,      // COMIC | NOVEL | WEBTOON  → default viewer
+    val sourceIds: List<Long>,         // n:m to MediaSource
 )
 
 enum class ContentType { COMIC, NOVEL, WEBTOON }
@@ -95,7 +95,7 @@ enum class ContentType { COMIC, NOVEL, WEBTOON }
 data class Series(
     val id: Long, val sourceId: Long, val remoteId: String,
     val title: String, val coverUrl: String?,
-    val contentTypeOverride: ContentType? = null,   // pro Serie überschreibbar (Mihon viewerFlags-Muster)
+    val contentTypeOverride: ContentType? = null,   // overridable per series (Mihon viewerFlags pattern)
 )
 
 data class Book(
@@ -106,17 +106,17 @@ data class Book(
 
 data class ReadProgress(
     val bookId: Long, val page: Int, val totalPages: Int,
-    val completed: Boolean, val locator: String?,   // EPUB: CFI/Position; Comic: Seitenindex
-    val dirty: Boolean,                              // noch nicht zu Komga gepusht
+    val completed: Boolean, val locator: String?,   // EPUB: CFI/position; comic: page index
+    val dirty: Boolean,                              // not yet pushed to Komga
     val updatedAt: Long,
 )
 ```
 
-**Viewer-Auflösung (deterministisch):** `Series.contentTypeOverride ?: Shelf.contentType → ViewerType`. Kein fragiles Auto-Erkennen.
+**Viewer resolution (deterministic):** `Series.contentTypeOverride ?: Shelf.contentType → ViewerType`. No fragile auto-detection.
 
-## 5. Naht A — Quellen (`source-api`)
+## 5. Seam A — Sources (`source-api`)
 
-Geschichtet nach Mihon-Vorbild, JSON statt HTML-Scraping:
+Layered after the Mihon model, JSON instead of HTML scraping:
 
 ```kotlin
 interface MediaSource {
@@ -126,122 +126,122 @@ interface BrowsableSource : MediaSource {
     suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series>
     suspend fun search(query: String, page: Int): PagedResult<Series>
     suspend fun books(seriesId: String): List<Book>
-    suspend fun pages(bookId: String): List<PageRef>           // URL/Pfad pro Seite
-    suspend fun openBook(bookId: String): ByteSource           // Stream oder lokale Datei
+    suspend fun pages(bookId: String): List<PageRef>           // URL/path per page
+    suspend fun openBook(bookId: String): ByteSource           // stream or local file
 }
-interface SyncingSource : MediaSource {                        // Komga kann das, LocalSource nicht
+interface SyncingSource : MediaSource {                        // Komga can, LocalSource cannot
     suspend fun pushProgress(bookId: String, progress: ReadProgress)
     suspend fun pullProgress(bookId: String): ReadProgress?
 }
 ```
 
-- **Deterministische ID:** `id = hash64(name + kind + serverUrl)` — global eindeutig ohne zentrale Registry, mehrere Komga-Server möglich.
-- **`SourceManager`:** reaktive `Map<Long, MediaSource>` (Flow), injiziert `LocalSource` immer als id=0; `StubSource`-Fallback, wenn ein Bibliotheks-Eintrag auf eine entfernte/deinstallierte Quelle zeigt → Bibliothek bricht nie.
-- **Stabilität für spätere Plugins:** `source-api` hat **keine** App-/Android-internen Abhängigkeiten, ist versioniert. Phase-4-Runtime-Loader (ChildFirst-ClassLoader, `compileOnly`-Lib, Signatur-Trust) kann andocken, ohne das Interface zu brechen.
+- **Deterministic ID:** `id = hash64(name + kind + serverUrl)` — globally unique without a central registry, multiple Komga servers possible.
+- **`SourceManager`:** reactive `Map<Long, MediaSource>` (Flow), always injects `LocalSource` as id=0; `StubSource` fallback when a library entry points to a removed/uninstalled source → library never breaks.
+- **Stability for later plugins:** `source-api` has **no** app/Android-internal dependencies, is versioned. A phase-4 runtime loader (ChildFirstClassLoader, `compileOnly` lib, signature trust) can dock on without breaking the interface.
 
 ### KomgaSource (MVP)
-Native Komga-REST-API (`/api/v1/...`): Auth (API-Key oder Basic), `series`, `books`, `pages`, `progress` (write-back). Streamt Seiten per HTTP; lädt ganze Bücher für Offline.
+Native Komga REST API (`/api/v1/...`): auth (API key or basic), `series`, `books`, `pages`, `progress` (write-back). Streams pages over HTTP; downloads whole books for offline.
 
-## 6. Naht B — Render & E-Ink
+## 6. Seam B — Render & E-Ink
 
-### Render-Engine (`render-core`)
+### Render engine (`render-core`)
 ```kotlin
 interface Document { fun pageCount(): Int; fun pageSize(i: Int): Size
                      fun renderPage(i: Int, target: Bitmap, zoom: Float, rot: Int) }
 ```
-- **MuPDF** (C++/NDK) rendert cbz/cbr/pdf **und** EPUB-Reflow in eine `android.graphics.Bitmap` (`fz_pixmap` → Bitmap). Render-Target strikt von der View getrennt (KOReader-Blitbuffer-Muster).
-- **Interface-Kapselung:** `Document`/`PageRenderer` ist die Naht. Falls MuPDFs EPUB-Reflow qualitativ nicht reicht, klinkt sich **crengine nur für EPUB** ein, ohne den Rest zu berühren (Phase 4, optional).
-- **PageCache:** LRU, Key = Hash(Quelle, Buch-ID, mtime, Render-Params); Prefetch der Nachbarseiten im Worker.
+- **MuPDF** (C++/NDK) renders cbz/cbr/pdf **and** EPUB reflow into an `android.graphics.Bitmap` (`fz_pixmap` → Bitmap). Render target strictly separated from the view (KOReader blitbuffer pattern).
+- **Interface encapsulation:** `Document`/`PageRenderer` is the seam. If MuPDF's EPUB reflow is not good enough qualitatively, **crengine slots in only for EPUB** without touching the rest (phase 4, optional).
+- **PageCache:** LRU, key = hash(source, bookId, mtime, render params); prefetch of neighboring pages in a worker.
 
-### RefreshScheduler (`eink`) — die wertvollste KOReader-Übernahme
-Eigene Schicht mit **Modus-Präzedenz + Region-Merge + partial→full-Promotion** gegen Ghosting:
-- `FAST/A2` während Scroll, `PARTIAL` beim Blättern, `FULL` (flash) bei Bildwechsel/Rotation/nach N Partials.
-- Jeder Refresh trägt seine `(x,y,w,h)`-Region.
+### RefreshScheduler (`eink`) — the most valuable KOReader takeaway
+Own layer with **mode precedence + region merge + partial→full promotion** against ghosting:
+- `FAST/A2` during scroll, `PARTIAL` on page turn, `FULL` (flash) on image change/rotation/after N partials.
+- Each refresh carries its `(x,y,w,h)` region.
 
 ### EinkController (`eink`)
 ```kotlin
 interface EinkController {
     fun refresh(region: Rect, mode: RefreshMode)
-    fun setContrast(level: Int); fun invert(enabled: Boolean)   // Dark Mode
+    fun setContrast(level: Int); fun invert(enabled: Boolean)   // dark mode
     val hardwareButtons: Flow<ButtonEvent>
     val capabilities: EinkCapabilities                          // hasEink, canColor, …
 }
 ```
-- **OnyxEinkController:** Boox-SDK (`EpdController`/Onyx-SDK, Repo `onyx-intl/OnyxAndroidDemo`) — Refresh-Modi pro Region, Volume/Page-Tasten abfangen.
-- **NoOpEinkController:** auf Emulator/Nicht-Boox — Standard-View-Invalidate, Buttons = normale KeyEvents. Entwicklung crasht nie auf Nicht-Boox-HW.
-- **Cover-Farbfilter:** Boox-Kaleido-Display dämpft Farben — optionaler Sättigungs-/Kontrast-Boost auf Cover-Bitmaps vor Anzeige (Phase 3).
+- **OnyxEinkController:** Boox SDK (`EpdController`/Onyx SDK, repo `onyx-intl/OnyxAndroidDemo`) — refresh modes per region, intercept volume/page buttons.
+- **NoOpEinkController:** on emulator/non-Boox — standard view invalidate, buttons = normal key events. Development never crashes on non-Boox hardware.
+- **Cover color filter:** Boox Kaleido display mutes colors — optional saturation/contrast boost on cover bitmaps before display (phase 3).
 
 ### Viewer (`app`/`ui-core`)
 ```kotlin
 interface Viewer { fun bind(book: Book, progress: ReadProgress); fun onButton(e: ButtonEvent); fun teardown() }
 ```
-- **PagedViewer** (Pager: L→R / R→L / vertikal), **WebtoonViewer** (RecyclerView, continuous vertical), **EpubViewer** (Reflow + Aa-Settings).
-- Gemeinsame **Chrome-Logik:** Tap Mitte = Bars ein/aus; sonst immersiv. Hardware-Buttons + Tap-Zonen blättern.
-- **Guided View** (Tap-Panel → Vollbild → Weiter): Phase 2, eigenes Modul mit OpenCV-Gutter-Detection, hinter Interface — unabhängig von der Engine.
+- **PagedViewer** (pager: L→R / R→L / vertical), **WebtoonViewer** (RecyclerView, continuous vertical), **EpubViewer** (reflow + Aa settings).
+- Shared **chrome logic:** tap center = toggle bars; otherwise immersive. Hardware buttons + tap zones page.
+- **Guided View** (tap panel → fullscreen → next): phase 2, own module with OpenCV gutter detection, behind interface — independent of the engine.
 
 ## 7. Sync, Streaming & Download
 
-- **Offline-first:** Lesen schreibt `ReadProgress(dirty=true)` lokal in Room → `SyncQueue` pusht zu Komga, sobald online (`SyncingSource.pushProgress`). Pull beim Öffnen für Cross-Device-Stand. Konfliktregel: jüngstes `updatedAt` gewinnt.
-- **Streaming:** Seiten per HTTP von Komga, in PageCache. Kein Download nötig.
-- **Download:** ganzes Buch → lokale Datei, `downloadState = LOCAL`, danach von `LocalSource`-Logik gelesen. Badge in der Bibliothek (☁ remote · ⤓ lädt · ✓ lokal).
+- **Offline-first:** reading writes `ReadProgress(dirty=true)` locally to Room → `SyncQueue` pushes to Komga as soon as online (`SyncingSource.pushProgress`). Pull on open for cross-device state. Conflict rule: newest `updatedAt` wins.
+- **Streaming:** pages over HTTP from Komga, into PageCache. No download needed.
+- **Download:** whole book → local file, `downloadState = LOCAL`, then read by `LocalSource` logic. Badge in the library (☁ remote · ⤓ downloading · ✓ local).
 
 ## 8. UI
 
-- **Ein Home-Screen — Bibliothek:** Regal-Tabs oben (`Alle · <Regale> · +`), Grid mit Cover, Herkunfts-/Offline-Badge, Lesefortschritts-Balken, Typ-Ribbon. Quellen-/Regal-Filter.
-- **Regal-Editor:** Name, Typ→Viewer-Umschalter (Comic/Novel/Webtoon), Quellen-Auswahl (1+ Quellen, gemischt). „Eigener Ordner" = `LocalSource` auf nutzergewählten Pfad.
-- **Reader:** 3 Modi (§6), tap-toggle-Chrome, Material-Symbols-Icons.
-- **Settings:** Side-Tab-Bar — Server (Komga verbinden), Quellen/Regale, E-Ink (Refresh-Verhalten, Kontrast, Button-Belegung), Anzeige (Theme Hell/Dunkel/System, Sprache), Über.
-- **E-Ink-Designsprache:** weißer Hintergrund (Dark-Mode invertiert), Tiefe über **1.5px-Border statt Schatten/Verläufe**, runde Ecken (8px), **keine Animationen** (sofortige State-Wechsel + gezielter Refresh), Material3 flach (Ripple/Elevation aus).
-- **Icons:** **Material Symbols Outlined, Weight ~500** (`material-icons-extended`) — native, monochrom, E-Ink-kräftig. Zentrale Icon-Registry in `ui-core`.
-- **BaseDialog:** ein Composable als Basis aller Dialoge (sticky Header/Footer, scrollender Body, Hardware-Back = abbrechen), max. ein Dialog gleichzeitig.
+- **One home screen — library:** shelf tabs on top (`All · <shelves> · +`), grid with covers, source/offline badge, reading-progress bar, type ribbon. Source/shelf filters.
+- **Shelf editor:** name, type→viewer switch (Comic/Novel/Webtoon), source selection (1+ sources, mixed). "Own folder" = `LocalSource` on a user-chosen path.
+- **Reader:** 3 modes (§6), tap-toggle chrome, Material Symbols icons.
+- **Settings:** side tab bar — server (connect Komga), sources/shelves, E-Ink (refresh behavior, contrast, button mapping), display (theme light/dark/system, language), about.
+- **E-Ink design language:** white background (dark mode inverts), depth via **1.5px borders instead of shadows/gradients**, rounded corners (8px), **no animations** (instant state changes + targeted refresh), flat Material3 (ripple/elevation off).
+- **Icons:** **Material Symbols Outlined, weight ~500** (`material-icons-extended`) — native, monochrome, E-Ink strong. Central icon registry in `ui-core`.
+- **BaseDialog:** one composable as the basis of all dialogs (sticky header/footer, scrolling body, hardware back = cancel), max. one dialog at a time.
 
 ## 9. i18n
-- Modul `i18n`: typsichere String-Keys, je Sprache eine Map (`de`, `en`), Compile-Zeit-Parität (Key fehlt in einer Sprache = Build-Fehler/Lint).
-- Namespacing nach Bereich (`common.*`, `library.*`, `reader.*`, `settings.*`).
-- Echte Umlaute/ß im Deutschen. Platzhalter-Interpolation für Zähler/Namen. Sprache als persistiertes Setting (Default `system`).
+- `i18n` module: type-safe string keys, one map per language (`de`, `en`), compile-time parity (key missing in one language = build error/lint).
+- Namespacing by area (`common.*`, `library.*`, `reader.*`, `settings.*`).
+- Real umlaut characters in the German strings. Placeholder interpolation for counters/names. Language as a persisted setting (default `system`).
 
-## 10. Tech-Stack
-Kotlin · Jetpack Compose (Material3, flach) · Room · Coroutines/Flow · MuPDF (NDK/JNI, C++) · OpenCV (Phase 2, Guided View) · Onyx-Boox-SDK (gekapselt) · DI (Hilt oder Koin — Entscheidung in der Plan-Phase) · OkHttp/Ktor + kotlinx.serialization für Komga-REST · Material Symbols (`material-icons-extended`).
+## 10. Tech Stack
+Kotlin · Jetpack Compose (Material3, flat) · Room · Coroutines/Flow · MuPDF (NDK/JNI, C++) · OpenCV (phase 2, Guided View) · Onyx Boox SDK (encapsulated) · DI (Hilt or Koin — decision in the plan phase) · OkHttp/Ktor + kotlinx.serialization for Komga REST · Material Symbols (`material-icons-extended`).
 
-## 10a. Lizenz (Design-Entscheidung 2026-06-06)
-Die App nutzt **MuPDF** als einzige Render-Engine (cbz/cbr/pdf/epub aus einer Hand). MuPDF ist **AGPL-3.0**. Entscheidung: **AGPL akzeptiert — die App wird unter AGPL-3.0-or-later Open Source** (passt zum offenen Plugin-Ökosystem). Konsequenz: jede Verteilung muss den App-Quellcode unter AGPL offenlegen. `LICENSE` (AGPL-3.0-Volltext) und `NOTICE` (Drittsoftware) liegen im Repo-Root. Alternativen (Pdfium-Split, kommerzielle Artifex-Lizenz) wurden verworfen.
+## 10a. License (design decision 2026-06-06)
+The app uses **MuPDF** as the only render engine (cbz/cbr/pdf/epub from one hand). MuPDF is **AGPL-3.0**. Decision: **AGPL accepted — the app is open-sourced under AGPL-3.0-or-later** (fits the open plugin ecosystem). Consequence: every distribution must disclose the app source code under AGPL. `LICENSE` (AGPL-3.0 full text) and `NOTICE` (third-party software) live in the repo root. Alternatives (Pdfium split, commercial Artifex license) were rejected.
 
-## 11. Phasen-Roadmap
-Jede Phase = eigene Spec→Plan→Bau-Runde, jede für sich lauffähig.
+## 11. Phase Roadmap
+Each phase = its own spec→plan→build round, each runnable on its own.
 
-- **Phase 1 / MVP** (Detail §12): Komga verbinden → Bibliothek (ein Default-Regal) → **nur PagedViewer** streamen → Boox-Buttons + Basis-Refresh → Progress-Sync. Beweist die ganze Pipeline.
-- **Phase 2:** WebtoonViewer + EpubViewer · Download/Offline · Lesezeichen-Sync · Regal-Verwaltung (mehrere Quellen, Typ-Tag) · OPDS-Quelle · Guided View (OpenCV).
-- **Phase 3:** Cover-Farbfilter · per-Region-Refresh-Feintuning · erweiterte E-Ink-Settings · weitere Server (Kavita).
-- **Phase 4:** Runtime-Plugin-Loader (nutzer-installierbare Online-Quellen, Mihon-Modell) · optional crengine als EPUB-Engine.
+- **Phase 1 / MVP** (detail §12): connect Komga → library (one default shelf) → **only PagedViewer** streaming → Boox buttons + basic refresh → progress sync. Proves the whole pipeline.
+- **Phase 2:** WebtoonViewer + EpubViewer · download/offline · bookmark sync · shelf management (multiple sources, type tag) · OPDS source · Guided View (OpenCV).
+- **Phase 3:** cover color filter · per-region refresh fine-tuning · extended E-Ink settings · more servers (Kavita).
+- **Phase 4:** runtime plugin loader (user-installable online sources, Mihon model) · optional crengine as EPUB engine.
 
-## 12. Phase-1-MVP — Detailscope
-**Drin:**
-1. **Settings → Server:** eine Komga-Verbindung (URL + Auth), Verbindungstest, persistiert.
+## 12. Phase-1 MVP — Detail scope
+**In:**
+1. **Settings → Server:** one Komga connection (URL + auth), connection test, persisted.
 2. **KomgaSource** (`BrowsableSource` + `SyncingSource`): browse, search, books, pages, openBook (stream), push/pullProgress.
-3. **Bibliothek:** ein automatisches Regal „Alle" über die Komga-Quelle; Grid mit Cover + Cloud-Badge + Fortschrittsbalken. Tap → Serie → Buch → Reader.
-4. **render-core + MuPDF-JNI:** Comic-Seiten (cbz/pdf) auf Bitmap. PageCache + Prefetch.
-5. **PagedViewer:** L→R, Tap-Zonen + Hardware-Buttons, tap-toggle-Chrome, Seiten-Slider.
-6. **eink:** `EinkController` mit Onyx- + NoOp-Impl; Basis-RefreshScheduler (partial/full + Promotion); Button-Mapping.
-7. **Sync:** Offline-first ReadProgress in Room + SyncQueue → Komga.
-8. **Querschnitt:** i18n (DE+EN) Gerüst, Theme (Hell/Dunkel/System), BaseDialog, Icon-Registry, Modul-Schnitt + DI.
+3. **Library:** one automatic shelf "All" over the Komga source; grid with cover + cloud badge + progress bar. Tap → series → book → reader.
+4. **render-core + MuPDF JNI:** comic pages (cbz/pdf) to bitmap. PageCache + prefetch.
+5. **PagedViewer:** L→R, tap zones + hardware buttons, tap-toggle chrome, page slider.
+6. **eink:** `EinkController` with Onyx + NoOp impl; basic RefreshScheduler (partial/full + promotion); button mapping.
+7. **Sync:** offline-first ReadProgress in Room + SyncQueue → Komga.
+8. **Cross-cutting:** i18n (DE+EN) scaffold, theme (light/dark/system), BaseDialog, icon registry, module split + DI.
 
-**Bewusst draußen:** Webtoon/EPUB-Viewer, Download, Regal-Editor/Multi-Source, OPDS, Guided View, Cover-Filter, Plugins.
+**Deliberately out:** webtoon/EPUB viewer, download, shelf editor/multi-source, OPDS, Guided View, cover filter, plugins.
 
-## 13. Risiken
-- **MuPDF-JNI-Build** (NDK, libc++_shared, Android-ABI) — höchstes technisches Risiko; früh als Spike absichern.
-- **Onyx-SDK-Reichweite** — Refresh-/Button-API gerätespezifisch; NoOp-Fallback hält Entwicklung am Laufen, echtes Verhalten nur auf Boox testbar.
-- **MuPDF EPUB-Reflow-Qualität** — erst in Phase 2 relevant; `Document`-Naht erlaubt crengine-Nachrüstung.
-- **Komga-REST-Progress-Semantik** (Read-Lists, Lese-Position EPUB) — gegen echte Komga-Instanz verifizieren.
+## 13. Risks
+- **MuPDF JNI build** (NDK, libc++_shared, Android ABI) — highest technical risk; secure early as a spike.
+- **Onyx SDK reach** — refresh/button API is device-specific; no-op fallback keeps development running, real behavior only testable on Boox.
+- **MuPDF EPUB reflow quality** — only relevant in phase 2; the `Document` seam allows crengine retrofit.
+- **Komga REST progress semantics** (read lists, EPUB reading position) — verify against a real Komga instance.
 
-## 14. Teststrategie
-- **Domain/UseCases:** pure Unit-Tests (TDD) — Viewer-Auflösung, Sync-Konfliktregel, Shelf-Aggregation.
-- **source-komga:** Vertragstests gegen gemockte Komga-REST-Responses; optional Integrationstest gegen lokale Komga-Instanz.
-- **render-core:** Golden-Bitmap-Tests (bekannte Seite → erwartetes Rendering).
-- **eink/RefreshScheduler:** Unit-Tests der Modus-Präzedenz/Region-Merge-Logik (geräteunabhängig).
-- **UI:** Compose-UI-Tests für Bibliothek/Reader-Chrome.
+## 14. Test Strategy
+- **Domain/use cases:** pure unit tests (test-driven) — viewer resolution, sync conflict rule, shelf aggregation.
+- **source-komga:** contract tests against mocked Komga REST responses; optional integration test against a local Komga instance.
+- **render-core:** golden bitmap tests (known page → expected rendering).
+- **eink/RefreshScheduler:** unit tests of the mode precedence/region merge logic (device-independent).
+- **UI:** Compose UI tests for library/reader chrome.
 
-## 15. Offene Punkte (für Plan-Phase)
-- DI-Framework: Hilt vs. Koin.
-- Komga-Auth: API-Key vs. Session/Basic — was die Ziel-Komga-Version sauber unterstützt.
-- Netzwerk-Lib: OkHttp+Retrofit vs. Ktor-Client.
-- EPUB-Lese-Position-Format (CFI vs. MuPDF-eigene Position) und Komga-Kompatibilität.
+## 15. Open Points (for the plan phase)
+- DI framework: Hilt vs. Koin.
+- Komga auth: API key vs. session/basic — what the target Komga version cleanly supports.
+- Network lib: OkHttp+Retrofit vs. Ktor client.
+- EPUB reading position format (CFI vs. MuPDF-native position) and Komga compatibility.

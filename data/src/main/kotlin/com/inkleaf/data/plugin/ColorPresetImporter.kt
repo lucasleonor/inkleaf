@@ -5,21 +5,21 @@ import com.inkleaf.plugin.ColorPresetSpec
 import com.inkleaf.plugin.PluginAbi
 
 /**
- * Überführt einen [ColorPresetSpec] (Plugin-Typ c, deklarative Daten) in ein [ColorProfile].
- * Liegt in :data, weil es sowohl :plugin-api (Spec) als auch :domain (ColorProfile) kennen muss.
+ * Converts a [ColorPresetSpec] (plugin type c, declarative data) into a [ColorProfile].
+ * Lives in :data because it must know both :plugin-api (spec) and :domain (ColorProfile).
  *
- * ABI-Kompatibilität: [toProfileOrNull] gibt null zurück, wenn die Spec außerhalb des
- * unterstützten ABI-Bereichs liegt. [toProfile] vertraut auf eine kompatible Spec.
+ * ABI compatibility: [toProfileOrNull] returns null when the spec lies outside the
+ * supported ABI range. [toProfile] assumes a compatible spec.
  */
 object ColorPresetImporter {
 
     /**
-     * Gibt null zurück, wenn:
-     * - [spec.abiVersion] außerhalb [PluginAbi.MIN_SUPPORTED]..[PluginAbi.VERSION],
-     * - [spec.name] leer oder nur Whitespace,
-     * - ein numerischer Wert nicht endlich ist (NaN oder Infinity — [Float.coerceIn] lässt
-     *   NaN unverändert, was korrupte Einträge in der DB erzeugen würde).
-     * Sonst: geclampt auf die ColorProfile-Wertebereiche, builtIn = false.
+     * Returns null when:
+     * - [spec.abiVersion] is outside [PluginAbi.MIN_SUPPORTED]..[PluginAbi.VERSION],
+     * - [spec.name] is empty or only whitespace,
+     * - a numeric value is not finite (NaN or Infinity — [Float.coerceIn] leaves
+     *   NaN unchanged, which would create corrupt entries in the DB).
+     * Otherwise: clamped to the ColorProfile value ranges, builtIn = false.
      */
     fun toProfileOrNull(spec: ColorPresetSpec): ColorProfile? {
         if (spec.abiVersion < PluginAbi.MIN_SUPPORTED || spec.abiVersion > PluginAbi.VERSION) return null
@@ -29,9 +29,9 @@ object ColorPresetImporter {
     }
 
     /**
-     * Erzeugt ein [ColorProfile] aus [spec] mit geclamten Werten, builtIn = false, id = 0
-     * (Room vergibt die echte id beim Upsert). Setzt kompatible ABI, nicht-leeren Namen und
-     * endliche Werte voraus — [toProfileOrNull] verwenden, wenn diese noch nicht geprüft sind.
+     * Creates a [ColorProfile] from [spec] with clamped values, builtIn = false, id = 0
+     * (Room assigns the real id on upsert). Assumes compatible ABI, non-empty name and
+     * finite values — use [toProfileOrNull] when these have not been checked yet.
      */
     fun toProfile(spec: ColorPresetSpec): ColorProfile = ColorProfile(
         id = 0L,

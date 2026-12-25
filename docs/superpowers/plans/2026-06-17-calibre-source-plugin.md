@@ -149,7 +149,7 @@ import com.komgareader.plugin.SourcePlugin
  * Entry point of the Calibre source plugin. The host instantiates this via reflection
  * (`getDeclaredConstructor().newInstance()`), so a public no-arg constructor is required.
  *
- * config keys: "url" (Content Server base URL), "username"/"password" (optional Basic-Auth),
+ * config keys: "url" (Content Server base URL), "username"/"password" (optional Basic Auth),
  * "library" (optional; blank → server's default_library).
  */
 class CalibreSourcePlugin : SourcePlugin {
@@ -158,10 +158,10 @@ class CalibreSourcePlugin : SourcePlugin {
 
     override fun configSchema(): ConfigSchema = ConfigSchema(
         fields = listOf(
-            ConfigField(key = "url", label = "Server-URL", type = FieldType.URL, required = true, default = ""),
-            ConfigField(key = "username", label = "Benutzername", type = FieldType.TEXT, required = false, default = ""),
-            ConfigField(key = "password", label = "Passwort", type = FieldType.SECRET, required = false, default = ""),
-            ConfigField(key = "library", label = "Bibliothek", type = FieldType.TEXT, required = false, default = ""),
+            ConfigField(key = "url", label = "Server URL", type = FieldType.URL, required = true, default = ""),
+            ConfigField(key = "username", label = "Username", type = FieldType.TEXT, required = false, default = ""),
+            ConfigField(key = "password", label = "Password", type = FieldType.SECRET, required = false, default = ""),
+            ConfigField(key = "library", label = "Library", type = FieldType.TEXT, required = false, default = ""),
         ),
     )
 
@@ -754,7 +754,7 @@ import retrofit2.Retrofit
 /**
  * Builds the Calibre Retrofit client.
  * @param baseUrl must end with "/".
- * @param username/@param password optional Basic-Auth (blank username = no auth header).
+ * @param username/@param password optional Basic Auth (blank username = no auth header).
  */
 fun buildCalibreClient(
     baseUrl: String,
@@ -792,7 +792,7 @@ Expected: PASS.
 ```bash
 git add komga-calibre-source/src/main/java/com/komgareader/plugin/calibre/api/CalibreApi.kt komga-calibre-source/src/main/java/com/komgareader/plugin/calibre/client/
 git add komga-calibre-source/src/test/java/com/komgareader/plugin/calibre/CalibreAuthInterceptorTest.kt
-git commit -m "feat(calibre): Retrofit API + optional Basic-Auth client"
+git commit -m "feat(calibre): Retrofit API + optional Basic Auth client"
 ```
 
 ---
@@ -1182,12 +1182,12 @@ The default port is 8080. Confirm `http://<host>:8080/ajax/library-info` returns
 
 ## Connect from the reader
 
-1. Settings → **Server hinzufügen** → **Plugin** → install **Calibre** from the repo,
+1. Settings → **Add server** → **Plugin** → install **Calibre** from the repo,
    confirm the trust (TOFU) dialog.
 2. Fill the config form:
-   - **Server-URL** — `http://<host>:<port>` (e.g. `http://192.168.1.10:8080`)
-   - **Benutzername** / **Passwort** — only if you started the server with `--enable-auth`
-   - **Bibliothek** — leave blank to use the server's default library; set it to a key
+   - **Server URL** — `http://<host>:<port>` (e.g. `http://192.168.1.10:8080`)
+   - **Username** / **Password** — only if you started the server with `--enable-auth`
+   - **Library** — leave blank to use the server's default library; set it to a key
      from `/ajax/library-info`'s `library_map` for a specific one.
 
 ## Quirks & limitations
@@ -1333,7 +1333,7 @@ Expected: SHA256 equals the fingerprint above. If it differs, the monorepo uses 
 Add to the `plugins` array in `repo.json` (use the verified fingerprint from Step 5):
 
 ```json
-{ "packageName": "com.komgareader.plugin.calibre", "name": "Calibre", "description": "Calibre Content Server als Quelle (E-Books/Comics)", "type": "source", "abiVersion": 1, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-calibre-source-0.1.0.apk", "fingerprint": "F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA" }
+{ "packageName": "com.komgareader.plugin.calibre", "name": "Calibre", "description": "Calibre Content Server as a source (e-books/comics)", "type": "source", "abiVersion": 1, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-calibre-source-0.1.0.apk", "fingerprint": "F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA" }
 ```
 
 - [ ] **Step 7: Commit**

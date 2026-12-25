@@ -1,6 +1,6 @@
 package com.inkleaf.data.security
 
-/** Sichere Ablage für Geheimnisse (API-Keys und Passwörter). Implementierung Keystore-gestützt. */
+/** Secure storage for secrets (API keys and passwords). Implementation Keystore-backed. */
 interface CredentialStore {
     fun getApiKey(): String?
     fun setApiKey(value: String)

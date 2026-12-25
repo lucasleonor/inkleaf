@@ -2,15 +2,15 @@ package com.inkleaf.plugin.host
 
 import java.security.MessageDigest
 
-/** Reine Helfer für den Signatur-Cert-Digest (TOFU-Pinning). Trennt die pure Hash-/Vergleichslogik
- *  von der Android-PackageManager-Abfrage, damit sie unit-testbar bleibt. */
+/** Pure helpers for the signature cert digest (TOFU pinning). Separates the pure hash/comparison logic
+ *  from the Android PackageManager query so it stays unit-testable. */
 object PluginSignature {
-    /** SHA-256-Hex (lowercase, ohne Trenner) der rohen Zertifikat-Bytes. */
+    /** SHA-256 hex (lowercase, without separators) of the raw certificate bytes. */
     fun sha256(certBytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(certBytes)
             .joinToString("") { "%02x".format(it) }
 
-    /** Vergleicht zwei Digests case-insensitiv und whitespace-tolerant. */
+    /** Compares two digests case-insensitively and whitespace-tolerantly. */
     fun matches(pinned: String, actual: String): Boolean =
         pinned.trim().equals(actual.trim(), ignoreCase = true)
 }

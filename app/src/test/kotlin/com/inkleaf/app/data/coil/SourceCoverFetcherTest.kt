@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 class SourceCoverFetcherTest {
 
-    /** Minimale Quelle, die nur [coverBytes] echt implementiert. */
+    /** Minimal source that only implements [coverBytes] for real. */
     private class FakeCoverSource(override val id: Long) : BrowsableSource {
         override val name = "Fake"
         override val kind = SourceKind.KOMGA
@@ -34,7 +34,7 @@ class SourceCoverFetcherTest {
     }
 
     @Test
-    fun `loadCoverBytes loest serien-cover ueber coverBytes der registrierten Quelle auf`() = runBlocking {
+    fun `loadCoverBytes resolves series cover via coverBytes of the registered source`() = runBlocking {
         val sources = SourceManager()
         sources.register(FakeCoverSource(id = 7L))
 
@@ -44,7 +44,7 @@ class SourceCoverFetcherTest {
     }
 
     @Test
-    fun `loadCoverBytes loest buch-cover ueber coverBytes auf`() = runBlocking {
+    fun `loadCoverBytes resolves book cover via coverBytes`() = runBlocking {
         val sources = SourceManager()
         sources.register(FakeCoverSource(id = 7L))
 
@@ -54,7 +54,7 @@ class SourceCoverFetcherTest {
     }
 
     @Test
-    fun `loadCoverBytes wirft fuer eine nicht registrierte Quelle`() {
+    fun `loadCoverBytes throws for an unregistered source`() {
         val sources = SourceManager()
 
         assertThrows(IllegalStateException::class.java) {

@@ -1,7 +1,7 @@
-# GitLab-CI für die Komga-Reader-Integrationstest-Suite.
-# build/unit laufen auf jedem Runner; integration braucht einen shell-executor-Runner mit
-# Docker + /dev/kvm + Android-SDK (Tag android-kvm) — siehe
-# docs/superpowers/plans/2026-06-10-integration-ci-pipeline.md (Runner-Voraussetzungen).
+# GitLab CI for the Komga Reader integration test suite.
+# build/unit run on any runner; integration needs a shell-executor runner with
+# Docker + /dev/kvm + Android SDK (tag android-kvm) — see
+# docs/superpowers/plans/2026-06-10-integration-ci-pipeline.md (runner prerequisites).
 stages:
   - build
   - unit
@@ -35,10 +35,10 @@ integration:
   stage: integration
   tags: [android-kvm]
   before_script:
-    - tools/ci-fixtures/up.sh          # Komga-Fixtures (Cache-Hit schnell)
-    - tools/ci/emulator-up.sh          # headless KVM-Emulator booten
+    - tools/ci-fixtures/up.sh          # Komga fixtures (cache hit fast)
+    - tools/ci/emulator-up.sh          # boot headless KVM emulator
   script:
-    # In CI ist genau EIN Emulator und keine physische Boox → kein ANDROID_SERIAL nötig.
+    # In CI there is exactly ONE emulator and no physical Boox → no ANDROID_SERIAL needed.
     - ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.inkleaf.app.ci
   after_script:
     - tools/ci/emulator-down.sh

@@ -16,10 +16,10 @@ import com.inkleaf.ui.slots.TileState
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Aurora-Card-Kachel (`tiles`-Slot): wie [DefaultSeriesTile], aber als erhabene Card — Eckradius aus
- * [LocalDesignTokens] (16dp), Tiefe über Schatten (`usesShadows`). Wird nur im Smartphone-Modus (LCD)
- * eingespeist, daher reiner LCD-Card-Look. Inhalt (Cover/Badge/Titel) teilt sie sich mit
- * [DefaultSeriesTile] über [TileCoverContent] — hier unterscheidet sich **nur der Rahmen**.
+ * Aurora-Card-Tile (`tiles`-Slot): how [DefaultSeriesTile], but as embossed Card  -  Corner out
+ * [LocalDesignTokens] (16dp), Depth over Shadow (`usesShadows`). Becomes only in Smartphone-Mode (LCD)
+ * fed, therefore reiner LCD-Card-Look. Content (Cover/Badge/Title) shares they itself with
+ * [DefaultSeriesTile] over [TileCoverContent]  -  here distinguishes itself **only the Frame**.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

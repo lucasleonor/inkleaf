@@ -17,12 +17,12 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-/** Lokale DB-ID, die erst beim Persistieren vergeben wird. */
+/** Local DB ID, only assigned when persisting. */
 private const val UNASSIGNED_ID = 0L
 
 /**
- * Übersetzt Komga-DTOs in Domain-Modelle. Reine Funktionen — keine I/O.
- * [baseUrl] endet auf `.../api/v1/` und dient zum Bau absoluter Cover-/Seiten-URLs.
+ * Translates Komga DTOs into domain models. Pure functions — no I/O.
+ * [baseUrl] ends with `.../api/v1/` and is used to build absolute cover/page URLs.
  */
 class KomgaMapper(private val sourceId: Long, private val baseUrl: String) {
 
@@ -78,10 +78,10 @@ class KomgaMapper(private val sourceId: Long, private val baseUrl: String) {
         }
 
     /**
-     * Baut Seiten-Refs allein aus der bekannten Seitenzahl — ohne Netzwerk-Call.
-     * Komga nummeriert Seiten zusammenhängend 1..[pageCount] unter
-     * `books/{id}/pages/{n}`, daher genügt [pageCount] (aus `books(seriesId)`),
-     * um den gesamten Webtoon-Strip aufzubauen; die Bilder lädt Coil lazy.
+     * Builds page refs solely from the known page count — without a network call.
+     * Komga numbers pages contiguously 1..[pageCount] under
+     * `books/{id}/pages/{n}`, so [pageCount] (from `books(seriesId)`) is enough
+     * to build the entire webtoon strip; Coil loads the images lazily.
      */
     fun toPageRefs(bookRemoteId: String, pageCount: Int): List<PageRef> =
         (1..pageCount).map { n ->
@@ -111,14 +111,14 @@ class KomgaMapper(private val sourceId: Long, private val baseUrl: String) {
         RemoteCollection(dto.id, dto.name, dto.bookIds, parseIsoUtcMillis(dto.lastModifiedDate))
 
     /**
-     * Komga-Zeitstempel → UTC epoch millis. Komga liefert `lastModifiedDate` mal mit Offset/`Z`,
-     * mal OHNE Zone (dann ist UTC gemeint, NICHT die lokale Zone) — daher der UTC-Fallback.
+     * Komga timestamp → UTC epoch millis. Komga returns `lastModifiedDate` sometimes with offset/`Z`,
+     * sometimes WITHOUT a zone (then UTC is meant, NOT the local zone) — hence the UTC fallback.
      */
     internal fun parseIsoUtcMillis(s: String): Long {
-        if (s.isBlank()) return 0L   // kein Zeitstempel → 0 = „uralt", LWW überschreibt gefahrlos
-        return runCatching { Instant.parse(s).toEpochMilli() }                          // Z-Suffix (UTC-Instant)
-            .recoverCatching { OffsetDateTime.parse(s).toInstant().toEpochMilli() }     // mit Offset ±HH:mm
-            .recoverCatching { LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() } // ohne Zone → als UTC
+        if (s.isBlank()) return 0L   // no timestamp → 0 = "ancient", LWW overwrites safely
+        return runCatching { Instant.parse(s).toEpochMilli() }                          // Z suffix (UTC instant)
+            .recoverCatching { OffsetDateTime.parse(s).toInstant().toEpochMilli() }     // with offset ±HH:mm
+            .recoverCatching { LocalDateTime.parse(s).toInstant(ZoneOffset.UTC).toEpochMilli() } // without zone → as UTC
             .getOrDefault(0L)
     }
 }

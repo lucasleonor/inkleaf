@@ -1,56 +1,56 @@
-# Big-Picture-Vervollständigung — Implementierungsplan
+# Big-picture completion — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die sechs offenen Big-Picture-Lücken schließen, die nach dem `feat/ui-platform-skins`-Merge übrig sind — von „cheap proof" (OPDS live) bis „schweres Ende" (UI-Slot-Naht).
+**Goal:** Close the six open big-picture gaps left after the `feat/ui-platform-skins` merge — from "cheap proof" (OPDS live) to "hard end" (UI slot seam).
 
-**Architecture:** Sechs **unabhängige Work-Streams** (A–F), jeder für sich lauffähig und testbar, in Reihenfolge Risiko/Aufwand billig→teuer. Jeder Stream hält die zwei Nähte (`architecture-seams.md`) und die Agnostik-Regeln ein; keiner baut Kern um. Streams können einzeln, in Teams parallel oder sequenziell ausgeführt werden — es gibt **keine** harte Abhängigkeit zwischen A–F außer den unten notierten.
+**Architecture:** Six **independent work streams** (A–F), each runnable and testable on its own, ordered by risk/effort cheap→expensive. Each stream keeps the two seams (`architecture-seams.md`) and the agnosticism rules; none rebuilds the core. Streams can be executed individually, in parallel teams, or sequentially — there is **no** hard dependency between A–F except those noted below.
 
-**Tech Stack:** Kotlin · Jetpack Compose · Hilt · Room · Retrofit/OkHttp · Coil · JUnit/MockWebStubs · Android instrumented tests (`androidTest`) · lokale Test-Komga (Docker) + Emulator `eink_test` (1264×1680@300).
+**Tech Stack:** Kotlin · Jetpack Compose · Hilt · Room · Retrofit/OkHttp · Coil · JUnit/MockWebStubs · Android instrumented tests (`androidTest`) · local test Komga (Docker) + emulator `eink_test` (1264×1680@300).
 
-**Ist-Stand nach Merge (verifiziert per grep, nicht Doku — Commit `5fd5247`):**
-- **#2 Multi-Device:** Theme-Schicht **fertig** — `UiPack`/`DesignTokens`/`packFor` verzweigen auf `DisplayBehavior`, `allowsAccentColor` eingelöst. Offen: Akzent-Identität (Design-Fork), Kaleido-HW-Verify, breitere `LocalDesignTokens`-Adoption, echte Geräteklassen-Erkennung.
-- **#4 Color-Filter:** **vollständig** über alle 5 Reader (`FilteredReaderAsyncImage` + `FilteredReaderImage`). Offen: nur ein Abdeckungs-Beweis-Test.
-- **#1 Multi-Server:** Naht A sauber, OPDS registrierbar, Canary-/Contract-Tests existieren (`OpdsCanaryInstrumentedTest`, `OpdsE2ETest`). Offen: **live gemischter** Komga+OPDS-Betrieb am Gerät bewiesen.
-- **#3 Multi-Reader:** `Viewer`-Naht da, aber `ReaderViewModel` (320 LOC) = God-VM (PAGED+WEBTOON+Rendered zusammen).
-- **#5 Plugins:** `ColorProfile`-Tabelle + origin-Tag da. Offen: `plugin-api`-Modul, Color-Preset-Import (Typ c).
-- **#6 Modulare UI:** `UiPack`-Theme-Naht gebaut. Offen: Layout-**Slot**-Naht, `ui-api`-Modul, Pack-Lader (Skins-Plan P2/P3).
+**State after the merge (verified via grep, not docs — commit `5fd5247`):**
+- **#2 Multi-Device:** theme layer **done** — `UiPack`/`DesignTokens`/`packFor` branch on `DisplayBehavior`, `allowsAccentColor` resolved. Open: accent identity (design fork), Kaleido HW verify, broader `LocalDesignTokens` adoption, real device-class detection.
+- **#4 Color filter:** **complete** across all 5 readers (`FilteredReaderAsyncImage` + `FilteredReaderImage`). Open: only a coverage proof test.
+- **#1 Multi-Server:** seam A clean, OPDS registrable, canary/contract tests exist (`OpdsCanaryInstrumentedTest`, `OpdsE2ETest`). Open: **live mixed** Komga+OPDS operation proven on device.
+- **#3 Multi-Reader:** `Viewer` seam there, but `ReaderViewModel` (320 LOC) = god VM (PAGED+WEBTOON+Rendered together).
+- **#5 Plugins:** `ColorProfile` table + origin tag there. Open: `plugin-api` module, color-preset import (type c).
+- **#6 Modular UI:** `UiPack` theme seam built. Open: layout **slot** seam, `ui-api` module, pack loader (skins plan P2/P3).
 
-**Stream-Reihenfolge & Abhängigkeiten:**
-- **A** (OPDS-Proof) · **B** (Filter-Proof) — unabhängig, am billigsten, höchster Beweiswert. Zuerst.
-- **C** (Multi-Device-Finish) — unabhängig; enthält **einen Design-Fork** (Akzent-Identität), vor Ausführung mit User klären.
-- **D** (God-VM-Split) — unabhängig; reiner Refactor auf bestehender `Viewer`-Naht.
-- **E** (plugin-api + Presets) — **setzt A grün voraus** (agnostischer Lesepfad muss bewiesen sein, sonst kann Plugin-Quelle keine Seiten liefern).
-- **F** (UI-Slot-Naht) — **profitiert von D** (sauberer Reader-Vertrag), aber nicht hart abhängig.
+**Stream order & dependencies:**
+- **A** (OPDS proof) · **B** (filter proof) — independent, cheapest, highest proof value. First.
+- **C** (multi-device finish) — independent; contains **one design fork** (accent identity), clarify with the user before executing.
+- **D** (god-VM split) — independent; pure refactor on the existing `Viewer` seam.
+- **E** (plugin-api + presets) — **requires A green** (agnostic reading path must be proven, otherwise a plugin source cannot deliver pages).
+- **F** (UI slot seam) — **benefits from D** (cleaner reader contract), but not a hard dependency.
 
 ---
 
-## Stream A — OPDS als live verifizierte zweite Quelle (#1 Multi-Server)
+## Stream A — OPDS as live-verified second source (#1 Multi-Server)
 
-**Warum:** Naht A ist sauber, aber nur gegen *eine* Live-Realität (Komga) bewiesen. Bis Komga **und** OPDS gleichzeitig live laufen, kann eine stille Komga-Annahme lauern. Lackmustest verschärft: funktioniert das Werk, wenn es zur **zweiten** Quelle gehört?
+**Why:** Seam A is clean, but proven against only *one* live reality (Komga). Until Komga **and** OPDS run live at the same time, a silent Komga assumption can lurk. Sharpened acid test: does the book work when it belongs to the **second** source?
 
 **Files:**
 - Test: `app/src/androidTest/kotlin/com/komgareader/app/MixedSourcesLiveTest.kt` (Create)
 - Inspect: `app/src/androidTest/kotlin/com/komgareader/app/OpdsCanaryInstrumentedTest.kt`, `app/src/androidTest/kotlin/com/komgareader/app/MultiServerPersistenceTest.kt`
 - Inspect: `source-opds/src/main/kotlin/com/komgareader/source/opds/OpdsSource.kt`
-- Doc: `.claude/rules/architecture-seams.md`, `.claude/rules/source-agnostic-integration.md` (Modify — „Offen: OPDS live" streichen)
+- Doc: `.claude/rules/architecture-seams.md`, `.claude/rules/source-agnostic-integration.md` (Modify — remove "Open: OPDS live")
 
-- [ ] **Step A1: Bestandsaufnahme — was beweist der existierende Canary schon?**
+- [ ] **Step A1: Inventory — what does the existing canary already prove?**
 
-Read: `OpdsCanaryInstrumentedTest.kt` und `MultiServerPersistenceTest.kt` vollständig. Notiere: läuft der Canary gegen einen **echten** OPDS-Endpoint oder einen In-Test-Stub? Wird **gemischt** mit Komga registriert (zwei `ServerConfig` gleichzeitig)? Wird eine Seite des OPDS-Werks tatsächlich über `openPage` geladen?
-Expected outcome: schriftliche Lücken-Liste (z. B. „Canary lädt nur Feed, nie Seite" oder „nur OPDS allein, nie gemischt").
+Read `OpdsCanaryInstrumentedTest.kt` and `MultiServerPersistenceTest.kt` completely. Note: does the canary run against a **real** OPDS endpoint or an in-test stub? Is it registered **mixed** with Komga (two `ServerConfig`s at once)? Is a page of the OPDS book actually loaded via `openPage`?
+Expected outcome: a written gap list (e.g. "canary loads only the feed, never a page" or "only OPDS alone, never mixed").
 
-- [ ] **Step A2: Lokalen OPDS-Endpoint der Test-Komga bestätigen**
+- [ ] **Step A2: Confirm the local OPDS endpoint of the test Komga**
 
-Komga liefert selbst OPDS unter `/opds/v1.2`. Prüfe gegen die lokale Test-Komga (siehe `local-test-komga` Memory):
+Komga itself serves OPDS under `/opds/v1.2`. Check against the local test Komga (see `local-test-komga` memory):
 
 Run: `curl -su <user>:<key> http://<komga-host>:<port>/opds/v1.2 | head -40`
-Expected: gültiges OPDS-Acquisition/Navigation-Feed-XML (kein 404/401).
-→ Damit ist die **dieselbe** Test-Komga gleichzeitig Komga-REST-Quelle **und** OPDS-Quelle — ideal für „gemischt", ohne zweiten Server.
+Expected: valid OPDS acquisition/navigation feed XML (no 404/401).
+→ Thereby the **same** test Komga is simultaneously a Komga-REST source **and** an OPDS source — ideal for "mixed", without a second server.
 
-- [ ] **Step A3: Failing instrumented test — zwei Quellen gleichzeitig, Werk gehört der zweiten**
+- [ ] **Step A3: Failing instrumented test — two sources at once, book belongs to the second**
 
-Create `MixedSourcesLiveTest.kt`. Der Test registriert **beide** Configs (Komga-REST + OPDS, beide auf die lokale Test-Komga), aggregiert die Bibliothek über `ActiveSource.all()`, wählt ein Werk der **OPDS**-Quelle (`item.sourceId == opdsId`) und lädt dessen erste Seite über die agnostische Naht.
+Create `MixedSourcesLiveTest.kt`. The test registers **both** configs (Komga-REST + OPDS, both pointing at the local test Komga), aggregates the library via `ActiveSource.all()`, picks a book of the **OPDS** source (`item.sourceId == opdsId`) and loads its first page via the agnostic seam.
 
 ```kotlin
 @RunWith(AndroidJUnit4::class)
@@ -58,60 +58,60 @@ class MixedSourcesLiveTest {
 
     @Test
     fun work_from_second_source_resolves_and_streams_a_page() = runBlocking {
-        // Arrange: beide Quellen registrieren (gleiche Test-Komga, einmal REST, einmal OPDS-Feed).
+        // Arrange: register both sources (same test Komga, once REST, once OPDS feed).
         val komgaId = sourceRegistration.activate(komgaConfig)!!
         val opdsId = sourceRegistration.activate(opdsConfig)!!
-        check(komgaId != opdsId) { "IDs müssen sich unterscheiden — sonst keine echte Mischung" }
+        check(komgaId != opdsId) { "IDs must differ — otherwise no real mix" }
 
-        // Act: aggregierte Bibliothek; Werk explizit der ZWEITEN (OPDS) Quelle nehmen.
-        val all = activeSource.all().flatMap { it.libraries() /* o.ä. — an echte API anpassen */ }
+        // Act: aggregated library; explicitly take a book of the SECOND (OPDS) source.
+        val all = activeSource.all().flatMap { it.libraries() /* etc. — adapt to the real API */ }
         val opdsWork = all.first { it.sourceId == opdsId }
         val opdsSource = activeSource.get(opdsWork.sourceId) as BrowsableSource
         val firstBook = opdsSource.books(opdsWork.remoteId).first()
         val pageBytes = opdsSource.openPage(firstBook.pageRef(0))
 
-        // Assert: echte Bildbytes über die Naht, kein leerer/Fehler-Body.
+        // Assert: real image bytes via the seam, no empty/error body.
         assertThat(pageBytes.size).isGreaterThan(1024)
     }
 }
 ```
 
-(Methodennamen wie `libraries()`/`books()`/`pageRef()` in Step A1 gegen die echten `BrowsableSource`-Signaturen abgleichen und hier einsetzen — **keine** erfundenen Methoden committen.)
+(Match method names like `libraries()`/`books()`/`pageRef()` in Step A1 against the real `BrowsableSource` signatures and use them here — do **not** commit invented methods.)
 
-- [ ] **Step A4: Test laufen lassen, Rot bestätigen (aus richtigem Grund)**
+- [ ] **Step A4: Run test, confirm red (for the right reason)**
 
 Run: `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.MixedSourcesLiveTest"`
-Expected: FAIL — entweder weil OPDS-Registrierung/Seiten-Laden noch eine Komga-Annahme trifft, oder (bestmöglich) PASS, falls die Naht schon trägt. Bei PASS: Stream A ist reiner Beweis → direkt zu A6.
+Expected: FAIL — either because OPDS registration/page loading still hits a Komga assumption, or (best case) PASS if the seam already holds. On PASS: stream A is pure proof → straight to A6.
 
-- [ ] **Step A5: Echten Fehler beheben (falls Rot)**
+- [ ] **Step A5: Fix the real bug (if red)**
 
-Root-Cause am gefundenen Punkt fixen — **nie** den Test an Komga anpassen. Typische Fundstellen: OPDS `openPage` nicht implementiert, `seriesIdOf`/`coverBytes` nur Komga, URL-Normalisierung zwingt Komga-Pfad auf OPDS. Fix lebt **nur** in `source-opds` bzw. der Wiring-Klasse, nie im VM/UI.
-Run erneut bis PASS.
+Root-cause fix at the found spot — **never** adapt the test to Komga. Typical spots: OPDS `openPage` not implemented, `seriesIdOf`/`coverBytes` Komga-only, URL normalization forcing the Komga path onto OPDS. The fix lives **only** in `source-opds` or the wiring class, never in VM/UI.
+Run again until PASS.
 
-- [ ] **Step A6: Emulator-Beweis (sichtbar) + Doku nachziehen**
+- [ ] **Step A6: Emulator proof (visible) + update docs**
 
-Beide Quellen in den Settings hinzufügen, Bibliothek am Emulator `eink_test` zeigen (Screenshot: Werke beider Quellen gemischt, ein OPDS-Werk geöffnet). Dann in `architecture-seams.md` und `source-agnostic-integration.md` das „**Offen:** OPDS als end-to-end verifizierte zweite Live-Quelle" durch „**Ist (2026-06-09):** live gemischt verifiziert (`MixedSourcesLiveTest` + Emulator-Screenshot)" ersetzen.
+Add both sources in Settings, show the library on emulator `eink_test` (screenshot: books of both sources mixed, one OPDS book opened). Then in `architecture-seams.md` and `source-agnostic-integration.md` replace "**Open:** OPDS as end-to-end verified second live source" with "**Actual (2026-06-09):** live mixed verified (`MixedSourcesLiveTest` + emulator screenshot)".
 
 - [ ] **Step A7: Commit**
 
 ```bash
 git add app/src/androidTest/.../MixedSourcesLiveTest.kt source-opds/ .claude/rules/architecture-seams.md .claude/rules/source-agnostic-integration.md
-git commit -m "test(multi-source): OPDS live als zweite Quelle gemischt mit Komga bewiesen [#1]"
+git commit -m "test(multi-source): OPDS live as second source mixed with Komga proven [#1]"
 ```
 
 ---
 
-## Stream B — Color-Filter-Abdeckung beweisen (#4)
+## Stream B — Prove color-filter coverage (#4)
 
-**Warum:** Implementierung ist über alle 5 Reader fertig (`FilteredReaderAsyncImage`/`FilteredReaderImage`). Es fehlt ein **Regressions-Beweis**, dass kein Reader-Pfad den Filter umgeht (ein neuer 6. Reader oder ein Refactor könnte das still brechen).
+**Why:** Implementation is done across all 5 readers (`FilteredReaderAsyncImage`/`FilteredReaderImage`). What is missing is a **regression proof** that no reader path bypasses the filter (a new 6th reader or a refactor could silently break it).
 
 **Files:**
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/reader/ReaderFilterCoverageTest.kt` (Create)
 - Inspect: `app/src/main/kotlin/com/komgareader/app/ui/reader/{Paged,Webtoon,Comic,Epub,Novel}ReaderScreen.kt`
 
-- [ ] **Step B1: Failing test — jeder Reader-Screen referenziert eine gefilterte Bildkomponente**
+- [ ] **Step B1: Failing test — every reader screen references a filtered image component**
 
-Statischer Quell-Scan als Test (kein Compose-Runtime nötig): jede Reader-Screen-Datei muss `FilteredReaderAsyncImage` **oder** `FilteredReaderImage` nennen und **kein** rohes `AsyncImage(`/`Image(` für Seiteninhalt.
+Static source scan as a test (no Compose runtime needed): every reader screen file must reference `FilteredReaderAsyncImage` **or** `FilteredReaderImage` and must **not** use raw `AsyncImage(`/`Image(` for page content.
 
 ```kotlin
 class ReaderFilterCoverageTest {
@@ -132,43 +132,43 @@ class ReaderFilterCoverageTest {
 }
 ```
 
-- [ ] **Step B2: Test laufen lassen**
+- [ ] **Step B2: Run tests**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.reader.ReaderFilterCoverageTest"`
-Expected: PASS (Implementierung ist da). Falls FAIL → ein Reader umgeht den Filter; den Screen auf `FilteredReader*` umstellen, bis grün.
+Expected: PASS (implementation is there). If FAIL → a reader bypasses the filter; switch that screen to `FilteredReader*` until green.
 
-- [ ] **Step B3: Sichtbarer E2E-Beweis am Emulator**
+- [ ] **Step B3: Visible E2E proof on the emulator**
 
-Ein Profil mit kräftigem Kontrast/Sättigung aktivieren (Settings → Farbfilter), je einen paged- und webtoon-Reader öffnen, Screenshot — Seite sichtbar gefiltert. Belegt, dass der statische Test die Realität trifft.
+Activate a profile with strong contrast/saturation (Settings → Color filter), open one paged and one webtoon reader each, screenshot — page visibly filtered. Proves the static test matches reality.
 
 - [ ] **Step B4: Commit**
 
 ```bash
 git add app/src/test/.../ReaderFilterCoverageTest.kt
-git commit -m "test(color-filter): Abdeckungs-Beweis — alle Reader filtern Seiten [#4]"
+git commit -m "test(color-filter): coverage proof — all readers filter pages [#4]"
 ```
 
 ---
 
 ## Stream C — Multi-Device fertigstellen (#2)
 
-**Warum:** Theme-Schicht ist nach Merge fertig. Drei Rest-Lücken: (C1) bisher liest nur `EinkBottomBar` `LocalDesignTokens` → Akzent ist real, aber kaum sichtbar; (C2) die Akzent-**Identität** ist provisorisch (Indigo) — bewusste Wahl mit User; (C3) Geräteklasse kommt aus User-`DisplayMode` + `EinkController.capabilities.canColor`, aber `canColor` ist auf echter Onyx-HW unverifiziert.
+**Why:** Theme layer is done after the merge. Three remaining gaps: (C1) so far only `EinkBottomBar` reads `LocalDesignTokens` → accent is real but barely visible; (C2) the accent **identity** is provisional (Indigo) — a deliberate choice to make with the user; (C3) device class comes from user `DisplayMode` + `EinkController.capabilities.canColor`, but `canColor` is unverified on real Onyx HW.
 
-> **DESIGN-FORK (vor Ausführung mit User klären):** Akzent-Identität für LCD und Kaleido. Optionen: (a) das gemergte Indigo behalten; (b) eine markenspezifische Farbe; (c) systemdynamische Farbe auf LCD (Material You). Default ohne Entscheidung: (a) behalten. Diese Wahl ist eine 1-Zeilen-Token-Änderung (`AccentVividLight/Dark`, `AccentMuted`), bricht keine Tests.
+> **DESIGN FORK (clarify with the user before executing):** accent identity for LCD and Kaleido. Options: (a) keep the merged Indigo; (b) a brand-specific color; (c) system-dynamic color on LCD (Material You). Default without a decision: (a) keep. This choice is a one-line token change (`AccentVividLight/Dark`, `AccentMuted`), breaks no tests.
 
 **Files:**
-- Modify: ausgewählte Chrome-Composables, die heute hartes `onSurface`/`primary` für aktive Zustände nutzen (Kandidaten via grep, Step C1)
-- Test: `app/src/test/kotlin/com/komgareader/app/ui/theme/DesignTokensTest.kt` (Modify — neue Consumer-Annahmen absichern, falls nötig)
+- Modify: selected chrome composables that today hardcode `onSurface`/`primary` for active states (candidates via grep, Step C1)
+- Test: `app/src/test/kotlin/com/komgareader/app/ui/theme/DesignTokensTest.kt` (Modify — secure new consumer assumptions if needed)
 - Inspect: `domain/src/main/kotlin/com/komgareader/domain/eink/EinkController.kt`, `eink-onyx/.../OnyxEinkController.kt`
 
-- [ ] **Step C1: Akzent-Consumer aufnehmen — wer rendert „aktiv"?**
+- [ ] **Step C1: Record accent consumers — who renders "active"?**
 
 Run: `grep -rn "colorScheme.primary\|onSurface\b" app/src/main/kotlin/com/komgareader/app/ui --include=*.kt | grep -i "select\|active\|tab\|nav\|toggle\|chip"`
-Für jede echte „aktiver Zustand"-Stelle (Tab-Indikator, Nav-Auswahl, Toggle-Knob, ausgewählte Tile-Border): auf `LocalDesignTokens.current.accent`/`onAccent` umstellen. **Nur** wo „aktiv/ausgewählt" gemeint ist — neutraler Text bleibt `onSurface`.
+For every real "active state" spot (tab indicator, nav selection, toggle knob, selected tile border): switch to `LocalDesignTokens.current.accent`/`onAccent`. **Only** where "active/selected" is meant — neutral text stays `onSurface`.
 
-- [ ] **Step C2: Failing test — Tokens trennen die drei Klassen am Akzent**
+- [ ] **Step C2: Failing test — tokens separate the three classes on accent**
 
-(`DesignTokensTest` existiert; ergänze die Klassentrennung falls noch nicht abgedeckt.)
+(`DesignTokensTest` exists; add the class separation if not yet covered.)
 
 ```kotlin
 @Test fun mono_has_monochrome_accent() {
@@ -188,60 +188,60 @@ Für jede echte „aktiver Zustand"-Stelle (Tab-Indikator, Nav-Auswahl, Toggle-K
 }
 ```
 
-- [ ] **Step C3: Tests laufen lassen**
+- [ ] **Step C3: Run tests**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.theme.DesignTokensTest"`
 Expected: PASS.
 
-- [ ] **Step C4: `EinkCapabilities.canColor` auf echter Onyx-HW verifizieren**
+- [ ] **Step C4: Verify `EinkCapabilities.canColor` on real Onyx HW**
 
-Read: `OnyxEinkController.kt` — woher kommt `canColor`? (Onyx-SDK-Query vs. hartkodiert.) Auf echtem Go Color 7 per USB: App starten, `capabilities` loggen, prüfen `canColor == true` → Kaleido-Pack greift automatisch. Falls `canColor` hart `false`/`true` ist: an die SDK-Geräteklassen-Abfrage hängen (separater kleiner Fix in `eink-onyx`, Naht B — **nicht** in die UI ziehen).
-Expected: Go Color 7 löst `KaleidoPack` auf, ein Mono-Boox löst `MonoEinkPack` auf.
+Read: `OnyxEinkController.kt` — where does `canColor` come from? (Onyx SDK query vs. hardcoded.) On a real Go Color 7 via USB: start the app, log `capabilities`, check `canColor == true` → Kaleido pack applies automatically. If `canColor` is hardcoded `false`/`true`: hook it to the SDK device-class query (separate small fix in `eink-onyx`, seam B — do **not** pull it into the UI).
+Expected: Go Color 7 resolves `KaleidoPack`, a mono Boox resolves `MonoEinkPack`.
 
-- [ ] **Step C5: Emulator-Beweis der drei Looks**
+- [ ] **Step C5: Emulator proof of the three looks**
 
-Display-Mode-Setting + (für den Test) capabilities so stellen, dass je einmal mono/Kaleido/LCD aufgelöst wird; Screenshot pro Look (mono S/W, Kaleido gedämpft, LCD Indigo+Schatten). Belegt „eine Host-UI, drei Looks".
+Set the display-mode setting + (for the test) capabilities so that mono/Kaleido/LCD are each resolved once; screenshot per look (mono B/W, Kaleido muted, LCD Indigo+shadows). Proves "one host UI, three looks".
 
 - [ ] **Step C6: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui eink-onyx/ app/src/test/.../DesignTokensTest.kt
-git commit -m "feat(device): Akzent-Tokens in Chrome eingelöst + Kaleido-Auflösung HW-verifiziert [#2]"
+git commit -m "feat(device): accent tokens resolved in chrome + Kaleido resolution HW-verified [#2]"
 ```
 
 ---
 
-## Stream D — God-VM-Split auf der Viewer-Naht (#3 Multi-Reader)
+## Stream D — God-VM split on the Viewer seam (#3 Multi-Reader)
 
-**Warum:** `ReaderViewModel` (320 LOC) hält PAGED + WEBTOON + Rendered (offline) zusammen; Comic/Novel haben eigene VMs. Das ist die Schuld aus `shared-structure-before-variants.md`: die N-te Reader-Variante driftet, weil das Gemeinsame (Chrome/Refresh über `Viewer`) zwar geteilt ist, der **Lade-/Modus-State** aber im God-VM klumpt. Ziel: paged-family und webtoon in fokussierte VMs trennen, beide weiter `Viewer`, ohne Verhalten zu ändern.
+**Why:** `ReaderViewModel` (320 LOC) holds PAGED + WEBTOON + Rendered (offline) together; Comic/Novel have their own VMs. This is the debt from `shared-structure-before-variants.md`: the Nth reader variant drifts because the shared part (chrome/refresh via `Viewer`) is shared, but the **loading/mode state** clumps in the god VM. Goal: split paged-family and webtoon into focused VMs, both still `Viewer`, without changing behavior.
 
-> **Verhaltens-erhaltender Refactor.** Netz = die bestehenden Tests (`ReaderViewModelTest`, `ReaderFlowInstrumentedTest`). Keine neue Funktion. Grün bleiben ist die Akzeptanz.
+> **Behavior-preserving refactor.** Safety net = the existing tests (`ReaderViewModelTest`, `ReaderFlowInstrumentedTest`). No new function. Staying green is the acceptance criterion.
 
 **Files:**
-- Inspect zuerst vollständig: `app/.../reader/ReaderViewModel.kt`, `ReaderContent.kt`, `Viewer.kt`, `ReaderRoute.kt`, `ReaderViewModelTest.kt`
+- Inspect first, completely: `app/.../reader/ReaderViewModel.kt`, `ReaderContent.kt`, `Viewer.kt`, `ReaderRoute.kt`, `ReaderViewModelTest.kt`
 - Create: `app/.../reader/WebtoonReaderViewModel.kt`
-- Modify: `ReaderViewModel.kt` (auf paged-family eindampfen), `ReaderRoute.kt` (Dispatch)
+- Modify: `ReaderViewModel.kt` (trim to paged-family), `ReaderRoute.kt` (dispatch)
 - Test: `app/src/test/.../reader/WebtoonReaderViewModelTest.kt` (Create), `ReaderViewModelTest.kt` (Modify)
 
-- [ ] **Step D1: Ist-Verantwortlichkeiten kartieren**
+- [ ] **Step D1: Map actual responsibilities**
 
-Read alle vier Inspect-Dateien. Schreibe eine Tabelle: welche Felder/Methoden gehören zu PAGED-family (Streamed/Rendered), welche zu WEBTOON (`loadWebtoonStrip`, `WebtoonStrip`, Frame-Sprünge), was ist **geteilt** (Refresh, Chrome, Progress-Sync, `Viewer`-Vertrag). Das geteilte Stück bleibt — es ist schon die `Viewer`-Naht.
-Expected: klare Schnittlinie webtoon ⟂ paged-family + Liste der geteilten Bausteine.
+Read all four inspect files. Write a table: which fields/methods belong to PAGED-family (streamed/rendered), which to WEBTOON (`loadWebtoonStrip`, `WebtoonStrip`, frame jumps), what is **shared** (refresh, chrome, progress sync, `Viewer` contract). The shared part stays — it already is the `Viewer` seam.
+Expected: a clear cut line webtoon ⟂ paged-family + list of the shared building blocks.
 
-- [ ] **Step D2: Charakterisierungs-Tests grün bestätigen (Netz spannen)**
+- [ ] **Step D2: Confirm characterization tests green (lay the net)**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.reader.ReaderViewModelTest"`
-Expected: PASS (Baseline). Falls Lücken im Test (z. B. Webtoon-Strip ungetestet), **jetzt** charakterisierende Tests ergänzen, die das Ist-Verhalten festnageln — vor dem Verschieben.
+Expected: PASS (baseline). If the test has gaps (e.g. webtoon strip untested), add characterization tests **now** that pin down the current behavior — before moving anything.
 
-- [ ] **Step D3: Failing test für das extrahierte `WebtoonReaderViewModel`**
+- [ ] **Step D3: Failing test for the extracted `WebtoonReaderViewModel`**
 
 ```kotlin
 class WebtoonReaderViewModelTest {
     @Test fun builds_seamless_strip_across_chapters() = runTest {
-        val vm = WebtoonReaderViewModel(/* fakes: ActiveSource liefert 2 Kapitel */)
+        val vm = WebtoonReaderViewModel(/* fakes: ActiveSource provides 2 chapters */)
         vm.open(bookId, sourceId)
         val content = vm.content.value as ReaderContent.Webtoon
-        assertThat(content.pages).hasSize(/* sum der pageCounts */)
+        assertThat(content.pages).hasSize(/* sum of pageCounts */)
         assertThat(content.strip.chapters).hasSize(2)
     }
     @Test fun implements_viewer_contract() {
@@ -250,65 +250,65 @@ class WebtoonReaderViewModelTest {
 }
 ```
 
-- [ ] **Step D4: `WebtoonReaderViewModel` extrahieren (Webtoon-Pfad rüber)**
+- [ ] **Step D4: Extract `WebtoonReaderViewModel` (move the webtoon path over)**
 
-Verschiebe `loadWebtoonStrip`, Frame-Sprung-Logik, Webtoon-Progress in das neue VM; es implementiert `Viewer` und teilt **dieselbe** `RefreshScheduler`-Instanz-Quelle wie die anderen. `ReaderContent.Webtoon` bleibt unverändert. Den `toggleViewerMode`-Pfad (paged⟷webtoon) so umbauen, dass `ReaderRoute` zwischen den zwei VMs dispatcht statt eines VM mit Modus-Flag (oder, falls Toggle In-VM bleiben muss, die Begründung im Code dokumentieren — kein stiller God-VM-Rest).
+Move `loadWebtoonStrip`, frame-jump logic, webtoon progress into the new VM; it implements `Viewer` and shares **the same** `RefreshScheduler` instance source as the others. `ReaderContent.Webtoon` stays unchanged. Rework the `toggleViewerMode` path (paged⟷webtoon) so `ReaderRoute` dispatches between the two VMs instead of one VM with a mode flag (or, if the toggle must stay in-VM, document the reasoning in code — no silent god-VM remainder).
 
-- [ ] **Step D5: `ReaderViewModel` auf paged-family eindampfen**
+- [ ] **Step D5: Trim `ReaderViewModel` to paged-family**
 
-Webtoon-Felder/-Methoden entfernen; übrig bleibt Streamed (paged) + Rendered (offline). `initialViewerMode`-Webtoon-Zweig entfällt aus diesem VM.
+Remove webtoon fields/methods; what remains is streamed (paged) + rendered (offline). The `initialViewerMode` webtoon branch is removed from this VM.
 
 - [ ] **Step D6: Dispatch in `ReaderRoute.kt`**
 
-`when(ViewerMode)` so erweitern, dass WEBTOON → `WebtoonReaderViewModel`, PAGED/COMIC/Rendered → bestehende VMs. Hilt-Bereitstellung des neuen VM ergänzen.
+Extend `when(ViewerMode)` so that WEBTOON → `WebtoonReaderViewModel`, PAGED/COMIC/Rendered → existing VMs. Add Hilt provision of the new VM.
 
-- [ ] **Step D7: Alle Reader-Tests grün**
+- [ ] **Step D7: All reader tests green**
 
-Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.reader.*"` und `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.ReaderFlowInstrumentedTest"`
-Expected: PASS (gleiches Verhalten, gesplitteter State).
+Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.reader.*"` and `./gradlew :app:connectedDebugAndroidTest --tests "com.komgareader.app.ReaderFlowInstrumentedTest"`
+Expected: PASS (same behavior, split state).
 
-- [ ] **Step D8: Doku + Commit**
+- [ ] **Step D8: docs + Commit**
 
-`architecture-seams.md` (Abschnitt „Noch Soll: God-VM-Split") auf „aufgelöst" ziehen.
+Pull `architecture-seams.md` (section "Still TODO: god-VM split") to "resolved".
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/reader app/src/test/.../reader .claude/rules/architecture-seams.md
-git commit -m "refactor(reader): God-VM-Split — WebtoonReaderViewModel auf der Viewer-Naht [#3]"
+git commit -m "refactor(reader): God-VM split — WebtoonReaderViewModel on the viewer seam [#3]"
 ```
 
 ---
 
-## Stream E — `plugin-api`-Modul + Color-Preset-Import (#5 Plugins, Typ c zuerst)
+## Stream E — `plugin-api`-module + color preset import (#5 plugins, type c first)
 
-**Warum:** Plugins sind Phase 4, aber der **risikoärmste** Typ (c) Color-Presets ist rein deklarative Daten (JSON → geclampte `ColorProfile`-Zahlen) — null Classloader/ABI-Risiko, idealer Proof des Lade-Wegs. Setzt voraus: agnostischer Lesepfad bewiesen (Stream A grün), und `ColorProfile`/`color_profiles` mit origin-Tag (existiert).
+**Why:** Plugins are phase 4, but the **lowest-risk** type (c) color presets is purely declarative data (JSON → clamped `ColorProfile` numbers) — no classloader/ABI risk, ideal proof of the loading path. Prerequisite: agnostic reading path proven (stream A green), and `ColorProfile`/`color_profiles` with origin tag (exists).
 
-> **Scope-Cut (YAGNI):** Dieser Stream baut **nur** Typ (c) (deklarative Presets, In-App-Import einer JSON-Datei) + das dünne `plugin-api`-Modul als Vertrag. **Kein** APK-Lader, **kein** `DexClassLoader`, **kein** Quellen-Plugin (Typ a) und **kein** UI-Plugin (Typ b) — die sind spätere, eigene Pläne. Begründung: erst den Lade-Weg an der harmlosesten Variante beweisen (Plugin-Architektur-Entscheidung 5 in `big-picture-and-goals.md`).
+> **Scope cut (YAGNI):** This stream builds **only** type (c) (declarative presets, in-app import of a JSON file) + the thin `plugin-api` module as contract. **No** APK loader, **no** `DexClassLoader`, **no** source plugin (type a) and **no** UI plugin (type b) — those are later, separate plans. Rationale: prove the loading path on the harmless variant first (plugin architecture decision 5 in `big-picture-and-goals.md`).
 
 **Files:**
-- Create Modul: `plugin-api/` (pure Kotlin, hängt nur an `domain`), `settings.gradle.kts` (Modify), `plugin-api/build.gradle.kts`
-- Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/ColorPresetSpec.kt` (deklaratives DTO + ABI-Integer)
-- Create: `data/.../ColorPresetImporter.kt` (JSON → geclamptes `ColorProfile`, `builtIn=false`, origin-getaggt)
+- Create module: `plugin-api/` (pure Kotlin, depends only on `domain`), `settings.gradle.kts` (Modify), `plugin-api/build.gradle.kts`
+- Create: `plugin-api/src/main/kotlin/com/komgareader/plugin/ColorPresetSpec.kt` (declarative DTO + ABI-Integer)
+- Create: `data/.../ColorPresetImporter.kt` (JSON → clamped `ColorProfile`, `builtIn=false`, origin-tagged)
 - Test: `data/src/test/.../ColorPresetImporterTest.kt`
-- Modify: Settings-UI um „Preset importieren" (Datei-Picker → Importer)
+- Modify: settings UI to "Import preset" (file picker → importer)
 - Inspect: `domain/.../model/ColorProfile.kt`, `data/.../db/ColorProfileDao.kt`, `data/.../repository/RoomColorProfileRepository.kt`
 
-- [ ] **Step E1: Bestandsaufnahme `ColorProfile` + Origin-Tag**
+- [ ] **Step E1: inventory `ColorProfile` + Origin-Tag**
 
-Read `ColorProfile.kt`, `ColorProfileDao.kt`, `RoomColorProfileRepository.kt`, `ColorProfileSeedTest.kt`. Notiere: Wertebereiche jedes Feldes (Sättigung/Kontrast/Helligkeit), wie `builtIn`/origin heute getaggt wird, wie Seeding läuft (für Wiederverwendung beim Import).
+Read `ColorProfile.kt`, `ColorProfileDao.kt`, `RoomColorProfileRepository.kt`, `ColorProfileSeedTest.kt`. Note: value ranges of each field (saturation/contrast/brightness), how `builtIn`/origin is tagged today, how seeding runs (for reuse on import).
 
-- [ ] **Step E2: `plugin-api`-Modul anlegen (Vertrag, nicht eingefroren)**
+- [ ] **Step E2: Create the `plugin-api` module (contract, not frozen)**
 
-`settings.gradle.kts`: `include(":plugin-api")`. `plugin-api/build.gradle.kts`: pure-Kotlin-lib, `implementation(project(":domain"))`, **keine** Android-/Netz-Deps. Datei `ColorPresetSpec.kt`:
+`settings.gradle.kts`: `include(":plugin-api")`. `plugin-api/build.gradle.kts`: pure-Kotlin lib, `implementation(project(":domain"))`, **no** Android/network deps. File `ColorPresetSpec.kt`:
 
 ```kotlin
 package com.komgareader.plugin
 
-/** ABI-Gate als zwei Integer (kein semver-String) — Plugin-Plan-Entscheidung 2. */
+/** ABI gate as two integers (no semver string) — plugin plan decision 2. */
 object PluginAbi { const val VERSION = 1; const val MIN_SUPPORTED = 1 }
 
 /**
- * Deklarative Beschreibung eines Color-Presets (Plugin-Typ c). Reine Daten — kein Code,
- * kein Classloader. Wird beim Import auf die ColorProfile-Wertebereiche geclampt.
+ * Declarative description of a color preset (plugin type c). Pure data — no code,
+ * no classloader. Clamped to the ColorProfile value ranges on import.
  */
 data class ColorPresetSpec(
     val abiVersion: Int,
@@ -328,7 +328,7 @@ class ColorPresetImporterTest {
         val profile = ColorPresetImporter.toProfile(spec)
         assertThat(profile.saturation).isAtMost(ColorProfile.SATURATION_MAX)
         assertThat(profile.contrast).isAtLeast(ColorProfile.CONTRAST_MIN)
-        assertThat(profile.builtIn).isFalse()        // importiert = löschbar
+        assertThat(profile.builtIn).isFalse()        // imported = deletable
     }
     @Test fun incompatible_abi_is_rejected() {
         val spec = ColorPresetSpec(abiVersion = 999, name = "Future", saturation = 1f, contrast = 1f, brightness = 1f)
@@ -337,14 +337,14 @@ class ColorPresetImporterTest {
 }
 ```
 
-(Konstantennamen wie `SATURATION_MAX` in Step E1 gegen die echten `ColorProfile`-Grenzen abgleichen; falls keine existieren, in `ColorProfile` als benannte Konstanten ergänzen — kein Magic Number im Importer.)
+(Match constant names like `SATURATION_MAX` in Step E1 against the real `ColorProfile` limits; if none exist, add them as named constants in `ColorProfile` — no magic number in the importer.)
 
-- [ ] **Step E4: Test laufen lassen, Rot bestätigen**
+- [ ] **Step E4: Run test, confirm red**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "*ColorPresetImporterTest"`
-Expected: FAIL — `ColorPresetImporter` existiert nicht.
+Expected: FAIL — `ColorPresetImporter` does not exist.
 
-- [ ] **Step E5: `ColorPresetImporter` implementieren (geclampt, origin-getaggt)**
+- [ ] **Step E5: `ColorPresetImporter` implement (clamped, origin-tagged)**
 
 ```kotlin
 object ColorPresetImporter {
@@ -362,9 +362,9 @@ object ColorPresetImporter {
 }
 ```
 
-Run erneut bis PASS.
+Run again until PASS.
 
-- [ ] **Step E6: Persistenz-Test — importiertes Preset landet in `color_profiles`, löschbar**
+- [ ] **Step E6: Persistence test — imported preset lands in `color_profiles`, deletable**
 
 ```kotlin
 @Test fun imported_preset_is_persisted_and_deletable() = runTest {
@@ -376,49 +376,49 @@ Run erneut bis PASS.
 ```
 Run: `./gradlew :data:testDebugUnitTest --tests "*ColorProfileRepositoryTest"` → PASS.
 
-- [ ] **Step E7: Settings-UI — „Preset importieren" (Datei-Picker → Importer)**
+- [ ] **Step E7: Settings UI — "Import preset" (file picker → importer)**
 
-In der Farbfilter-Settings-Sektion einen `EinkOutlinedButton` „Preset importieren" ergänzen: `ActivityResultContracts.OpenDocument` (`application/json`) → JSON nach `ColorPresetSpec` (kotlinx.serialization) → `ColorPresetImporter.toProfileOrNull` → bei `null` lokalisierter Fehler-Toast, sonst speichern + Liste aktualisieren. Sichtbarer Text über i18n DE+EN.
+In the color-filter settings section, add an `EinkOutlinedButton` "Import preset": `ActivityResultContracts.OpenDocument` (`application/json`) → parse JSON to `ColorPresetSpec` (kotlinx.serialization) → `ColorPresetImporter.toProfileOrNull` → on `null` a localized error toast, otherwise save + refresh the list. Visible text via i18n DE+EN.
 
-- [ ] **Step E8: E2E-Beweis am Emulator**
+- [ ] **Step E8: E2E proof on the emulator**
 
-Eine `preset.json` auf das Gerät legen, importieren, Preset erscheint in der Liste, auf einen Reader anwenden (Screenshot), wieder löschen. Belegt den ganzen Lade-Weg ohne Classloader-Risiko.
+Put a `preset.json` on the device, import it, the preset appears in the list, apply it to a reader (screenshot), delete it again. Proves the whole loading path without classloader risk.
 
-- [ ] **Step E9: Provenance + Doku + Commit**
+- [ ] **Step E9: Provenance + docs + Commit**
 
-Da Presets eine externe Datenquelle sein können: kurze Notiz in der Projekt-Provenance (Format-Spec der Preset-JSON, ABI-Version). `big-picture-and-goals.md` Plugin-Sektion: Typ (c) „gebaut, In-App-Import; APK-Lader weiter Soll".
+Since presets can be an external data source: short note in the project provenance (preset JSON format spec, ABI version). `big-picture-and-goals.md` plugin section: type (c) "built, in-app import; APK loader still TODO".
 
 ```bash
 git add plugin-api/ settings.gradle.kts data/ app/src/main/kotlin/com/komgareader/app/ui/settings .claude/rules/big-picture-and-goals.md
-git commit -m "feat(plugins): plugin-api-Vertrag + Color-Preset-Import (Typ c) [#5]"
+git commit -m "feat(plugins): plugin-api contract + Color-Preset-Import (type c) [#5]"
 ```
 
 ---
 
-## Stream F — UI-Slot-Naht fürs Chrome (#6 Modulare UI, Skins-Plan P2)
+## Stream F — UI slot seam for the chrome (#6 Modular UI, skins plan P2)
 
-**Warum:** Die Theme-Pack-Naht (`UiPack`) ist gebaut. Das schwere Ende ist die **Layout-Slot-Naht**: adressierbare, einzeln ersetzbare Chrome-Regionen (header/overlay/tiles/nav/settings/dialog), Host rendert + erzwingt E-Ink-Invarianten, fehlender Slot → Default (wie `StubSource`). Das ist Skins-Plan P2.
+**Why:** The theme-pack seam (`UiPack`) is built. The hard end is the **layout slot seam**: addressable, individually replaceable chrome regions (header/overlay/tiles/nav/settings/dialog), host renders + enforces E-ink invariants, missing slot → default (like `StubSource`). That is skins plan P2.
 
-> **Profitiert von Stream D** (sauberer Reader-Vertrag) und von den schon extrahierten Bausteinen (`SeriesTile`, `StandardTopAppBar`, `ReaderScaffold`, `BaseDialog`). **YAGNI/Maß halten:** erst **eine** Region wirklich slot-fähig machen (Header) und beweisen, dass ein alternatives Pack sie ersetzen kann — nicht spekulativ alle sechs Slots auf einmal. Der Vertrag wird aus dem ersten echten Slot extrahiert, nicht vorab erfunden (Skins-Plan-Leitplanke 3, „ABI nicht jetzt freezen").
+> **Benefits from stream D** (cleaner reader contract) and from the already extracted building blocks (`SeriesTile`, `StandardTopAppBar`, `ReaderScaffold`, `BaseDialog`). **YAGNI/scope discipline:** make only **one** region really slot-capable (header) and prove an alternative pack can replace it — do not speculatively make all six slots at once. The contract is extracted from the first real slot, not invented upfront (skins plan guardrail 3, "do not freeze ABI now").
 
 **Files:**
-- Create: `app/.../ui/slots/UiSlots.kt` (Slot-Vertrag: benannte Composable-Lambdas mit Default), `app/.../ui/slots/DefaultSlots.kt`
-- Modify: `StandardTopAppBar`-Aufrufer (Header über den Slot beziehen)
+- Create: `app/.../ui/slots/UiSlots.kt` (slot contract: named composable lambdas with default), `app/.../ui/slots/DefaultSlots.kt`
+- Modify: `StandardTopAppBar` call sites (obtain the header via the slot)
 - Test: `app/src/test/.../ui/slots/SlotFallbackTest.kt`
-- Doc: `big-picture-and-goals.md` (ui-modularity Ist-Stand), `architecture-seams.md`
+- Doc: `big-picture-and-goals.md` (ui-modularity current state), `architecture-seams.md`
 
-- [ ] **Step F1: Slot-Inventar + erste Region wählen**
+- [ ] **Step F1: Slot inventory + pick the first region**
 
-Read `StandardTopAppBar.kt`, `ReaderScaffold.kt`, `BaseDialog.kt`. Lege die Slot-Liste fest (header/overlay/tiles/nav/settings/dialog) **als Namen**, implementiere aber in diesem Stream **nur den Header-Slot** end-to-end. Begründung im Code: Header ist überall dupliziert gewesen (jetzt `StandardTopAppBar`) → idealer erster austauschbarer Slot.
+Read `StandardTopAppBar.kt`, `ReaderScaffold.kt`, `BaseDialog.kt`. Fix the slot list (header/overlay/tiles/nav/settings/dialog) **as names**, but in this stream implement **only the header slot** end-to-end. Rationale in code: the header used to be duplicated everywhere (now `StandardTopAppBar`) → ideal first replaceable slot.
 
-- [ ] **Step F2: Failing test — fehlender Slot fällt auf Default zurück**
+- [ ] **Step F2: Failing test — missing slot falls back to default**
 
 ```kotlin
 class SlotFallbackTest {
     @Test fun missing_header_slot_falls_back_to_default_pack() {
-        val pack = UiSlotPack(header = null)        // Community-Pack ohne Header
+        val pack = UiSlotPack(header = null)        // community pack without header
         val resolved = UiSlots.resolve(pack)
-        assertThat(resolved.header).isEqualTo(DefaultSlots.header)   // Default, nie null
+        assertThat(resolved.header).isEqualTo(DefaultSlots.header)   // default, never null
     }
     @Test fun provided_slot_overrides_default() {
         val custom: HeaderSlot = { /* alt */ }
@@ -428,18 +428,18 @@ class SlotFallbackTest {
 }
 ```
 
-- [ ] **Step F3: Test laufen lassen, Rot bestätigen**
+- [ ] **Step F3: Run test, confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*SlotFallbackTest"`
-Expected: FAIL — Typen `UiSlotPack`/`UiSlots`/`HeaderSlot` existieren nicht.
+Expected: FAIL — types `UiSlotPack`/`UiSlots`/`HeaderSlot` do not exist.
 
-- [ ] **Step F4: Slot-Vertrag + Resolver implementieren (Default = mitgeliefertes Onyx-Look-UI)**
+- [ ] **Step F4: slot contract + Resolver implement (Default = supplied Onyx-Look-UI)**
 
 ```kotlin
 typealias HeaderSlot = @Composable (title: String, onBack: (() -> Unit)?) -> Unit
 
-/** Ein UI-Pack füllt einen, mehrere oder keinen Slot. Null = Host nimmt Default (wie StubSource). */
-data class UiSlotPack(val header: HeaderSlot? = null /* weitere Slots später, alle optional */)
+/** A UI pack fills one, several, or no slots. Null = host takes the default (like StubSource). */
+data class UiSlotPack(val header: HeaderSlot? = null /* further slots later, all optional */)
 
 data class ResolvedSlots(val header: HeaderSlot)
 
@@ -453,36 +453,36 @@ object DefaultSlots {
 }
 ```
 
-Run F2 bis PASS.
+Run F2 until PASS.
 
-- [ ] **Step F5: Host rendert den Header über den Slot + erzwingt Invarianten**
+- [ ] **Step F5: Host renders the header via the slot + enforces invariants**
 
-Den/die Header-Aufrufer so umstellen, dass sie `LocalResolvedSlots.current.header(title, onBack)` rendern statt `StandardTopAppBar` direkt. `LocalResolvedSlots` in der Theme-/Host-Schicht bereitstellen (Default-Pack). **Wichtig:** Motion/Akzent bleiben host-gegatet (`LocalDisplayBehavior`/`LocalDesignTokens`) — ein Pack liefert nur Inhalt/Struktur, nie die Bewegungs-/Farb-Policy.
+Rework the header call site(s) so they render `LocalResolvedSlots.current.header(title, onBack)` instead of `StandardTopAppBar` directly. Provide `LocalResolvedSlots` in the theme/host layer (default pack). **Important:** motion/accent stay host-gated (`LocalDisplayBehavior`/`LocalDesignTokens`) — a pack only supplies content/structure, never the motion/color policy.
 
-- [ ] **Step F6: Beweis — alternatives Header-Pack ohne Core-Änderung**
+- [ ] **Step F6: Proof — alternative header pack without core change**
 
-Ein triviales zweites `UiSlotPack` mit abweichendem Header (z. B. zentrierter Titel) in einem Debug-/Preview-Pfad einhängen, Emulator-Screenshot: Header anders, Rest unverändert, E-Ink-Invarianten gehalten. Das ist der konkrete Beleg „Chrome austauschbar, Core bleibt".
+Hook a trivial second `UiSlotPack` with a different header (e.g. centered title) into a debug/preview path, emulator screenshot: header different, rest unchanged, E-ink invariants held. That is the concrete proof "chrome swappable, core stays".
 
-- [ ] **Step F7: Doku nachziehen + Commit**
+- [ ] **Step F7: Update docs + commit**
 
-`big-picture-and-goals.md` ui-modularity-Sektion + `architecture-seams.md`: „Header-Slot-Naht gebaut (erste Region); weitere Slots + `ui-api`-Extraktion + APK-Lader weiter Soll (Skins-Plan P2/P3)". Keinen Typ als real behaupten, der nicht existiert.
+`big-picture-and-goals.md` ui-modularity section + `architecture-seams.md`: "header slot seam built (first region); further slots + `ui-api` extraction + APK loader still TODO (skins plan P2/P3)". Do not claim any type as real that does not exist.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/slots app/src/main/kotlin/com/komgareader/app/ui .claude/rules
-git commit -m "feat(ui): Header-Slot-Naht — erste austauschbare Chrome-Region [#6 ui-modularity P2]"
+git commit -m "feat(ui): header slot seam — first replaceable chrome region [#6 ui-modularity P2]"
 ```
 
 ---
 
-## Selbst-Review (gegen die 6 Punkte)
+## Self-review (against the 6 points)
 
-- **#1 OPDS live:** Stream A (live gemischt, Werk der zweiten Quelle, Seite über Naht). ✓
-- **#2 Multi-Device:** Stream C (Akzent-Consumer, Klassentrennung-Tests, Kaleido-HW-Verify). Theme-Bau war schon im Merge. ✓
-- **#3 God-VM:** Stream D (Webtoon-VM extrahiert, beide auf `Viewer`, Verhalten erhalten). ✓
-- **#4 Color-Filter:** Stream B (Abdeckungs-Beweis-Test + E2E). Impl. war schon da. ✓
-- **#5 Plugins:** Stream E (`plugin-api` + Preset-Import Typ c, geclampt/origin-getaggt). Typ a/b bewusst ausgeschnitten. ✓
-- **#6 Modulare UI:** Stream F (Header-Slot-Naht als erste Region + Fallback). Weitere Slots/`ui-api`/Lader bewusst später. ✓
+- **#1 OPDS live:** Stream A (live mixed, book of the second source, page via seam). ✓
+- **#2 Multi-Device:** Stream C (accent consumers, class-separation tests, Kaleido HW verify). Theme build was already in the merge. ✓
+- **#3 God-VM:** Stream D (webtoon VM extracted, both on `Viewer`, behavior preserved). ✓
+- **#4 Color filter:** Stream B (coverage proof test + E2E). Impl. was already there. ✓
+- **#5 Plugins:** Stream E (`plugin-api` + preset import type c, clamped/origin-tagged). type a/b deliberately cut out. ✓
+- **#6 Modular UI:** Stream F (header slot seam as first region + fallback). Further slots/`ui-api`/loader deliberately later. ✓
 
-**Offene Design-Forks (vor Ausführung mit User):** Akzent-Identität (Stream C, Default = Indigo behalten).
+**Open design forks (before execution with the user):** accent identity (stream C, default = keep Indigo).
 
-**Querschnitt-Invarianten (alle Streams):** TDD wo pur · E2E/Emulator pro sichtbarem Feature · Naht A/B nie umgangen · E-Ink-Invarianten host-erzwungen · i18n DE+EN · `docs-match-code` (betroffene Regel im selben Commit nachziehen) · AGPL/Provenance bei externen Daten (Stream E).
+**Cross-cutting invariants (all streams):** test-driven where pure · E2E/emulator per visible feature · seams A/B never bypassed · E-ink invariants host-enforced · i18n DE+EN · `docs-match-code` (update the affected rule in the same commit) · AGPL/provenance for external data (stream E).

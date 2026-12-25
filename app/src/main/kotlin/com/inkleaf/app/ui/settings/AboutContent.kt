@@ -36,10 +36,10 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Der „Über"-Abschnitt der Einstellungen (App-Info, Lizenz, Quellcode-Link, Update-Bereich). Aus
- * [SettingsContent.kt] (`ConnectionSettingsContent`/…) heraus extrahiert (R4: God-Screen-Split);
- * reines verhaltens-erhaltendes Verschieben — die UI-Struktur ist unverändert. Die Helfer bleiben
- * `private` (dieselbe Datei).
+ * The "Over"-Section the Settings (App-Info, License, Source-Link, Update-Area). Out
+ * [SettingsContent.kt] (`ConnectionSettingsContent`/…) heraus extracted (R4: God-Screen-Split);
+ * pure behavioral-preserving Shift  -  the UI structure is unchanged. The helpers stay
+ * `private` (same File).
  */
 @Composable
 fun AboutContent(query: String, viewModel: AppUpdateViewModel = hiltViewModel()) {
@@ -111,7 +111,7 @@ private fun UpdateSection(
 ) {
     val s = LocalStrings.current
     // Buttons + status centered horizontally. When an update is available, ONLY the install button
-    // (no extra "check" button — would be doubled); otherwise the "check" button + status.
+    // (no extra "check" button  -  would be doubled); otherwise the "check" button + status.
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,10 +122,10 @@ private fun UpdateSection(
                 MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             )
             Spacer(Modifier.height(8.dp))
-            // While downloading show "Lädt… NN %" (the APK is large — without the percent it looks frozen).
+            // While downloading show "Loads… NN %" (the APK is large  -  without the percent it looks frozen).
             val pct = progress?.let { " ${(it * 100).toInt()} %" }.orEmpty()
             if (installing) {
-                // During download render a full-contrast progress row, NOT a disabled button — the
+                // During download render a full-contrast progress row, NOT a disabled button  -  the
                 // dimmed disabled content (alpha 0.38) is barely legible on E-Ink. The bobbing
                 // icon keeps signalling that work is in flight.
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +161,7 @@ private fun UpdateSection(
                 }
                 // Multiple versions behind: one download still updates across all of them (Android
                 // applies the version jump, Room migrations run cumulatively). Inform + show the
-                // combined changelog of the skipped versions as text under the button — no modal.
+                // combined changelog of the skipped versions as text under the button  -  no modal.
                 if (state.pendingCount > 1) {
                     Spacer(Modifier.height(8.dp))
                     UpdateStatusLine(s.aboutUpdateMultiple(state.pendingCount), query)
@@ -213,7 +213,7 @@ private fun UpdateStatusLine(text: String, query: String) {
     )
 }
 
-/** Label-/Wert-Zeile im „Über"-Abschnitt: Label links (gedämpft), Wert rechts (suchbar). */
+/** Label-/Value-Row in "Over"-Section: Label links (dimmed), Value right (searchable). */
 @Composable
 private fun AboutRow(label: String, value: String, query: String) {
     Row(

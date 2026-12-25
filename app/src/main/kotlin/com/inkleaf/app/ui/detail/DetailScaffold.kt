@@ -7,9 +7,9 @@ import com.inkleaf.ui.slots.HeaderState
 import com.inkleaf.ui.slots.LocalResolvedSlots
 
 /**
- * Der mitgelieferte Default-Renderer des Detail-Gerüsts: ein Material-[Scaffold] mit dem Header über
- * den `header`-Slot, dem Snackbar-Host und dem padding-durchgereichten Body. Exakt das zuvor in den
- * Detail-Routen duplizierte Gerüst — verhaltensgleich.
+ * The bundled Default-Renderer the Detail-Scaffold: a Material-[Scaffold] with the Header over
+ * the `header`-Slot, the Snackbar-Host and the padding-handed Body. Exact the before in the
+ * Detail-Routes duplicated Scaffold  -  consistent.
  */
 @Composable
 fun DefaultDetailScaffold(state: DetailScaffoldState) {

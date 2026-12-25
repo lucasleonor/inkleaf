@@ -1,101 +1,101 @@
-# Modularer Home-Header + plugin-domain-Skill — Implementierungsplan
+# Modular Home header + plugin-domain Skill — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Den ganzen Home-Header als austauschbaren `HomeHeaderSlot` über eine **Capability-Surface** (`HomeHeaderState`) modular machen — Pack ordnet, Core besitzt die Logik („UI neu, Kernlogik gleich") — und das Prinzip vorher in einem `plugin-domain`-Skill festhalten.
+**Goal:** Make the whole home header a swappable `HomeHeaderSlot` via a **capability surface** (`HomeHeaderState`) — the pack arranges, the core owns the logic ("new UI, same core logic") — and capture the principle beforehand in a `plugin-domain` skill.
 
-**Architecture:** Reihenfolge: (A) `plugin-domain`-Skill schreiben (Philosophie + Plugin-Bau + Pluggable-Subsystem-Rezept), (B) Header bauen — `HomeHeaderState`/`HomeHeaderSlot` in der bestehenden `UiSlots`-Naht, `DefaultHomeHeader` als heutiges Layout, `HomeScreen` baut die Surface pro Tab; Plugins-Filter Chip→Icon (DRY mit Library, geteiltes `FilterRow` + `PluginFilterMenu`), (C) Validierungs-Schleife `skill-writer`. E-Ink-Invarianten bleiben host-erzwungen.
+**Architecture:** Order: (A) write the `plugin-domain` skill (philosophy + plugin construction + pluggable-subsystem recipe), (B) build the header — `HomeHeaderState`/`HomeHeaderSlot` in the existing `UiSlots` seam, `DefaultHomeHeader` as today's layout, `HomeScreen` builds the surface per tab; plugins filter chip→icon (DRY with library, shared `FilterRow` + `PluginFilterMenu`), (C) validation loop `skill-writer`. E-Ink invariants stay host-enforced.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Hilt, JUnit (pure `resolve`-Test), Emulator-E2E (`eink_test`).
+**Tech Stack:** Kotlin, Jetpack Compose, Hilt, JUnit (pure `resolve` test), emulator E2E (`eink_test`).
 
 **Spec:** `docs/superpowers/specs/2026-06-12-modular-home-header-plugin-domain-design.md`
 
 ---
 
-## Dateistruktur
+## File structure
 
-**Neu:**
-- `.claude/skills/plugin-domain/SKILL.md` — Plugin-Philosophie + Bau + Pluggable-Subsystem-Rezept
+**New:**
+- `.claude/skills/plugin-domain/SKILL.md` — plugin philosophy + construction + pluggable-subsystem recipe
 - `app/src/main/kotlin/com/komgareader/app/ui/home/HomeHeader.kt` — `HomeHeaderState`/`HomeHeaderSearch`/`HomeHeaderFilter` + `DefaultHomeHeader`
-- `app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt` — Plugins-Typ-Filter-Menü (Einfach-Auswahl)
-- `app/src/debug/kotlin/com/komgareader/app/ui/home/HomeHeaderSlotPreview.kt` — Swap-Beweis (`@Preview`, debug-only)
+- `app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt` — plugins type filter menu (single choice)
+- `app/src/debug/kotlin/com/komgareader/app/ui/home/HomeHeaderSlotPreview.kt` — swap proof (`@Preview`, debug-only)
 
-**Geändert:**
-- `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt` — zweite Region `homeHeader`
-- `app/src/test/kotlin/com/komgareader/app/ui/slots/SlotFallbackTest.kt` — `homeHeader`-Fallback
-- `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt` — geteiltes `FilterRow`
-- `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt` — nutzt geteiltes `FilterRow`
-- `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — baut `HomeHeaderState`, ruft Slot; Plugins-Chip→Icon; `PluginFilterChip` entfällt
+**Changed:**
+- `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt` — second region `homeHeader`
+- `app/src/test/kotlin/com/komgareader/app/ui/slots/SlotFallbackTest.kt` — `homeHeader` fallback
+- `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt` — shared `FilterRow`
+- `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt` — uses shared `FilterRow`
+- `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — builds `HomeHeaderState`, calls slot; plugins chip→icon; `PluginFilterChip` removed
 - `.claude/rules/architecture-seams.md`, `.claude/rules/big-picture-and-goals.md` — docs-match-code
 
 ---
 
-## Phase 0 — `plugin-domain`-Skill (Deliverable A, zuerst)
+## Phase 0 — `plugin-domain` skill (deliverable A, first)
 
-### Task 1: `plugin-domain`-Skill schreiben
+### Task 1: Write the `plugin-domain` skill
 
 **Files:**
 - Create: `.claude/skills/plugin-domain/SKILL.md`
 
-Folge der `writing-skills`-Disziplin (klare `name`/`description`-Frontmatter, Trigger im `description`,
-knapp, verweist statt dupliziert). Deutsch, echte Umlaute, `[[wikilink]]`-Bezüge, Soll/Ist getrennt.
+Follow the `writing-skills` discipline (clear `name`/`description` frontmatter, triggers in the `description`,
+concise, references instead of duplicating). In English, `[[wikilink]]` references, target/actual separated.
 
-- [ ] **Step 1: SKILL.md schreiben** — mit dieser Struktur und Inhalt (kein Code, reine Doku):
+- [ ] **Step 1: Write SKILL.md** — with this structure and content (no code, pure docs):
 
 Frontmatter:
 ```markdown
 ---
 name: plugin-domain
-description: Use when building or extending plugins (source/preset/UI), designing the plugin/UI-pack ABI, or making ANY subsystem pluggable in the Komga-Reader. Bündelt die Plugin-Philosophie, wie ein Plugin gebaut wird, und das Rezept für ein neues plugbares Subsystem (Capability-Surface, "UI neu, Kernlogik gleich").
+description: Use when building or extending plugins (source/preset/UI), designing the plugin/UI-pack ABI, or making ANY subsystem pluggable in the Komga-Reader. Bundles the plugin philosophy, how a plugin is built, and the recipe for a new pluggable subsystem (capability surface, "new UI, same core logic").
 ---
 ```
 
-Drei Säulen (Abschnitte):
-1. **Plugin-Philosophie** — Core bleibt / Chrome + Capabilities austauschbar; Variabilität hinter Nähten;
-   **deklarativ statt arbiträrer Compose-Code** (Pack/Plugin liefert *Beschreibung*, Host rendert +
-   erzwingt E-Ink-Invarianten); ABI-Gate = zwei Ints (additiv, neue Capability = neues optionales
-   Interface); die drei Plugin-Typen + Reihenfolge (Preset → Quelle → UI/Capability, zuletzt/riskant);
-   TOFU-Signatur-Pinning; `plugin-sdk` als einziges `compileOnly`-Artefakt; **„UI neu, Kernlogik gleich"**
-   (Pack ordnet Capabilities, implementiert sie nie neu).
-2. **Wie ein Plugin gebaut wird** — `plugin-sdk` `compileOnly`, Manifest-Metadata, Discovery via
-   `PluginHost`, Signatur/Fingerprint, Repo-Index. Referenzen: Kavita-Quelle + Color-Preset-Plugin.
-3. **Rezept: ein neues Subsystem plugbar machen** (5 Schritte): (1) Capability-Vertrag definieren
-   (benannter Satz Daten+Callbacks, kein arbiträrer Code); (2) Host besitzt die Logik (Surface bauen);
-   (3) In-Tree-Slot mit Default (fehlt → Default, nie null, analog `StubSource`); (4) ABI-fähig schneiden
-   (E-Ink-Invarianten host-erzwungen, nie Pack); (5) Pack/Plugin ordnet/liefert, implementiert nie die Logik.
+Three pillars (sections):
+1. **Plugin philosophy** — core stays / chrome + capabilities swappable; variability behind seams;
+   **declarative instead of arbitrary Compose code** (pack/plugin provides a *description*, host renders +
+   enforces E-Ink invariants); ABI gate = two ints (additive, new capability = new optional
+   interface); the three plugin types + order (preset → source → UI/capability, last/riskiest);
+   TOFU signature pinning; `plugin-sdk` as the only `compileOnly` artifact; **"new UI, same core logic"**
+   (pack arranges capabilities, never re-implements them).
+2. **How a plugin is built** — `plugin-sdk` `compileOnly`, manifest metadata, discovery via
+   `PluginHost`, signature/fingerprint, repo index. References: Kavita source + color preset plugin.
+3. **Recipe: making a new subsystem pluggable** (5 steps): (1) define the capability contract
+   (named set of data+callbacks, no arbitrary code); (2) host owns the logic (build the surface);
+   (3) in-tree slot with default (missing → default, never null, analogous to `StubSource`); (4) cut ABI-compatible
+   (E-Ink invariants host-enforced, never pack); (5) pack/plugin arranges/delivers, never implements the logic.
 
-Bezüge unten: `[[project-komga-eink-reader]]`, Rules `architecture-seams.md`, `source-extensibility.md`,
+References below: `[[project-komga-eink-reader]]`, rules `architecture-seams.md`, `source-extensibility.md`,
 `source-agnostic-integration.md`, `big-picture-and-goals.md`, `shared-structure-before-variants.md`.
-Platzhalter `[[modular-home-header]]` als künftiges Referenz-Beispiel (wird in Phase 5 real verlinkt).
+Placeholder `[[modular-home-header]]` as a future reference example (really linked in Phase 5).
 
-- [ ] **Step 2: Gegen die `writing-skills`-Checkliste prüfen** — `description` beginnt mit „Use when…",
-  enthält Trigger; Skill ist self-contained; keine Phantom-Typen (jeder genannte Typ existiert im Code:
-  `PluginHost`/`plugin-sdk`/`SourcePlugin`/`ColorPresetSpec` per `grep` verifizieren).
+- [ ] **Step 2: Check against the `writing-skills` checklist** — `description` starts with "Use when…",
+  contains triggers; skill is self-contained; no phantom types (every mentioned type exists in code:
+  verify `PluginHost`/`plugin-sdk`/`SourcePlugin`/`ColorPresetSpec` via `grep`).
 
-Run: `grep -rn "class PluginHost\|SourcePlugin\|ColorPresetSpec" plugin-host plugin-api source-api 2>/dev/null | head`
-Expected: Treffer für alle genannten Typen (sonst Namen im Skill korrigieren).
+Run: `grep -rn "class PluginHost\\|SourcePlugin\\|ColorPresetSpec" plugin-host plugin-api source-api 2>/dev/null | head`
+Expected: hits for all mentioned types (otherwise correct the names in the skill).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add .claude/skills/plugin-domain/SKILL.md
-git commit -m "docs(skill): plugin-domain — Plugin-Philosophie + Pluggable-Subsystem-Rezept"
+git commit -m "docs(skill): plugin-domain — plugin philosophy + pluggable-subsystem recipe"
 ```
 
 ---
 
-## Phase 1 — Capability-Surface + Slot-Vertrag
+## Phase 1 — Capability surface + slot contract
 
-### Task 2: `HomeHeaderState` + `DefaultHomeHeader` (Capability-Surface)
+### Task 2: `HomeHeaderState` + `DefaultHomeHeader` (capability surface)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeHeader.kt`
 
-Die Surface ist host-gebaut; `DefaultHomeHeader` rendert sie im heutigen Onyx-Layout (verhaltensgleich
-zum aktuellen inline-`TopAppBar`-Block). Den aktuellen Block aus `HomeScreen.kt` (Zeilen ~140–283) als
-Vorlage nehmen, aber datengetrieben aus `HomeHeaderState`.
+The surface is host-built; `DefaultHomeHeader` renders it in today's Onyx layout (behavior-identical
+to the current inline `TopAppBar` block). Take the current block from `HomeScreen.kt` (lines ~140–283) as
+a template, but data-driven from `HomeHeaderState`.
 
-- [ ] **Step 1: `HomeHeader.kt` schreiben**
+- [ ] **Step 1: Write `HomeHeader.kt`**
 
 ```kotlin
 package com.komgareader.app.ui.home
@@ -119,10 +119,10 @@ import androidx.compose.ui.unit.dp
 import com.komgareader.app.ui.components.EinkSearchBar
 
 /**
- * Die **Capability-Surface** des Home-Headers: ein benannter Satz Fähigkeiten + Callbacks, den der
- * Host (Core) baut und ein [com.komgareader.app.ui.slots.HomeHeaderSlot] (Pack) **arrangiert** — nie
- * neu implementiert („UI neu, Kernlogik gleich"). ABI-fähig geschnitten; E-Ink-Invarianten bleiben
- * host-erzwungen (`LocalDisplayBehavior`/`LocalDesignTokens`), sind NICHT Teil der Surface.
+ * The **capability surface** of the home header: a named set of capabilities + callbacks that the
+ * host (core) builds and a [com.komgareader.app.ui.slots.HomeHeaderSlot] (pack) **arranges** — never
+ * re-implements ("new UI, same core logic"). Cut ABI-compatible; E-Ink invariants stay
+ * host-enforced (`LocalDisplayBehavior`/`LocalDesignTokens`), are NOT part of the surface.
  */
 data class HomeHeaderState(
     val status: @Composable () -> Unit,
@@ -132,7 +132,7 @@ data class HomeHeaderState(
     val actions: @Composable RowScope.() -> Unit,
 )
 
-/** Such-Fähigkeit: Text + Callbacks + optionaler `leading`-Inhalt (z. B. Library-Filter-Chips). */
+/** Search capability: text + callbacks + optional `leading` content (e.g. library filter chips). */
 data class HomeHeaderSearch(
     val query: String,
     val onQueryChange: (String) -> Unit,
@@ -144,8 +144,8 @@ data class HomeHeaderSearch(
     val leading: (@Composable RowScope.() -> Unit)?,
 )
 
-/** Generischer Filter-Icon-Slot — Library UND Plugins teilen ihn (DRY). Das zugehörige Menü liefert
- *  der Host über [HomeHeaderState.menu]; hier nur Icon + Anchor + Klick. */
+/** Generic filter icon slot — library AND plugins share it (DRY). The host provides the
+ *  accompanying menu via [HomeHeaderState.menu]; here only icon + anchor + click. */
 data class HomeHeaderFilter(
     val icon: ImageVector,
     val contentDescription: String,
@@ -154,9 +154,9 @@ data class HomeHeaderFilter(
 )
 
 /**
- * Das mitgelieferte Default-Layout (Onyx-Look): StatusCluster links · zentrierte Suche (max 408dp) ·
- * 40dp-Filter-Icon-Slot · Rechts-Aktionen · Menü-Overlay. Verhaltensgleich zum bisherigen
- * inline-`TopAppBar`-Block in HomeScreen.
+ * The bundled default layout (Onyx look): status cluster left · centered search (max 408dp) ·
+ * 40dp filter icon slot · right actions · menu overlay. Behavior-identical to the previous
+ * inline `TopAppBar` block in HomeScreen.
  */
 @Composable
 fun DefaultHomeHeader(state: HomeHeaderState) {
@@ -177,8 +177,8 @@ fun DefaultHomeHeader(state: HomeHeaderState) {
                 leading = state.search.leading,
                 modifier = Modifier.weight(1f),
             )
-            // Filter-Slot: feste Breite auf ALLEN Tabs (Suchfeld überall gleich breit). Nur gefüllt,
-            // wenn der Tab eine Filter-Capability liefert.
+            // Filter slot: fixed width on ALL tabs (search field equally wide everywhere). Only filled
+            // when the tab provides a filter capability.
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 state.filter?.let { f ->
                     IconButton(
@@ -206,26 +206,25 @@ fun DefaultHomeHeader(state: HomeHeaderState) {
 }
 ```
 
-- [ ] **Step 2: Build (noch ungenutzt)**
+- [ ] **Step 2: Build (still unused)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (unused-Warnungen ok).
+Expected: BUILD SUCCESSFUL (unused warnings ok).
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/home/HomeHeader.kt
-git commit -m "feat(app): HomeHeaderState (Capability-Surface) + DefaultHomeHeader"
+git commit -m "feat(app): HomeHeaderState (capability surface) + DefaultHomeHeader"
 ```
 
-### Task 3: `UiSlots` um die `homeHeader`-Region erweitern (TDD)
+### Task 3: Extend `UiSlots` with the `homeHeader` region (test-driven)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/slots/SlotFallbackTest.kt`
 
-- [ ] **Step 1: Failing test ergänzen** (an die bestehende `SlotFallbackTest` anhängen — erst die Datei
-  lesen, das Muster spiegeln). Falls die Datei nicht existiert, neu anlegen:
+- [ ] **Step 1: Add failing test** (append to the existing `SlotFallbackTest` — read the file first, mirror the pattern). If the file does not exist, create it:
 
 ```kotlin
 package com.komgareader.app.ui.slots
@@ -251,57 +250,57 @@ class HomeHeaderSlotFallbackTest {
 }
 ```
 
-- [ ] **Step 2: Rot** — `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.slots.HomeHeaderSlotFallbackTest"`
-  Expected: FAIL (`HomeHeaderSlot`/`homeHeader` ungelöst).
+- [ ] **Step 2: Red** — `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.slots.HomeHeaderSlotFallbackTest"`
+  Expected: FAIL (`HomeHeaderSlot`/`homeHeader` unresolved).
 
-- [ ] **Step 3: `UiSlots.kt` erweitern** — `HomeHeaderSlot`-typealias, `UiSlotPack.homeHeader`,
+- [ ] **Step 3: Extend `UiSlots.kt`** — `HomeHeaderSlot` typealias, `UiSlotPack.homeHeader`,
   `ResolvedSlots.homeHeader`, `UiSlots.resolve`, `DefaultSlots.homeHeader`:
 
 ```kotlin
 import com.komgareader.app.ui.home.DefaultHomeHeader
 import com.komgareader.app.ui.home.HomeHeaderState
 
-/** Vertrag der Home-Header-Region: bekommt die [HomeHeaderState]-Capability-Surface und arrangiert
- *  sie. Breiter als [HeaderSlot] (der nur title/onBack/actions kann), weil der Home-Header Status +
- *  Suche + Filter + Tab-Aktionen trägt. Ein Pack ordnet/restyled, implementiert die Logik nie. */
+/** Contract of the home header region: gets the [HomeHeaderState] capability surface and arranges
+ *  it. Wider than [HeaderSlot] (which only does title/onBack/actions), because the home header carries
+ *  status + search + filter + tab actions. A pack arranges/restyles, never implements the logic. */
 typealias HomeHeaderSlot = @Composable (state: HomeHeaderState) -> Unit
 ```
 
 `UiSlotPack` → `data class UiSlotPack(val header: HeaderSlot? = null, val homeHeader: HomeHeaderSlot? = null)`.
 `ResolvedSlots` → `data class ResolvedSlots(val header: HeaderSlot, val homeHeader: HomeHeaderSlot)`.
 `UiSlots.resolve` → `ResolvedSlots(header = pack.header ?: DefaultSlots.header, homeHeader = pack.homeHeader ?: DefaultSlots.homeHeader)`.
-`DefaultSlots` → zusätzlich `val homeHeader: HomeHeaderSlot = { state -> DefaultHomeHeader(state) }`.
+`DefaultSlots` → additionally `val homeHeader: HomeHeaderSlot = { state -> DefaultHomeHeader(state) }`.
 
-- [ ] **Step 4: Grün** — gleicher Test-Befehl → PASS (2 Tests). Zusätzlich bestehende `SlotFallbackTest`
-  (header) muss weiter grün sein: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.slots.*"`.
+- [ ] **Step 4: Green** — same test command → PASS (2 tests). Additionally the existing `SlotFallbackTest`
+  (header) must stay green: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.slots.*"`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt app/src/test/kotlin/com/komgareader/app/ui/slots/
-git commit -m "feat(app): UiSlots zweite Region homeHeader (Fallback-getestet)"
+git commit -m "feat(app): UiSlots second region homeHeader (fallback-tested)"
 ```
 
 ---
 
-## Phase 2 — Geteiltes `FilterRow` + `PluginFilterMenu` (DRY)
+## Phase 2 — Shared `FilterRow` + `PluginFilterMenu` (DRY)
 
-### Task 4: `FilterRow` extrahieren + `PluginFilterMenu`
+### Task 4: Extract `FilterRow` + `PluginFilterMenu`
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt`
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt`
 
-`FilterRow` ist heute **privat** in `TypeFilterMenu.kt` (Label links + Häkchen rechts). Plugins braucht
-dieselbe Zeile → in `AnchoredMenuPopup.kt` als **öffentliches** `FilterRow` heben, beide Menüs nutzen es.
+`FilterRow` is today **private** in `TypeFilterMenu.kt` (label left + checkmark right). Plugins needs
+the same row → lift it into `AnchoredMenuPopup.kt` as a **public** `FilterRow`, both menus use it.
 
-- [ ] **Step 1: `FilterRow` nach `AnchoredMenuPopup.kt` heben** — verbatim aus `TypeFilterMenu.kt`
-  (die private `FilterRow`), aber `public`, ins Package `com.komgareader.app.ui.components`:
+- [ ] **Step 1: Lift `FilterRow` into `AnchoredMenuPopup.kt`** — verbatim from `TypeFilterMenu.kt`
+  (the private `FilterRow`), but `public`, in package `com.komgareader.app.ui.components`:
 
 ```kotlin
-/** Eine Filter-Menü-Zeile: Label links + Häkchen rechts wenn aktiv (E-Ink-ruhig, kein Radio).
- *  Geteilt von [TypeFilterMenu] und [PluginFilterMenu]. */
+/** One filter menu row: label left + checkmark right when active (E-Ink calm, no radio).
+ *  Shared by [TypeFilterMenu] and [PluginFilterMenu]. */
 @Composable
 fun FilterRow(label: String, checked: Boolean, onClick: () -> Unit) {
     Row(
@@ -328,13 +327,13 @@ fun FilterRow(label: String, checked: Boolean, onClick: () -> Unit) {
     }
 }
 ```
-Nötige Imports in `AnchoredMenuPopup.kt` ergänzen (`clickable`, `fillMaxWidth`, `padding`, `size`, `Row`,
+Add necessary imports in `AnchoredMenuPopup.kt` (`clickable`, `fillMaxWidth`, `padding`, `size`, `Row`,
 `Text`, `Icon`, `MaterialTheme`, `Alignment`, `AppIcons`).
 
-- [ ] **Step 2: Die private `FilterRow` aus `TypeFilterMenu.kt` ENTFERNEN** (nutzt jetzt die geteilte —
-  gleiches Package, kein Import nötig). Verifizieren, dass `TypeFilterMenu` weiter kompiliert.
+- [ ] **Step 2: REMOVE the private `FilterRow` from `TypeFilterMenu.kt`** (now uses the shared one —
+  same package, no import needed). Verify `TypeFilterMenu` still compiles.
 
-- [ ] **Step 3: `PluginFilterMenu.kt` schreiben** (Einfach-Auswahl, Häkchen auf aktiv):
+- [ ] **Step 3: Write `PluginFilterMenu.kt`** (single choice, checkmark on active):
 
 ```kotlin
 package com.komgareader.app.ui.components
@@ -346,9 +345,9 @@ import com.komgareader.app.i18n.LocalStrings
 import com.komgareader.data.plugin.repo.PluginTypeFilter
 
 /**
- * Filter-Menü des Plugins-Tabs: Einfach-Auswahl Alle/Quellen/Presets (Häkchen auf aktiv). Spiegelt
- * [TypeFilterMenu] (geteiltes [FilterRow] + [AnchoredMenuPopup]); klappt unter dem Filter-Icon auf.
- * Auswahl schließt das Menü (Einfach-Auswahl, kein Mehrfach-Toggle).
+ * Filter menu of the plugins tab: single choice All/Sources/Presets (checkmark on active). Mirrors
+ * [TypeFilterMenu] (shared [FilterRow] + [AnchoredMenuPopup]); opens under the filter icon.
+ * Selection closes the menu (single choice, no multi-toggle).
  */
 @Composable
 fun PluginFilterMenu(
@@ -377,37 +376,37 @@ fun PluginFilterMenu(
 - [ ] **Step 4: Build**
 
 Run: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, bestehende Tests grün.
+Expected: BUILD SUCCESSFUL, existing tests green.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt app/src/main/kotlin/com/komgareader/app/ui/components/PluginFilterMenu.kt
-git commit -m "refactor(app): geteiltes FilterRow + PluginFilterMenu (Einfach-Auswahl)"
+git commit -m "refactor(app): shared FilterRow + PluginFilterMenu (single choice)"
 ```
 
 ---
 
-## Phase 3 — `HomeScreen` an den Slot verdrahten + Plugins-Filter-Icon
+## Phase 3 — Wire `HomeScreen` to the slot + plugins filter icon
 
-### Task 5: `HomeScreen` baut `HomeHeaderState`, ruft den Slot; Plugins-Chip → Icon+Menü
+### Task 5: `HomeScreen` builds `HomeHeaderState`, calls the slot; plugins chip → icon+menu
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt`
 
-Der inline-`TopAppBar`-Block (Zeilen ~138–285) wird ersetzt: pro Tab eine `HomeHeaderState` bauen und
-`LocalResolvedSlots.current.homeHeader(state)` rendern. Der Plugins-`PluginFilterChip` entfällt zugunsten
-eines `HomeHeaderFilter` + `PluginFilterMenu`.
+The inline `TopAppBar` block (lines ~138–285) gets replaced: build one `HomeHeaderState` per tab and
+render `LocalResolvedSlots.current.homeHeader(state)`. The plugins `PluginFilterChip` is dropped in favor
+of a `HomeHeaderFilter` + `PluginFilterMenu`.
 
-- [ ] **Step 1: Neue States für das Plugins-Filtermenü** (bei den anderen Filter-States, ~Z. 93–94):
+- [ ] **Step 1: New states for the plugins filter menu** (with the other filter states, ~lines 93–94):
 
 ```kotlin
     var pluginFilterMenuOpen by remember { mutableStateOf(false) }
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
 ```
 
-- [ ] **Step 2: `topBar`-Lambda ersetzen** — den gesamten `if (!collectionDetailOpen) TopAppBar(...)`-Block
-  (Z. 138–285) durch Slot-Aufruf mit gebauter Surface ersetzen:
+- [ ] **Step 2: Replace the `topBar` lambda** — replace the whole `if (!collectionDetailOpen) TopAppBar(...)` block
+  (lines 138–285) with a slot call with the built surface:
 
 ```kotlin
         topBar = {
@@ -533,22 +532,22 @@ eines `HomeHeaderFilter` + `PluginFilterMenu`.
         },
 ```
 
-- [ ] **Step 3: `PluginFilterChip` löschen** (die private Composable, ~Z. 364–384) — wird nicht mehr genutzt.
+- [ ] **Step 3: Delete `PluginFilterChip`** (the private composable, ~lines 364–384) — no longer used.
 
-- [ ] **Step 4: `pluginFilterMenuOpen` im `onSelect`-Reset** der `EinkBottomBar` ergänzen
-  (bei `showRepoMgmt = false`): `pluginFilterMenuOpen = false`.
+- [ ] **Step 4: Add `pluginFilterMenuOpen` to the `onSelect` reset** of the `EinkBottomBar`
+  (at `showRepoMgmt = false`): `pluginFilterMenuOpen = false`.
 
-- [ ] **Step 5: Imports** — ergänzen: `com.komgareader.app.ui.slots.LocalResolvedSlots`,
-  `com.komgareader.app.ui.components.PluginFilterMenu`. Prüfen, ob `TopAppBar`-Import jetzt ungenutzt ist
-  (der Slot rendert keine `TopAppBar` mehr direkt im HomeScreen — `DefaultHomeHeader` nutzt auch keine
-  `TopAppBar`, sondern eine `Box`): falls ungenutzt, entfernen. `StatusCluster`, `EinkSearchBar`,
-  `IntOffset` bleiben genutzt.
+- [ ] **Step 5: Imports** — add: `com.komgareader.app.ui.slots.LocalResolvedSlots`,
+  `com.komgareader.app.ui.components.PluginFilterMenu`. Check whether the `TopAppBar` import is now unused
+  (the slot no longer renders a `TopAppBar` directly in HomeScreen — `DefaultHomeHeader` also uses no
+  `TopAppBar`, but a `Box`): if unused, remove it. `StatusCluster`, `EinkSearchBar`,
+  `IntOffset` stay used.
 
-> **Wichtig zur `TopAppBar`:** Das bisherige Layout steckte in `TopAppBar(title = { Box {...} })`.
-> `DefaultHomeHeader` rendert die `Box` **ohne** `TopAppBar`-Wrapper. Das ist beabsichtigt (der Slot
-> liefert den Header-Inhalt; das `Scaffold` gibt ihm den oberen Bereich). Verifiziere im E2E, dass die
-> Höhe/Padding stimmen — falls der Header zu eng oben sitzt, in `DefaultHomeHeader` die `Box` in eine
-> `TopAppBar(title = { … })` wrappen (dann `TopAppBar`-Import dorthin) oder ein oberes Padding ergänzen.
+> **Important on `TopAppBar`:** The previous layout was inside `TopAppBar(title = { Box {...} })`.
+> `DefaultHomeHeader` renders the `Box` **without** a `TopAppBar` wrapper. That is intended (the slot
+> provides the header content; the `Scaffold` gives it the top area). Verify in E2E that
+> height/padding are right — if the header sits too tight at the top, wrap the `Box` in `DefaultHomeHeader`
+> in a `TopAppBar(title = { … })` (then move the `TopAppBar` import there) or add a top padding.
 
 - [ ] **Step 6: Build**
 
@@ -559,21 +558,21 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt
-git commit -m "feat(app): HomeScreen rendert HomeHeaderSlot; Plugins-Filter Chip->Icon+Menü"
+git commit -m "feat(app): HomeScreen renders HomeHeaderSlot; plugins filter chip->icon+menu"
 ```
 
 ---
 
-## Phase 4 — Swap-Beweis + docs-match-code
+## Phase 4 — Swap proof + docs-match-code
 
-### Task 6: `@Preview`-Swap-Beweis + Regeln nachziehen
+### Task 6: `@Preview` swap proof + pull rules along
 
 **Files:**
 - Create: `app/src/debug/kotlin/com/komgareader/app/ui/home/HomeHeaderSlotPreview.kt`
 - Modify: `.claude/rules/architecture-seams.md`, `.claude/rules/big-picture-and-goals.md`
 
-- [ ] **Step 1: Swap-Beweis-Preview** (debug-only, KEINE Nutzer-Einstellung) — ein Alternativ-Layout,
-  das dieselbe `HomeHeaderState` anders anordnet (Beweis: ganzes Layout via Pack ersetzbar):
+- [ ] **Step 1: Swap proof preview** (debug-only, NO user setting) — an alternative layout
+  that arranges the same `HomeHeaderState` differently (proof: whole layout replaceable via pack):
 
 ```kotlin
 package com.komgareader.app.ui.home
@@ -589,9 +588,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 /**
- * Swap-Beweis: ein alternatives Home-Header-Layout (Status oben, Suche+Aktionen darunter), das
- * dieselbe [HomeHeaderState]-Surface anders anordnet — ohne Tab-Logik anzufassen. Belegt, dass ein
- * UI-Pack den ganzen Header ersetzen kann. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative home header layout (status on top, search+actions below) that
+ * arranges the same [HomeHeaderState] surface differently — without touching tab logic. Proves that a
+ * UI pack can replace the whole header. DEBUG/Preview ONLY, no user setting.
  */
 @Composable
 fun AlternativeHomeHeader(state: HomeHeaderState) {
@@ -610,7 +609,7 @@ private fun AlternativeHomeHeaderPreview() {
     AlternativeHomeHeader(
         HomeHeaderState(
             status = {},
-            search = HomeHeaderSearch("", {}, {}, "Suche", "", null, null, null),
+            search = HomeHeaderSearch("", {}, {}, "Search", "", null, null, null),
             filter = null,
             menu = {},
             actions = {},
@@ -619,16 +618,16 @@ private fun AlternativeHomeHeaderPreview() {
 }
 ```
 
-- [ ] **Step 2: `architecture-seams.md` nachziehen** — die „UI-Slot-Naht / Chrome"-Sektion: zweite
-  Region `homeHeader` als Ist ergänzen (Capability-Surface `HomeHeaderState`, `HomeHeaderSlot`,
-  `DefaultHomeHeader`); die bisherige „Ausnahme HomeScreen" als **aufgehoben** markieren.
+- [ ] **Step 2: Pull along `architecture-seams.md`** — the "UI slot seam / chrome" section: add the second
+  region `homeHeader` as actual (capability surface `HomeHeaderState`, `HomeHeaderSlot`,
+  `DefaultHomeHeader`); mark the previous "exception HomeScreen" as **lifted**.
 
-- [ ] **Step 3: `big-picture-and-goals.md` nachziehen** — im ui-modularity-`docs-match-code`-Absatz:
-  HomeScreen-Header ist jetzt über `LocalResolvedSlots.current.homeHeader` swappbar (zweite gebaute
-  Region nach `header`); Capability-Surface-Prinzip („UI neu, Kernlogik gleich") notieren. Die
-  „Ausnahme HomeScreen passt nicht in HeaderSlot v1"-Stelle entsprechend korrigieren.
+- [ ] **Step 3: Pull along `big-picture-and-goals.md`** — in the ui-modularity `docs-match-code` paragraph:
+  the HomeScreen header is now swappable via `LocalResolvedSlots.current.homeHeader` (second built
+  region after `header`); note the capability-surface principle ("new UI, same core logic"). Correct the
+  "exception HomeScreen does not fit HeaderSlot v1" passage accordingly.
 
-- [ ] **Step 4: Build (Preview kompiliert in Debug)**
+- [ ] **Step 4: Build (preview compiles in debug)**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -637,74 +636,73 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/debug/kotlin/com/komgareader/app/ui/home/HomeHeaderSlotPreview.kt .claude/rules/architecture-seams.md .claude/rules/big-picture-and-goals.md
-git commit -m "docs+feat(app): HomeHeader-Swap-Beweis + UI-Slot-Naht homeHeader (docs-match-code)"
+git commit -m "docs+feat(app): home header swap proof + UI slot seam homeHeader (docs-match-code)"
 ```
 
-### Task 7: E2E auf `eink_test`
+### Task 7: E2E on `eink_test`
 
-**Vorbedingung:** Emulator `eink_test` (1264×1680@300) läuft.
+**Precondition:** emulator `eink_test` (1264×1680@300) is running.
 
-- [ ] **Step 1: Installieren** — `./gradlew :app:installDebug`
+- [ ] **Step 1: Install** — `./gradlew :app:installDebug`
 
-- [ ] **Step 2: Visuell/Screenshot verifizieren:**
-  1. Alle 5 Tabs: Header rendert (StatusCluster links, Suche mittig, Tab-Aktionen rechts) — kein
-     Layout-Bruch ggü. vorher.
-  2. Library: Filter-Icon rechts neben Suche → Menü (Typ + Downloaded) → Filter wirkt; aktive
-     Filter-Chips im Suchfeld.
-  3. Plugins: **Filter-Icon** rechts neben Suche (nicht mehr Chip) → `PluginFilterMenu` (Alle/Quellen/
-     Presets, Häkchen auf aktiv) → Auswahl filtert die Liste + schließt das Menü.
-  4. Plugins: Suche, ⚙ Repo-Settings, ⟳ Reload weiter funktional.
-  5. Tab-Wechsel räumt Such-/Filter-State (kein Leak).
+- [ ] **Step 2: Verify visually/screenshot:**
+  1. All 5 tabs: header renders (StatusCluster left, search centered, tab actions right) — no
+     layout break vs. before.
+  2. Library: filter icon right of search → menu (type + downloaded) → filter works; active
+     filter chips in the search field.
+  3. Plugins: **filter icon** right of search (no longer a chip) → `PluginFilterMenu` (All/Sources/
+     Presets, checkmark on active) → selection filters the list + closes the menu.
+  4. Plugins: search, ⚙ repo settings, ⟳ reload still functional.
+  5. Tab switch clears search/filter state (no leak).
 
-- [ ] **Step 3: Gesamt-Test**
+- [ ] **Step 3: Full test**
 
 Run: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
-- [ ] **Step 4: Commit (falls E2E-Anpassungen)** — sonst überspringen.
+- [ ] **Step 4: Commit (if E2E adjustments)** — otherwise skip.
 
 ---
 
-## Phase 5 — Validierungs-Schleife (Skill ↔ Header)
+## Phase 5 — Validation loop (skill ↔ header)
 
-### Task 8: `skill-writer` validiert Header gegen `plugin-domain`-Skill, beide angleichen
+### Task 8: `skill-writer` validates header against `plugin-domain` skill, align both
 
 **Files:**
-- Modify: `.claude/skills/plugin-domain/SKILL.md` (Ergänzungen aus der Validierung)
-- Ggf. Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeHeader.kt` u. a. (Header-Verbesserungen)
+- Modify: `.claude/skills/plugin-domain/SKILL.md` (additions from validation)
+- If needed modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeHeader.kt` etc. (header improvements)
 
-- [ ] **Step 1: `writing-skills` (skill-writer) anwenden** — prüfe den gebauten Header gegen den
-  `plugin-domain`-Skill: Folgt `HomeHeaderState` dem Capability-Surface-Rezept (benannte Fähigkeiten,
-  keine Logik im Slot)? Ist „UI neu, Kernlogik gleich" eingehalten (der `HomeHeaderSlot` ordnet nur,
-  implementiert nie Suche/Sync/Filter)? Sind E-Ink-Invarianten host-erzwungen? Lücken notieren.
+- [ ] **Step 1: Apply `writing-skills` (skill-writer)** — check the built header against the
+  `plugin-domain` skill: Does `HomeHeaderState` follow the capability-surface recipe (named capabilities,
+  no logic in the slot)? Is "new UI, same core logic" upheld (the `HomeHeaderSlot` only arranges,
+  never implements search/sync/filter)? Are E-Ink invariants host-enforced? Note gaps.
 
-- [ ] **Step 2: Skill ergänzen** — fehlende Prinzipien/Anti-Patterns, die der Header aufgedeckt hat, in
-  den Skill aufnehmen (z. B. „Menü-Overlay gehört in die Surface, nicht in den Slot", „Filter-Mechanik
-  einmal im Default, nicht pro Tab"). Den Header als Referenz-Beispiel real verlinken: in `MEMORY.md`/
-  einem Memo `[[modular-home-header]]` anlegen ODER im Skill direkt auf `app/ui/home/HomeHeader.kt`
-  verweisen (kein Phantom-Link).
+- [ ] **Step 2: Extend the skill** — add missing principles/anti-patterns the header revealed to the
+  skill (e.g. "menu overlay belongs in the surface, not in the slot", "filter mechanics once in the
+  default, not per tab"). Link the header as a real reference example: create `[[modular-home-header]]`
+  in `MEMORY.md`/a memo OR reference `app/ui/home/HomeHeader.kt` directly in the skill (no phantom link).
 
-- [ ] **Step 3: Header verbessern** — falls die Validierung eine Abweichung fand (z. B. eine Fähigkeit,
-  die noch Logik im Slot trägt), den Header so anpassen, dass er dem Skill folgt. Build + Tests grün halten.
+- [ ] **Step 3: Improve the header** — if validation found a deviation (e.g. a capability still
+  carrying logic in the slot), adjust the header so it follows the skill. Keep build + tests green.
 
-- [ ] **Step 4: Build + Commit**
+- [ ] **Step 4: Build + commit**
 
 ```bash
 ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest
 git add .claude/skills/plugin-domain/SKILL.md app/src/main/kotlin/com/komgareader/app/ui/home/
-git commit -m "docs+refactor: plugin-domain-Skill und Header angeglichen (Validierungs-Schleife)"
+git commit -m "docs+refactor: plugin-domain skill and header aligned (validation loop)"
 ```
 
 ---
 
-## Selbst-Review-Notizen (vor Übergabe geprüft)
+## Self-review notes (checked before handoff)
 
-- **Spec-Abdeckung:** A Skill (Task 1) · B Capability-Surface (Task 2) + Slot (Task 3) + Plugins-Filter
-  DRY (Task 4) + HomeScreen-Wiring/Chip→Icon (Task 5) + Swap-Beweis/docs (Task 6) + E2E (Task 7) ·
-  C Validierungs-Schleife (Task 8). Vollständig.
-- **Typ-Konsistenz:** `HomeHeaderState`/`HomeHeaderSearch`/`HomeHeaderFilter` durchgehend gleich;
+- **Spec coverage:** A skill (Task 1) · B capability surface (Task 2) + slot (Task 3) + plugins filter
+  DRY (Task 4) + HomeScreen wiring/chip→icon (Task 5) + swap proof/docs (Task 6) + E2E (Task 7) ·
+  C validation loop (Task 8). Complete.
+- **Type consistency:** `HomeHeaderState`/`HomeHeaderSearch`/`HomeHeaderFilter` used identically throughout;
   `HomeHeaderSlot` = `@Composable (HomeHeaderState) -> Unit`; `DefaultSlots.homeHeader` ↔
   `ResolvedSlots.homeHeader` ↔ `UiSlotPack.homeHeader`; `FilterRow`/`PluginFilterMenu`/`PluginTypeFilter`
-  matchen zwischen Task 4 und Task 5.
-- **Offene Verifikation beim Bau:** `SlotFallbackTest`-Dateiname/Package vor Anhängen prüfen (Task 3);
-  `TopAppBar`-Wrapper-Höhe im E2E (Task 5 Step 5-Hinweis); `AnchoredMenuPopup.kt`-Importe (Task 4).
+  match between Task 4 and Task 5.
+- **Open verifications at build time:** `SlotFallbackTest` file name/package before appending (Task 3);
+  `TopAppBar` wrapper height in E2E (Task 5 Step 5 note); `AnchoredMenuPopup.kt` imports (Task 4).

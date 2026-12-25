@@ -1,12 +1,12 @@
 package com.inkleaf.domain.model
 
 /**
- * Nutzer-Präferenz für den Shell-Form-Faktor (das Home-Layout-Skelett), orthogonal zum
- * Geräte-/Anzeige-Modus ([DisplayMode], der das Theme wählt).
+ * User preference for the shell form factor (the home layout skeleton), orthogonal to the
+ * device/display mode ([DisplayMode], which selects the theme).
  *
- * - [AUTO]: aus der Bildschirmbreite ableiten (heutiges Verhalten — <600dp = kompakt).
- * - [COMPACT]: kompaktes Telefon-Skelett (Drawer-Navigation) erzwingen, auch auf breitem Schirm
- *   (z. B. großes E-Ink, das der Nutzer schlank haben will).
- * - [EXPANDED]: breites Tablet-Skelett (Bottom-Bar) erzwingen, auch auf schmalem Schirm.
+ * - [AUTO]: derive from the screen width (current behavior — <600dp = compact).
+ * - [COMPACT]: enforce the compact phone skeleton (drawer navigation), even on a wide screen
+ *   (e.g. large E-Ink that the user wants slim).
+ * - [EXPANDED]: enforce the wide tablet skeleton (bottom bar), even on a narrow screen.
  */
 enum class ShellLayoutMode { AUTO, COMPACT, EXPANDED }

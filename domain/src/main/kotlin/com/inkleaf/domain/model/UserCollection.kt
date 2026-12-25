@@ -1,12 +1,12 @@
 package com.inkleaf.domain.model
 
-/** Granularität einer Collection. SERIES → Komga /collections, BOOK → Komga /readlists. */
+/** Granularity of a collection. SERIES → Komga /collections, BOOK → Komga /readlists. */
 enum class CollectionKind { SERIES, BOOK }
 
-/** Sync-Status einer Collection bezogen auf EINE Quelle. */
+/** Sync status of a collection relative to ONE source. */
 enum class SyncStatus { SYNCED, DIRTY, LOCAL_ONLY, UNSUPPORTED, FORBIDDEN }
 
-/** Ein Mitglied: ein Werk (Serie oder Buch) einer bestimmten Quelle. */
+/** A member: one work (series or book) of a specific source. */
 data class CollectionMember(
     val sourceId: Long,
     val remoteId: String,
@@ -14,8 +14,8 @@ data class CollectionMember(
 )
 
 /**
- * Kanonische, quellen-übergreifende Collection. Identität über Quellen hinweg = [name].
- * [members] ist geordnet; die App hält die kanonische Reihenfolge.
+ * Canonical, cross-source collection. Identity across sources = [name].
+ * [members] is ordered; the app keeps the canonical order.
  */
 data class UserCollection(
     val id: Long,

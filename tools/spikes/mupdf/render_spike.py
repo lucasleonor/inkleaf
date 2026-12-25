@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-MuPDF Engine-Spike (Plan 1.2) — End-to-End-Beweis.
+MuPDF engine spike (plan 1.2) — end-to-end proof.
 
-Erzeugt je eine Test-Datei in den drei Formaten, die der Reader können muss
-(CBZ = Comic/Manga, PDF, EPUB = Novel), rendert jede mit MuPDF (`mutool draw`,
-exakt dieselbe Engine wie die spätere Android-JNI-Anbindung) zu einem PNG und
-prüft, dass das Ergebnis die erwarteten Maße hat und NICHT leer ist (echte
-dunkle Pixel aus dem gezeichneten Inhalt).
+Generates one test file in each of the three formats the reader must support
+(CBZ = comic/manga, PDF, EPUB = novel), renders each with MuPDF (`mutool draw`,
+exactly the same engine as the later Android JNI binding) to a PNG and
+checks that the result has the expected dimensions and is NOT empty (real
+dark pixels from the drawn content).
 
-Retiriert das #1-Projektrisiko: "Rendert MuPDF unsere drei Formate zu Pixeln?"
+Retires the #1 project risk: "Does MuPDF render our three formats to pixels?"
 
-Exit 0 = alle Formate bestanden, sonst != 0.
+Exit 0 = all formats passed, otherwise != 0.
 """
 from __future__ import annotations
 
@@ -24,15 +24,15 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-PAGE_W, PAGE_H = 800, 1200          # Native Fixture-Größe
+PAGE_W, PAGE_H = 800, 1200          # Native fixture size
 RENDER_DPI = 150
-MIN_DIM = 200                        # Render muss mindestens so groß sein
-DARK_THRESHOLD = 80                  # Pixel < dem gilt als "dunkler Inhalt"
-MIN_DARK_PIXELS = 500               # So viele dunkle Pixel = nicht leer
+MIN_DIM = 200                        # Render must be at least this large
+DARK_THRESHOLD = 80                  # pixels below this count as "dark content"
+MIN_DARK_PIXELS = 500               # that many dark pixels = not empty
 
 
 def make_page_image(label: str, n: int) -> Image.Image:
-    """Ein erkennbares Seitenbild: Rahmen + Balken + Text → garantiert nicht leer."""
+    """A recognizable page image: frame + bars + text → guaranteed not empty."""
     img = Image.new("RGB", (PAGE_W, PAGE_H), "white")
     d = ImageDraw.Draw(img)
     d.rectangle([10, 10, PAGE_W - 10, PAGE_H - 10], outline="black", width=6)
@@ -41,7 +41,7 @@ def make_page_image(label: str, n: int) -> Image.Image:
         y = 220 + i * 150
         d.rectangle([60, y, PAGE_W - 60, y + 90], fill=(20, 20, 20))
     font = ImageFont.load_default()
-    d.text((60, 90), f"{label} — Seite {n}", fill="white", font=font)
+    d.text((60, 90), f"{label} — page {n}", fill="white", font=font)
     return img
 
 
@@ -60,7 +60,7 @@ def make_pdf(path: Path) -> None:
 
 
 def make_epub(path: Path) -> None:
-    """Minimal gültiges EPUB3 mit einem Textkapitel (Reflow-Pfad)."""
+    """Minimal valid EPUB3 with one text chapter (reflow path)."""
     container = (
         '<?xml version="1.0"?>\n'
         '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n'
@@ -87,16 +87,16 @@ def make_epub(path: Path) -> None:
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">\n'
         '<head><title>Nav</title></head><body><nav epub:type="toc">\n'
-        '<ol><li><a href="chapter1.xhtml">Kapitel 1</a></li></ol></nav></body></html>\n'
+        '<ol><li><a href="chapter1.xhtml">Chapter 1</a></li></ol></nav></body></html>\n'
     )
-    para = ("Die Sonne ging über dem zerfallenen Turm auf und färbte den Himmel tiefschwarz auf weiß. " * 12)
+    para = ("The sun rose over the ruined tower and painted the sky deep black on white. " * 12)
     chapter = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Kapitel 1</title></head>\n'
-        f"<body><h1>Kapitel 1</h1><p>{para}</p><p>{para}</p></body></html>\n"
+        '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter 1</title></head>\n'
+        f"<body><h1>Chapter 1</h1><p>{para}</p><p>{para}</p></body></html>\n"
     )
     with zipfile.ZipFile(path, "w") as z:
-        # mimetype MUSS erste Datei und unkomprimiert sein (EPUB-Spec)
+        # mimetype MUST be the first file and uncompressed (EPUB spec)
         zi = zipfile.ZipInfo("mimetype")
         zi.compress_type = zipfile.ZIP_STORED
         z.writestr(zi, "application/epub+zip")
@@ -115,20 +115,20 @@ def render_page1(doc: Path, out_png: Path) -> None:
 
 def check_rendered(out_png: Path) -> tuple[bool, str]:
     if not out_png.exists() or out_png.stat().st_size == 0:
-        return False, "kein/leeres PNG"
+        return False, "no/empty PNG"
     img = Image.open(out_png).convert("L")
     w, h = img.size
     if w < MIN_DIM or h < MIN_DIM:
-        return False, f"zu klein: {w}x{h}"
+        return False, f"too small: {w}x{h}"
     dark = sum(1 for px in img.getdata() if px < DARK_THRESHOLD)
     if dark < MIN_DARK_PIXELS:
-        return False, f"leer: nur {dark} dunkle Pixel"
-    return True, f"{w}x{h}, {dark} dunkle Pixel"
+        return False, f"empty: only {dark} dark pixels"
+    return True, f"{w}x{h}, {dark} dark pixels"
 
 
 def main() -> int:
     if not shutil.which("mutool"):
-        print("FEHLER: mutool (MuPDF) nicht gefunden", file=sys.stderr)
+        print("ERROR: mutool (MuPDF) not found", file=sys.stderr)
         return 2
     ver = subprocess.run(["mutool", "-v"], capture_output=True, text=True)
     print(f"MuPDF: {(ver.stdout + ver.stderr).strip()}")
@@ -137,7 +137,7 @@ def main() -> int:
     exts = {"CBZ": "cbz", "PDF": "pdf", "EPUB": "epub"}
     work = Path(tempfile.mkdtemp(prefix="mupdf-spike-"))
     all_ok = True
-    print(f"\nArbeitsverzeichnis: {work}\n")
+    print(f"\nWorking directory: {work}\n")
     print(f"{'Format':6} {'Render':8} Detail")
     print("-" * 50)
     for fmt, builder in fmts.items():
@@ -148,14 +148,14 @@ def main() -> int:
             render_page1(doc, out)
             ok, detail = check_rendered(out)
         except subprocess.CalledProcessError as e:
-            ok, detail = False, f"mutool-Fehler: {e.stderr.decode(errors='replace')[:80]}"
-        except Exception as e:  # noqa: BLE001 — Spike soll jeden Fehler sichtbar machen
+            ok, detail = False, f"mutool error: {e.stderr.decode(errors='replace')[:80]}"
+        except Exception as e:  # noqa: BLE001 — spike should surface every error
             ok, detail = False, f"{type(e).__name__}: {e}"
         all_ok &= ok
         print(f"{fmt:6} {'OK' if ok else 'FAIL':8} {detail}")
 
     print("-" * 50)
-    print("ERGEBNIS:", "ALLE FORMATE BESTANDEN ✓" if all_ok else "FEHLGESCHLAGEN ✗")
+    print("RESULT:", "ALL FORMATS PASSED ✓" if all_ok else "FAILED ✗")
     shutil.rmtree(work, ignore_errors=True)
     return 0 if all_ok else 1
 

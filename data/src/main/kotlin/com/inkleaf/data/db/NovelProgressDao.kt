@@ -7,9 +7,9 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 /**
- * DAO für den Roman-Lesefortschritt (Xpointer-Anker + grober Anteil). Offline-first:
- * [upsert] schreibt mit `dirty = true`, [dirtyEntries] liefert den Sync-Rückstand für
- * den %-Push zu Komga, [markClean] quittiert einen erfolgreichen Push.
+ * DAO for the novel reading progress (xpointer anchor + coarse share). Offline-first:
+ * [upsert] writes with `dirty = true`, [dirtyEntries] returns the sync backlog for
+ * the %-push to Komga, [markClean] acknowledges a successful push.
  */
 @Dao
 interface NovelProgressDao {

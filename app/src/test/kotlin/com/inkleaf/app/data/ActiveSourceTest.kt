@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 class ActiveSourceTest {
 
-    // ServerRepository ist eine reine Lese-Quelle für die Configs — minimaler Fake mit festem Flow.
+    // ServerRepository is a pure read source for the configs — minimal fake with a fixed flow.
     private class FakeServerRepository(private val list: List<ServerConfig>) : ServerRepository {
         override val configs: Flow<List<ServerConfig>> = flowOf(list)
         override val config: Flow<ServerConfig?> = flowOf(list.firstOrNull())
@@ -31,19 +31,19 @@ class ActiveSourceTest {
     }
 
     @Test
-    fun `all liefert konfigurierte Quelle als BrowsableSource`() = runBlocking {
-        val active = activeSource(ServerConfig(name = "Heim", baseUrl = "http://h", apiKey = "k"))
+    fun `all delivers configured source as BrowsableSource`() = runBlocking {
+        val active = activeSource(ServerConfig(name = "Home", baseUrl = "http://h", apiKey = "k"))
 
         assertTrue(active.all().firstOrNull() is BrowsableSource)
     }
 
     @Test
-    fun `all ist leer ohne server`() = runBlocking {
+    fun `all is empty without server`() = runBlocking {
         assertTrue(activeSource().all().isEmpty())
     }
 
     @Test
-    fun `all liefert mehrere Quellen gleichzeitig`() = runBlocking {
+    fun `all delivers multiple sources at once`() = runBlocking {
         val active = activeSource(
             ServerConfig(name = "A", baseUrl = "http://a", apiKey = "k"),
             ServerConfig(name = "B", baseUrl = "http://b", apiKey = "k"),

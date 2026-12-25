@@ -17,13 +17,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist, dass MIGRATION_11_12 nicht-destruktiv ist: Eine v11-Datenbank mit einer
- * bestehenden Zeile in `read_progress` wird über die echte Migration geöffnet. Danach
- * muss (a) die alte Zeile UNVERSEHRT vorhanden sein (kein Wipe) und (b) die neue
- * `novel_progress`-Tabelle nutzbar sein. `exportSchema = false` → kein MigrationTestHelper;
- * stattdessen wird die v11-DB roh erzeugt und dann via Room mit der Migration geöffnet.
+ * Proves that MIGRATION_11_12 is non-destructive: a v11 database with an
+ * existing row in `read_progress` is opened via the real migration. Afterwards
+ * (a) the old row must be UNCHANGED (no wipe) and (b) the new
+ * `novel_progress` table must be usable. `exportSchema = false` → no MigrationTestHelper;
+ * instead the v11 DB is created raw and then opened via Room with the migration.
  *
- * Lief auf: Instrumented (connectedAndroidTest) — echtes SQLite, kein In-Memory-Fake.
+ * Runs on: Instrumented (connectedAndroidTest) — real SQLite, no in-memory fake.
  */
 @RunWith(AndroidJUnit4::class)
 class NovelProgressMigrationTest {
@@ -42,22 +42,22 @@ class NovelProgressMigrationTest {
     }
 
     @Test
-    fun migration11to12_legtNovelProgressAn_ohneBestandsdatenZuLoeschen() = runBlocking {
-        // 1. v11-DB roh erzeugen: nur die hier relevante read_progress-Tabelle + eine Zeile.
+    fun migration11to12_createsNovelProgressWithoutDeletingExistingData() = runBlocking {
+        // 1. Create v11 DB raw: only the read_progress table relevant here + one row.
         createV11DatabaseWithReadProgressRow()
 
-        // 2. Über Room mit der echten Migration öffnen (Ziel-Version = 12).
+        // 2. Open via Room with the real migration (target version = 12).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_11_12)
             .allowMainThreadQueries()
             .build()
 
-        // 3a. Bestandsdaten überlebten die Migration (kein destruktiver Wipe).
+        // 3a. Existing data survived the migration (no destructive wipe).
         val survivor = db.readProgressDao().get("survivor-book")
         assertEquals("survivor-book", survivor?.bookRemoteId)
         assertEquals(5, survivor?.page)
 
-        // 3b. Die neue Tabelle ist nutzbar.
+        // 3b. The new table is usable.
         db.novelProgressDao().upsert(
             NovelProgressEntity(1, "novel-1", "/body/DocFragment[2].0", 0.5f, true, 99),
         )
@@ -69,10 +69,10 @@ class NovelProgressMigrationTest {
     }
 
     /**
-     * Erzeugt eine vollständige v11-Datenbank (alle Tabellen im v11-Schema, exakt wie Room sie
-     * nach den Migrationen 1→11 hätte) und eine Bestandszeile in `read_progress`. Das volle
-     * Schema ist nötig, weil Room beim Öffnen ALLE Tabellen validiert — eine Teil-DB würde an
-     * einer fehlenden Tabelle scheitern (Harness-Fehler, nicht Migration).
+     * Creates a complete v11 database (all tables in the v11 schema, exactly as Room
+     * would have them after migrations 1→11) and one existing row in `read_progress`. The full
+     * schema is needed because Room validates ALL tables when opening — a partial DB would fail on
+     * a missing table (harness error, not migration).
      */
     private fun createV11DatabaseWithReadProgressRow() {
         val callback = object : SupportSQLiteOpenHelper.Callback(11) {
@@ -130,7 +130,7 @@ class NovelProgressMigrationTest {
             .callback(callback)
             .build()
         val helper = FrameworkSQLiteOpenHelperFactory().create(config)
-        // Schreibender Zugriff löst onCreate aus und committet die v11-Tabelle.
+        // Write access triggers onCreate and commits the v11 table.
         helper.writableDatabase.close()
         helper.close()
     }

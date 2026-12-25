@@ -43,7 +43,7 @@
 
 ---
 
-## Task 1: Pure domain — model + bookmark logic (TDD)
+## Task 1: Pure domain — model + bookmark logic (test-driven)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/NovelBookmark.kt`
@@ -745,11 +745,11 @@ git commit -m "feat(settings): bookmarkMarkerStyle (UNDERLINE/MARGIN) persisted 
 - [ ] **Step 2: Add German values (`StringsDe`)**
 
 ```kotlin
-    override val novelBookmarks = "Lesezeichen"
-    override val novelBookmarkMode = "Lesezeichen-Modus"
-    override val novelBookmarkRename = "Umbenennen"
-    override val novelBookmarkDelete = "Löschen"
-    override val novelBookmarksEmpty = "Noch keine Lesezeichen"
+    override val novelBookmarks = "Bookmarks"
+    override val novelBookmarkMode = "Bookmark mode"
+    override val novelBookmarkRename = "Rename"
+    override val novelBookmarkDelete = "Delete"
+    override val novelBookmarksEmpty = "No bookmarks yet"
     override fun novelBookmarkNumber(n: Int) = "#$n"
 ```
 
@@ -1062,7 +1062,7 @@ hit-tests taps, and overlay markers. Replace the inner page `Box(...)` with:
                         if (bmp != null) {
                             FilteredReaderImage(
                                 bitmap = bmp!!,
-                                contentDescription = "Seite ${state.currentPage + 1}",
+                                contentDescription = "Page ${state.currentPage + 1}",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -1162,8 +1162,8 @@ SegmentedChoiceRow(
 ```
 This needs two more i18n keys — add them in Task 6's file (interface + de + en):
 ```kotlin
-    val novelBookmarkMarkerUnderline: String   // de "Unterstreichung" / en "Underline"
-    val novelBookmarkMarkerMargin: String      // de "Rand-Marker" / en "Margin marker"
+    val novelBookmarkMarkerUnderline: String   // de "Underline" / en "Underline"
+    val novelBookmarkMarkerMargin: String      // de "Margin marker" / en "Margin marker"
 ```
 (Import `com.komgareader.domain.model.BookmarkMarkerStyle`.)
 
@@ -1209,7 +1209,7 @@ JNI and the marker geometry in Task 9 Step 5, then rebuild.
 - [ ] **Step 3: Doc sync**
 
 Invoke the `komga-doc-sync` skill. At minimum: update
-`.claude/rules/architecture-seams.md` (Naht B: new `wordAt`/`rectsFor` +
+`.claude/rules/architecture-seams.md` (seam B: new `wordAt`/`rectsFor` +
 `novel_bookmark` local-only table), flip the spec `Status:` to implemented, and
 update the English community docs (README/ARCHITECTURE/PROJECT-STATUS) per the skill.
 

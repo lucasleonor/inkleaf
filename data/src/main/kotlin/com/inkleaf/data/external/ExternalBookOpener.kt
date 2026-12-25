@@ -46,14 +46,14 @@ class ExternalBookOpener @Inject constructor(
                 bookRemoteId = bookId,
                 sourceId = SourceId.EXTERNAL,
                 seriesRemoteId = bookId,
-                title = name ?: "Buch",
+                title = name ?: "Book",
                 format = format.name.lowercase(),
                 localPath = uri.toString(),
                 totalPages = 0,
             ),
         )
         val route = "reader/$bookId/${SourceId.EXTERNAL}/0/${format.name}/false/PAGED"
-        return ExternalOpenTarget(route, name ?: "Buch")
+        return ExternalOpenTarget(route, name ?: "Book")
     }
 
     /** Copy the URI bytes into the [treeUri] SAF folder. Returns true on success. */

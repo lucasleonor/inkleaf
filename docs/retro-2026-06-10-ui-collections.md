@@ -1,147 +1,145 @@
-# Retro: UI-Arbeit (Settings/Tabs + Collections-Detail)
+# Retro: UI work (Settings/Tabs + Collections detail)
 
-Datum: 2026-06-10 · Branch `feat/reader-ui-polish`
-Zweck: festhalten, **was** wir gebaut/korrigiert haben und **welche Pattern/Anti-Pattern** dabei
-sichtbar wurden — als Grundlage, um die Lücken im Skill `komga-eink-ui-polish` zu schließen, damit
-solche UI **beim ersten Mal** richtig herauskommt statt in vielen kleinen Korrekturschritten.
+Date: 2026-06-10 · Branch `feat/reader-ui-polish`
+Purpose: record **what** we built/fixed and **which patterns/anti-patterns** became
+visible — as the basis for closing the gaps in the `komga-eink-ui-polish` skill, so that
+such UI comes out **right the first time** instead of in many small correction steps.
 
 ---
 
-## 1. Was wir getan haben (aus der Git-Historie)
+## 1. What we did (from the git history)
 
-| Commit | Inhalt |
+| Commit | Content |
 |---|---|
-| `c469747` | Settings/Tabs-Feinschliff: Quelltyp→`SegmentedChoiceRow`, ChoiceRow-Häkchen→Akzent, „Über"-Zeilen; Material-`Checkbox`/`FilterChip`→`ChoiceRow`, Library-Empty/Error→i18n+`EinkOutlinedButton`, `TypeChip` 1dp→hairline, Grid-Gutter→`tileGap`, `TileTitleBand` extrahiert |
-| `beb2b52` | Merge `feat/ui-platform-skins` (Collections-Feature); Home-Button fertig verdrahtet (`LocalOnHome` — skins referenzierte ihn + `s.navHome`, ohne sie zu definieren → kompilierte selbst nicht) |
-| `b8a2f66` | Novel-Margins 20/50/100 → 12/25/50 (WIDE kollabierte still auf crengine-Default 8) |
-| `d6c43ec` | Bookmark gefüllt bei Collection-Mitgliedschaft (`lucideFilled`); `AddToCollectionSheet` staged + Bestätigen/„+"; Novel-Overlay-Reihenfolge + Page-Header/Footer |
-| `a4b6b6c` | 3-Ansichts-Toggle (Liste/Kachel/große Kachel) + DE „Sammlung"; `CollageTile`/`CompositeCover`/`EntityListRow` als geteilte Bausteine extrahiert |
-| `b4c057a` | Toggle als rotierender TopBar-Button + „+"; Sammlungs-CRUD (umbenennen/löschen); Detail-Werke als Cover-Grid |
-| `fe2aeee` | Sammlungs-Detail eigene TopBar (Zurück/Titel/Lupe/+/Sync/Löschen) + „Werke hinzufügen"-Modal + Sync-Kontextfeld |
-| `cd7e136` | Detail-Politur: TopBar→`TopAppBar`-DRY, **Multi-Add-Race-Fix** (`addMembers`), **Such-Auf-Bug**, Sync-Panel-Politur, 4er-Grid + feste Höhe |
-| `988e2f9` | Suchfelder im Detail → geteilte `EinkSearchBar` (sahen vorher anders aus als der Rest der App) |
-| `d2ddb03` | Immer-sichtbares X im Header-Suchfeld schließt die Suche |
-| `b969e57` | „Werke hinzufügen"-Modal kompakter: Titelzeile weg, Placeholder trägt die Aussage |
+| `c469747` | Settings/Tabs fine-tuning: source type→`SegmentedChoiceRow`, ChoiceRow checkmark→accent, "About" rows; Material `Checkbox`/`FilterChip`→`ChoiceRow`, Library empty/error→i18n+`EinkOutlinedButton`, `TypeChip` 1dp→hairline, grid gutter→`tileGap`, `TileTitleBand` extracted |
+| `beb2b52` | Merge `feat/ui-platform-skins` (Collections feature); home button fully wired (`LocalOnHome` — skins referenced it + `s.navHome` without defining them → did not even compile by itself) |
+| `b8a2f66` | Novel margins 20/50/100 → 12/25/50 (WIDE silently collapsed to crengine default 8) |
+| `d6c43ec` | Bookmark filled on collection membership (`lucideFilled`); `AddToCollectionSheet` staged + confirm/"+"; novel overlay order + page header/footer |
+| `a4b6b6c` | 3-view toggle (list/tile/large tile) + DE "Collection"; `CollageTile`/`CompositeCover`/`EntityListRow` extracted as shared components |
+| `b4c057a` | Toggle as rotating TopBar button + "+"; collection CRUD (rename/delete); detail works as cover grid |
+| `fe2aeee` | Collection detail own TopBar (back/title/search/+/sync/delete) + "Add works" modal + sync context field |
+| `cd7e136` | Detail polish: TopBar→`TopAppBar` DRY, **multi-add race fix** (`addMembers`), **search-on bug**, sync panel polish, 4-col grid + fixed height |
+| `988e2f9` | Search fields in detail → shared `EinkSearchBar` (previously looked different from the rest of the app) |
+| `d2ddb03` | Always-visible X in the header search field closes the search |
+| `b969e57` | "Add works" modal more compact: title line removed, placeholder carries the message |
 
-(Davor, aus dem gemergten `ui-platform-skins`-Strang: das ganze Collections-Backend — `source-api`-
-Capability, Room v14, `CollectionSyncManager`, Sync gegen echte Komga, etc.)
+(Before that, from the merged `ui-platform-skins` branch: the whole Collections backend — `source-api` capability, Room v14, `CollectionSyncManager`, sync against real Komga, etc.)
 
 ---
 
-## 2. Anti-Pattern, die wir wiederholt getroffen haben (ehrlich)
+## 2. Anti-patterns we repeatedly hit (honestly)
 
-Jedes hätte der Skill verhindern sollen; tat er nicht.
+Each one the skill should have prevented; it did not.
 
-**A — Erst dupliziert, dann extrahiert.** `TileTitleBand`, `CollageTile`/`CompositeCover`,
-`EntityListRow` wurden **nachträglich** aus Duplikaten gezogen. Such-Feld und TopBar baute ich als
-**rohe Eigenbauten** (`OutlinedTextField`, `Column`+`Box`+Hairline) — obwohl `EinkSearchBar` und die
-`TopAppBar` des Hauptscreens schon existierten. Symptom direkt vom Nutzer: „die Suchfelder sehen
-anders aus als im Rest der App", „die TopBar hat einen Unterstrich, soll DRY zur Main-TopBar sein".
+**A — Duplicated first, extracted later.** `TileTitleBand`, `CollageTile`/`CompositeCover`,
+`EntityListRow` were **retroactively** pulled out of duplicates. I built the search field and TopBar as
+**raw custom builds** (`OutlinedTextField`, `Column`+`Box`+hairline) — even though `EinkSearchBar` and the
+main screen's `TopAppBar` already existed. Symptom directly from the user: "the search fields look
+different from the rest of the app", "the TopBar has an underline, should be DRY with the main TopBar".
 
-**B — Rohe Material-Controls** trotz „nie nackte Material-Controls": `Checkbox`, `FilterChip`,
-`Button`, `OutlinedTextField`-als-Suche.
+**B — Raw Material controls** despite "never naked Material controls": `Checkbox`, `FilterChip`,
+`Button`, `OutlinedTextField`-as-search.
 
-**C — i18n-Lecks außerhalb sichtbarer Labels:** Snackbar-Strings, „Wiederholen"-Button, „Quelle $id"
-inline hartkodiert.
+**C — i18n leaks outside visible labels:** snackbar strings, "Retry" button, "source $id"
+hardcoded inline.
 
-**D — Gemischte Maße:** `TypeChip`-Rand 1.0 dp vs. Hairline 1.5 dp; Grid-Gutter 4 dp (Library) vs.
+**D — Mixed measures:** `TypeChip` border 1.0 dp vs. hairline 1.5 dp; grid gutter 4 dp (Library) vs.
 8 dp (Groups).
 
-**E — Uneinheitliches Auswahl-Signal:** `ChoiceRow`-Häkchen schwarz (`onSurface`), während
-Sidebar-Balken + Segmente bereits den Akzent-Token nutzten.
+**E — Inconsistent selection signal:** `ChoiceRow` checkmark black (`onSurface`), while
+sidebar bar + segments already used the accent token.
 
-**F — E-Ink-Layout-Stabilität ignoriert:** Das „Werke hinzufügen"-Modal **wuchs beim Öffnen** (Liste
-wächst, Cover laden nach) → sichtbare Bewegung/Flash auf E-Ink. Erst feste Gitterhöhe + Rahmen-
-Platzhalter machten es ruhig. Nutzer: „beim Laden des Modals gibt es zu viel Animation/Bewegung".
+**F — E-Ink layout stability ignored:** the "Add works" modal **grew when opening** (list
+grows, covers load later) → visible movement/flash on E-Ink. Only fixed grid height + frame
+placeholders calmed it. User: "when the modal loads there is too much animation/movement".
 
-**G — Chrome-Ownership unklar (zwei TopBars):** Das Detail lief im Home-Tab → Home-TopBar **und**
-eigene `SubPageScaffold`-TopBar gleichzeitig. Erst Unterdrücken der Host-TopBar löste es.
+**G — Chrome ownership unclear (two TopBars):** the detail ran in the home tab → home TopBar **and**
+its own `SubPageScaffold` TopBar at the same time. Only suppressing the host TopBar fixed it.
 
-**H — Fokus-/Such-Overlay-Gotchas:** Der Blur-Close feuerte beim **initialen** Nicht-Fokus → Suche
-schloss sofort beim Öffnen. Und: kein immer-sichtbares Schließen-X (EinkSearchBars Clear-X erscheint
-nur bei Eingabe).
+**H — Focus/search overlay gotchas:** the blur-close fired on the **initial** non-focus → search
+closed immediately when opening. And: no always-visible close X (EinkSearchBar's clear X only appears on input).
 
-**I — Concurrency in einer UI-Aktion:** Multi-Select „Werke hinzufügen" rief pro Werk
-`viewModelScope.launch { addMember() }` → `addMember` ist read-modify-write → Lost-Update, nur das
-letzte blieb. Visuell waren alle markiert. Fix: `addMembers()` in **einer** Coroutine sequentiell.
+**I — Concurrency in one UI action:** multi-select "Add works" called per work
+`viewModelScope.launch { addMember() }` → `addMember` is read-modify-write → lost update, only the
+last one remained. Visually all were marked. Fix: `addMembers()` in **one** coroutine sequentially.
 
-**J — Zu absolute Skill-Regel:** „eine Variante pro Zweck (Outline), kein Filled/Outlined-Mix" steht
-dem berechtigten Wunsch entgegen, ein **gefülltes** Glyph als **Aktiv-Zustand** zu nutzen (Bookmark
-gesetzt). Wir brauchten `lucideFilled` — die Regel verbietet es pauschal.
+**J — Too absolute skill rule:** "one variant per purpose (Outline), no Filled/Outlined mix" stands
+against the legitimate wish to use a **filled** glyph as **active state** (bookmark
+set). We needed `lucideFilled` — the rule forbids it across the board.
 
 ---
 
-## 3. Die Pattern, auf die wir konvergiert sind (Soll-Zustand)
+## 3. The patterns we converged on (target state)
 
-1. **Geteilte Chrome-Bausteine zuerst** — und zwar dieselben wie der Rest der App:
-   `EinkSearchBar`, die `TopAppBar` des Hauptscreens (gleiches Muster), `CollageTile`,
+1. **Shared chrome components first** — the same ones as the rest of the app:
+   `EinkSearchBar`, the main screen's `TopAppBar` (same pattern), `CollageTile`,
    `EntityListRow`, `ChoiceRow`, `SegmentedChoiceRow`, `EinkModal`, `AnchoredMenuPopup`.
-2. **Auswahl-Signal immer `LocalDesignTokens.current.accent`** (Häkchen, Balken, Segment, +/✓-Overlay).
-3. **Eine Linienstärke (`hairline`), ein Gitter-Gap (`tileGap`)** — auch über zwei verschiedene Grids gleich.
-4. **E-Ink-Layout-Stabilität:** Modal/Liste öffnet in Endgröße (feste Höhe), Cover als feste-Rahmen-
-   Platzhalter (kein Titel im Picker), `crossfade(false)` — kein Reflow beim Nachladen.
-5. **Staged-Auswahl → in einer Transaktion anwenden** (nicht pro Item `launch`en).
-6. **Such-als-Overlay:** Lupe ersetzt den Titel durch `EinkSearchBar`; X (immer sichtbar) schließt;
-   Blur **mit leerem Feld** schließt (Guard: erst nach erstem Fokus); Auto-Fokus.
-7. **Sub-View im Tab:** Host-TopBar unterdrücken, **dieselbe** `TopAppBar` selbst liefern; Titel
-   zentriert (`textAlign = Center`).
-8. **Status-Kontextfeld** via `AnchoredMenuPopup` (Outside-Tap = schließen).
-9. **Kompakte Modals:** Titelzeile optional — bei leerem Titel entfällt der Kopf; Placeholder trägt
-   die Aussage.
-10. **Gefülltes Glyph = legitimer Aktiv-Zustand** (`lucideFilled`), kein verbotener Stil-Mix.
+2. **Selection signal always `LocalDesignTokens.current.accent`** (checkmark, bar, segment, +/✓ overlay).
+3. **One line weight (`hairline`), one grid gap (`tileGap`)** — even across two different grids.
+4. **E-Ink layout stability:** modal/list opens at final size (fixed height), covers as fixed-frame
+   placeholders (no title in the picker), `crossfade(false)` — no reflow when reloading.
+5. **Staged selection → apply in one transaction** (don't `launch` per item).
+6. **Search-as-overlay:** magnifier replaces the title with `EinkSearchBar`; X (always visible) closes;
+   blur **with empty field** closes (guard: only after first focus); auto-focus.
+7. **Sub-view in tab:** suppress host TopBar, supply the **same** `TopAppBar` yourself; title
+   centered (`textAlign = Center`).
+8. **Status context field** via `AnchoredMenuPopup` (outside tap = close).
+9. **Compact modals:** title line optional — with an empty title the header is omitted; the placeholder carries
+   the message.
+10. **Filled glyph = legitimate active state** (`lucideFilled`), not a forbidden style mix.
 
 ---
 
-## 4. Lücken im Skill `komga-eink-ui-polish` (was fehlt / zu ergänzen ist)
+## 4. Gaps in the `komga-eink-ui-polish` skill (what is missing / needs adding)
 
-Mapping Korrektur → fehlende Regel:
+Mapping correction → missing rule:
 
-1. **„Erst Katalog durchsuchen, nie roh bauen" als harte Regel + Material→Eink-Ersatztabelle.**
-   Der Skill listet einen Baustein-Katalog, sagt aber nicht „suche zuerst, baue nie roh", und nennt
-   `Checkbox`/`FilterChip`/Such-`OutlinedTextField` gar nicht. → Anti-Pattern A, B.
+1. **"Search the catalog first, never build raw" as a hard rule + Material→Eink replacement table.**
+   The skill lists a component catalog but does not say "search first, never build raw", and does not
+   even mention `Checkbox`/`FilterChip`/search-`OutlinedTextField`. → Anti-patterns A, B.
 
-   | Material/roh | Eink-Ersatz |
+   | Material/raw | Eink replacement |
    |---|---|
-   | `Checkbox` | `ChoiceRow` (Häkchen) |
-   | `FilterChip` / `RadioButton` | `SegmentedChoiceRow` bzw. `ChoiceRow` |
-   | `OutlinedTextField` als **Suche** | `EinkSearchBar` |
+   | `Checkbox` | `ChoiceRow` (checkmark) |
+   | `FilterChip` / `RadioButton` | `SegmentedChoiceRow` resp. `ChoiceRow` |
+   | `OutlinedTextField` as **search** | `EinkSearchBar` |
    | `Button` | `EinkOutlinedButton` |
-   | eigene TopBar | dieselbe `TopAppBar` wie `HomeScreen` |
+   | own TopBar | the same `TopAppBar` as `HomeScreen` |
    | `AlertDialog` | `EinkModal` |
-   | Status-Dropdown | `AnchoredMenuPopup` |
+   | status dropdown | `AnchoredMenuPopup` |
 
-2. **Sektion „E-Ink-Layout-Stabilität" (fehlt komplett).** Modals/Listen in Endgröße öffnen; feste-
-   Rahmen-Platzhalter statt nachwachsendem Content; kein Reflow durch ladende Bilder (= Ghosting/
-   Flash). Das Pendant existiert im Web-Skill `polished-ui-integration`, im Eink-Skill nicht. → F.
+2. **Section "E-Ink layout stability" (missing completely).** Open modals/lists at final size; fixed-
+   frame placeholders instead of growing content; no reflow from loading images (= ghosting/
+   flash). The counterpart exists in the web skill `polished-ui-integration`, not in the E-Ink skill. → F.
 
-3. **„Ein Auswahl-Signal".** ALLE Selektions-Indikatoren lesen denselben Akzent-Token. Der Skill hat
-   die 2-Achsen-Regel, aber nicht „Häkchen = Balken = Segment, ein Token". → E.
+3. **"One selection signal".** ALL selection indicators read the same accent token. The skill has
+   the 2-axis rule, but not "checkmark = bar = segment, one token". → E.
 
-4. **i18n-Reichweite erweitern:** explizit Snackbars/Events/Error-States/inline-Labels („Quelle $id")
-   einschließen, nicht nur sichtbare Beschriftungen. → C.
+4. **Extend i18n reach:** explicitly include snackbars/events/error states/inline labels ("source $id"),
+   not just visible captions. → C.
 
-5. **Token-Disziplin prüfbar machen:** eine Linienstärke, ein Gitter-Gap; „beide Cover-Grids teilen
+5. **Make token discipline checkable:** one line weight, one grid gap; "both cover grids share
    `tileGap`". → D.
 
-6. **Muster „Such-als-Overlay"** dokumentieren (Lupe↔Titel, Always-Close-X, Blur-leer-Guard,
-   Auto-Fokus). → H.
+6. **Document the "search-as-overlay" pattern** (magnifier↔title, always-close-X, blur-empty guard,
+   auto-focus). → H.
 
-7. **Muster „Chrome-Ownership / TopBar-DRY"**: Sub-View im Tab unterdrückt die Host-TopBar und liefert
-   dieselbe `TopAppBar`; Titel zentriert. → A, G.
+7. **Pattern "chrome ownership / TopBar DRY"**: a sub-view in a tab suppresses the host TopBar and supplies
+   the same `TopAppBar`; title centered. → A, G.
 
-8. **Ausnahme zur Filled/Outline-Regel:** gefülltes Glyph als **Aktiv-Zustand** erlaubt (`lucideFilled`).
+8. **Exception to the Filled/Outline rule:** filled glyph allowed as **active state** (`lucideFilled`).
    → J.
 
-9. **Muster „Staged-Auswahl → eine Transaktion"** (UI-Aktion-Concurrency: kein per-Item-`launch` bei
+9. **Pattern "staged selection → one transaction"** (UI action concurrency: no per-item `launch` on
    read-modify-write). → I.
 
-10. **Modal-Titel optional** (kompakte Modals; Placeholder kann die Aussage tragen). → b969e57.
+10. **Modal title optional** (compact modals; the placeholder can carry the message). → b969e57.
 
 ---
 
-## 5. Ehrliche Eigenkritik (nicht nur Skill)
+## 5. Honest self-criticism (not just the skill)
 
-Unabhängig von Skill-Lücken: ich habe mehrfach **gebaut, bevor ich den Katalog konsultiert** habe
-(rohe Suche/TopBar), **dupliziert statt zuerst extrahiert**, die **Race** eingebaut und die
-**Reflow-Unruhe** auf E-Ink nicht antizipiert. Die Skill-Ergänzungen oben sind das Sicherheitsnetz;
-die Disziplin „erst geteilten Baustein suchen, dann bauen" ist die Verhaltensänderung.
+Independent of skill gaps: I repeatedly **built before consulting the catalog**
+(raw search/TopBar), **duplicated instead of extracting first**, **introduced the
+race** and did not anticipate the **reflow unrest** on E-Ink. The skill additions above are the safety net;
+the discipline "search for the shared component first, then build" is the behaviour change.

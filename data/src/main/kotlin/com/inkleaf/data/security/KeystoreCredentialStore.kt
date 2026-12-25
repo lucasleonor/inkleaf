@@ -11,25 +11,25 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Verschlüsselt und entschlüsselt Geheimnisse mit einem AES/GCM-Schlüssel aus dem
- * AndroidKeyStore. Der Schlüssel überlebt App-Updates (`adb install -r`), da er im
- * Hardware-Keystore verankert ist und NICHT an die APK-Signatur gebunden wird.
+ * Encrypts and decrypts secrets with an AES/GCM key from the
+ * AndroidKeyStore. The key survives app updates (`adb install -r`), because it is
+ * anchored in the hardware Keystore and NOT bound to the APK signature.
  *
- * Ciphertext und IV werden von [encrypt] als [CipherBlob] zurückgegeben. Der Aufrufer
- * (typisch: [com.inkleaf.data.repository.RoomServerRepository]) persistiert diese
- * Blobs in Room — so überleben Credentials sowohl Prozessneustarts als auch App-Updates.
+ * Ciphertext and IV are returned by [encrypt] as [CipherBlob]. The caller
+ * (typically [com.inkleaf.data.repository.RoomServerRepository]) persists these
+ * blobs in Room — so credentials survive both process restarts and app updates.
  */
 class KeystoreCredentialStore(
     private val keyAlias: String = KEY_ALIAS,
 ) : CredentialStore {
 
     /**
-     * Kompakte Darstellung eines verschlüsselten Werts.
-     * Beide Felder sind Base64-kodiert (NO_WRAP) und können direkt in Room gespeichert werden.
+     * Compact representation of an encrypted value.
+     * Both fields are Base64-encoded (NO_WRAP) and can be stored directly in Room.
      */
     data class CipherBlob(val ciphertext: String, val iv: String)
 
-    /** Verschlüsselt [plaintext] und gibt einen persistierbaren [CipherBlob] zurück. */
+    /** Encrypts [plaintext] and returns a persistable [CipherBlob]. */
     fun encrypt(plaintext: String): CipherBlob {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -41,8 +41,8 @@ class KeystoreCredentialStore(
     }
 
     /**
-     * Entschlüsselt [blob] mit dem AndroidKeyStore-Schlüssel.
-     * Gibt null zurück, wenn der Schlüssel fehlt oder die Daten beschädigt sind.
+     * Decrypts [blob] with the AndroidKeyStore key.
+     * Returns null when the key is missing or the data is corrupted.
      */
     fun decrypt(blob: CipherBlob): String? = try {
         val key = loadKey() ?: return null
@@ -51,12 +51,12 @@ class KeystoreCredentialStore(
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
         String(cipher.doFinal(Base64.decode(blob.ciphertext, Base64.NO_WRAP)), Charsets.UTF_8)
     } catch (e: Exception) {
-        Log.e(TAG, "Entschlüsselung fehlgeschlagen — Credential nicht lesbar", e)
+        Log.e(TAG, "Decryption failed — credential not readable", e)
         null
     }
 
     // CredentialStore-Implementierung — delegiert an In-Memory-Puffer,
-    // da Persistenz über RoomServerRepository läuft.
+    // since persistence runs via RoomServerRepository.
     private val memory = mutableMapOf<String, String>()
     override fun getApiKey(): String? = memory[KEY_API]
     override fun setApiKey(value: String) { memory[KEY_API] = value }

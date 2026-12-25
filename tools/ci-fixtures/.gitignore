@@ -1,5 +1,5 @@
-# Tier-2 NAS-Subset ist runner-lokal, NIE committen (Urheberrecht)
+# Tier-2 NAS subset is runner-local, NEVER commit (copyright)
 /tier2/
-# Laufzeit-Marker
+# Runtime markers
 /.seeded-*
 /.keys.env

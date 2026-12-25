@@ -2,13 +2,13 @@ package com.inkleaf.domain.eink
 
 import kotlinx.coroutines.flow.Flow
 
-/** E-Ink-Refresh-Modus, nach steigender Qualität / sinkender Geschwindigkeit. */
+/** E-Ink refresh mode, by increasing quality / decreasing speed. */
 enum class RefreshMode { A2, FAST, PARTIAL, FULL }
 
-/** Rechteck-Region eines Refreshs (Pixel). */
+/** Rectangle region of a refresh (pixels). */
 data class Region(val x: Int, val y: Int, val width: Int, val height: Int)
 
-/** Physische Geräte-Taste. */
+/** Physical device button. */
 enum class HardwareButton { PAGE_NEXT, PAGE_PREV }
 
 data class ButtonEvent(val button: HardwareButton)

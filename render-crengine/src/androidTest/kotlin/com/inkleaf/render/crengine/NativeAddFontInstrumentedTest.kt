@@ -9,22 +9,22 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Beweis für [CrengineNative.nativeAddFont]: das Laufzeit-Primitiv, mit dem ein
- * installiertes Font-Plugin OHNE App-Neustart nutzbar wird (RegisterFont nach Boot).
+ * Proof for [CrengineNative.nativeAddFont]: the runtime primitive that makes an
+ * installed font plugin usable WITHOUT an app restart (register font after boot).
  *
- * Verifikations-Ansatz (bewusste Wahl): Der crengine-Font-Manager ist
- * prozess-global und `InitFontManager` läuft genau EINMAL pro Prozess; ohne
- * Test-Orchestrator teilen sich alle Test-Klassen dieses Moduls denselben Prozess.
- * Ein sauberer Subset-Boot (z. B. nur DejaVuSans, dann Bitter live nachladen) wäre
- * daher flaky: läuft [CrengineRenderInstrumentedTest] zuerst, ist Bitter bereits
- * registriert, und die Behauptung „Bitter fehlt noch" schlägt fehl. Stattdessen wird
- * der order-unabhängige, echte Invariant geprüft:
- *  1. Booten (idempotent — egal ob eine andere Klasse schon gebootet hat).
- *  2. Eine gültige TTF unter einem BRANDNEUEN Pfad zur Laufzeit nachladen
- *     (`nativeAddFont` → true), und die Face-Liste danach enthält die Familie
- *     der nachgeladenen Schrift. Das beweist, dass `RegisterFont` nach Boot greift.
- *  3. Ein Nicht-Font-Pfad ist benign: kein Crash, kein Verlust bereits registrierter
- *     Schriften (Rückgabe bleibt true, weil der Manager weiter Schriften hält).
+ * Verification approach (deliberate choice): the crengine font manager is
+ * process-global and `InitFontManager` runs exactly ONCE per process; without
+ * a test orchestrator, all test classes of this module share the same process.
+ * A clean subset boot (e.g. only DejaVuSans, then Bitter live-added) would
+ * therefore be flaky: if [CrengineRenderInstrumentedTest] ran first, Bitter is already
+ * registered, and the assertion "Bitter not yet present" fails. Instead, the
+ * order-independent, real invariant is checked:
+ *  1. Boot (idempotent — no matter whether another class has already booted).
+ *  2. Load a valid TTF under a BRAND-NEW path at runtime
+ *     (`nativeAddFont` → true), and the face list afterwards contains the family
+ *     of the loaded font. This proves that `RegisterFont` works after boot.
+ *  3. A non-font path is benign: no crash, no loss of already registered
+ *     fonts (return stays true because the manager still holds fonts).
  */
 @RunWith(AndroidJUnit4::class)
 class NativeAddFontInstrumentedTest {
@@ -55,11 +55,11 @@ class NativeAddFontInstrumentedTest {
         return dir.absolutePath + "/"
     }
 
-    /** Idempotenter Boot — sicher, egal ob eine andere Test-Klasse schon gebootet hat. */
+    /** Idempotent boot — safe no matter whether another test class has already booted. */
     private fun bootFontManager() {
         val fontPaths = bundledFonts.map { copyAssetToFile(it).absolutePath }.toTypedArray()
         assertTrue(
-            "Font-Manager init liefert mindestens eine nutzbare Schrift",
+            "font manager init returns at least one usable font",
             CrengineNative.nativeInit(fontPaths, extractHyphDir()),
         )
     }
@@ -68,60 +68,60 @@ class NativeAddFontInstrumentedTest {
         CrengineNative.nativeFontFaces().split(RECORD_SEP).filter { it.isNotEmpty() }.toSet()
 
     @Test
-    fun add_font_registriert_eine_gueltige_ttf_zur_laufzeit() {
+    fun add_font_registers_a_valid_ttf_at_runtime() {
         bootFontManager()
 
-        // Brandneuer Pfad (nie beim Boot registriert) mit gültigem TTF-Inhalt.
+        // Brand-new path (never registered at boot) with valid TTF content.
         val newPath = copyAssetToFile("fonts/Bitter.ttf", targetName = "RuntimeAddedBitter.ttf").absolutePath
 
         val ok = CrengineNative.nativeAddFont(newPath)
-        assertTrue("nativeAddFont(gültige TTF) liefert true", ok)
+        assertTrue("nativeAddFont(valid TTF) returns true", ok)
 
         val facesAfter = faces()
-        assertTrue("Face-Liste nach Laufzeit-Add nicht leer, war $facesAfter", facesAfter.isNotEmpty())
-        // Die Familie der nachgeladenen Schrift ist zur Laufzeit erreichbar.
+        assertTrue("face list after runtime add not empty, was $facesAfter", facesAfter.isNotEmpty())
+        // The family of the loaded font is reachable at runtime.
         assertTrue(
-            "Familie 'Bitter' nach Laufzeit-Add registriert, vorhanden: $facesAfter",
+            "family 'Bitter' registered after runtime add, present: $facesAfter",
             facesAfter.contains("Bitter"),
         )
     }
 
     @Test
-    fun add_font_mit_ungueltigem_pfad_ist_benign() {
+    fun add_font_with_invalid_path_is_benign() {
         bootFontManager()
         val before = faces()
-        assertTrue("Vorbedingung: mindestens eine Schrift registriert", before.isNotEmpty())
+        assertTrue("precondition: at least one font registered", before.isNotEmpty())
 
-        // Kein Font: darf nicht crashen und keine bereits registrierten Schriften verlieren.
+        // Not a font: must not crash and must not lose already registered fonts.
         val bogus = File(context.cacheDir, "not-a-font.txt").apply { writeText("definitely not a font") }
         val ok = CrengineNative.nativeAddFont(bogus.absolutePath)
 
         assertTrue(
-            "nativeAddFont(Nicht-Font) bleibt true, weil der Manager weiter Schriften hält",
+            "nativeAddFont(non-font) stays true because the manager still holds fonts",
             ok,
         )
         val after = faces()
         assertTrue(
-            "kein Verlust registrierter Familien durch den fehlgeschlagenen Add " +
-                "(vorher=$before, nachher=$after)",
+            "no loss of registered families from the failed add " +
+                "(before=$before, after=$after)",
             after.containsAll(before),
         )
     }
 
     @Test
-    fun add_font_desselben_pfads_ist_benign_no_op() {
+    fun add_font_of_the_same_path_is_a_benign_no_op() {
         bootFontManager()
-        // DejaVuSans wurde beim Boot von genau diesem Pfad registriert; erneut über
-        // denselben Pfad nachzuladen ist ein benigner No-Op (RegisterFont -> false),
-        // der Rückgabewert bleibt true (Manager hält weiter Schriften).
+        // DejaVuSans was registered at boot from exactly this path; loading it again via
+        // the same path is a benign no-op (RegisterFont -> false),
+        // the return value stays true (manager still holds fonts).
         val samePath = copyAssetToFile("fonts/DejaVuSans.ttf").absolutePath
         val ok = CrengineNative.nativeAddFont(samePath)
-        assertTrue("erneuter Add desselben Pfads bleibt true (benign)", ok)
-        assertFalse("DejaVu Sans bleibt registriert", faces().isEmpty())
+        assertTrue("repeated add of the same path stays true (benign)", ok)
+        assertFalse("DejaVu Sans stays registered", faces().isEmpty())
     }
 
     private companion object {
-        /** Datensatz-Trennzeichen der nativen Serialisierung (ASCII Record-Separator). */
+        /** Record separator of the native serialization (ASCII record separator). */
         const val RECORD_SEP = '\u001E'
     }
 }

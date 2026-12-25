@@ -1,8 +1,8 @@
 #!/bin/bash
-# Seedet eine Komga-Instanz: claim Admin, erzeuge API-Key, lege Libraries an, warte auf Scan.
-# Gibt den API-Key auf STDOUT aus. Idempotent (Re-Seed-sicher): bereits geclaimte Instanz wird
-# übersprungen, vorhandene Libraries nicht doppelt angelegt, ein vorhandener "ci"-API-Key wird
-# vor dem Neuerzeugen gelöscht (Komga lehnt doppelte Key-Kommentare ab).
+# Seeds a Komga instance: claim admin, create an API key, create libraries, wait for the scan.
+# Prints the API key to STDOUT. Idempotent (re-seed safe): an already-claimed instance is
+# skipped, existing libraries are not created twice, an existing "ci" API key is
+# deleted before re-creating (Komga rejects duplicate key comments).
 set -euo pipefail
 
 readonly ADMIN_EMAIL="admin@ci.local"
@@ -16,26 +16,26 @@ wait_up() {
     if curl -fsS -m 3 "${base}/api/v1/claim" >/dev/null 2>&1; then return 0; fi
     sleep 2
   done
-  err "Komga unter ${base} nicht erreichbar"; return 1
+  err "Komga at ${base} not reachable"; return 1
 }
 
 claim_admin() {
   local base="$1"
   local claimed
   claimed="$(curl -fsS "${base}/api/v1/claim" | jq -r '.isClaimed')"
-  if [[ "${claimed}" == "true" ]]; then err "schon geclaimt: ${base}"; return 0; fi
+  if [[ "${claimed}" == "true" ]]; then err "already claimed: ${base}"; return 0; fi
   curl -fsS -X POST "${base}/api/v1/claim" \
     -H "X-Komga-Email: ${ADMIN_EMAIL}" \
     -H "X-Komga-Password: ${ADMIN_PASS}" >/dev/null
-  err "Admin geclaimt: ${base}"
+  err "Admin claimed: ${base}"
 }
 
 make_api_key() {
   local base="$1" id
-  # Vorhandene "ci"-Keys löschen: Komga lehnt einen doppelten Key-Kommentar mit HTTP 400 ab,
-  # sonst bräche jeder Re-Seed einer schon einmal geseedeten Instanz. So bleibt make_api_key
-  # idempotent und liefert immer einen frischen, brauchbaren Key (der Wert wird nur beim
-  # Anlegen einmalig zurückgegeben — Wiederverwenden eines alten Keys ist nicht möglich).
+  # Delete existing "ci" keys: Komga rejects a duplicate key comment with HTTP 400,
+  # otherwise every re-seed of an already-seeded instance would break. This keeps make_api_key
+  # idempotent and always returns a fresh, usable key (the value is only returned once at
+  # creation — reusing an old key is not possible).
   while IFS= read -r id; do
     [[ -n "${id}" ]] || continue
     curl -fsS -X DELETE "${base}/api/v2/users/me/api-keys/${id}" \
@@ -56,8 +56,8 @@ library_exists() {
 
 create_library() {
   local base="$1" name="$2" root="$3"
-  if library_exists "${base}" "${name}"; then err "Library '${name}' existiert"; return 0; fi
-  # LibraryCreationDto: alle Pflicht-Booleans müssen gesetzt sein.
+  if library_exists "${base}" "${name}"; then err "Library '${name}' exists"; return 0; fi
+  # LibraryCreationDto: all mandatory booleans must be set.
   curl -fsS -X POST "${base}/api/v1/libraries" \
     -u "${ADMIN_EMAIL}:${ADMIN_PASS}" \
     -H "Content-Type: application/json" \
@@ -71,7 +71,7 @@ create_library() {
       convertToCbz:false, emptyTrashAfterScan:false, hashFiles:true, hashKoreader:false,
       hashPages:false, analyzeDimensions:true, scanDirectoryExclusions:[]
     }')" >/dev/null
-  err "Library '${name}' angelegt (${root})"
+  err "Library '${name}' created (${root})"
 }
 
 wait_series_count() {
@@ -82,7 +82,7 @@ wait_series_count() {
     if [[ "${got}" -ge "${want}" ]]; then return 0; fi
     sleep 2
   done
-  err "Scan unvollständig unter ${base}: ${got}/${want} Serien"; return 1
+  err "Scan incomplete at ${base}: ${got}/${want} series"; return 1
 }
 
 # Usage: seed.sh <base-url> <want-series-total> <libName1> <libRoot1> [<libName2> <libRoot2> ...]
@@ -94,7 +94,7 @@ main() {
     create_library "${base}" "$1" "$2"; shift 2
   done
   wait_series_count "${base}" "${want}"
-  make_api_key "${base}"   # API-Key auf STDOUT
+  make_api_key "${base}"   # API key to STDOUT
 }
 
 main "$@"

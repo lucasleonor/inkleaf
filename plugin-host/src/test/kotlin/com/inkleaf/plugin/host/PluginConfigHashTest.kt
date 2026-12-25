@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class PluginConfigHashTest {
-    @Test fun `gleiche werte unabhängig der reihenfolge gleicher hash`() {
+    @Test fun `same values yield the same hash regardless of order`() {
         val a = PluginConfigHash.of(mapOf("url" to "x", "apiKey" to "y"))
         val b = PluginConfigHash.of(mapOf("apiKey" to "y", "url" to "x"))
         assertEquals(a, b)
@@ -16,6 +16,6 @@ class PluginConfigHashTest {
             PluginConfigHash.of(mapOf("url" to "b")),
         )
     }
-    @Test fun `leere config liefert stabilen hash`() =
+    @Test fun `empty config yields stable hash`() =
         assertEquals(PluginConfigHash.of(emptyMap()), PluginConfigHash.of(emptyMap()))
 }

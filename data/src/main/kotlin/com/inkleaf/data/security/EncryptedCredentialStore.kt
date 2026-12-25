@@ -7,24 +7,24 @@ import androidx.security.crypto.MasterKey
 import java.io.File
 
 /**
- * Speichert Geheimnisse in EncryptedSharedPreferences, verschlüsselt mit einem
- * Android-Keystore-MasterKey (AES256-GCM). Klartext-Secrets liegen nie auf Platte.
+ * Stores secrets in EncryptedSharedPreferences, encrypted with an
+ * Android Keystore master key (AES256-GCM). Plaintext secrets never hit the disk.
  *
- * Robustheit: Wenn das Keyset beim Start korrupt ist (z.B. nach einem Keystore-Reset
- * oder nach einer unvollständigen Migration), wird die Prefs-Datei gelöscht und einmalig
- * neu erstellt. Scheitert auch das, fällt der Store auf einen reinen **In-Memory-Speicher**
- * zurück (Secrets nur im RAM für die Session) — Credentials werden **niemals unverschlüsselt
- * auf Platte** geschrieben. Die App stürzt nicht ab; der Nutzer muss ggf. neu anmelden.
+ * Robustness: If the keyset is corrupt at startup (e.g. after a Keystore reset
+ * or after an incomplete migration), the prefs file is deleted and recreated
+ * once. If that also fails, the store falls back to a pure **in-memory store**
+ * (secrets only in RAM for the session) — credentials are **never written
+ * unencrypted to disk**. The app does not crash; the user may have to log in again.
  */
 class EncryptedCredentialStore(
     private val context: Context,
     private val prefsFileName: String = "komga-reader-secrets",
 ) : CredentialStore {
 
-    /** Verschlüsselte Prefs, oder null wenn Verschlüsselung nicht verfügbar ist. */
+    /** Encrypted prefs, or null when encryption is not available. */
     private val prefs: android.content.SharedPreferences? = openPrefs(isRetry = false)
 
-    /** Nur-RAM-Fallback, wenn [prefs] null ist — verlässt nie den Prozess. */
+    /** RAM-only fallback when [prefs] is null — never leaves the process. */
     private val memory = mutableMapOf<String, String>()
 
     private fun openPrefs(isRetry: Boolean): android.content.SharedPreferences? {
@@ -38,11 +38,11 @@ class EncryptedCredentialStore(
             )
         } catch (e: Exception) {
             if (isRetry) {
-                // KEIN Klartext-Fallback für Geheimnisse — nur RAM (kein Persistieren).
-                Log.e(TAG, "EncryptedSharedPreferences nicht verfügbar — Secrets nur im Speicher (keine Persistenz)", e)
+                // NO plaintext fallback for secrets — RAM only (no persisting).
+                Log.e(TAG, "EncryptedSharedPreferences not available — secrets only in memory (no persistence)", e)
                 null
             } else {
-                Log.w(TAG, "Keyset korrupt — lösche Prefs-Datei und versuche Neuanlage", e)
+                Log.w(TAG, "Keyset corrupt — deleting prefs file and retrying creation", e)
                 deletePrefsFile()
                 openPrefs(isRetry = true)
             }

@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 class UiPackParserThemeTest {
     private fun parse(json: String): UiPackSpec? = parseUiPackSpec(json, "pkg", "Name", manifestAbi = 2)
 
-    @Test fun `volle theme-sektion light+dark+typo`() {
+    @Test fun `full theme section light+dark+typo`() {
         val s = parse(
             """{"abiVersion":2,"theme":{"cornerRadius":16,"elevation":true,
                "typography":{"headlineWeight":700,"headlineTrackingEm":-0.02},
@@ -24,13 +24,13 @@ class UiPackParserThemeTest {
         assertEquals(-0.02f, s.theme!!.typography!!.headlineTrackingEm)
     }
 
-    @Test fun `nur dark - light bleibt null`() {
+    @Test fun `only dark - light stays null`() {
         val s = parse("""{"abiVersion":2,"theme":{"dark":{"background":"#15171C"}}}""")!!
         assertNull(s.theme!!.light)
         assertEquals("#15171C", s.theme!!.dark!!.background)
     }
 
-    @Test fun `legacy flach - theme bleibt null, accent gesetzt`() {
+    @Test fun `legacy flat - theme stays null, accent set`() {
         val s = parse("""{"abiVersion":2,"theme":{"accent":"#3D5AFE","cornerRadius":4}}""")!!
         assertNull(s.theme)
         assertEquals("#3D5AFE", s.accentHex)

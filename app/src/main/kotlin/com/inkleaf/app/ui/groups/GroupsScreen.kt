@@ -61,10 +61,10 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Shelf
 
 /**
- * Bibliotheken-Tab. Drei Ansichten über den geteilten [ViewModeToggle] (Liste · Kachel · große
- * Kachel, persistiert; Default Liste). Die Kachel-Mechanik kommt aus dem geteilten [CollageTile],
- * die Listen-Zeile aus [EntityListRow] (DRY mit den Sammlungen). Erstellen wird extern über
- * [showCreateDialog] (FAB in der Home-TopBar) ausgelöst; Bearbeiten je Eintrag.
+ * Libraries-Tab. Three Views over the shared [ViewModeToggle] (List · Tile · big
+ * Tile, persisted; Default List). The Tile-Mechanism comes out the shared [CollageTile],
+ * the Listen-Row out [EntityListRow] (DRY with the Collections). Create becomes extern over
+ * [showCreateDialog] (FAB in the Home-Top) triggered; Edit je Entry.
  */
 @Composable
 fun GroupsScreen(
@@ -87,7 +87,7 @@ fun GroupsScreen(
     LaunchedEffect(dialogOpen) {
         if (dialogOpen) viewModel.loadContainers()
     }
-    // Collage-Cover (erste 4 Titel je Bibliothek) nur für die Kachel-Ansichten laden.
+    // Collage-Cover (first 4 Title je Library) only for the Tile-Views load.
     LaunchedEffect(state.shelves, viewMode) {
         if (state.shelves.isNotEmpty() && viewMode != TileViewMode.LIST) viewModel.loadCovers()
     }
@@ -98,9 +98,9 @@ fun GroupsScreen(
         }
     } else {
         Column(modifier.fillMaxSize()) {
-            // Ansichts-Umschalter liegt in der Home-TopBar (rotierender Button rechts).
-            // Öffnen ist quellen-agnostisch: GroupBrowse löst die Regal-Quellen selbst auf
-            // (multi-source, inkl. Offline/lokal) — keine „aktive Quelle" nötig.
+            // View toggle sits in the home top bar (rotating button on the right).
+            // Opening is source-agnostic: GroupBrowse itself triggers the shelf sources
+            // (multi-source, incl. offline/local)  -  no "active source" necessary.
             val openGroup: (Shelf) -> Unit = { shelf -> onOpenGroup(shelf.id) }
             val cols = viewMode.columns
             if (cols == null) {
@@ -152,7 +152,7 @@ fun GroupsScreen(
     }
 }
 
-/** Bibliotheks-Kachel: geteiltes [CollageTile] mit Typ-Chip (oben links) + Aktionen (oben rechts). */
+/** Library-Tile: shared [CollageTile] with Type-Chip (top left) + Actions (top right). */
 @Composable
 private fun GroupTile(
     shelf: Shelf,
@@ -172,7 +172,7 @@ private fun GroupTile(
     )
 }
 
-/** Bibliotheks-Zeile (Listen-Ansicht): geteiltes [EntityListRow], Aktionen rechts. */
+/** Library-Row (Listen-View): shared [EntityListRow], Actions right. */
 @Composable
 private fun GroupListRow(
     shelf: Shelf,
@@ -192,7 +192,7 @@ private fun GroupListRow(
     )
 }
 
-/** Inhaltstyp-Chip oben links auf der Collage; opak für Kontrast über Covern. */
+/** Content-Chip top links on the Collage; opaque for Contrast over Covers. */
 @Composable
 private fun TypeChip(label: String, modifier: Modifier = Modifier) {
     Text(
@@ -207,8 +207,8 @@ private fun TypeChip(label: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Aktions-Ecke oben rechts: flache, opake Leiste mit Einstellungen + Löschen, die sich an die
- * Kachelecke schmiegt (nur innere Ecke gerundet) — E-Ink-flach, Hairline-Rand.
+ * Action-Corner top right: flat, opaque Bar with Settings + Delete, the itself to the
+ * Tile snug (only inner Corner rounded)  -  E-Ink-flat, Hairline-Rand.
  */
 @Composable
 private fun CornerActions(
@@ -230,7 +230,7 @@ private fun CornerActions(
     }
 }
 
-/** Einzel-Icon-Button (40 dp) — in der Kachelecke und als Listen-Zeilen-Aktion wiederverwendet. */
+/** Individual-Icon-Button (40 dp)  -  in the Tile and as Listen-Lines-Action reused. */
 @Composable
 private fun CornerAction(
     icon: ImageVector,
@@ -259,9 +259,9 @@ private fun LibraryEditDialog(
 ) {
     val s = LocalStrings.current
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
-    // Vorauswahl aus den ShelfSources des bestehenden Regals: eine Option ist gewählt, wenn ihre
-    // Quelle referenziert ist UND (der Container in deren containerIds liegt ODER die Option „ganze
-    // Quelle" ist und containerIds leer ist). Options laden asynchron → auf `options` gekeyt.
+    // Preselection out the ShelfSources the existing Shelf: a Option is selected, if their
+    // Source references are AND (the Container in whose containerIds lies OR the Option "whole
+    // Source" is and containerIds empty are). Options load asynchronous → on `options` keyed.
     val preselected = remember(existing?.id, options) {
         val byId = existing?.sources.orEmpty().associateBy { it.sourceId }
         options.filter { o ->
@@ -314,9 +314,9 @@ private fun LibraryEditDialog(
                 },
             )
         } else {
-            // Mehrfachauswahl als ChoiceRow-Liste (Häkchen = gewählt) — kein nacktes Material-Checkbox.
-            // Bei mehreren Quellen: je Quelle mit Containern eine Überschrift; eine „ganze Quelle"-Zeile
-            // trägt den Quellennamen selbst als Label (keine doppelte Überschrift).
+            // Multi-select as ChoiceRow-List (Checkmark = selected)  -  no naked Material-Checkbox.
+            // At several Sources: je Source with Containers a Heading; a "whole Source"-Row
+            // carries the Source itself as Label (no duplicate Heading).
             Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                 options.groupBy { it.sourceId }.forEach { (_, group) ->
                     if (multiSource && group.any { it.container != null }) {
@@ -337,8 +337,8 @@ private fun LibraryEditDialog(
             }
         }
         Spacer(Modifier.height(4.dp))
-        // Fallback-Typ: Einfachauswahl als ChoiceRow-Liste — fünf Optionen wären als Segmente
-        // auf E-Ink zu eng; vertikal ist konsistent mit der Bibliotheks-Liste darüber.
+        // Fallback-Type: Single as ChoiceRow-List  -  five Options would as Segments
+        // on E-Ink to tight; vertical are consistent with the Library-List ABOUT.
         FieldCaption(s.fallbackType)
         typeOptions.forEach { (type, label) ->
             ChoiceRow(

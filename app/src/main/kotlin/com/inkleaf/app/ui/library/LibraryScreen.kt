@@ -150,9 +150,9 @@ private fun BrowseTab(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
-                    // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
-                    // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
-                    // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
+                    // Top no Padding  -  Cover close direct to the Top an. Bottom the from the
+                    // overlaying Menubar reserved Free, so the last Row free stands;
+                    // the Grid itself fills until to Bottom and seems behind the Bar through.
                     modifier = modifier.padding(horizontal = 4.dp),
                     contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),

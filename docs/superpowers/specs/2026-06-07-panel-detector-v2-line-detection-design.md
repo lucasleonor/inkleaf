@@ -1,94 +1,94 @@
-# Panel-Detektor v2 — achsenparallele Rahmen-Linien + Bubble-Filter — Design-Spec
+# Panel detector v2 — axis-parallel frame lines + bubble filter — Design-Spec
 
-**Datum:** 2026-06-07
-**Status:** genehmigt (Brainstorming)
-**Bezug:** erweitert den Flood-Fill/CC-Detektor (`2026-06-07-robust-panel-detector-design.md`). Gehört zu
-[[komga-guided-comic-reader]], Branch `feat/guided-comic-reader`.
+**Date:** 2026-06-07
+**Status:** approved (brainstorming)
+**Reference:** extends the flood-fill/CC detector (`2026-06-07-robust-panel-detector-design.md`). Belongs to
+[[komga-guided-comic-reader]], branch `feat/guided-comic-reader`.
 
-## Problem (auf dem Gerät belegt)
+## Problem (evidenced on device)
 
-Der Flood-Fill-Detektor trennt nur über **weiße Gutter**. Schwarz-umrandete, eng aneinander liegende
-Panels (z. B. Red Hood) ohne Weißraum verschmelzen zu **seitenbreiten Querbändern** → `wN≈1.0` →
-`fitScale≈1` → „Zoom zeigt ganze Seite". Zusätzlich werden manche **Sprechblasen fälschlich als Panel**
-erkannt.
+The flood-fill detector only separates via **white gutters**. Black-bordered, tightly packed
+panels (e.g. Red Hood) without whitespace merge into **page-wide horizontal bands** → `wN≈1.0` →
+`fitScale≈1` → "zoom shows the whole page". Additionally, some **speech bubbles are wrongly detected
+as panels**.
 
-**Baseline-Messung** (aktueller Detektor, 300+ zufällige Seiten aus `/mnt/nas/Manga/Comics`,
-diverse Comics): **41 % der Seiten → 1 Panel (Fallback, kein Zoom)**, 59 % ≥2 Panels, Median 2,
-Ausreißer bis 24 Panels (Über-Segmentierung). Viele der 1-Panel-Seiten sind echte Splash/Cover, aber
-ein erheblicher Teil ist die Schwarz-Rahmen-Unter-Segmentierung.
+**Baseline measurement** (current detector, 300+ random pages from `/mnt/nas/Manga/Comics`,
+diverse comics): **41 % of pages → 1 panel (fallback, no zoom)**, 59 % ≥2 panels, median 2,
+outliers up to 24 panels (over-segmentation). Many of the 1-panel pages are real splash/covers, but
+a considerable part is the black-frame under-segmentation.
 
-## Ziel
+## Goal
 
-Panels auch ohne weiße Gutter zuverlässig trennen (schwarz-umrandete/dichte Layouts), Sprechblasen nie
-als Panel zählen, Über-Segmentierungs-Ausreißer reduzieren. **Interface unverändert:**
-`PanelDetector.detect(page, dir): List<PanelRect>`. Reines Kotlin, host-testbar.
+Separate panels reliably even without white gutters (black-bordered/dense layouts), never count speech bubbles
+as panels, reduce over-segmentation outliers. **Interface unchanged:**
+`PanelDetector.detect(page, dir): List<PanelRect>`. Pure Kotlin, host-testable.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Keine Voll-Winkel-Linienerkennung — nur **achsenparallel (0°/90°)**. Schräge Panels → Bounding-Box
-  (der Zoom ist ohnehin achsenparallel).
-- Keine ML/OpenCV.
-- Keine perfekte Trennung pathologischer Künstler-Layouts — solche Seiten dürfen auf Vollseite
-  zurückfallen (Degenerate-Guard), statt falsch zu zoomen.
+- No full-angle line detection — only **axis-parallel (0°/90°)**. Slanted panels → bounding box
+  (the zoom is axis-parallel anyway).
+- No ML/OpenCV.
+- No perfect separation of pathological artist layouts — such pages may fall back to full page
+  (degenerate guard) instead of zooming wrongly.
 
-## Algorithmus (Erweiterung der bestehenden Pipeline)
+## Algorithm (extension of the existing pipeline)
 
-Bestehend bleibt: Otsu-Binarisierung → Edge-Seed-Gutter-Flood → Connected-Components → Filter/Merge →
-Lesereihenfolge. **Neu** zwischen CC und Lesereihenfolge:
+Unchanged: Otsu binarization → edge-seed gutter flood → connected components → filter/merge →
+reading order. **New**, between CC and reading order:
 
-1. **Rahmen-Linien-Split** (`BorderLineSplit.kt`, pure): Für jede Komponente, die zu groß ist
-   (z. B. > 50 % Seitenbreite **und** > 50 % Seitenhöhe, oder seitenbreites Band), rekursiv nach
-   **starken durchgehenden achsenparallelen Rahmenlinien** suchen und dort schneiden:
-   - Kanten-/Tinten-Profil pro Zeile/Spalte **innerhalb** der Komponenten-Bbox (Sobel-ähnlicher
-     Gradient oder Dunkel-Dichte).
-   - Eine **horizontale Rahmenlinie** = ein Zeilenband, das über einen großen Anteil (z. B. ≥ 80 %)
-     der Komponentenbreite durchgehend dunkel/kantig ist (Hough-Akkumulator auf 0°). Vertikal analog (90°).
-   - Am stärksten Linie schneiden → zwei Sub-Rechtecke → rekursiv (Tiefe begrenzt, min-Panel-Größe).
-   - Trennt schwarz-umrandete Nachbar-Panels (geteilte Rahmenlinie wird erkannt und geschnitten).
+1. **Frame-line split** (`BorderLineSplit.kt`, pure): For each component that is too large
+   (e.g. > 50 % page width **and** > 50 % page height, or a page-wide band), recursively search for
+   **strong continuous axis-parallel frame lines** and cut there:
+   - Edge/ink profile per row/column **within** the component's bbox (Sobel-like
+     gradient or dark density).
+   - A **horizontal frame line** = a row band that is continuously dark/edgy over a large share (e.g. ≥ 80 %)
+     of the component's width (Hough accumulator at 0°). Vertical analogous (90°).
+   - Cut at the strongest line → two sub-rectangles → recurse (depth-limited, min panel size).
+   - Separates black-bordered neighbor panels (the shared frame line is detected and cut).
 
-2. **Sprechblasen-/False-Positive-Filter** (`PanelDetector`): Eine Box wird verworfen, wenn sie
-   **klein** (z. B. < 6 % Seitenfläche) **und vollständig in einer größeren Box enthalten** ist
-   (Blase = helle Insel im Panel) — zusätzlich zu min-Fläche-Filter und Contained-Merge. Optional:
-   sehr hohe Hintergrund-(Weiß-)Quote in der Box als zusätzliches Bubble-Indiz.
+2. **Speech-bubble/false-positive filter** (`PanelDetector`): A box is discarded when it is
+   **small** (e.g. < 6 % of page area) **and fully contained in a larger box**
+   (bubble = light island in the panel) — in addition to the min-area filter and contained merge. Optional:
+   very high background (white) ratio in the box as an additional bubble indicator.
 
-3. **Über-Segmentierung dämpfen:** zu kleine/zahlreiche Fragmente mergen bzw. verwerfen, damit
-   Ausreißer (24 Panels) verschwinden; deterministische Obergrenze pro Seite ist **kein** Muss, aber
-   Mini-Fragmente unter min-Fläche fliegen raus.
+3. **Dampen over-segmentation:** merge/discard too-small/numerous fragments so that
+   outliers (24 panels) disappear; a deterministic upper limit per page is **not** required, but
+   mini fragments below min-area are dropped.
 
-## Komponenten (Schnitt)
+## Components (cut)
 
-| Einheit | Datei (`guided-view`) | Aufgabe | pure? |
+| Unit | File (`guided-view`) | Task | pure? |
 |---|---|---|---|
-| `BorderLineSplit` (neu) | `BorderLineSplit.kt` | Komponente an H/V-Rahmenlinien rekursiv splitten | ja |
-| `PanelDetector` (erweitert) | `PanelDetector.kt` | Pipeline + Bubble-Filter + Split-Integration | ja |
-| bestehend | `ImageBinarization`/`GutterFill`/`RegionLabeling`/`ReadingOrder` | unverändert | ja |
+| `BorderLineSplit` (new) | `BorderLineSplit.kt` | recursively split a component at H/V frame lines | yes |
+| `PanelDetector` (extended) | `PanelDetector.kt` | pipeline + bubble filter + split integration | yes |
+| existing | `ImageBinarization`/`GutterFill`/`RegionLabeling`/`ReadingOrder` | unchanged | yes |
 
-`BorderLineSplit` braucht die binarisierte/Kanten-Info der Region → bekommt die `RenderedPage`
-(oder die Dunkel-Maske) + die Box, arbeitet darauf. Pure, host-testbar.
+`BorderLineSplit` needs the binarized/edge info of the region → gets the `RenderedPage`
+(or the dark mask) + the box, works on that. Pure, host-testable.
 
-## Validierung — Akzeptanz-Gate (300-Bilder-Stichprobe)
+## Validation — acceptance gate (300-image sample)
 
-`RealPageHarness` (erweitert/Skript): zieht **300 zufällige Seiten** aus `/mnt/nas/Manga/Comics`
-(jedes Comic angefasst, zufällige Innenseiten), auf ~1000px skaliert, in gitignored
-`guided-view/realpages/sample300/`. Detektor drauf → Overlays + **Statistik** (Panels/Seite-Verteilung,
-Fallback-Anteil, Ausreißer). **Vorher/Nachher:**
-- Vorher (Flood-Fill): 41 % Fallback.
-- Nachher-Ziel: deutlich weniger Fallback auf **echten** Mehr-Panel-Seiten, keine Blasen-FPs in der
-  Sichtprüfung, keine 20+-Ausreißer. (Echte Splash/Cover bleiben 1 Panel — korrekt.)
-- Manuelle Sichtprüfung einer Auswahl von Overlays (inkl. der Blasen-/Schwarz-Rahmen-Fälle).
+`RealPageHarness` (extended/script): pulls **300 random pages** from `/mnt/nas/Manga/Comics`
+(every comic touched, random inner pages), scaled to ~1000px, into gitignored
+`guided-view/realpages/sample300/`. Run the detector on them → overlays + **statistics** (panels/page distribution,
+fallback share, outliers). **Before/after:**
+- Before (flood-fill): 41 % fallback.
+- After goal: significantly less fallback on **real** multi-panel pages, no bubble FPs in the
+  visual check, no 20+ outliers. (Real splash/covers stay 1 panel — correct.)
+- Manual visual inspection of a selection of overlays (incl. the bubble/black-frame cases).
 
-## Tests (TDD, committed synthetisch)
+## Tests (test-driven, committed synthetic)
 
-- **Schwarz-umrandetes 2×2-Raster ohne Weißgutter** (Panels durch 4px dunkle Linien getrennt) → 4 Panels.
-- **Seitenbreites Band mit innerer vertikaler Rahmenlinie** → 2 Panels (Kernfall Red Hood).
-- **Sprechblase** (helle Insel mit „Text"-Tinte im Panel) → **kein** eigenes Panel.
-- **Weiß-Gutter-Raster** bleibt korrekt (keine Regression).
-- **Full-Bleed** bleibt erhalten.
-- `BorderLineSplit`-Unit-Tests: findet die stärkste H/V-Linie, schneidet korrekt, Rekursion terminiert,
-  splittet **nicht** bei fehlender klarer Linie (kein Über-Splitten von Artwork).
+- **Black-bordered 2×2 grid without white gutter** (panels separated by 4px dark lines) → 4 panels.
+- **Page-wide band with an inner vertical frame line** → 2 panels (core Red Hood case).
+- **Speech bubble** (light island with "text" ink inside the panel) → **no** own panel.
+- **White-gutter grid** stays correct (no regression).
+- **Full-bleed** stays preserved.
+- `BorderLineSplit` unit tests: finds the strongest H/V line, cuts correctly, recursion terminates,
+  does **not** split when no clear line is present (no over-splitting of artwork).
 
-## Aufräumen / Doku
+## Cleanup / docs
 
-- `komga-guided-comic-reader`-Skill um die Linien-Split-Stufe + Bubble-Filter ergänzen.
-- Der ursprünglich als YAGNI zurückgestellte „interne Split" wird hiermit umgesetzt (Begründung:
-  Gerätetest zeigte Schwarz-Rahmen-Unter-Segmentierung).
+- Extend the `komga-guided-comic-reader` skill with the line-split stage + bubble filter.
+- The "internal split" originally deferred as YAGNI is implemented here (rationale:
+  device test showed black-frame under-segmentation).

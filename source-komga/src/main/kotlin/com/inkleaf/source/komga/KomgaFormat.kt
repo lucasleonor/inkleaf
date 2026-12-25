@@ -3,9 +3,9 @@ package com.inkleaf.source.komga
 import com.inkleaf.domain.model.BookFormat
 
 /**
- * Bildet Komgas `mediaType` auf das interne [BookFormat] ab. CBR meldet je nach
- * RAR-Version Suffixe (`; version=5`), daher Präfix-Match. Fehlender/unbekannter
- * Typ wird als CBZ behandelt (häufigster Bild-Container).
+ * Maps Komga's `mediaType` to the internal [BookFormat]. CBR reports different
+ * suffixes depending on the RAR version (`; version=5`), hence prefix matching.
+ * Missing/unknown type is treated as CBZ (most common image container).
  */
 fun mediaTypeToFormat(mediaType: String): BookFormat = when {
     mediaType.startsWith("application/x-rar-compressed") -> BookFormat.CBR

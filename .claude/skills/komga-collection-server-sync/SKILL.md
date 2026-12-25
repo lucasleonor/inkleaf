@@ -3,105 +3,103 @@ name: komga-collection-server-sync
 description: Use when touching how collections (or any per-source data) sync between the Komga-Reader app and a server — CollectionSyncManager, planCollectionSync, pullOnlySync/fullSync, server connect/disconnect triggers, removeSource, the vanished-modal, member titles, or LWW conflict handling. Also when "unifying"/refactoring the sync entry points or making server removal "cleaner".
 ---
 
-# Komga Collections / Server-Sync — verbindliche Invarianten
+# Komga Collections / Server Sync — binding invariants
 
-Hält die Sync-Regeln fest, damit sie nicht versehentlich (oft als „DRY-Aufräumen" oder „sauberer
-Schnitt" getarnt) gebrochen werden. Gehört zu [[project-komga-eink-reader]]; setzt
-`architecture-seams.md` (Naht A) + `source-agnostic-integration.md` voraus.
+Keeps the sync rules fixed so they are not accidentally (often disguised as "DRY cleanup" or "cleaner
+cut") broken. Belongs to [[project-komga-eink-reader]]; presupposes
+`architecture-seams.md` (seam A) + `source-agnostic-integration.md`.
 
-## SyncCoordinator (Ist, 2026-06-11) — die zentrale Sync-/Discovery-Naht
+## SyncCoordinator (current, 2026-06-11) — the central sync/discovery seam
 
-`app/data/SyncCoordinator.kt` (@Singleton) bündelt **alle** Sync- und Discovery-Trigger.
-Call-Sites melden nur das Ereignis; der Koordinator entscheidet die Aktion. Das Gating
-(`aggressiveSyncAllowed`, jetzt in `app/data/SyncGating.kt`) liegt **im Koordinator** —
-kein ViewModel muss es selbst prüfen.
+`app/data/SyncCoordinator.kt` (@Singleton) bundles **all** sync and discovery triggers.
+Call sites only report the event; the coordinator decides the action. The gating
+(`aggressiveSyncAllowed`, now in `app/data/SyncGating.kt`) lies **in the coordinator** —
+no ViewModel has to check it itself.
 
-| Vertrag | Aktion | Aufgerufen aus |
+| Contract | Action | Called from |
 |---|---|---|
-| `onAppStart()` | latch-geschützt (einmal/Launch): `fullSync` + lokaler Plugin-Scan + 1× Repo-Fetch | `MainActivity` (`LaunchedEffect`) |
+| `onAppStart()` | latch-guarded (once/launch): `fullSync` + local plugin scan + 1× repo fetch | `MainActivity` (`LaunchedEffect`) |
 | `onServerChanged()` | `pullOnlySync()` | `SettingsViewModel.saveServer`, `PluginsViewModel.addPluginSource` |
-| `onManualReload()` | Repo-Fetch + lokaler Scan | PluginsViewModel „⟳ Reload" |
-| `onCollectionsTabEntered()` | `fullSync()` nur wenn `aggressiveSyncAllowed` | `CollectionsViewModel.syncOnTabOpen` |
+| `onManualReload()` | repo fetch + local scan | PluginsViewModel "⟳ Reload" |
+| `onCollectionsTabEntered()` | `fullSync()` only when `aggressiveSyncAllowed` | `CollectionsViewModel.syncOnTabOpen` |
 
-`CollectionSyncManager` bleibt der **Executor unter dem Koordinator** (unchanged): er kennt
-die Sync-Richtungen (`pullOnlySync`/`fullSync`) und `planCollectionSync`. Früher verstreute
-Einzel-Trigger (`syncOnceOnEnter`/`syncOnTabOpen` direkt in VMs, Server-Connect→direkter
-`pullOnlySync`, Plugin-Add→direkter `pullOnlySync`) rufen jetzt den Koordinator. Die
-Richtungs-Invarianten unten bleiben unverändert gültig.
+`CollectionSyncManager` stays the **executor under the coordinator** (unchanged): it knows
+the sync directions (`pullOnlySync`/`fullSync`) and `planCollectionSync`. Formerly scattered
+individual triggers (`syncOnceOnEnter`/`syncOnTabOpen` directly in VMs, server connect→direct
+`pullOnlySync`, plugin add→direct `pullOnlySync`) now call the coordinator. The
+direction invariants below remain valid unchanged.
 
-## Die fünf Invarianten
+## The five invariants
 
-### 1. Drei Sync-Events — NICHT eins. Sie sind keine Duplikation.
-Jedes Event erlaubt eine **andere Richtung**. Das ist Absicht, kein Versehen:
+### 1. Three sync events — NOT one. They are no duplication.
+Each event allows a **different direction**. That is intent, not an accident:
 
-| Event | Methode | Erlaubt |
+| Event | Method | Allows |
 |---|---|---|
-| **Connect** (Server hinzufügen/bearbeiten, `SettingsViewModel.saveServer`) | `SyncCoordinator.onServerChanged()` → `CollectionSyncManager.pullOnlySync()` (`allowPush=false`) | **nur Pull** (Discovery + Server-Overwrite). **Nie Push, kein vanished.** |
-| **Disconnect** (Server entfernen, `removeServer`) | `CollectionRepository.removeSource(sourceId)` | **nur lokales Löschen.** Nie Push, nie Pull, **nie** Server-seitig löschen. |
-| **Steady-state** (App-Start-Tab, „Sync"-Button, LCD-Tab-Open) | `SyncCoordinator.onAppStart()`/`onCollectionsTabEntered()` → `fullSync()` (`allowPush=true`) | bidirektional: push + pull + Discovery + vanished. |
+| **Connect** (add/edit server, `SettingsViewModel.saveServer`) | `SyncCoordinator.onServerChanged()` → `CollectionSyncManager.pullOnlySync()` (`allowPush=false`) | **pull only** (discovery + server-overwrite). **Never push, no vanished.** |
+| **Disconnect** (remove server, `removeServer`) | `CollectionRepository.removeSource(sourceId)` | **local delete only.** Never push, never pull, **never** delete server-side. |
+| **Steady-state** (app-start tab, "Sync" button, LCD tab open) | `SyncCoordinator.onAppStart()`/`onCollectionsTabEntered()` → `fullSync()` (`allowPush=true`) | bidirectional: push + pull + discovery + vanished. |
 
-**Connect = nur Pull**, weil sonst lokale Sammlungen auf einen frisch verbundenen Server gedrückt/
-dupliziert würden. Die `allowPush=false`-Trennung ist eine **explizite Garantie** — nicht „zufällig
-sicher, weil `pushLocal` bei neuer Quelle leer ist".
+**Connect = pull only**, because otherwise local collections would be pushed onto a freshly connected server/
+duplicated. The `allowPush=false` separation is an **explicit guarantee** — not "accidentally
+safe because `pushLocal` is empty for a new source".
 
-### 2. Disconnect ≠ Server-Löschung. Vanish ≠ Disconnect.
-- **Server entfernen** räumt nur **lokal** auf (`removeSource`): Member + Sync-Links der `sourceId`
-  weg, dadurch leere + von der Quelle berührte Sammlungen ganz weg; multi-source-Sammlungen behalten
-  die anderen Quellen. **Nichts geht an den Server.** Die Server-Sammlungen gehören dem Server/anderen
-  Geräten.
-- **Server-seitig löschen** (`deleteEverywhere` → `source.deleteCollection`) ist **ausschließlich** die
-  explizite, nutzer-bestätigte Aktion „Sammlung inkl. Server löschen" (`delete(serverToo=true)`). Nie
-  an Server-Entfernen koppeln.
-- **Vanished** = eine **noch verbundene** Quelle hat eine früher synchrone Sammlung server-seitig
-  verloren → `fullSync` gibt sie zurück → `EinkModal` mit Nutzer-Bestätigung („Hier behalten / Hier
-  auch löschen"). Das ist ein anderer Pfad als Server-Entfernen (still).
+### 2. Disconnect ≠ server deletion. Vanish ≠ disconnect.
+- **Removing a server** only cleans up **locally** (`removeSource`): members + sync links of the `sourceId`
+  gone, thereby collections that became empty + were touched by the source are removed entirely; multi-source collections
+  keep the other sources. **Nothing goes to the server.** The server collections belong to the server/other
+  devices.
+- **Deleting server-side** (`deleteEverywhere` → `source.deleteCollection`) is **exclusively** the
+  explicit, user-confirmed action "delete collection incl. server" (`delete(serverToo=true)`). Never
+  couple it to server removal.
+- **Vanished** = a **still connected** source has lost a previously synced collection server-side → `fullSync` returns it → `EinkModal` with user confirmation ("Keep here / Delete here
+  too"). That is a different path than server removal (silent).
 
-### 3. LWW pro (Sammlung, Quelle)-Link, in UTC.
-`planCollectionSync` vergleicht `remote.updatedAt` (Server `lastModifiedDate`, UTC-Epoch-Millis) gegen
-`link.updatedAt` (lokaler Sync-Link): Server neuer → `pullOverwrite`, sonst → `pushLocal` (Gleichstand
-→ lokal). Nach **jedem** Pull/Discovery wird `link.updatedAt` auf den Server-Zeitstempel re-ankert
-(`writeLink(updatedAt = serverUpdatedAt)`). Whole-Subset-LWW (kein 3-Wege-Merge — die Quelle hat
-Replace-Semantik, kein Basis-Snapshot). UTC-Parsing: `parseIsoUtcMillis` (no-offset = UTC), nie
+### 3. LWW per (collection, source) link, in UTC.
+`planCollectionSync` compares `remote.updatedAt` (server `lastModifiedDate`, UTC epoch millis) against
+`link.updatedAt` (local sync link): server newer → `pullOverwrite`, else → `pushLocal` (tie
+→ local). After **every** pull/discovery, `link.updatedAt` is re-anchored to the server timestamp
+(`writeLink(updatedAt = serverUpdatedAt)`). Whole-subset LWW (no 3-way merge — the source has
+replace semantics, no base snapshot). UTC parsing: `parseIsoUtcMillis` (no offset = UTC), never
 `LocalDateTime.parse`.
 
-### 4. Mitglieds-Identität = `(sourceId, remoteId)`. Keine interne ID.
-`CollectionMember` trägt `sourceId` + `remoteId` (+ `title` nur zur Anzeige). Dieses Paar **ist** der
-vollständige Link: Cover (`SourceCover(sourceId, remoteId)`), Öffnen (`series/{remoteId}/{sourceId}`)
-und Cleanup (`removeSource` keyed auf `sourceId`) laufen alle darüber. **Kein internes DB-Id-Feld** im
-Domain-Modell — das koppelte Navigation/Cover an lokalen DB-State und bräche die agnostische Naht.
+### 4. Member identity = `(sourceId, remoteId)`. No internal ID.
+`CollectionMember` carries `sourceId` + `remoteId` (+ `title` for display only). This pair **is** the
+complete link: cover (`SourceCover(sourceId, remoteId)`), open (`series/{remoteId}/{sourceId}`)
+and cleanup (`removeSource` keyed on `sourceId`) all run on it. **No internal DB id field** in the
+domain model — that coupled navigation/cover to local DB state and would break the agnostic seam.
 
-### 5. Titel über die Quelle auflösen + Altbestand heilen.
-Komgas `listCollections` liefert nur Member-**IDs**, keine Titel. Beim Sync den echten Titel über
-`BrowsableSource.seriesDetail(remoteId).title` auflösen (Discovery + neue Pull-Member). **Heilung:**
-bei jedem Sync für Member mit `title == remoteId` (Altbestand vor dem Fix) den echten Titel nachladen
-und über **`updateMemberTitles`** schreiben — **niemals** über `setMembers` (das nullt
-`remoteCollectionId` + setzt DIRTY → korrumpiert den Sync-Link).
+### 5. Resolve titles via the source + heal legacy data.
+Komga's `listCollections` returns only member **IDs**, no titles. During sync, resolve the real title via
+`BrowsableSource.seriesDetail(remoteId).title` (discovery + new pull members). **Healing:**
+on every sync, for members with `title == remoteId` (legacy data from before the fix), reload the real title
+and write it via **`updateMemberTitles`** — **never** via `setMembers` (that nulls
+`remoteCollectionId` + sets DIRTY → corrupts the sync link).
 
-## Rationalisierungs-Tabelle (sofort ablehnen)
+## Rationalization table (reject immediately)
 
-| Ausrede | Realität |
+| Excuse | Reality |
 |---|---|
-| „Zwei Sync-Einstiege (`pullOnlySync`/`fullSync`) sind verwirrende Duplikation — vereinheitlichen." | Sie kodieren **verschiedene erlaubte Richtungen**. Connect darf nicht pushen. Vereinheitlichen bricht die Garantie. |
-| „`fullSync` ist bei einer neuen Quelle eh pull-only, weil `pushLocal` leer ist." | Nicht garantiert (Namens-Kollision/Edge-Cases können pushen) und entfernt die **explizite** `allowPush=false`-Schranke — ein künftiger Change pusht dann beim Connect. Garantie muss explizit sein. |
-| „Sauberer Schnitt: Server entfernen soll auch die Server-Sammlungen löschen, damit nichts dangling bleibt." | **Destruktiv.** Die Server-Sammlungen gehören dem Server/anderen Geräten. Entfernen = nur lokales Cleanup. Server-Löschen ist die separate, nutzer-bestätigte Aktion. |
-| „Titel ist nur die ID — interne ID speichern und matchen." | `(sourceId, remoteId)` ist schon der Link. Titel über `seriesDetail` auflösen, kein zweites ID-Feld. |
-| „Titel-Heilung über `setMembers`." | `setMembers` nullt `remoteCollectionId` + dirtied den Link. Titel-only über `updateMemberTitles`. |
-| „Vanished-Modal beim Server-Entfernen anzeigen." | Server-Entfernen ist still (lokal). Modal ist nur für server-seitig **verschwundene** Sammlungen einer **verbundenen** Quelle. |
+| "Two sync entry points (`pullOnlySync`/`fullSync`) are confusing duplication — unify them." | They encode **different allowed directions**. Connect must not push. Unifying breaks the guarantee. |
+| "`fullSync` is pull-only for a new source anyway, because `pushLocal` is empty." | Not guaranteed (name collisions/edge cases can push) and removes the **explicit** `allowPush=false` barrier — a future change would then push on connect. The guarantee must be explicit. |
+| "Cleaner cut: removing a server should also delete the server collections so nothing dangles." | **Destructive.** The server collections belong to the server/other devices. Removal = local cleanup only. Server deletion is the separate, user-confirmed action. |
+| "Title is just the ID — store and match an internal ID." | `(sourceId, remoteId)` is already the link. Resolve titles via `seriesDetail`, no second ID field. |
+| "Title healing via `setMembers`." | `setMembers` nulls `remoteCollectionId` + dirties the link. Title-only via `updateMemberTitles`. |
+| "Show the vanished modal on server removal." | Server removal is silent (local). The modal is only for collections **vanished** server-side on a **connected** source. |
 
-## Red Flags — STOP
+## Red flags — STOP
 
-- `fullSync()` / irgendein Push aus `saveServer`/dem Connect-Pfad.
-- `source.deleteCollection`/`deleteEverywhere` an Server-Entfernen gekoppelt.
-- Die `allowPush=false`/`pullOnlySync`-Unterscheidung „aufgeräumt"/entfernt.
-- Internes ID-Feld an `CollectionMember`.
-- Member-Titel über `setMembers` statt `updateMemberTitles` aktualisiert.
-- „Server entfernt" und „Sammlung am Server verschwunden" als denselben Pfad behandelt.
+- `fullSync()` / any push from `saveServer`/the connect path.
+- `source.deleteCollection`/`deleteEverywhere` coupled to server removal.
+- The `allowPush=false`/`pullOnlySync` distinction "cleaned up"/removed.
+- Internal ID field on `CollectionMember`.
+- Member titles updated via `setMembers` instead of `updateMemberTitles`.
+- "Server removed" and "collection vanished on the server" treated as the same path.
 
-Jeder Punkt = eine Invariante verletzt. Den Buchstaben zu verletzen ist, den Geist zu verletzen.
+Each point = an invariant violated. Violating the letter is violating the spirit.
 
-## Bezug
-`architecture-seams.md` (Naht A: bidirektionaler Collections-Sync, `RemoteCollection.updatedAt` in
-`domain/model`), `source-agnostic-integration.md` (Quellen-Auflösung über `ActiveSource`),
-`eink-design-language.md` (Vanish-`EinkModal`). Domain-Geschwister: [[komga-viewer-type-resolution]],
+## See also
+`architecture-seams.md` (seam A: bidirectional collections sync, `RemoteCollection.updatedAt` in
+`domain/model`), `source-agnostic-integration.md` (source resolution via `ActiveSource`),
+`eink-design-language.md` (vanish `EinkModal`). Domain siblings: [[komga-viewer-type-resolution]],
 [[komga-guided-comic-reader]], [[komga-eink-color-filter]].
-</content>

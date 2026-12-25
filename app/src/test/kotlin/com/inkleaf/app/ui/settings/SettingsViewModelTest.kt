@@ -53,7 +53,7 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** Fängt die zuletzt gespeicherte Verbindung ein — nur [save] ist hier relevant. */
+    /** Captures the last saved connection — only [save] is relevant here. */
     private class CapturingServerRepository : ServerRepository {
         var saved: ServerConfig? = null
         override val configs: Flow<List<ServerConfig>> = flowOf(emptyList())
@@ -66,7 +66,7 @@ class SettingsViewModelTest {
     private fun registration(): SourceRegistration =
         SourceRegistration(SourceManager(), KomgaSourceProvider(), mockk(relaxed = true), mockk(relaxed = true))
 
-    /** No-Op-Koordinator — Tests prüfen nicht den Sync-Trigger, nur die Server-Persistenz. */
+    /** No-op coordinator — tests do not check the sync trigger, only the server persistence. */
     private fun noOpCoordinator(): SyncCoordinator =
         SyncCoordinator(
             fullSync = { emptyList() },
@@ -124,28 +124,28 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `saveServer mit id 0 speichert eine neue Verbindung mit id 0`() = runTest {
+    fun `saveServer with id 0 saves a new connection with id 0`() = runTest {
         val repo = CapturingServerRepository()
         val vm = viewModel(repo)
 
-        vm.saveServer("Heim", "http://h", "", "", "", SourceKind.KOMGA, id = 0)
+        vm.saveServer("Home", "http://h", "", "", "", SourceKind.KOMGA, id = 0)
 
         assertEquals(0L, repo.saved?.id)
-        assertEquals("Heim", repo.saved?.name)
+        assertEquals("Home", repo.saved?.name)
     }
 
     @Test
-    fun `saveServer mit id 7 speichert die bearbeitete Verbindung mit id 7`() = runTest {
+    fun `saveServer with id 7 saves the edited connection with id 7`() = runTest {
         val repo = CapturingServerRepository()
         val vm = viewModel(repo)
 
-        vm.saveServer("Heim", "http://h", "", "", "", SourceKind.KOMGA, id = 7L)
+        vm.saveServer("Home", "http://h", "", "", "", SourceKind.KOMGA, id = 7L)
 
         assertEquals(7L, repo.saved?.id)
     }
 
     @Test
-    fun `Novel-Setter delegieren an das SettingsRepository`() = runTest {
+    fun `novel setters delegate to the SettingsRepository`() = runTest {
         val repo = CapturingSettingsRepository()
         val vm = viewModel(repo)
 
@@ -167,7 +167,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Novel-Werte spiegeln die Flows des SettingsRepository`() = runTest {
+    fun `novel values mirror the flows of the SettingsRepository`() = runTest {
         val repo = CapturingSettingsRepository(
             fontSizeEm = 1.6f,
             lineHeight = 1.2f,
@@ -189,7 +189,7 @@ class SettingsViewModelTest {
     }
 }
 
-/** Minimal-Stub: alle Flows mit Default-Werten, Setter sind No-Ops — das VM liest nur beim Konstruieren. */
+/** Minimal stub: all flows with default values, setters are no-ops — the VM only reads on construction. */
 private class StubSettingsRepository : SettingsRepository {
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override val language: Flow<String> = flowOf("de")
@@ -260,8 +260,8 @@ private class StubSettingsRepository : SettingsRepository {
 }
 
 /**
- * Fängt die Novel-Setter ein und liefert konfigurierbare Novel-Flow-Werte — prüft, dass das VM
- * die 7 Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
+ * Captures the novel setters and provides configurable novel flow values — checks that the VM
+ * mirrors the 7 settings and passes its setters through cleanly. Remaining flows = defaults.
  */
 private class CapturingSettingsRepository(
     fontSizeEm: Float = 1.0f,
@@ -348,7 +348,7 @@ private class CapturingSettingsRepository(
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
 }
 
-/** Minimal-Stub: leere Sammlungen; Schreib-Operationen werden in diesen Tests nicht ausgeübt. */
+/** Minimal stub: empty collections; write operations are not exercised in these tests. */
 private class StubCollectionRepository : CollectionRepository {
     override val collections: Flow<List<UserCollection>> = flowOf(emptyList())
     override fun syncLinks(collectionId: Long): Flow<List<CollectionSyncLink>> = flowOf(emptyList())
@@ -371,7 +371,7 @@ private class StubReadingStatsRepository : ReadingStatsRepository {
         flowOf(ReadingStats())
 }
 
-/** Minimal-Stub: aktives Profil ist OFF; Schreib-Operationen werden im Test nicht ausgeübt. */
+/** Minimal stub: active profile is OFF; write operations are not exercised in the test. */
 private class StubColorProfileRepository : ColorProfileRepository {
     override fun observeAll(): Flow<List<ColorProfile>> = flowOf(emptyList())
     override fun observeActive(): Flow<ColorProfile> = flowOf(ColorProfile.OFF)

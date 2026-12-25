@@ -2,7 +2,7 @@ package com.inkleaf.plugin.host
 
 import java.security.MessageDigest
 
-/** Deterministischer, reihenfolge-unabhängiger Hash der Config-Werte (für SourceId-Namespace). */
+/** Deterministic, order-independent hash of the config values (for the SourceId namespace). */
 object PluginConfigHash {
     fun of(config: Map<String, String>): String {
         val canonical = config.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }

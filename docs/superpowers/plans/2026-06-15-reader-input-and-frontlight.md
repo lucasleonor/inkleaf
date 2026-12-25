@@ -61,7 +61,7 @@ Expected: FAIL — `PressKind` unresolved / `press` not a member.
 In `EinkController.kt`, replace the `ButtonEvent` line (currently `data class ButtonEvent(val button: HardwareButton)`) and add the enum above it:
 
 ```kotlin
-/** Physische Geräte-Taste. */
+/** Physical device button. */
 enum class HardwareButton { PAGE_NEXT, PAGE_PREV, VOLUME_UP, VOLUME_DOWN }
 
 /** Press duration class, so a held button can mean a different action than a tap. */
@@ -932,18 +932,18 @@ git commit -m "feat(reader): edge-swipe frontlight strips + brightness bar in sc
 
 **Files:**
 - Modify: `docs/superpowers/specs/2026-06-14-reader-input-and-frontlight-design.md` (replace the ReaderTapZones `EdgeSwipe` approach with the host edge-strip approach actually built)
-- Modify: `CLAUDE.md` (Naht B: `ButtonEvent.press`, real `refresh`, frontlight capability)
-- Modify: `.claude/rules/architecture-seams.md` (same Naht B notes)
+- Modify: `CLAUDE.md` (seam B: `ButtonEvent.press`, real `refresh`, frontlight capability)
+- Modify: `.claude/rules/architecture-seams.md` (same seam B notes)
 
 - [ ] **Step 1: Update the spec** — in section "2. Touch gesture", replace the `ReaderTapZones.EdgeSwipe` design with: brightness lives entirely in `DefaultReaderScaffold` as two thin capability-gated edge strips + a host-rendered bar (kept out of `ReaderTapZones` so it cannot steal `HorizontalPager` swipes). Note `ReaderTapZones` was left unchanged.
 
-- [ ] **Step 2: Update CLAUDE.md + architecture-seams.md** — under Naht B add a dated (2026-06-15) entry: `ButtonEvent` carries `PressKind`; `MainActivity` classifies short/long volume presses; long VOLUME_UP = Home, long VOLUME_DOWN = manual GC full refresh via `EinkContextController.manualFullRefresh()` (Onyx `refresh()` now real for `RefreshMode.FULL`); frontlight is a new `EinkController` capability (`setBrightness`/`brightness` + `EinkCapabilities.brightnessRange`, NoOp inert) surfaced as host-rendered edge strips/bar in `DefaultReaderScaffold`. State it agnostic: NoOp emits no LONG and advertises no `brightnessRange`.
+- [ ] **Step 2: Update CLAUDE.md + architecture-seams.md** — under seam B add a dated (2026-06-15) entry: `ButtonEvent` carries `PressKind`; `MainActivity` classifies short/long volume presses; long VOLUME_UP = Home, long VOLUME_DOWN = manual GC full refresh via `EinkContextController.manualFullRefresh()` (Onyx `refresh()` now real for `RefreshMode.FULL`); frontlight is a new `EinkController` capability (`setBrightness`/`brightness` + `EinkCapabilities.brightnessRange`, NoOp inert) surfaced as host-rendered edge strips/bar in `DefaultReaderScaffold`. State it agnostic: NoOp emits no LONG and advertises no `brightnessRange`.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-06-14-reader-input-and-frontlight-design.md CLAUDE.md .claude/rules/architecture-seams.md
-git commit -m "docs: sync reader input + frontlight seam changes (Naht B)"
+git commit -m "docs: sync reader input + frontlight seam changes (seam B)"
 ```
 
 ---

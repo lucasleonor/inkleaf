@@ -3,18 +3,18 @@ package com.inkleaf.ui.icons
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
- * Zentrale Icon-Registry (Single Source of Truth). Die UI nutzt **nur** `AppIcons.*` —
- * nie `LucideIcons.*` oder `androidx.compose.material.icons.*` direkt. Namen sind
- * **semantisch** (Zweck), nicht nach Glyph benannt: so kann der konkrete Glyph zentral
- * getauscht werden, ohne Aufruf-Stellen anzufassen.
+ * Central icon registry (single source of truth). The UI uses **only** `AppIcons.*` —
+ * never `LucideIcons.*` or `androidx.compose.material.icons.*` directly. Names are
+ * **semantic** (purpose), not named after the glyph: so the concrete glyph can be
+ * swapped centrally without touching call sites.
  *
- * Jede Property delegiert über [ActiveIconPack]/[IconKey] an das **aktive Icon-Pack**
- * (Default = [DefaultIconPack], die heutige Lucide-Zuordnung). Ein Pack kann die Glyphen
- * app-weit ersetzen, ohne diese Call-Sites zu berühren.
+ * Each property delegates via [ActiveIconPack]/[IconKey] to the **active icon pack**
+ * (default = [DefaultIconPack], today's Lucide mapping). A pack can replace the glyphs
+ * app-wide without touching these call sites.
  *
- * Neuer Bedarf: einen [IconKey] ergänzen, das Mapping in [DefaultIconPack] hinzufügen und
- * hier eine delegierende Property anlegen (fehlt der Glyph, in `tools/icons/icon-set.mjs`
- * ergänzen und `npm run generate`).
+ * New need: add an [IconKey], add the mapping in [DefaultIconPack] and
+ * add a delegating property here (if the glyph is missing, add it in `tools/icons/icon-set.mjs`
+ * and run `npm run generate`).
  */
 object AppIcons {
     val Close: ImageVector get() = ActiveIconPack.resolve(IconKey.Close)
@@ -42,12 +42,12 @@ object AppIcons {
     val Stop: ImageVector get() = ActiveIconPack.resolve(IconKey.Stop)
     val GridView: ImageVector get() = ActiveIconPack.resolve(IconKey.GridView)
 
-    /** Größeres Cover-Gitter (3er-Raster) — Drittstufe des Ansichts-Umschalters. */
+    /** Larger cover grid (3-column) — third step of the view switcher. */
     val LargeGridView: ImageVector get() = ActiveIconPack.resolve(IconKey.LargeGridView)
     val ListView: ImageVector get() = ActiveIconPack.resolve(IconKey.ListView)
     val Bookmark: ImageVector get() = ActiveIconPack.resolve(IconKey.Bookmark)
 
-    /** Aktiv-Zustand des Lesezeichens: gefüllt, wenn das Werk in mindestens einer Collection liegt. */
+    /** Active state of the bookmark: filled when the work is in at least one collection. */
     val BookmarkFilled: ImageVector get() = ActiveIconPack.resolve(IconKey.BookmarkFilled)
     val Library: ImageVector get() = ActiveIconPack.resolve(IconKey.Library)
     val Groups: ImageVector get() = ActiveIconPack.resolve(IconKey.Groups)

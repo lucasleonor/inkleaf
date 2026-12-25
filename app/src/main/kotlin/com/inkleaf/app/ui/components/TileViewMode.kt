@@ -30,9 +30,9 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
 
 /**
- * Drei Anzeigemodi für die Sammlungen-/Bibliotheken-Listen — geteilt (DRY), damit beide Tabs
- * dieselbe Mechanik nutzen. [columns] = `null` für die Zeilenliste, sonst die Spaltenzahl des
- * Cover-Gitters (Kachel = dichteres 4er-Raster, große Kachel = 3er-Raster).
+ * Three Display for the Collections-/Libraries-Listen  -  shared (DRY), so both Tabs
+ * same Mechanism use. [columns] = `null` for the Line, otherwise the Number the
+ * Cover-Grid (Tile = denser 4it-Grid, big Tile = 3it-Grid).
  */
 enum class TileViewMode(val columns: Int?) {
     LIST(null),
@@ -40,11 +40,11 @@ enum class TileViewMode(val columns: Int?) {
     LARGE_TILE(3),
 }
 
-/** Sicheres Parsen des persistierten Strings; unbekannt fällt auf [fallback]. */
+/** Safe Parse the persisted Strings; unknown falls on [fallback]. */
 fun tileViewModeOf(value: String?, fallback: TileViewMode): TileViewMode =
     runCatching { value?.let { TileViewMode.valueOf(it) } }.getOrNull() ?: fallback
 
-/** Nächster Modus im Rotations-Zyklus Liste → Kachel → große Kachel → Liste. */
+/** Next Mode in Rotations-Cycle List → Tile → big Tile → List. */
 fun TileViewMode.next(): TileViewMode = when (this) {
     TileViewMode.LIST -> TileViewMode.TILE
     TileViewMode.TILE -> TileViewMode.LARGE_TILE
@@ -52,9 +52,9 @@ fun TileViewMode.next(): TileViewMode = when (this) {
 }
 
 /**
- * **Ein** Umschalt-Button (wie der Listen/Gitter-Toggle in den Buch-Details), der die drei Ansichten
- * durchrotiert: zeigt das Icon des **aktuellen** Modus, ein Tipp schaltet auf den nächsten. Für die
- * Top-Bar (kompakt, neutrale Chrome — kein Dauer-Akzent).
+ * **A** Toggle-Button (how the Listen/Gitter-Toggle in the Book-Details), the the three Views
+ * rotated: shows the Icon the **current** Mode, a Tip switches on the next. For the
+ * Top-Bar (compact, neutral Chrome  -  no Duration-Accent).
  */
 @Composable
 fun RotatingViewModeButton(
@@ -75,10 +75,10 @@ fun RotatingViewModeButton(
 }
 
 /**
- * Cover-dominierte Kachel mit 2×2-Collage der ersten vier Mitglieder-Cover, Hairline-Rahmen und
- * Titelband unten ([TileTitleBand]) — **die geteilte Tile-Mechanik** für Bibliotheken **und**
- * Sammlungen (DRY, eine Stelle). Optionale Overlays [topStart] (z. B. Typ-Chip) und [topEnd]
- * (z. B. Aktionen) liegen in den oberen Ecken.
+ * Cover-dominated Tile with 2×2-Collage the first four Members-Cover, Hairline-Frame and
+ * Title bottom ([TileTitleBand])  -  **the shared Tile-Mechanism** for Libraries **and**
+ * Collections (DRY, in one place). Optional Overlays [topStart] (e.g. Type-Chip) and [topEnd]
+ * (e.g. Actions) lie in the upper Corners.
  */
 @Composable
 fun CollageTile(
@@ -104,8 +104,8 @@ fun CollageTile(
 }
 
 /**
- * 2×2-Collage der ersten vier Cover. Fehlende Slots bleiben ruhige Flächen — bei 1–3 Mitgliedern
- * wird stets das Vierer-Raster gezeigt. Geteilt zwischen Bibliotheks- und Sammlungs-Kacheln.
+ * 2×2-Collage the first four Cover. Missing Slots stay calm Areas  -  at 1-3 Members
+ * becomes stets the Quartet-Grid shown. Shared between Library- and Collection-Tiles.
  */
 @Composable
 fun CompositeCover(covers: List<SourceCover>) {
@@ -124,9 +124,9 @@ fun CompositeCover(covers: List<SourceCover>) {
 }
 
 /**
- * Geteilte **Listen-Zeile** (DRY aus den Sammlungen): Hairline-Rahmen, Titel + optionaler
- * Untertitel links, optionaler [trailing]-Slot rechts (Badge/Aktionen). Für die Listen-Ansicht
- * von Bibliotheken **und** Sammlungen.
+ * Shared **Listen-Row** (DRY out the Collections): Hairline-Frame, Title + optional
+ * Subtitle links, optional [trailing]-Slot right (Badge/Actions). For the Listen-View
+ * from Libraries **and** Collections.
  */
 @Composable
 fun EntityListRow(

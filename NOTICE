@@ -1,38 +1,38 @@
 Komga E-Ink Reader
 Copyright (C) 2026 Gabriel Graf
 
-Lizenziert unter AGPL-3.0-or-later (siehe LICENSE).
+Licensed under AGPL-3.0-or-later (see LICENSE).
 
-Drittsoftware:
-- MuPDF (Render-Engine, cbz/cbr/pdf/epub) — AGPL-3.0, Artifex Software Inc.
-  https://mupdf.com  — Diese App nutzt MuPDF via JNI; deshalb ist die App AGPL.
-- Lucide (Icons) — ISC, Lucide Contributors.
-  https://github.com/lucide-icons/lucide — als ImageVectors generiert via tools/icons, Stroke E-Ink-getunt.
-- crengine-ng (EPUB-Reflow-Engine, render-crengine) — GPL-2.0-or-later, coolreader-ng.
-  https://gitlab.com/coolreader-ng/crengine-ng — via JNI; arm64-v8a cross-kompiliert (siehe render-crengine/native/PROVENANCE.md).
-- LxReader (JNI-Bitmap-Bridge in render-crengine/src/main/cpp) — GPL-3.0-or-later, Aleksey Chernov, basierend auf CoolReader (Vadim Lopatin).
+Third-party software:
+- MuPDF (render engine, cbz/cbr/pdf/epub) — AGPL-3.0, Artifex Software Inc.
+  https://mupdf.com  — This app uses MuPDF via JNI; therefore the app is AGPL.
+- Lucide (icons) — ISC, Lucide Contributors.
+  https://github.com/lucide-icons/lucide — generated as ImageVectors via tools/icons, stroke tuned for E-Ink.
+- crengine-ng (EPUB reflow engine, render-crengine) — GPL-2.0-or-later, coolreader-ng.
+  https://gitlab.com/coolreader-ng/crengine-ng — via JNI; cross-compiled for arm64-v8a (see render-crengine/native/PROVENANCE.md).
+- LxReader (JNI bitmap bridge in render-crengine/src/main/cpp) — GPL-3.0-or-later, Aleksey Chernov, based on CoolReader (Vadim Lopatin).
   https://gitlab.com/coolreader-ng/lxreader
-- multiplatform-markdown-renderer (Markdown-Render im Plugin-Info-Modal) — Apache-2.0, Mike Penz.
-  https://github.com/mikepenz/multiplatform-markdown-renderer — enthält Teile unter MIT (Copyright 2021 Erik Hellman); Remote-Bilder via Coil (Apache-2.0).
-- comic-cutter (Comic-Panel-Erkennung, geführter Comic-Reader: comic-cutter-jvm + comic-cutter-onnx-jvm) — AGPL-3.0, Gabriel Graf.
-  https://github.com/Gabriel-Graf/ComicCutter — reiner Kotlin/JVM-Detektor (geometrisch) + optionaler ONNX-ML-Detektor; ersetzt das frühere In-Tree-Modul guided-view.
-- ONNX Runtime (onnxruntime-android, ML-Laufzeit für die Panel-Modell-Detektion) — MIT, Microsoft.
+- multiplatform-markdown-renderer (markdown rendering in the plugin info modal) — Apache-2.0, Mike Penz.
+  https://github.com/mikepenz/multiplatform-markdown-renderer — contains parts under MIT (Copyright 2021 Erik Hellman); remote images via Coil (Apache-2.0).
+- comic-cutter (comic panel detection, guided comic reader: comic-cutter-jvm + comic-cutter-onnx-jvm) — AGPL-3.0, Gabriel Graf.
+  https://github.com/Gabriel-Graf/ComicCutter — pure Kotlin/JVM detector (geometric) + optional ONNX ML detector; replaces the former in-tree module guided-view.
+- ONNX Runtime (onnxruntime-android, ML runtime for panel-model detection) — MIT, Microsoft.
   https://github.com/microsoft/onnxruntime
 
-Gebündelte Lese-Schriften (app/src/main/assets/fonts/):
-- DejaVu Sans 2.37 (Sans-Lese-Schrift) — Bitstream-Vera-Lizenz (permissiv, kein Copyleft), DejaVu-Fonts-Projekt.
+Bundled reading fonts (app/src/main/assets/fonts/):
+- DejaVu Sans 2.37 (sans reading font) — Bitstream Vera license (permissive, no copyleft), DejaVu Fonts project.
   https://dejavu-fonts.github.io
-- Literata 3.103 (Serif-Lese-Schrift) — OFL-1.1, The Literata Project Authors.
-  https://github.com/google/fonts/tree/main/ofl/literata — Lizenztext: assets/fonts/licenses/Literata-OFL.txt
-- Bitter 3.021 (Slab-Serif-Lese-Schrift) — OFL-1.1, The Bitter Project Authors.
-  https://github.com/google/fonts/tree/main/ofl/bitter — Lizenztext: assets/fonts/licenses/Bitter-OFL.txt
-- Lobster Two (Schreibschrift für den „Power Off"-Schriftzug auf dem Abschaltbild) — OFL-1.1, Pablo Impallari.
-  https://github.com/google/fonts/tree/main/ofl/lobstertwo — Lizenztext: assets/fonts/licenses/LobsterTwo-OFL.txt
+- Literata 3.103 (serif reading font) — OFL-1.1, The Literata Project Authors.
+  https://github.com/google/fonts/tree/main/ofl/literata — license text: assets/fonts/licenses/Literata-OFL.txt
+- Bitter 3.021 (slab-serif reading font) — OFL-1.1, The Bitter Project Authors.
+  https://github.com/google/fonts/tree/main/ofl/bitter — license text: assets/fonts/licenses/Bitter-OFL.txt
+- Lobster Two (script font for the "Power Off" lettering on the shutdown screen) — OFL-1.1, Pablo Impallari.
+  https://github.com/google/fonts/tree/main/ofl/lobstertwo — license text: assets/fonts/licenses/LobsterTwo-OFL.txt
 
-Gebündelte Silbentrennungs-Muster (app/src/main/assets/hyph/), aus dem hyph-utf8/TeX-Hyphenation-Paket (via crengine-ng nach .pattern konvertiert):
-- hyph-de-1996.pattern (Deutsch, reformiert 2006) — MIT.
+Bundled hyphenation patterns (app/src/main/assets/hyph/), from the hyph-utf8/TeX hyphenation package (converted to .pattern via crengine-ng):
+- hyph-de-1996.pattern (German, reformed 2006) — MIT.
   https://github.com/hyphenation/tex-hyphen
-- hyph-en-us.pattern (US-Englisch) — permissiv/royalty-free (Knuth/Liang).
+- hyph-en-us.pattern (US English) — permissive/royalty-free (Knuth/Liang).
   https://github.com/hyphenation/tex-hyphen
 
-Provenance/Details: render-crengine/native/PROVENANCE.md.
+Provenance/details: render-crengine/native/PROVENANCE.md.

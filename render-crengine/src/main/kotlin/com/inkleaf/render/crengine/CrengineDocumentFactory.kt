@@ -8,22 +8,22 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * crengine-ng-Implementierung von [ReflowableDocumentFactory] (Naht B). Sie kapselt
- * zwei Dinge, die das `app`-Modul nicht kennen soll:
+ * crengine-ng implementation of [ReflowableDocumentFactory] (seam B). It encapsulates
+ * two things the `app` module should not know about:
  *
- *  1. den **prozessweiten, genau einmaligen** Engine-Bootstrap (Font-Manager +
- *     Trennmuster) via [CrengineNative.nativeInit] — der native Font-Manager ist ein
- *     C++-Prozess-Singleton, doppelte Initialisierung wäre undefiniertes Verhalten;
- *  2. das Öffnen eines [CrengineDocument] aus Bytes für eine Viewport-Geometrie.
+ *  1. the **process-wide, exactly-once** engine bootstrap (font manager +
+ *     hyphenation patterns) via [CrengineNative.nativeInit] — the native font manager is a
+ *     C++ process singleton, double initialization would be undefined behavior;
+ *  2. opening a [CrengineDocument] from bytes for a viewport geometry.
  *
- * Der Bootstrap läuft beim ersten [open] und ist über [AtomicBoolean.compareAndSet]
- * **exakt einmal** — auch wenn mehrere Threads gleichzeitig öffnen (kein Check-then-Act).
+ * The bootstrap runs on the first [open] and is **exactly once** via
+ * [AtomicBoolean.compareAndSet] — even when several threads open concurrently (no check-then-act).
  */
 class CrengineDocumentFactory(
     private val context: Context,
 ) : ReflowableDocumentFactory {
 
-    /** true, sobald der prozessweite Font-Manager-Bootstrap durchgelaufen ist. */
+    /** true once the process-wide font-manager bootstrap has run. */
     private val fontManagerReady = AtomicBoolean(false)
 
     // Plugin font paths registered before the (single) nativeInit boot; flushed in ensureFontManager().
@@ -81,9 +81,9 @@ class CrengineDocumentFactory(
     }
 
     /**
-     * Entpackt die `.pattern`-Wörterbücher in ein eigenes Cache-Verzeichnis und liefert
-     * dessen Pfad **mit abschließendem '/'** zurück — crengine-ng erkennt ein Verzeichnis
-     * (statt Archiv) nur am Trailing-Slash.
+     * Extracts the `.pattern` dictionaries into their own cache directory and returns
+     * its path **with a trailing '/'** — crengine-ng recognizes a directory
+     * (as opposed to an archive) only by the trailing slash.
      */
     private fun extractHyphenationPatterns(): String {
         val hyphDir = File(context.cacheDir, "hyph").apply { mkdirs() }
@@ -93,7 +93,7 @@ class CrengineDocumentFactory(
         return hyphDir.absolutePath + "/"
     }
 
-    /** Kopiert ein Asset einmalig in [targetDir] (nach Basisnamen) und liefert die Datei. */
+    /** Copies an asset once into [targetDir] (by base name) and returns the file. */
     private fun extractAsset(asset: String, targetDir: File): File {
         val out = File(targetDir, asset.substringAfterLast('/'))
         if (!out.exists()) {

@@ -109,7 +109,7 @@ in the `app/data` wiring layer — never in a ViewModel, a UI file, or `domain`.
   `pendingFontPaths` (flushed into the single `nativeInit`) and registers live post‑boot via the
   JNI `CrengineNative.nativeAddFont` → `fontMan->RegisterFont`. Font plugins (see below) install
   TTFs at runtime, no app restart.
-- **Novel word bookmarks (Ist 2026-06-15; page‑aware desync fix 2026-06-16):** `ReflowableDocument` gained
+- **Novel word bookmarks (as of 2026-06-15; page‑aware desync fix 2026-06-16):** `ReflowableDocument` gained
   `wordAt(page, x, y): WordHit?` and `rectsFor(page, xpointers): Map<String, IntRect>` (default no‑op;
   engine‑neutral `WordHit`/`IntRect`). The crengine impl maps them to two new JNI methods
   (`CrengineNative.nativeXPointerAtPoint` / `nativeRectsForXPointers`); jumping reuses `goToAnchor`/`seekToAnchor`.
@@ -131,7 +131,7 @@ in the `app/data` wiring layer — never in a ViewModel, a UI file, or `domain`.
   API. The pure `resolveEinkProfile` merges a user override over the device default per axis; the
   `@Singleton EinkContextController` resolves it and calls `applyRefreshMode` / `applyColorMode`, and
   the `EinkContextEffect(context)` composable re‑applies on resume. Each screen declares its
-  `EinkContext` (HOME/PAGED/WEBTOON/COMIC/NOVEL). Settings exposes an "E‑Ink Dynamik" matrix
+  `EinkContext` (HOME/PAGED/WEBTOON/COMIC/NOVEL). Settings exposes an "E‑Ink Dynamics" matrix
   (context × {refresh, colour}), shown only on Boox. (The earlier device‑independent
   `RefreshScheduler` and the `deviceManagedRefresh` setting were removed 2026‑06‑13.)
 

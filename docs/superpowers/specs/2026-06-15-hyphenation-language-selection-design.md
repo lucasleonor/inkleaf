@@ -22,7 +22,7 @@ for languages crengine does not ship.
 
 - crengine-ng bundles ~30 TeX `.pattern` files at build time
   (`render-crengine/native/prefix/aarch64-linux-android/share/crengine-ng/hyph/`):
-  fr, es, it, nl, pt, pl, cs, da, fi, ru, uk, el, hu, bg, ar, fa, and several
+  fr, es, it, nl, pt, pl, cs, there, fi, ru, uk, el, hu, bg, ar, fa, and several
   Indic languages, plus combo/romanization files.
 - The app currently **ships only two** as assets
   (`app/src/main/assets/hyph/hyph-en-us.pattern`, `hyph-de-1996.pattern`). At
@@ -86,7 +86,7 @@ A single shared composable replaces the current segmented chips
 used in **both** places (`shared-structure-before-variants`):
 
 - **`HyphenationPicker(value, onValue)`** renders two selectable chips
-  **[Automatisch] [Aus]** plus a button **[Sprache: ‹name›]**. Selection derived
+  **[Automatic] [Off]** plus a button **[Language: ‹name›]**. Selection derived
   from a pure helper `hyphenationSelection(value)`:
   - `"auto"` → Automatic selected.
   - `""` → Off selected.
@@ -108,7 +108,7 @@ used in **both** places (`shared-structure-before-variants`):
 
 ### 5. i18n
 
-New keys (de + en, real umlauts): `novelHyphenationLanguage` ("Sprache" /
+New keys (de + en, real umlauts): `novelHyphenationLanguage` ("language" /
 "Language") for the button label, `hyphenationLanguageTitle` ("Trennsprache" /
 "Hyphenation language") for the modal title. Existing `novelHyphenationAuto` /
 `novelHyphenationOff` are reused for the two chips. Language names are NOT i18n

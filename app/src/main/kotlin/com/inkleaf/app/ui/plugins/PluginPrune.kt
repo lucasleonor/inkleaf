@@ -3,17 +3,17 @@ package com.inkleaf.app.ui.plugins
 import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.repository.ServerConfig
 
-/** Was beim Re-Scan aufgeräumt werden muss, weil das zugehörige Plugin-APK deinstalliert wurde. */
+/** What at Re-Scan cleaned are must, because the associated Plugin-APK uninstalled was. */
 data class PrunePlan(
     val presetPackagesToDrop: List<String>,
     val sourceConfigIdsToRemove: List<Long>,
 )
 
 /**
- * Reiner Cleanup-Planer für deinstallierte Plugin-APKs (Uninstall liefert kein verlässliches
- * Callback → Re-Scan beim Tab-`onResume`). [installedPackages] = aktuell installierte, ABI-
- * kompatible Plugin-Pakete (Quellen ∪ Presets). Alles, was in der DB getaggt/konfiguriert ist,
- * aber nicht mehr installiert, wird zum Aufräumen markiert.
+ * Pure Cleanup-Planner for uninstalled Plugin-APKs (Uninstall provides no reliable
+ * Callback → Re-Scan at Tab-`onResume`). [installedPackages] = current installed, ABI-
+ * compatible Plugin-Packages (Sources ∪ Presets). Everything, what in the DB tagged/configured is,
+ * but no longer installed, becomes marked as Clean.
  */
 fun planPluginPrune(
     installedPackages: Set<String>,

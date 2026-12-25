@@ -6,8 +6,8 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * 256-Eintrag-Lookup für Gamma-Korrektur: out = 255 * (in/255)^(1/gamma).
- * gamma == 1 → Identität. gamma > 1 hebt Mitteltöne (Kaleido wirkt flau/dunkel).
+ * 256-entry lookup table for gamma correction: out = 255 * (in/255)^(1/gamma).
+ * gamma == 1 → identity. gamma > 1 lifts midtones (Kaleido looks flat/dark).
  */
 fun buildGammaLut(gamma: Float): IntArray {
     val lut = IntArray(256)
@@ -23,9 +23,9 @@ fun buildGammaLut(gamma: Float): IntArray {
 }
 
 /**
- * Verarbeitet ARGB-Pixel ([px], Format (A<<24)|(R<<16)|(G<<8)|B) in-place mit der vollen
- * Filter-Pipeline: linear (Sat→Kontrast→Helligkeit) → Levels → Gamma → Unsharp-Mask →
- * Dithering. Neutrale Stufen werden übersprungen. Pure Kotlin, ohne Android.
+ * Processes ARGB pixels ([px], format (A<<24)|(R<<16)|(G<<8)|B) in place with the full
+ * filter pipeline: linear (sat→contrast→brightness) → levels → gamma → unsharp mask →
+ * dithering. Neutral stages are skipped. Pure Kotlin, no Android.
  */
 fun applyPixelPipeline(px: IntArray, width: Int, height: Int, profile: ColorProfile) {
     if (!profile.isLinearNeutral) applyLinear(px, profile.saturation, profile.contrast, profile.brightness)
@@ -40,7 +40,7 @@ fun applyPixelPipeline(px: IntArray, width: Int, height: Int, profile: ColorProf
     }
 }
 
-/** Levels (Schwarz-/Weißpunkt-Streckung) gefolgt von Gamma, als kombinierte 256-LUT. */
+/** Levels (black-/white-point stretch) followed by gamma, as a combined 256-LUT. */
 internal fun buildToneLut(blackPoint: Float, whitePoint: Float, gamma: Float): IntArray {
     val bp = (blackPoint * 255f)
     val wp = (whitePoint * 255f)
@@ -66,8 +66,8 @@ private fun applyToneLut(px: IntArray, lut: IntArray) {
 }
 
 /**
- * Unsharp-Mask: out = clamp(in + amount * (in - blur)). [radius] = Box-Blur-Radius in px.
- * Arbeitet pro Kanal auf einer Blur-Kopie der Eingangswerte (kein In-place-Feedback).
+ * Unsharp mask: out = clamp(in + amount * (in - blur)). [radius] = box blur radius in px.
+ * Works per channel on a blurred copy of the input values (no in-place feedback).
  */
 private fun applyUnsharp(px: IntArray, width: Int, height: Int, amount: Float, radius: Int) {
     val n = px.size
@@ -88,7 +88,7 @@ private fun applyUnsharp(px: IntArray, width: Int, height: Int, amount: Float, r
     }
 }
 
-/** Einfacher (separabler) Box-Blur über ein Kanal-Array. */
+/** Simple (separable) box blur over a channel array. */
 private fun boxBlur(src: IntArray, width: Int, height: Int, radius: Int): IntArray {
     val tmp = IntArray(src.size)
     val out = IntArray(src.size)
@@ -116,14 +116,14 @@ private fun boxBlur(src: IntArray, width: Int, height: Int, radius: Int): IntArr
     return out
 }
 
-/** Quantisiert einen 0..255-Wert auf [levels] gleichverteilte Stufen. */
+/** Quantizes a 0..255 value to [levels] evenly spaced steps. */
 private fun quantize(value: Int, levels: Int): Int {
     if (levels >= 256) return value.coerceIn(0, 255)
     val step = 255f / (levels - 1)
     return ((value / step).roundToInt() * step).roundToInt().coerceIn(0, 255)
 }
 
-/** Floyd-Steinberg-Fehlerdiffusion pro Kanal (sequentiell). */
+/** Floyd–Steinberg error diffusion per channel (sequential). */
 private fun applyFloydSteinberg(px: IntArray, width: Int, height: Int, levels: Int) {
     if (levels >= 256) return
     val ch = intArrayOf(16, 8, 0)
@@ -152,7 +152,7 @@ private fun applyFloydSteinberg(px: IntArray, width: Int, height: Int, levels: I
     }
 }
 
-/** Ordered (Bayer-4x4) Dithering pro Kanal — parallelisierbar, deterministisch. */
+/** Ordered (Bayer 4x4) dithering per channel — parallelizable, deterministic. */
 private fun applyOrdered(px: IntArray, width: Int, height: Int, levels: Int) {
     if (levels >= 256) return
     val bayer = arrayOf(
@@ -173,7 +173,7 @@ private fun applyOrdered(px: IntArray, width: Int, height: Int, levels: Int) {
     }
 }
 
-/** Wendet die lineare ColorMatrix (siehe [buildColorMatrix]) pro Pixel an, geklemmt 0..255. */
+/** Applies the linear ColorMatrix (see [buildColorMatrix]) per pixel, clamped to 0..255. */
 private fun applyLinear(px: IntArray, saturation: Float, contrast: Float, brightness: Float) {
     val m = buildColorMatrix(saturation, contrast, brightness)
     for (idx in px.indices) {

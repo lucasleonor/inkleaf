@@ -6,13 +6,13 @@ import kotlin.test.assertEquals
 class WebtoonStripTest {
 
     @Test
-    fun `leerer Strip hat null Seiten`() {
+    fun `empty strip has null pages`() {
         val strip = WebtoonStrip(emptyList())
         assertEquals(0, strip.totalPages)
     }
 
     @Test
-    fun `ein Kapitel — totalPages und Lokalisierung`() {
+    fun `one chapter — totalPages and localization`() {
         val strip = WebtoonStrip(listOf(WebtoonChapter("a", 3)))
         assertEquals(3, strip.totalPages)
         assertEquals(0, strip.chapterStart(0))
@@ -22,8 +22,8 @@ class WebtoonStripTest {
     }
 
     @Test
-    fun `mehrere Kapitel — nahtlose globale Indizes`() {
-        // Kapitel: a=3, b=2, c=4 → globale Indizes 0..8
+    fun `multiple chapters — seamless global indices`() {
+        // chapters: a=3, b=2, c=4 → global indices 0..8
         val strip = WebtoonStrip(
             listOf(WebtoonChapter("a", 3), WebtoonChapter("b", 2), WebtoonChapter("c", 4)),
         )
@@ -32,7 +32,7 @@ class WebtoonStripTest {
         assertEquals(3, strip.chapterStart(1))
         assertEquals(5, strip.chapterStart(2))
 
-        // Grenzübergänge ohne Naht
+        // chapter transitions without a seam
         assertEquals(StripPosition(0, 2, "a"), strip.locate(2))
         assertEquals(StripPosition(1, 0, "b"), strip.locate(3))
         assertEquals(StripPosition(1, 1, "b"), strip.locate(4))
@@ -44,9 +44,9 @@ class WebtoonStripTest {
     }
 
     @Test
-    fun `Kapitel mit null Seiten werden uebersprungen`() {
+    fun `chapters with zero pages are skipped`() {
         val strip = WebtoonStrip(
-            listOf(WebtoonChapter("a", 2), WebtoonChapter("leer", 0), WebtoonChapter("c", 1)),
+            listOf(WebtoonChapter("a", 2), WebtoonChapter("empty", 0), WebtoonChapter("c", 1)),
         )
         assertEquals(3, strip.totalPages)
         assertEquals(StripPosition(0, 1, "a"), strip.locate(1))
@@ -54,7 +54,7 @@ class WebtoonStripTest {
     }
 
     @Test
-    fun `locate klemmt ausserhalb des Bereichs`() {
+    fun `locate clamps outside the range`() {
         val strip = WebtoonStrip(listOf(WebtoonChapter("a", 2), WebtoonChapter("b", 2)))
         assertEquals(StripPosition(0, 0, "a"), strip.locate(-5))
         assertEquals(StripPosition(1, 1, "b"), strip.locate(99))

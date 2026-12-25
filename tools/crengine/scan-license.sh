@@ -1,26 +1,26 @@
 #!/bin/bash
 #
-# scan-license.sh — Phase-0-Gate: klassifiziert die GPL-Lizenz jeder crengine-
-# Quelldatei im Render-Pfad (crengine/src + crengine/include).
+# scan-license.sh — phase-0 gate: classifies the GPL license of every crengine
+# source file in the render path (crengine/src + crengine/include).
 #
-# AGPL-3.0-or-later (unser Projekt, via MuPDF) ist nur mit GPL-2.0-OR-LATER
-# kompatibel, nicht mit GPL-2.0-ONLY. Dieses Skript liest den Header jeder
-# Datei und stuft sie ein: or-later | only | unklar.
+# AGPL-3.0-or-later (our project, via MuPDF) is only compatible with GPL-2.0-OR-LATER,
+# not with GPL-2.0-ONLY. This script reads the header of each file and
+# classifies it: or-later | only | unclear.
 #
-# Aufruf:  scan-license.sh <pfad-zur-crengine-quelle>
-# Ausgabe: TSV "datei<TAB>verdict" auf STDOUT, "SUMMARY ..." auf STDERR.
+# Usage:  scan-license.sh <path-to-crengine-source>
+# Output: TSV "file<TAB>verdict" on STDOUT, "SUMMARY ..." on STDERR.
 #
 set -euo pipefail
 
-src="${1:?Pfad zur crengine-Quelle}"
+src="${1:?path to the crengine source}"
 
 green=0
 red=0
 unknown=0
 
 while IFS= read -r f; do
-  # Header auf eine Zeile kollabieren, damit mehrzeilige Lizenz-Blurbs
-  # ("version 2 ... or ... any later version") als ein Match erkannt werden.
+  # Collapse the header to one line so that multi-line license blurbs
+  # ("version 2 ... or ... any later version") are recognized as a single match.
   hdr="$(head -n 40 "${f}" | tr '\n' ' ')"
   if grep -qiE 'SPDX-License-Identifier:[[:space:]]*GPL-2\.0-or-later|GPL-3\.0' <<<"${hdr}" ||
      grep -qiE 'version 2 .*or .*(any )?later version' <<<"${hdr}"; then
@@ -31,10 +31,10 @@ while IFS= read -r f; do
     printf '%s\tonly\n' "${f}"
     red=$((red + 1))
   else
-    printf '%s\tunklar\n' "${f}"
+    printf '%s\tunclear\n' "${f}"
     unknown=$((unknown + 1))
   fi
 done < <(find "${src}/crengine/src" "${src}/crengine/include" \
            -type f \( -name '*.cpp' -o -name '*.c' -o -name '*.h' -o -name '*.hpp' \) 2>/dev/null | sort)
 
-echo "SUMMARY or-later=${green} only=${red} unklar=${unknown}" >&2
+echo "SUMMARY or-later=${green} only=${red} unclear=${unknown}" >&2

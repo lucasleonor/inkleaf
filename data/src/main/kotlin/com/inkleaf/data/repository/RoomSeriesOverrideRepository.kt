@@ -5,7 +5,7 @@ import com.inkleaf.data.db.SeriesOverrideEntity
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.repository.SeriesOverrideRepository
 
-/** Room-Implementierung von [SeriesOverrideRepository]. Speichert den Typ als Enum-Namen. */
+/** Room implementation of [SeriesOverrideRepository]. Stores the type as enum name. */
 class RoomSeriesOverrideRepository(private val dao: SeriesOverrideDao) : SeriesOverrideRepository {
 
     override suspend fun get(sourceId: Long, seriesRemoteId: String): ContentType? =

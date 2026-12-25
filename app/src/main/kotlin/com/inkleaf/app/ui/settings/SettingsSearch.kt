@@ -1,8 +1,8 @@
 package com.inkleaf.app.ui.settings
 
 /**
- * Alle Vorkommen von [query] in [text], case-insensitive, als inklusive IntRanges.
- * Leere/blanke [query] oder kein Treffer → leere Liste. Pure Funktion (testbar).
+ * All occurrences of [query] in [text], case-insensitive, as inclusive IntRanges.
+ * Empty/blank [query] or no hit → empty list. Pure function (testable).
  */
 fun matchRanges(text: String, query: String): List<IntRange> {
     val needle = query.trim()
@@ -18,7 +18,7 @@ fun matchRanges(text: String, query: String): List<IntRange> {
     return ranges
 }
 
-/** Sektion matcht, wenn irgendein Term die (getrimmte) [query] enthält. Blank → false. */
+/** Section matches, if some Term the (trimmed) [query] contains. Blank → false. */
 fun sectionMatches(searchTerms: List<String>, query: String): Boolean {
     val needle = query.trim()
     if (needle.isEmpty()) return false

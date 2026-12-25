@@ -1,59 +1,55 @@
-# Design: Zentraler E-Ink-Farbfilter
+# Design: Central E-Ink colour filter
 
-**Datum:** 2026-06-06
+**Date:** 2026-06-06
 **Branch:** `feat/eink-color-filter`
-**Status:** Design genehmigt, Implementierung ausstehend
+**Status:** Design approved, implementation pending
 
-## Zweck
+## Purpose
 
-Alle in der App angezeigten Bilder (Cover in Bibliothek/Serien-Detail **und** Reader-Seiten
-in allen drei Viewern) zentral mit einem Farbfilter versehen, damit Bilder auf dem
-niedrig aufgelösten Kaleido-3-E-Ink-Display (Onyx Boox Go Color 7 Gen2) möglichst
-originalgetreu und mit Rücksicht auf dessen Farbcharakter ankommen.
+Apply a colour filter centrally to all images shown in the app (covers in library/series detail **and** reader pages
+in all three viewers), so images arrive as true-to-original as possible on the
+low-resolution Kaleido-3 E-Ink display (Onyx Boox Go Color 7 Gen2), taking its colour character into account.
 
-Hintergrund Kaleido 3: Color-Filter-Array (CFA) über monochromem Panel → gedämpfte
-Sättigung, kleiner Gamut, dunkleres Weiß, reduzierter Dynamikumfang, effektiv 150 PPI im
-Farbmodus. Gegenmaßnahme: Sättigung anheben (gleicht CFA-Verlust aus), Kontrast leicht
-hoch, Helligkeit/Mitteltöne anheben.
+Kaleido 3 background: colour filter array (CFA) over a monochrome panel → muted
+saturation, small gamut, darker white, reduced dynamic range, effectively 150 PPI in colour mode. Countermeasure: raise saturation (compensates CFA loss), slightly raise
+contrast, raise brightness/midtones.
 
-## Umfang (Phasen)
+## Scope (phases)
 
-**Phase 1 (dieser Spec): ColorMatrix.** Sättigung, Kontrast, Helligkeit (linear) als
-4×5-ColorMatrix. Deckt ~80 % des Kaleido-Ausgleichs. GPU-billig, live, keine Bitmap-Kopie.
+**Phase 1 (this spec): ColorMatrix.** Saturation, contrast, brightness (linear) as a
+4×5 color matrix. Covers ~80 % of the Kaleido compensation. GPU-cheap, live, no bitmap copy.
 
-**Phase 2 (später, nicht hier): Pixel-Pipeline.** Gamma/Tonwertkurve (echte Mittelton-Anhebung),
-Unsharp-Mask, Floyd-Steinberg/Ordered-Dithering gegen CFA-Raster. Klinkt sich hinter dieselbe
-Naht ein (Bitmap-Post-Process), `ColorProfile`-Modell wächst per Default-Feldern. Wird hier
-nur durch erweiterbare Schnittstellen vorbereitet, **nicht implementiert** (YAGNI).
+**Phase 2 (later, not here): pixel pipeline.** Gamma/tone curve (real midtone lift),
+unsharp mask, Floyd-Steinberg/ordered dithering against CFA raster. Hooks in behind the same
+seam (bitmap post-process), the `ColorProfile` model grows via default fields. Only prepared here
+via extensible interfaces, **not implemented** (YAGNI).
 
-## Architektur — eine Naht
+## Architecture — one seam
 
-ColorMatrix wird als Compose-`colorFilter`-Parameter angewandt — existiert identisch auf
-`AsyncImage` (Coil, Cover + Paged + Webtoon) **und** `Image` (MuPDF-Bitmap, EPUB/PDF).
-Daher in Phase 1: **kein Coil-Interceptor, keine Bitmap-Kopie, kein MuPDF-Eingriff.**
+The ColorMatrix is applied as a Compose `colorFilter` parameter — it exists identically on
+`AsyncImage` (Coil, cover + paged + webtoon) **and** `Image` (MuPDF bitmap, EPUB/PDF).
+Therefore in phase 1: **no Coil interceptor, no bitmap copy, no MuPDF intervention.**
 
 ```
-KomgaReaderTheme / App-Root
-  └─ CompositionLocal  LocalImageFilter: ColorFilter?      (aus aktivem ColorProfile)
-       ↓ liest
-  FilteredAsyncImage  /  FilteredImage    (dünne Wrapper = einzige Bild-Eintrittspunkte)
+KomgaReaderTheme / app root
+  └─ CompositionLocal  LocalImageFilter: ColorFilter?      (from the active ColorProfile)
+       ↓ reads
+  FilteredAsyncImage  /  FilteredImage    (thin wrappers = the only image entry points)
        ↓ colorFilter = LocalImageFilter.current
   LibraryScreen · SeriesDetailScreen · PagedReaderScreen · WebtoonReaderScreen · EpubReaderScreen
 ```
 
-- **Wrapper-Prinzip:** Alle 5 bestehenden Bild-Aufrufstellen werden auf `FilteredAsyncImage`
-  bzw. `FilteredImage` umgestellt. Die Wrapper lesen `LocalImageFilter` und reichen `colorFilter`
-  durch — sonst identisch zur Coil-`AsyncImage`/Compose-`Image`-API (alle bestehenden Parameter
-  durchgereicht). Einzige Stelle, an der der Filter andockt → DRY, eine Naht.
-- **`null` = kein Filter:** Profil „Aus" liefert `null` → Wrapper rendert ungefiltert
-  (kein Overhead, identisch zu vorher).
-- **Geräte-agnostisch:** Die Matrix ist nur Zahlen, läuft auf jeder HW. Nicht HW-gated. Das
-  Default-Profil ist Kaleido-getunt, aber die Mechanik ist geräteneutral (Invariante 2).
-- **Phase-2-Bereitschaft:** Pixel-Pipeline würde das Bitmap vor Anzeige bearbeiten (Coil
-  `Transformation` + MuPDF-Post-Process) hinter denselben Wrappern; `ColorProfile` bekommt
-  dann zusätzliche Felder mit neutralen Defaults — kein Umbau der Aufrufstellen.
+- **Wrapper principle:** all 5 existing image call sites are switched to `FilteredAsyncImage`
+  or `FilteredImage`. The wrappers read `LocalImageFilter` and pass `colorFilter` through — otherwise identical to the Coil `AsyncImage`/Compose `Image` API (all existing parameters passed through). The only place the filter docks → DRY, one seam.
+- **`null` = no filter:** the "Off" profile yields `null` → wrapper renders unfiltered
+  (no overhead, identical to before).
+- **Device-agnostic:** the matrix is just numbers, runs on any HW. Not HW-gated. The
+  default profile is Kaleido-tuned, but the mechanics are device-neutral (invariant 2).
+- **Phase-2 readiness:** the pixel pipeline would process the bitmap before display (Coil
+  `Transformation` + MuPDF post-process) behind the same wrappers; `ColorProfile` then gets
+  additional fields with neutral defaults — no rework of the call sites.
 
-## Daten-Modell
+## Data model
 
 ### Domain (pure Kotlin, `domain/`)
 
@@ -62,120 +58,119 @@ KomgaReaderTheme / App-Root
 data class ColorProfile(
     val id: Long,
     val name: String,
-    val saturation: Float,   // 1.0 = neutral; Kaleido-Default ~1.4
-    val contrast: Float,     // 1.0 = neutral; Default ~1.15
-    val brightness: Float,   // 0.0 = neutral; linearer Offset
-    val builtIn: Boolean,    // mitgeliefert → nicht editier-/löschbar
+    val saturation: Float,   // 1.0 = neutral; Kaleido default ~1.4
+    val contrast: Float,     // 1.0 = neutral; default ~1.15
+    val brightness: Float,   // 0.0 = neutral; linear offset
+    val builtIn: Boolean,    // shipped → not editable/deletable
 )
 ```
 
-`domain/color/ColorFilterMatrix.kt` — **pure Funktion, kein Compose/Android-Import:**
+`domain/color/ColorFilterMatrix.kt` — **pure function, no Compose/Android import:**
 ```kotlin
-/** Baut eine row-major 4x5-ColorMatrix (FloatArray länge 20) im 0..255-Wertebereich. */
+/** Builds a row-major 4x5 ColorMatrix (FloatArray length 20) in the 0..255 value range. */
 fun buildColorMatrix(saturation: Float, contrast: Float, brightness: Float): FloatArray
 ```
-Reihenfolge der Verkettung: Sättigung → Kontrast → Helligkeit, kombiniert zu einer Matrix.
-- Sättigung: Luminanz-Gewichte 0.213/0.715/0.072 (Rec.709), Standard-Saturation-Matrix.
-- Kontrast `c` um Pivot 0.5 (= 127.5 im 0..255-Raum): Skalierung `c`, Offset `(1-c)*127.5`.
-- Helligkeit: linearer Offset `brightness * 255` auf R/G/B.
-Identität bei `buildColorMatrix(1f, 1f, 0f)` (Toleranz für Float). → TDD-Kern.
+Chaining order: saturation → contrast → brightness, combined into one matrix.
+- Saturation: luminance weights 0.213/0.715/0.072 (Rec.709), standard saturation matrix.
+- Contrast `c` around pivot 0.5 (= 127.5 in the 0..255 space): scale `c`, offset `(1-c)*127.5`.
+- Brightness: linear offset `brightness * 255` on R/G/B.
+Identity at `buildColorMatrix(1f, 1f, 0f)` (float tolerance). → test-driven core.
 
-Die App wrappt das Ergebnis: `ColorFilter.colorMatrix(ColorMatrix(buildColorMatrix(...)))`.
-(`ColorMatrix` ist `androidx.compose.ui.graphics` → bleibt im `app`-Modul, `domain` bleibt rein.)
+The app wraps the result: `ColorFilter.colorMatrix(ColorMatrix(buildColorMatrix(...)))`.
+(`ColorMatrix` is `androidx.compose.ui.graphics` → stays in the `app` module, `domain` stays pure.)
 
 ### Repository
 
-`domain/repository/ColorProfileRepository.kt` (neues Interface, SRP — getrennt von
+`domain/repository/ColorProfileRepository.kt` (new interface, SRP — separate from
 `SettingsRepository`):
 ```kotlin
 interface ColorProfileRepository {
     fun observeAll(): Flow<List<ColorProfile>>
-    fun observeActive(): Flow<ColorProfile>          // fällt auf „Aus" zurück, nie leer
-    suspend fun upsert(profile: ColorProfile): Long  // builtIn=true → IllegalArgument bei Update
-    suspend fun delete(id: Long)                     // builtIn → no-op/Fehler
+    fun observeActive(): Flow<ColorProfile>          // falls back to "Off", never empty
+    suspend fun upsert(profile: ColorProfile): Long  // builtIn=true → IllegalArgument on update
+    suspend fun delete(id: Long)                     // builtIn → no-op/error
     suspend fun setActive(id: Long)
 }
 ```
 
-`observeActive` kombiniert `active_color_profile_id` (aus Settings-KV) mit der Profil-Tabelle;
-fehlt/ungültig → „Aus"-Profil. Quellen-/geräteagnostisch.
+`observeActive` combines `active_color_profile_id` (from the settings KV) with the profile table;
+missing/invalid → "Off" profile. Source-/device-agnostic.
 
-### Persistenz (Room)
+### Persistence (Room)
 
-- **Neue Tabelle** `color_profiles`: `id` (autoGenerate), `name`, `saturation`, `contrast`,
+- **New table** `color_profiles`: `id` (autoGenerate), `name`, `saturation`, `contrast`,
   `brightness`, `built_in`. Entity + DAO (`ColorProfileDao`: `observeAll`, `observeById`,
   `upsert`, `deleteById`).
-- **Aktiv-Pointer:** neuer Settings-KV-Key `active_color_profile_id` in bestehender
-  `settings`-Tabelle (kein Settings-Schema-Bruch). `SettingsRepository` +
-  `RoomSettingsRepository` um `activeColorProfileId: Flow<Long?>` / `setActiveColorProfileId`
-  erweitern.
-- **Migration Room v6 → v7:** Tabelle `color_profiles` anlegen **und** Built-ins seeden:
-  - „Aus" — `saturation=1.0, contrast=1.0, brightness=0.0, built_in=1`
-  - „Boox Go Color 7 Gen2" — `saturation=1.4, contrast=1.15, brightness=0.05, built_in=1`
-  - Migration setzt `active_color_profile_id` initial auf die **Go-7**-Profil-ID (Default = das
-    Gerät des Nutzers, ist der Zweck des Features).
+- **Active pointer:** new settings KV key `active_color_profile_id` in the existing
+  `settings` table (no settings schema break). Extend `SettingsRepository` +
+  `RoomSettingsRepository` with `activeColorProfileId: Flow<Long?>` / `setActiveColorProfileId`.
+- **Room migration v6 → v7:** create the `color_profiles` table **and** seed the built-ins:
+  - "Off" — `saturation=1.0, contrast=1.0, brightness=0.0, built_in=1`
+  - "Boox Go Color 7 Gen2" — `saturation=1.4, contrast=1.15, brightness=0.05, built_in=1`
+  - Migration sets `active_color_profile_id` initially to the **Go-7** profile ID (default = the
+    user's device, which is the point of the feature).
 
 ## UI
 
-Neuer Screen **Einstellungen → Display → Farbfilter** (`ColorFilterSettingsScreen`), Navigation
-analog zu den bestehenden Settings-Screens. `komga-eink-ui`-Skill beim Bau konsultieren.
+New screen **Settings → Display → Colour filter** (`ColorFilterSettingsScreen`), navigation
+analogous to the existing settings screens. Consult the `komga-eink-ui` skill while building.
 
-Aufbau (E-Ink-Designsprache: flach, 1.5px-Border, keine Animationen, monochrom):
-1. **Profil-Auswahl:** `ChoiceRow`-Liste aller Profile (Built-ins + Custom), aktives mit Häkchen.
-2. **Live-Vorschau-Box:** ein zufälliges echtes Cover aus der Bibliothek (lokal vorhanden oder per
-   Server-URL), live mit den aktuellen Editor-Werten gefiltert (`FilteredAsyncImage` mit lokal
-   übersteuertem `colorFilter`). Fallback-Testbild, wenn kein Cover verfügbar.
-3. **Regler:** `StepperRow` (± Schritte) für **Sättigung**, **Kontrast**, **Helligkeit** —
-   **bewusst kein kontinuierlicher Slider** (ruckelt auf E-Ink; diskrete Schritte sind
-   designsprachenkonform). Schrittweite z. B. 0.05.
-4. **Aktionen** (Buttons, beschriftet): „Als neues Profil speichern" (Dialog für Namen),
-   „Profil aktualisieren" (nur Custom), „Profil löschen" (nur Custom). Built-ins: nur „Duplizieren".
+Layout (E-Ink design language: flat, 1.5px border, no animations, monochrome):
+1. **profiles selection:** `ChoiceRow` list of all profiles (built-ins + custom), active one with a checkmark.
+2. **Live preview box:** a random real cover from the library (locally present or via
+   server URL), live-filtered with the current editor values (`FilteredAsyncImage` with locally
+   overridden `colorFilter`). Fallback test image when no cover is available.
+3. **Steppers:** `StepperRow` (± steps) for **saturation**, **contrast**, **brightness** —
+   **deliberately no continuous slider** (jitters on E-Ink; discrete steps are
+   design-language-conformant). Step size e.g. 0.05.
+4. **Actions** (labelled buttons): "Save as new profile" (dialog for the name),
+   "Update profile" (custom only), "Delete profile" (custom only). Built-ins: only "Duplicate".
 
-**i18n:** alle Texte über `i18n` (DE + EN, Compile-Zeit-Parität), echte Umlaute/ß. Neue Keys u. a.
+**i18n:** all texts via `i18n` (DE + EN, compile-time parity), real umlaut characters. New keys include
 `settings.colorFilter.title`, `.saturation`, `.contrast`, `.brightness`, `.saveAsNew`, `.update`,
-`.delete`, `.duplicate`, Built-in-Profilnamen lokalisiert wo sinnvoll (Geräte-Eigenname „Boox Go
-Color 7 Gen2" bleibt; „Aus" lokalisiert).
+`.delete`, `.duplicate`, built-in profile names localized where sensible (the device proper name "Boox Go
+Color 7 Gen2" stays; "Off" localized).
 
 ## Tests
 
-**Unit (TDD, zuerst):**
-- `buildColorMatrix`: Identität bei (1,1,0); Sättigung 0 → Graustufen (R=G=B = Luminanz);
-  Sättigung 1.4 erhöht Farbabstand; Kontrast-Pivot 0.5 bleibt fix; Helligkeit-Offset additiv.
-  Evident-Data-Stil (Berechnung im Assert sichtbar).
-- `ColorProfileRepository` (In-Memory-Room): CRUD; `observeActive` fällt auf „Aus" bei
-  fehlendem/ungültigem Pointer; `upsert`/`delete` auf Built-in wird abgelehnt.
-- Migration v6 → v7: Tabelle existiert, beide Built-ins geseedet, Aktiv-Pointer = Go-7.
+**Unit (test-driven, first):**
+- `buildColorMatrix`: identity at (1,1,0); saturation 0 → grayscale (R=G=B = luminance);
+  saturation 1.4 increases colour distance; contrast pivot 0.5 stays fixed; brightness offset additive.
+  Evident-data style (computation visible in the assert).
+- `ColorProfileRepository` (in-memory Room): CRUD; `observeActive` falls back to "Off" on
+  missing/invalid pointer; `upsert`/`delete` on a built-in is rejected.
+- Migration v6 → v7: table exists, both built-ins seeded, active pointer = Go-7.
 
-**E2E / sichtbar (Invariante 5):**
-- Profil wechseln → Cover in Bibliothek sichtbar anders gefiltert; Vorschau aktualisiert sofort.
-- Reader-Seite (Paged + EPUB) zeigt gefiltertes Bild.
-- Screenshot auf Emulator `eink_test` (1264×1680@300) als Beweis; ideal echte Boox per USB für
-  Kaleido-Realeindruck.
+**E2E / visible (invariant 5):**
+- Switch profile → cover in the library visibly filtered differently; preview updates immediately.
+- Reader page (paged + EPUB) shows the filtered image.
+- Screenshot on the `eink_test` emulator (1264×1680@300) as proof; ideally a real Boox via USB for
+  the Kaleido real impression.
 
-## Bekannte Interaktion (nicht blockierend)
+## Known interaction (non-blocking)
 
-Dark-Mode (App-Theme) bzw. Onyx-NightMode-Invert wirken global/HW-seitig **über** dem
-In-App-Farbfilter. Sie komponieren additiv (Filter auf Bild-Pixel, Invert global). Kein Konflikt
-für Phase 1; im Implementierungsplan als Verifikationspunkt notieren (Filter + Dark-Mode
-zusammen prüfen).
+Dark mode (app theme) resp. Onyx night-mode invert act globally/HW-side **above** the
+in-app colour filter. They compose additively (filter on image pixels, invert global). No conflict
+for phase 1; note it in the implementation plan as a verification point (check filter + dark mode
+together).
 
-## Berührte/neue Dateien (Überblick)
+## Touched/new files (overview)
 
-**Neu:**
+**New:**
 - `domain/model/ColorProfile.kt`
-- `domain/color/ColorFilterMatrix.kt` (+ Test)
+- `domain/color/ColorFilterMatrix.kt` (+ test)
 - `domain/repository/ColorProfileRepository.kt`
 - `data/.../db/ColorProfileEntity.kt`, `ColorProfileDao.kt`
-- `data/.../repository/RoomColorProfileRepository.kt` (+ Test)
+- `data/.../repository/RoomColorProfileRepository.kt` (+ test)
 - `app/.../ui/components/FilteredImage.kt` (`FilteredAsyncImage` + `FilteredImage` + `LocalImageFilter`)
 - `app/.../ui/settings/ColorFilterSettingsScreen.kt`
 
-**Geändert:**
-- `data/.../db/*` — DB-Version 6 → 7 + Migration + Seeds, DAO-Registrierung
-- `domain/repository/SettingsRepository.kt` + `data/.../RoomSettingsRepository.kt` — Aktiv-Pointer
-- `app/.../di/*` — `ColorProfileRepository` bereitstellen
-- `app/.../ui/theme/Theme.kt` oder App-Root — `LocalImageFilter` providen
+**Changed:**
+- `data/.../db/*` — DB version 6 → 7 + migration + seeds, DAO registration
+- `domain/repository/SettingsRepository.kt` + `data/.../RoomSettingsRepository.kt` — active pointer
+- `app/.../di/*` — provide `ColorProfileRepository`
+- `app/.../ui/theme/Theme.kt` or app root — provide `LocalImageFilter`
 - `LibraryScreen`, `SeriesDetailScreen`, `PagedReaderScreen`, `WebtoonReaderScreen`,
-  `EpubReaderScreen` — auf Wrapper umstellen
-- `SettingsViewModel` (+ ggf. eigenes `ColorFilterViewModel`), Settings-Navigation
+  `EpubReaderScreen` — switch to the wrappers
+- `SettingsViewModel` (+ possibly its own `ColorFilterViewModel`), settings navigation
 - `i18n/Strings.kt` (DE + EN)

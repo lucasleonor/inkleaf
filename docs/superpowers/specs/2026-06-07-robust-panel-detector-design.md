@@ -1,131 +1,131 @@
-# Robuster Panel-Detektor — Design-Spec
+# Robust Panel Detector — Design-Spec
 
-**Datum:** 2026-06-07
-**Status:** genehmigt (Brainstorming)
-**Bezug:** ersetzt den projection-profile-XY-Cut in `guided-view`, der echte (Farb-)Comicseiten
-unter-segmentiert (Root-Cause-Analyse 2026-06-07: Default `gutterMaxInk=0.02` zu streng →
-seitenbreite Merge-Panels → `zoomScale≈1` → „Zoom zeigt ganze Seite"). Gehört zum
-[[komga-guided-comic-reader]] auf Branch `feat/guided-comic-reader`.
+**Date:** 2026-06-07
+**Status:** approved (brainstorming)
+**Reference:** replaces the projection-profile XY-cut in `guided-view`, which under-segments real (color) comic pages
+(root-cause analysis 2026-06-07: default `gutterMaxInk=0.02` too strict →
+page-wide merge panels → `zoomScale≈1` → "zoom shows the whole page"). Belongs to
+[[komga-guided-comic-reader]] on branch `feat/guided-comic-reader`.
 
 ## Problem
 
-Der XY-Cut wurde nur gegen synthetische Seiten mit perfekten reinweißen 40px-Guttern getestet.
-Auf echten Seiten (belegt an Amazing Spider-Man 001, headless gemessen): sobald Art/Text eine
-Gasse kreuzt — v. a. die schmalen **vertikalen** Spalten-Gassen — reißt der Gutter-Lauf, Spalten
-verschmelzen zu fast seitenbreiten Panels. Resultat im Reader: Tap auf ein Panel zoomt auf ~die
-ganze Seite.
+The XY-cut was only tested against synthetic pages with perfectly pure-white 40px gutters.
+On real pages (evidenced on Amazing Spider-Man 001, measured headless): as soon as art/text crosses a
+gutter — especially the narrow **vertical** column gutters — the gutter run breaks, columns
+merge into almost page-wide panels. Result in the reader: tapping a panel zooms to ~the
+whole page.
 
-## Ziel
+## Goal
 
-Ein robuster, reiner-Kotlin-Detektor, der echte Comicseiten mit gemischten Panel-Layouts
-zuverlässig in Panels zerlegt. **Interface unverändert:**
+A robust, pure-Kotlin detector that reliably decomposes real comic pages with mixed panel layouts
+into panels. **Interface unchanged:**
 `PanelDetector.detect(page: RenderedPage, dir: ReadingDirection): List<PanelRect>` —
-`ComicPageLoader` und `ComicReaderViewModel` bleiben unberührt.
+`ComicPageLoader` and `ComicReaderViewModel` stay untouched.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Keine OpenCV/ML (Naht B: reines Kotlin, host-testbar).
-- Keine perfekte Erkennung beliebig schräger/überlappender Künstler-Layouts — solche Seiten
-  fallen sauber auf Vollseite zurück (Degenerate-Guard), statt falsch zu zoomen.
-- Kein Re-Tuning des alten XY-Cut (wurde verworfen).
+- No OpenCV/ML (seam B: pure Kotlin, host-testable).
+- No perfect detection of arbitrarily slanted/overlapping artist layouts — such pages
+  cleanly fall back to full-page (degenerate guard) instead of zooming wrongly.
+- No re-tuning of the old XY-cut (discarded).
 
-## Algorithmus — Hybrid Flood-Fill + Connected-Components
+## Algorithm — Hybrid flood fill + Connected-Components
 
-Eingabe ist die von `ComicPageLoader` auf ~1000px Breite herunterskalierte `RenderedPage`
-(ARGB-IntArray). Pipeline in kleinen, je pure & einzeln testbaren Einheiten:
+Input is the `RenderedPage` downscaled by `ComicPageLoader` to ~1000px width
+(ARGB IntArray). Pipeline in small, individually pure & testable units:
 
-1. **Binarisierung** (`ImageBinarization.kt`): Luminanz `0.299r+0.587g+0.114b`. Schwelle
-   **adaptiv via Otsu** (Histogramm, maximiert Inter-Klassen-Varianz) statt fixem 128 →
-   robust gegen Tonwert-/Farbschwankungen. Ergebnis: `BooleanArray` „Hintergrund (hell)".
+1. **Binarization** (`ImageBinarization.kt`): luminance `0.299r+0.587g+0.114b`. Threshold
+   **adaptive via Otsu** (histogram, maximizes inter-class variance) instead of fixed 128 →
+   robust against tonal/color fluctuations. Result: `BooleanArray` "background (light)".
 
-2. **Gutter-Flood-Fill / Edge-Seed** (`GutterFill.kt`): BFS über zusammenhängende
-   Hintergrundpixel, **geseedet nur von hellen Pixeln am Seitenrand**. Markiert Margin +
-   inneres Gutter-Netz. Ist eine Seitenkante dunkel (Full-Bleed-Panel reicht bis dort),
-   wird dort nicht geseedet → das Panel bleibt erhalten. 4-Konnektivität.
+2. **Gutter flood fill / edge seed** (`GutterFill.kt`): BFS over connected
+   background pixels, **seeded only from light pixels at the page edge**. Marks margin +
+   inner gutter network. If a page edge is dark (a full-bleed panel reaches it),
+   it is not seeded there → the panel is preserved. 4-connectivity.
 
-3. **Connected-Components** (`RegionLabeling.kt`): Label aller **nicht gefluteten** Pixel
-   (iteratives Two-Pass- oder BFS-Labeling, 8-Konn). Jede Komponente = eine von Guttern
-   umschlossene Panel-Region; innere Weißflächen/Sprechblasen bleiben Teil des Panels
-   (vom Rand-Flood nie erreicht). → Bounding-Box je Komponente.
+3. **Connected components** (`RegionLabeling.kt`): label all **non-flooded** pixels
+   (iterative two-pass or BFS labeling, 8-conn). Each component = a panel region
+   enclosed by gutters; inner white areas/speech bubbles remain part of the panel
+   (never reached by the edge flood). → bounding box per component.
 
-4. **CC-Verfeinerung** (`PanelDetector.kt`): 
-   - Mini-Boxen unter `minPanelAreaFraction` (z. B. < 1 % Seitenfläche) verwerfen
-     (Text-/Logo-Fragmente).
-   - Enthaltene/stark überlappende Boxen mergen.
-   - Eine ungewöhnlich große Komponente (> ~60 % Fläche) **einmal** mit einem leichten
-     internen Projektions-Check nach einem klaren weißen Durchgangs-Gutter absuchen und
-     ggf. splitten (der Hybrid-Teil — fängt von Flood verpasste dünne Innen-Gassen).
+4. **CC refinement** (`PanelDetector.kt`):
+   - Discard mini-boxes below `minPanelAreaFraction` (e.g. < 1 % of page area)
+     (text/logo fragments).
+   - Merge contained/strongly overlapping boxes.
+   - One unusually large component (> ~60 % of area) is scanned **once** with a light
+     internal projection check for a clear white pass-through gutter and split
+     if found (the hybrid part — catches thin inner gutters the flood missed).
 
-5. **Lesereihenfolge** (`ReadingOrder.kt`): Boxen in **Zeilen-Bänder** gruppieren (Boxen mit
-   hinreichender vertikaler Überlappung = eine Reihe), Bänder oben→unten, innerhalb eines
-   Bandes links→rechts (LTR) bzw. rechts→links (RTL). Gibt geordnete `List<PanelRect>` zurück.
+5. **Reading order** (`ReadingOrder.kt`): group boxes into **row bands** (boxes with
+   sufficient vertical overlap = one row), bands top→bottom, within a
+   band left→right (LTR) resp. right→left (RTL). Returns ordered `List<PanelRect>`.
 
-## Degenerate / Fallback
+## Degenerate / fallback
 
-Der Detektor liefert **rohe** Panels (reine Geometrie). Die UX-Entscheidung trifft der
-**Degenerate-Guard im `ComicReaderViewModel`**: erkennt der Detektor 0/1 Panel **oder** deckt
-ein einzelnes Panel > ~85 % der Seitenfläche ab → die Seite gilt als Fallback (Vollseite,
-kein Zoom, Drittel-Tap-Zonen). So entsteht nie ein „Zoom auf ganze Seite" — auch wenn die
-Detektion auf einer harten Seite scheitert.
+The detector delivers **raw** panels (pure geometry). The UX decision is made by the
+**degenerate guard in `ComicReaderViewModel`**: if the detector finds 0/1 panel **or**
+a single panel covers > ~85 % of the page area → the page counts as fallback (full page,
+no zoom, third-tap zones). Thus a "zoom to the whole page" never happens — even when
+detection fails on a hard page.
 
-## Mitgelieferte Integrations-Fixes (für korrektes End-to-End)
+## Bundled integration fixes (for correct end-to-end)
 
-1. **Degenerate-Guard** (`ComicReaderViewModel`): `unitsAt`/Panel-Übernahme behandelt
-   `panels.size < 2 || maxPanelAreaFraction > 0.85` als 1 Einheit (Vollseite). 
-2. **Letterbox-Fix** (`ComicReaderScreen`): Bei `ContentScale.Fit` ist die Hochformat-Seite
-   seitlich geletterboxt (gemessen ~6.8 % Balken je Seite bei 1264px-Viewport). Tap-Offset
-   **und** `transformOrigin` gegen das tatsächlich dargestellte Bild-Rechteck rechnen
-   (aus Bild-Seitenverhältnis vs. Viewport), nicht gegen den Viewport. Bild-Aspekt kommt aus
-   `PageDetection.pageWidth/pageHeight` bzw. der Coil-Intrinsic-Größe.
+1. **Degenerate guard** (`ComicReaderViewModel`): `unitsAt`/panel adoption treats
+   `panels.size < 2 || maxPanelAreaFraction > 0.85` as 1 unit (full page).
+2. **Letterbox fix** (`ComicReaderScreen`): with `ContentScale.Fit` the portrait page is
+   letterboxed on the sides (measured ~6.8 % bars per side at 1264px viewport). Tap offset
+   **and** `transformOrigin` must be computed against the actually displayed image rect
+   (from image aspect ratio vs. viewport), not against the viewport. Image aspect comes from
+   `PageDetection.pageWidth/pageHeight` resp. the Coil intrinsic size.
 
-## Komponenten (Schnitt)
+## Components (cut)
 
-| Einheit | Datei (`guided-view`) | Aufgabe | pure? |
+| Unit | File (`guided-view`) | Task | pure? |
 |---|---|---|---|
-| `ImageBinarization` | `ImageBinarization.kt` | RenderedPage → Hintergrund-Maske (Otsu) | ja |
-| `GutterFill` | `GutterFill.kt` | Edge-Seed-Flood → geflutete Maske | ja |
-| `RegionLabeling` | `RegionLabeling.kt` | Komponenten-Labeling → Bounding-Boxes | ja |
-| `ReadingOrder` | `ReadingOrder.kt` | Boxen → Lesereihenfolge (LTR/RTL) | ja |
-| `PanelDetector` | `PanelDetector.kt` | Orchestrierung + CC-Verfeinerung, gleiche API | ja |
+| `ImageBinarization` | `ImageBinarization.kt` | RenderedPage → background mask (Otsu) | yes |
+| `GutterFill` | `GutterFill.kt` | edge-seed flood → flooded mask | yes |
+| `RegionLabeling` | `RegionLabeling.kt` | component labeling → bounding boxes | yes |
+| `ReadingOrder` | `ReadingOrder.kt` | boxes → reading order (LTR/RTL) | yes |
+| `PanelDetector` | `PanelDetector.kt` | orchestration + CC refinement, same API | yes |
 
-Alle pure Kotlin, einzeln host-testbar. Der alte XY-Cut-Code wird entfernt.
+All pure Kotlin, individually host-testable. The old XY-cut code is removed.
 
-## Datenfluss
+## Data flow
 
 ```
 RenderedPage → ImageBinarization(Otsu) → bgMask
-  bgMask + Seitenrand → GutterFill(edge-seed) → floodedMask
+  bgMask + page edge → GutterFill(edge-seed) → floodedMask
   !floodedMask → RegionLabeling → List<Box>
-  → CC-Verfeinerung (filter/merge/split) → ReadingOrder(dir) → List<PanelRect>
+  → CC refinement (filter/merge/split) → ReadingOrder(dir) → List<PanelRect>
 ```
 
 ## Tests
 
-**Synthetischer Seiten-Generator** (Test-Helper in `guided-view/src/test`): baut `RenderedPage`
-aus einer Spec (Panel-Rects, Gutterbreite, Hintergrundfarbe, optional: Sprechblasen-Weißinseln,
-Full-Bleed-Kanten, „verschmutzte" Gutter mit X % Tinte, JPEG-artiges Rauschen).
+**Synthetic page generator** (test helper in `guided-view/src/test`): builds a `RenderedPage`
+from a spec (panel rects, gutter width, background color, optional: speech-bubble white islands,
+full-bleed edges, "dirty" gutters with X % ink, JPEG-like noise).
 
-**Committed Regressionstests (TDD):**
-- Sauberes 3×2-Raster → 6 Panels in korrekter LTR-Reihenfolge.
-- Vertikale Gasse mit ~4 % Tinte (Art kreuzt) → trennt trotzdem (Flood-Fill-Stärke).
-- Sprechblase (weiße Insel im Panel) → bleibt **ein** Panel.
-- Full-Bleed-Panel bis Seitenkante → erhalten (nicht ins Margin geflutet).
-- Blank-Seite → leere Liste.
-- Einzelbild-Seite (1 Panel ~Vollseite) → 1 Panel (Guard ⇒ Fallback).
-- RTL → umgekehrte Reihenfolge.
-- Otsu-Schwelle: heller vs. dunkler Seitenhintergrund → korrekte Trennung.
+**Committed regression tests (test-driven):**
+- Clean 3×2 grid → 6 panels in correct LTR order.
+- Vertical gutter with ~4 % ink (art crosses) → still separates (flood-fill strength).
+- Speech bubble (white island in a panel) → stays **one** panel.
+- Full-bleed panel to the page edge → preserved (not flooded into the margin).
+- Blank page → empty list.
+- Single-image page (1 panel ~full page) → 1 panel (guard ⇒ fallback).
+- RTL → reversed order.
+- Otsu threshold: light vs. dark page background → correct separation.
 
-**Lokaler Real-Harness (gitignored, nicht in CI):** liest echte Seiten aus einem lokalen Ordner
-(`guided-view/realpages/`, in `.gitignore`) — befüllt aus den NAS-cbz (Korpus:
-`/mnt/nas/Manga/Comics/Marvel/The Amazing Spider-Man/Amazing Spider-Man 001…cbz`, 37 Seiten
-~1988×3056 inkl. einer Doppelseite 3975×3056, gemischte Panel-Layouts). Skaliert die Seite wie
-`ComicPageLoader` auf ~1000px herunter, läuft `detect()` und schreibt Overlay-PNGs (Panel-Boxen +
-Reihenfolge-Nummern) zur manuellen Sichtprüfung. Keine urheberrechtlich geschützten Seiten im Repo.
+**Local real harness (gitignored, not in CI):** reads real pages from a local folder
+(`guided-view/realpages/`, in `.gitignore`) — populated from the NAS cbz files (corpus:
+`/mnt/nas/Manga/Comics/Marvel/The Amazing Spider-Man/Amazing Spider-Man 001…cbz`, 37 pages
+~1988×3056 incl. one double page 3975×3056, mixed panel layouts). Downscales the page like
+`ComicPageLoader` to ~1000px, runs `detect()` and writes overlay PNGs (panel boxes +
+order numbers) for manual visual inspection. No copyright-protected pages in the repo.
 
-## Aufräumen / Doku
+## Cleanup / docs
 
-- Alter XY-Cut entfernt; `PanelDetectorTest` an das neue Verhalten/Generator angepasst
-  (Confidence/Communication-Kriterium: synthetische Klar-Fälle bleiben).
-- `komga-guided-comic-reader`-Skill um neue Detektion (Flood-Fill/CC, Otsu) + Degenerate-Guard +
-  Letterbox-Fix ergänzen.
-- `.gitignore`: `guided-view/realpages/` ergänzen.
+- Old XY-cut removed; `PanelDetectorTest` adapted to the new behavior/generator
+  (confidence/communication criterion: synthetic clear cases remain).
+- Extend the `komga-guided-comic-reader` skill with the new detection (flood-fill/CC, Otsu) + degenerate guard +
+  letterbox fix.
+- `.gitignore`: add `guided-view/realpages/`.

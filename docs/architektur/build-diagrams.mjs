@@ -185,7 +185,7 @@ build('03-seam-a-sources.excalidraw',
   A(active, contract, { dir: 'h', color: '#7048e8' });
   add(freeText(40, 432, 'ADAPTERS (implement MediaSource)', 13, '#e8590c'));
   const komga = N('komga', 40, 460, 300, 76, C.driven, 'KomgaSource (REST)', 12);
-  const opds = N('opds', 370, 460, 240, 76, C.driven, 'OpdsSource (Basic-Auth)', 12);
+  const opds = N('opds', 370, 460, 240, 76, C.driven, 'OpdsSource (Basic Auth)', 12);
   const plug = N('plug', 640, 460, 300, 76, C.ext, 'Plugin sources (APK)\ne.g. Kavita', 11);
   const stub = N('stub', 970, 460, 240, 76, C.neutral, 'StubSource\n(fallback)', 12);
   [komga, opds, plug, stub].forEach((b) => A(b, contract, { dir: 'v', color: '#e8590c' }));

@@ -7,9 +7,9 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.data.plugin.repo.PluginTypeFilter
 
 /**
- * Filter-Menü des Plugins-Tabs: Einfach-Auswahl Alle/Quellen/Presets/Sprachen/Reader-Presets
- * (Häkchen auf aktiv). Spiegelt [TypeFilterMenu] (geteiltes [FilterRow] + [AnchoredMenuPopup]);
- * klappt unter dem Filter-Icon auf. Auswahl schließt das Menü (Einfach-Auswahl, kein Mehrfach-Toggle).
+ * Filter-Menu the Plugins-Tabs: Simple-Selection All/Sources/Presets/Languages/Reader-Presets
+ * (Checkmark on active). Mirrors [TypeFilterMenu] (shared [FilterRow] + [AnchoredMenuPopup]);
+ * works under the Filter-Icon on. Selection closes the Menu (Simple-Selection, no Multiple-Toggle).
  */
 @Composable
 fun PluginFilterMenu(

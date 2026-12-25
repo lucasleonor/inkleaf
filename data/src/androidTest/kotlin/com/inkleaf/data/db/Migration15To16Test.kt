@@ -14,9 +14,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist, dass MIGRATION_15_16 nicht-destruktiv ist: Eine v15-DB mit einem Bestands-Profil in
- * `color_profiles` wird über die echte Migration auf v16 geöffnet. Danach muss (a) das alte Profil
- * unversehrt vorhanden sein (kein Wipe) und (b) die neue Spalte `pluginPackage` mit NULL existieren.
+ * Proves that MIGRATION_15_16 is non-destructive: a v15 DB with an existing profile in
+ * `color_profiles` is opened via the real migration to v16. Afterwards (a) the old profile
+ * must be intact (no wipe) and (b) the new column `pluginPackage` must exist with NULL.
  */
 @RunWith(AndroidJUnit4::class)
 class Migration15To16Test {
@@ -39,16 +39,16 @@ class Migration15To16Test {
         val cursor = db.openHelper.readableDatabase.query(
             "SELECT `name`, `pluginPackage` FROM `color_profiles` WHERE `id` = 99",
         )
-        assertTrue("Profil muss nach der Migration noch vorhanden sein", cursor.moveToFirst())
+        assertTrue("profile must still exist after the migration", cursor.moveToFirst())
         assertEquals("Bestand", cursor.getString(0))
-        assertTrue("pluginPackage muss NULL für Altbestand sein", cursor.isNull(1))
+        assertTrue("pluginPackage must be NULL for legacy data", cursor.isNull(1))
         cursor.close()
         db.close()
     }
 
     /**
-     * Erzeugt eine vollständige v15-Datenbank (alle Tabellen exakt im v15-Schema) plus ein
-     * Bestands-Profil. Room validiert beim Öffnen ALLE Tabellen — eine Teil-DB würde scheitern.
+     * Creates a complete v15 database (all tables exactly in the v15 schema) plus one
+     * existing profile. Room validates ALL tables when opening — a partial DB would fail.
      */
     private fun createV15DatabaseWithColorProfile() {
         val config = SupportSQLiteOpenHelper.Configuration.builder(ctx)

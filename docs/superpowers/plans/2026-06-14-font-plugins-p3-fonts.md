@@ -1,68 +1,68 @@
-# Font-Plugins P3 — Fünf OFL-Schriften Implementation Plan
+# Font-Plugins P3 — Five OFL Fonts Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fünf freie OFL-1.1-Lese-Schriften als installierbare data-only Font-Plugins im Distributions-Repo veröffentlichen — mit Specimen-Vorschau, README und Lizenz-Hygiene, lauffähig über den in P1/P2 gebauten Discover-/Install-/Picker-Pfad.
+**Goal:** Publish five free OFL-1.1 reading fonts as installable data-only font plugins in the distribution repo — with specimen preview, README and license hygiene, running via the discover/install/picker path built in P1/P2.
 
-**Architecture:** Alle Deliverables liegen im **Distributions-Repo** `KomgaReaderPlugins` (`/home/gabriel/Documents/Projekte/KomgaReaderPlugins`, GitHub `Gabriel-Graf/KomgaReaderPlugins`): fünf data-only Gradle-Module (je ein Font-APK), ein Python+Pillow Specimen-Generator, `repo.json`-Einträge + `FONTS-PROVENANCE.md`. **Keine** Änderung am App-Repo `komga-reader` außer dieser Spec/Plan-Doku — P2 lieferte den ganzen App-Code (FONT-Kategorie, Lizenz-Gate, Picker, Live-Sample).
+**Architecture:** All deliverables live in the **distribution repo** `KomgaReaderPlugins` (`/home/gabriel/Documents/Projekte/KomgaReaderPlugins`, GitHub `Gabriel-Graf/KomgaReaderPlugins`): five data-only Gradle modules (one font APK each), a Python+Pillow specimen generator, `repo.json` entries + `FONTS provenance.md`. **No** change to the app repo `komga-reader` except this spec/plan doc — P2 delivered all the app code (FONT category, license gate, picker, live sample).
 
-**Tech Stack:** Android `com.android.application` data-only Module (`android:hasCode="false"`), Gradle, debug-Signatur (Standard-Key), Python 3 + Pillow 10.2 (Specimen), fontTools 4.46 (VF→STATIC-Instanzierung-Fallback), `fc-scan` (Familienname-Verifikation), `aapt2` (APK-Sanity), Emulator `emulator-5554` (E2E).
+**Tech Stack:** Android `com.android.application` data-only module (`android:hasCode=\"false\"`), Gradle, debug signature (standard key), Python 3 + Pillow 10.2 (specimen), fontTools 4.46 (VF→STATIC instancing fallback), `fc-scan` (family name verification), `aapt2` (APK sanity), emulator `emulator-5554` (E2E).
 
-**Spec:** `docs/superpowers/specs/2026-06-14-font-plugins-p3-fonts-design.md` (im App-Repo).
+**Spec:** `docs/superpowers/specs/2026-06-14-font-plugins-p3-fonts-design.md` (in the app repo).
 
-**Konvention:** Code/Kommentare/Doku **Englisch**; Commit-Messages **Deutsch** mit echten Umlauten, je endend mit `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`. Bash-Oneliner (keine Newlines im Befehl).
+**Convention:** Code/comments/docs **English**; commit messages **English** with real umlauts where needed, each ending with `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`. Bash one-liners (no newlines in the command).
 
-**Distributions-Repo-Pfad (alle KomgaReaderPlugins-Pfade relativ dazu):** `/home/gabriel/Documents/Projekte/KomgaReaderPlugins` — Variable `$R` in den Tasks.
+**Distribution repo path (all KomgaReaderPlugins paths relative to it):** `/home/gabriel/Documents/Projekte/KomgaReaderPlugins` — variable `$R` in the tasks.
 
-**Die fünf Schriften** (Familienname je per `fc-scan` zur Build-Zeit verifizieren — Pflicht, sonst wählt crengine nicht):
+**The five fonts** (family name verified per font via `fc-scan` at build time — mandatory, otherwise crengine won't pick it):
 
-| id | label / android:label | family (erwartet) | Paket | RFN | Upstream |
+| id | label / android:label | family (expected) | package | RFN | upstream |
 |---|---|---|---|---|---|
-| `ebgaramond` | EB Garamond | EB Garamond | `com.komgareader.font.ebgaramond` | nein | google/fonts `ofl/ebgaramond` |
-| `lora` | Lora | Lora | `com.komgareader.font.lora` | ja | github.com/cyrealtype/Lora-Cyrillic (Release v3.021) |
-| `merriweather` | Merriweather | Merriweather | `com.komgareader.font.merriweather` | ja | github.com/SorkinType/Merriweather |
-| `sourceserif` | Source Serif 4 | Source Serif 4 | `com.komgareader.font.sourceserif` | ja | github.com/adobe-fonts/source-serif (Release 4.005R, STATIC TTF) |
-| `atkinson` | Atkinson Hyperlegible Next | Atkinson Hyperlegible Next | `com.komgareader.font.atkinson` | nein (Marke) | github.com/googlefonts/atkinson-hyperlegible-next |
+| `ebgaramond` | EB Garamond | EB Garamond | `com.komgareader.font.ebgaramond` | no | google/fonts `ofl/ebgaramond` |
+| `lora` | Lora | Lora | `com.komgareader.font.lora` | yes | github.com/cyrealtype/Lora-Cyrillic (release v3.021) |
+| `merriweather` | Merriweather | Merriweather | `com.komgareader.font.merriweather` | yes | github.com/SorkinType/Merriweather |
+| `sourceserif` | Source Serif 4 | Source Serif 4 | `com.komgareader.font.sourceserif` | yes | github.com/adobe-fonts/source-serif (release 4.005R, STATIC TTF) |
+| `atkinson` | Atkinson Hyperlegible Next | Atkinson Hyperlegible Next | `com.komgareader.font.atkinson` | no (trademark) | github.com/googlefonts/atkinson-hyperlegible-next |
 
 ---
 
-## Task 1: Distributions-Repo — Branch + ausstehende WIP isolieren
+## Task 1: Distribution repo — branch + isolate pending WIP
 
-`KomgaReaderPlugins` hat **vorab vorhandene, nicht-committete Fremd-WIP**: die Aurora→„Tablet-UI"-Umbenennung (0.1.0→0.1.1) + Hinzufügen „Smartphone-UI" in `repo.json`, plus `.gitignore`-Ergänzung (YOLO-ONNX-Ignore) und das gelöschte alte `plugins/komga-ui-pack-aurora-0.1.0.apk`. Die passenden neuen APKs (`komga-ui-pack-aurora-0.1.1.apk`, `komga-ui-pack-sample-0.1.0.apk`) liegen **bereits** in `plugins/` → die WIP ist kohärent + fertig, nur nicht committet. Damit die Font-Commits sauber bleiben, wird diese WIP zuerst als **eigener** Commit abgeschlossen, dann der Font-Branch darauf gesetzt.
+`KomgaReaderPlugins` has **pre-existing, uncommitted third-party WIP**: the Aurora→"Tablet UI" rename (0.1.0→0.1.1) + adding "Smartphone UI" in `repo.json`, plus a `.gitignore` addition (YOLO-ONNX ignore) and the deleted old `plugins/komga-ui-pack-aurora-0.1.0.apk`. The matching new APKs (`komga-ui-pack-aurora-0.1.1.apk`, `komga-ui-pack-sample-0.1.0.apk`) are **already** in `plugins/` → the WIP is coherent + complete, just not committed. So the font commits stay clean, this WIP is completed first as its **own** commit, then the font branch is based on it.
 
 **Files:**
 - `$R` (KomgaReaderPlugins working tree)
 
-- [ ] **Step 1: Stand sichten**
+- [ ] **Step 1: Inspect the state**
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git status --short && git branch --show-current`
-Expected: auf `main`; `M .gitignore`, `M repo.json`, `D plugins/komga-ui-pack-aurora-0.1.0.apk` (ggf. weitere `??`-Einträge). Notiere alle untracked/modifizierten Pfade.
+Expected: on `main`; `M .gitignore`, `M repo.json`, `D plugins/komga-ui-pack-aurora-0.1.0.apk` (possibly further `??` entries). Note all untracked/modified paths.
 
-- [ ] **Step 2: Branch für die Font-Arbeit anlegen** (nimmt die WIP im Working Tree mit — das ist ok, sie wird in Step 3 zuerst committet)
+- [ ] **Step 2: Create the branch for the font work** (takes the WIP along in the working tree — that's ok, it gets committed first in Step 3)
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git checkout -b feat/font-plugins`
-Expected: „Switched to a new branch 'feat/font-plugins'".
+Expected: "Switched to a new branch 'feat/font-plugins'".
 
-- [ ] **Step 3: Ausstehende Aurora-WIP als eigenen Cleanup-Commit abschließen**
+- [ ] **Step 3: Complete the pending Aurora WIP as its own cleanup commit**
 
-Nur die schon vorhandenen WIP-Pfade stagen (die zur Aurora-Umbenennung gehören) — KEINE Font-Dateien (gibt es noch nicht). 
+Stage only the already-existing WIP paths (those belonging to the Aurora rename) — NO font files (don't exist yet).
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add -A && git status --short`
-Prüfe, dass nur die Aurora-Rename-bezogenen Pfade (`.gitignore`, `repo.json`, das gelöschte/neue ui-pack-APK) gestaged sind. Falls weitere unerwartete Pfade auftauchen, im Report melden, NICHT committen, BLOCKED.
-Run: `git commit -m "chore(repo): Aurora→Tablet-UI-Umbenennung + Smartphone-UI-Eintrag abschließen (ausstehende WIP)$(printf '\n\nCo-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>')"`
-Expected: Commit erstellt; `git status --short` danach **leer**.
+Check that only the Aurora-rename-related paths (`.gitignore`, `repo.json`, the deleted/new ui-pack APK) are staged. If further unexpected paths show up, report them in the report, do NOT commit, BLOCKED.
+Run: `git commit -m "chore(repo): complete Aurora→Tablet-UI rename + smartphone UI entry (pending WIP)$(printf '\\n\\nCo-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>')"`
+Expected: commit created; `git status --short` **empty** afterwards.
 
-- [ ] **Step 4: Verifizieren, dass das Repo baut (Baseline vor Font-Arbeit)**
+- [ ] **Step 4: Verify the repo builds (baseline before font work)**
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && ./gradlew projects -q 2>&1 | tail -20`
-Expected: Liste der bestehenden Module (`:komga-lang-es` etc.), kein Fehler. (Kein Voll-Build nötig.)
+Expected: list of existing modules (`:komga-lang-es` etc.), no error. (No full build needed.)
 
-Kein weiterer Commit in diesem Task (nur der Cleanup-Commit aus Step 3).
+No further commit in this task (only the cleanup commit from Step 3).
 
 ---
 
-## Task 2: Specimen-PNG-Generator (Python + Pillow) + Smoke-Test
+## Task 2: Specimen PNG generator (Python + Pillow) + smoke test
 
-Ein deterministisches Script, das aus einer TTF + Anzeigename ein Vorschau-PNG (englisches Pangram in der echten Schrift, schwarz auf weiß) rendert.
+A deterministic script that renders a preview PNG from a TTF + display name (English pangram in the actual font, black on white).
 
 **Files:**
 - Create: `$R/tools/make_specimen.py`
@@ -76,7 +76,7 @@ Create `$R/tools/requirements.txt`:
 Pillow==10.2.0
 ```
 
-- [ ] **Step 2: Failing test schreiben**
+- [ ] **Step 2: Write the failing test**
 
 Create `$R/tools/test_make_specimen.py`:
 ```python
@@ -118,12 +118,12 @@ def test_is_deterministic():
         assert open(a, "rb").read() == open(b, "rb").read(), "specimen must be byte-stable"
 ```
 
-- [ ] **Step 3: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 3: Run the test, check the failure**
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins/tools && python3 -m pytest test_make_specimen.py -q`
-Expected: FAIL (make_specimen.py existiert nicht / kein Output-PNG). Falls `pytest` fehlt: `python3 -m pytest` → `pip install --user pytest` oder Test direkt via `python3 test_make_specimen.py` mit einem `if __name__=="__main__"`-Runner; bevorzugt pytest.
+Expected: FAIL (make_specimen.py does not exist / no output PNG). If `pytest` is missing: `python3 -m pytest` → `pip install --user pytest` or run the test directly via `python3 test_make_specimen.py` with an `if __name__=="__main__"` runner; prefer pytest.
 
-- [ ] **Step 4: Generator implementieren**
+- [ ] **Step 4: Implement the generator**
 
 Create `$R/tools/make_specimen.py`:
 ```python
@@ -171,88 +171,88 @@ if __name__ == "__main__":
     render(sys.argv[1], sys.argv[2], sys.argv[3])
 ```
 
-- [ ] **Step 5: Test laufen lassen, grün prüfen**
+- [ ] **Step 5: Run the test, check green**
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins/tools && python3 -m pytest test_make_specimen.py -q`
-Expected: PASS (2 Tests). Falls die Determinismus-Prüfung fehlschlägt (PNG-Metadaten mit Zeitstempel): `img.save(..., pnginfo=...)` ist hier nicht gesetzt; Pillow schreibt standardmäßig keinen Zeitstempel-Chunk → sollte byte-stabil sein. Falls doch nicht, im Report melden.
+Expected: PASS (2 tests). If the determinism check fails (PNG metadata with timestamp): `img.save(..., pnginfo=...)` is not set here; Pillow by default writes no timestamp chunk → should be byte-stable. If it still isn't, report it.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add tools/make_specimen.py tools/test_make_specimen.py tools/requirements.txt && git commit -m "feat(tools): deterministischer Specimen-PNG-Generator (Pillow) + Smoke-Test
+cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add tools/make_specimen.py tools/test_make_specimen.py tools/requirements.txt && git commit -m "feat(tools): deterministic specimen PNG generator (Pillow) + smoke test
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 3: Die fünf STATIC-TTFs beschaffen + Familiennamen verifizieren
+## Task 3: Procure the five STATIC TTFs + verify family names
 
-Pro Schrift die **STATIC Regular**-TTF + die OFL-Lizenz beschaffen, in einen Staging-Ordner legen, Familienname per `fc-scan` verifizieren und notieren. (Die Module entstehen in Task 4; hier nur Beschaffung + Verifikation, damit Task 4 die exakten Familiennamen kennt.)
+Per font, procure the **STATIC Regular** TTF + the OFL license, put them in a staging folder, verify the family name via `fc-scan` and note it. (The modules are created in Task 4; here only procurement + verification, so Task 4 knows the exact family names.)
 
 **Files:**
-- Create: `$R/.fonts-staging/<id>/<Font>.ttf` und `$R/.fonts-staging/<id>/OFL.txt` (temporär; `.fonts-staging/` in `.gitignore` aufnehmen — NICHT committen)
-- Modify: `$R/.gitignore` (Zeile `.fonts-staging/`)
-- Create: `$R/.fonts-staging/families.txt` (Notiz: id → verifizierter Familienname + Quelle/Pin)
+- Create: `$R/.fonts-staging/<id>/<Font>.ttf` and `$R/.fonts-staging/<id>/OFL.txt` (temporary; add `.fonts-staging/` to `.gitignore` — do NOT commit)
+- Modify: `$R/.gitignore` (line `.fonts-staging/`)
+- Create: `$R/.fonts-staging/families.txt` (note: id → verified family name + source/pin)
 
-- [ ] **Step 1: Staging gitignoren**
+- [ ] **Step 1: gitignore the staging folder**
 
-In `$R/.gitignore` ergänzen: `.fonts-staging/`. (Verhindert versehentliches Committen der rohen Downloads; die finalen TTFs landen in Task 4 in den Modul-Assets.)
+Add to `$R/.gitignore`: `.fonts-staging/`. (Prevents accidentally committing the raw downloads; the final TTFs land in the module assets in Task 4.)
 
-- [ ] **Step 2: TTFs + OFL beschaffen (pro Schrift)**
+- [ ] **Step 2: Procure TTFs + OFL (per font)**
 
-Für jede der fünf Schriften die **STATIC Regular**-TTF holen (curl von der Upstream-`raw.githubusercontent.com`-URL des gepinnten Commits/Release-Assets). Konkrete Bezugsregeln:
-- **EB Garamond:** schon auf dem Host vorhanden — `cp /usr/share/fonts/truetype/ebgaramond/EBGaramond12-Regular.ttf .fonts-staging/ebgaramond/EBGaramond.ttf`. OFL: aus dem google/fonts-Repo `ofl/ebgaramond/OFL.txt` (curl). Quelle/Pin notieren (Paket-Version der Distro + google/fonts-Pfad).
-- **Lora:** github.com/cyrealtype/Lora-Cyrillic, Release **v3.021** — STATIC `fonts/ttf/Lora-Regular.ttf` (Release-Asset oder Tag-Pfad). OFL `OFL.txt` aus dem Repo-Root.
-- **Merriweather:** github.com/SorkinType/Merriweather — STATIC `fonts/ttf/Merriweather-Regular.ttf` am HEAD-Commit (Commit-SHA pinnen, da keine Releases). OFL `OFL.txt`.
-- **Source Serif 4:** github.com/adobe-fonts/source-serif, Release **4.005R** — STATIC `TTF/SourceSerif4-Regular.ttf` (NICHT die VF/CFF2). OFL `LICENSE.md` (Adobe nutzt OFL-Volltext).
-- **Atkinson Hyperlegible Next:** github.com/googlefonts/atkinson-hyperlegible-next — STATIC Regular-TTF (`fonts/ttf/AtkinsonHyperlegibleNext-Regular.ttf` o. ä.) am HEAD-Commit (SHA pinnen). OFL `OFL.txt`.
+For each of the five fonts, fetch the **STATIC Regular** TTF (curl from the upstream `raw.githubusercontent.com` URL of the pinned commit/release assets). Concrete sourcing rules:
+- **EB Garamond:** already present on the host — `cp /usr/share/fonts/truetype/ebgaramond/EBGaramond12-Regular.ttf .fonts-staging/ebgaramond/EBGaramond.ttf`. OFL: from the google/fonts repo `ofl/ebgaramond/OFL.txt` (curl). Note source/pin (distro package version + google/fonts path).
+- **Lora:** github.com/cyrealtype/Lora-Cyrillic, release **v3.021** — STATIC `fonts/ttf/Lora-Regular.ttf` (release asset or tag path). OFL `OFL.txt` from the repo root.
+- **Merriweather:** github.com/SorkinType/Merriweather — STATIC `fonts/ttf/Merriweather-Regular.ttf` at the HEAD commit (pin commit SHA, since there are no releases). OFL `OFL.txt`.
+- **Source Serif 4:** github.com/adobe-fonts/source-serif, release **4.005R** — STATIC `TTF/SourceSerif4-Regular.ttf` (NOT the VF/CFF2). OFL `LICENSE.md` (Adobe uses the full OFL text).
+- **Atkinson Hyperlegible Next:** github.com/googlefonts/atkinson-hyperlegible-next — STATIC Regular TTF (`fonts/ttf/AtkinsonHyperlegibleNext-Regular.ttf` or similar) at the HEAD commit (pin SHA). OFL `OFL.txt`.
 
-Wenn ein Upstream **nur** eine Variable Font liefert (kein STATIC im Repo): die Regular-Instanz mit fontTools erzeugen — `python3 -m fontTools.varLib.instancer <VF>.ttf wght=400 -o <Font>.ttf` — und das im Provenance vermerken (Task 6). Ablegen unter `.fonts-staging/<id>/<Font>.ttf` (Dateiname schlicht, z. B. `EBGaramond.ttf`, `Lora.ttf`, `Merriweather.ttf`, `SourceSerif4.ttf`, `AtkinsonHyperlegibleNext.ttf`).
+If an upstream provides **only** a variable font (no STATIC in the repo): generate the Regular instance with fontTools — `python3 -m fontTools.varLib.instancer <VF>.ttf wght=400 -o <Font>.ttf` — and note it in the provenance (Task 6). Store under `.fonts-staging/<id>/<Font>.ttf` (plain file name, e.g. `EBGaramond.ttf`, `Lora.ttf`, `Merriweather.ttf`, `SourceSerif4.ttf`, `AtkinsonHyperlegibleNext.ttf`).
 
-Wenn eine URL nicht auflösbar ist (404), NICHT raten — die exakte Pfad-/Release-Struktur des Repos per `curl -sL https://api.github.com/repos/<owner>/<repo>/releases` bzw. `.../git/trees/<branch>?recursive=1` ermitteln, die STATIC-Regular-TTF finden, ziehen, und die finale URL+SHA notieren. Falls eine Schrift gar nicht beschaffbar ist, im Report BLOCKED mit Details.
+If a URL does not resolve (404), do NOT guess — determine the exact path/release structure of the repo via `curl -sL https://api.github.com/repos/<owner>/<repo>/releases` or `.../git/trees/<branch>?recursive=1`, find the STATIC Regular TTF, fetch it, and note the final URL+SHA. If a font is not procurable at all, report BLOCKED with details.
 
-- [ ] **Step 3: Familiennamen verifizieren (Pflicht)**
+- [ ] **Step 3: Verify family names (mandatory)**
 
-Für jede TTF: `fc-scan --format '%{family}\n' .fonts-staging/<id>/<Font>.ttf`. Den **primären** Familiennamen (vor dem ersten Komma) festhalten. Schreibe `$R/.fonts-staging/families.txt` mit je Zeile `<id> | <verifizierter Familienname> | <Quelle-URL> | <Commit/Release-Pin> | <instanziert? ja/nein>`.
-Erwartete primäre Familiennamen (abgleichen — bei Abweichung gilt der `fc-scan`-Wert, und Task 4 nutzt DIESEN): `EB Garamond`, `Lora`, `Merriweather`, `Source Serif 4`, `Atkinson Hyperlegible Next`.
-Außerdem je TTF prüfen, dass sie **statisch** ist (keine `fvar`-Achsen): `python3 -c "from fontTools.ttLib import TTFont; import sys; f=TTFont(sys.argv[1]); print('VARIABLE' if 'fvar' in f else 'static')" .fonts-staging/<id>/<Font>.ttf` → muss `static` sein (sonst in Step 2 instanzieren).
+For each TTF: `fc-scan --format '%{family}\\n' .fonts-staging/<id>/<Font>.ttf`. Record the **primary** family name (before the first comma). Write `$R/.fonts-staging/families.txt` with one line per font: `<id> | <verified family name> | <source URL> | <commit/release pin> | <instanced? yes/no>`.
+Expected primary family names (compare — on deviation the `fc-scan` value wins, and Task 4 uses THIS): `EB Garamond`, `Lora`, `Merriweather`, `Source Serif 4`, `Atkinson Hyperlegible Next`.
+Also check per TTF that it is **static** (no `fvar` axes): `python3 -c "from fontTools.ttLib import TTFont; import sys; f=TTFont(sys.argv[1]); print('VARIABLE' if 'fvar' in f else 'static')" .fonts-staging/<id>/<Font>.ttf` → must print `static` (otherwise instance it in Step 2).
 
-- [ ] **Step 4: Commit (nur .gitignore + die families.txt-Notiz wird NICHT committet, da unter .fonts-staging/)**
+- [ ] **Step 4: Commit (only .gitignore + the families.txt note is NOT committed, since it lives under .fonts-staging/)**
 
-Nur die `.gitignore`-Änderung committen (die Staging-Inhalte bleiben ungetrackt):
+Commit only the `.gitignore` change (the staging contents stay untracked):
 ```bash
-cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add .gitignore && git commit -m "chore(repo): .fonts-staging/ ignorieren (rohe Font-Downloads, nicht versioniert)
+cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add .gitignore && git commit -m "chore(repo): ignore .fonts-staging/ (raw font downloads, not versioned)
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
-Report MUSS den Inhalt von `families.txt` (die fünf verifizierten Familiennamen + Pins) enthalten — Task 4 braucht sie.
+The report MUST contain the contents of `families.txt` (the five verified family names + pins) — Task 4 needs them.
 
 ---
 
-## Task 4: Die fünf Font-Module scaffolden
+## Task 4: Scaffold the five font modules
 
-Pro Schrift ein data-only Gradle-Modul (Vorlage `komga-reader-preset-eink`), mit der in Task 3 verifizierten Familie. Die TTF + OFL aus `.fonts-staging/` in die Modul-Assets kopieren (DIESE werden committet — kleine TTFs).
+Per font one data-only Gradle module (template `komga-reader-preset-eink`), with the family verified in Task 3. Copy the TTF + OFL from `.fonts-staging/` into the module assets (THESE get committed — small TTFs).
 
-**Files je `<id>` in {ebgaramond, lora, merriweather, sourceserif, atkinson}:**
+**Files per `<id>` in {ebgaramond, lora, merriweather, sourceserif, atkinson}:**
 - Create: `$R/komga-font-<id>/build.gradle.kts`
 - Create: `$R/komga-font-<id>/src/main/AndroidManifest.xml`
-- Create: `$R/komga-font-<id>/src/main/assets/fonts/<Font>.ttf` (aus Staging)
+- Create: `$R/komga-font-<id>/src/main/assets/fonts/<Font>.ttf` (from staging)
 - Create: `$R/komga-font-<id>/src/main/assets/fonts.json`
-- Create: `$R/komga-font-<id>/src/main/assets/OFL.txt` (aus Staging)
+- Create: `$R/komga-font-<id>/src/main/assets/OFL.txt` (from staging)
 - Create: `$R/komga-font-<id>/README.md`
-- Modify: `$R/settings.gradle.kts` (fünf `include`)
+- Modify: `$R/settings.gradle.kts` (five `include`s)
 
-- [ ] **Step 1: settings.gradle.kts erweitern**
+- [ ] **Step 1: Extend settings.gradle.kts**
 
-Die `include(...)`-Zeile um die fünf Module ergänzen (vorhandene Einträge behalten):
+Extend the `include(...)` line with the five modules (keep existing entries):
 ```kotlin
 include(":komga-lang-es", ":komga-lang-fr", ":komga-lang-it", ":komga-reader-preset-eink", ":komga-panel-model-yolo", ":komga-font-ebgaramond", ":komga-font-lora", ":komga-font-merriweather", ":komga-font-sourceserif", ":komga-font-atkinson")
 ```
 
-- [ ] **Step 2: Pro Modul `build.gradle.kts`** (Werte je `<id>`/Paket aus der Tabelle oben)
+- [ ] **Step 2: Per module `build.gradle.kts`** (values per `<id>`/package from the table above)
 
-Beispiel `komga-font-ebgaramond/build.gradle.kts` (für die anderen analog mit ihrem `applicationId`/`namespace`):
+Example `komga-font-ebgaramond/build.gradle.kts` (analogous for the others with their `applicationId`/`namespace`):
 ```kotlin
 plugins {
     id("com.android.application")
@@ -271,9 +271,9 @@ android {
 ```
 Namespaces/applicationIds: `com.komgareader.font.{ebgaramond,lora,merriweather,sourceserif,atkinson}`.
 
-- [ ] **Step 3: Pro Modul `AndroidManifest.xml`** (`android:label` = der Anzeigename)
+- [ ] **Step 3: Per module `AndroidManifest.xml`** (`android:label` = the display name)
 
-Beispiel `komga-font-ebgaramond/src/main/AndroidManifest.xml`:
+Example `komga-font-ebgaramond/src/main/AndroidManifest.xml`:
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -285,20 +285,20 @@ Beispiel `komga-font-ebgaramond/src/main/AndroidManifest.xml`:
     </application>
 </manifest>
 ```
-`android:label` je: „EB Garamond" / „Lora" / „Merriweather" / „Source Serif 4" / „Atkinson Hyperlegible Next".
+`android:label` per font: "EB Garamond" / "Lora" / "Merriweather" / "Source Serif 4" / "Atkinson Hyperlegible Next".
 
-- [ ] **Step 4: Pro Modul TTF + OFL kopieren + `fonts.json`**
+- [ ] **Step 4: Per module copy TTF + OFL + `fonts.json`**
 
-TTF + OFL aus Staging: `cp .fonts-staging/<id>/<Font>.ttf komga-font-<id>/src/main/assets/fonts/<Font>.ttf` und `cp .fonts-staging/<id>/OFL.txt komga-font-<id>/src/main/assets/OFL.txt`.
-`fonts.json` (die `family` ist der **in Task 3 per fc-scan verifizierte** Name; `asset` der reale Dateiname; `label` der Anzeigename):
+TTF + OFL from staging: `cp .fonts-staging/<id>/<Font>.ttf komga-font-<id>/src/main/assets/fonts/<Font>.ttf` and `cp .fonts-staging/<id>/OFL.txt komga-font-<id>/src/main/assets/OFL.txt`.
+`fonts.json` (the `family` is the **name verified via fc-scan in Task 3**; `asset` the real file name; `label` the display name):
 ```json
 [ { "family": "EB Garamond", "label": "EB Garamond", "asset": "fonts/EBGaramond.ttf", "license": "OFL-1.1" } ]
 ```
-(Analog je Schrift mit ihrem verifizierten `family`/`asset`/`label`.)
+(Analogous per font with its verified `family`/`asset`/`label`.)
 
-- [ ] **Step 5: Pro Modul `README.md`** (nur Text — kein Bild; das Specimen kommt über `previewUrl`)
+- [ ] **Step 5: Per module `README.md`** (text only — no image; the specimen comes via `previewUrl`)
 
-Beispiel `komga-font-ebgaramond/README.md`:
+Example `komga-font-ebgaramond/README.md`:
 ```markdown
 # EB Garamond
 
@@ -311,154 +311,154 @@ A classic Garamond revival serif, well suited to long-form reading.
 Installs as a reading font for the novel/reflow reader. On E-Ink, larger sizes
 keep the fine serifs crisp.
 ```
-(Analog je Schrift: Name, 1-Satz-Beschreibung, Lizenz OFL-1.1, Upstream-Link, Familienname, kurze E-Ink-Notiz. Bei RFN-Schriften — Lora/Merriweather/Source Serif — KEINE Umbenennung, Originalname.)
+(Analogous per font: name, 1-sentence description, license OFL-1.1, upstream link, family name, short E-Ink note. For RFN fonts — Lora/Merriweather/Source Serif — NO renaming, original name.)
 
-- [ ] **Step 6: Build-Check (alle fünf Module kompilieren/assemblen)**
+- [ ] **Step 6: Build check (all five modules compile/assemble)**
 
 Run: `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && ./gradlew :komga-font-ebgaramond:assembleDebug :komga-font-lora:assembleDebug :komga-font-merriweather:assembleDebug :komga-font-sourceserif:assembleDebug :komga-font-atkinson:assembleDebug -q 2>&1 | tail -20`
-Expected: BUILD SUCCESSFUL; je `komga-font-<id>/build/outputs/apk/debug/komga-font-<id>-debug.apk` existiert.
+Expected: BUILD SUCCESSFUL; per font `komga-font-<id>/build/outputs/apk/debug/komga-font-<id>-debug.apk` exists.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add settings.gradle.kts komga-font-ebgaramond komga-font-lora komga-font-merriweather komga-font-sourceserif komga-font-atkinson && git commit -m "feat(fonts): 5 data-only Font-Module (EB Garamond, Lora, Merriweather, Source Serif 4, Atkinson Hyperlegible Next)
+cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add settings.gradle.kts komga-font-ebgaramond komga-font-lora komga-font-merriweather komga-font-sourceserif komga-font-atkinson && git commit -m "feat(fonts): 5 data-only font modules (EB Garamond, Lora, Merriweather, Source Serif 4, Atkinson Hyperlegible Next)
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 5: APKs nach plugins/ + Specimens generieren
+## Task 5: Copy APKs to plugins/ + generate specimens
 
-Die fünf Debug-APKs ins `plugins/`-Verzeichnis mit dem Namens-Schema des Index legen, und je Schrift ein Specimen-PNG erzeugen.
+Copy the five debug APKs into the `plugins/` directory using the index naming scheme, and generate one specimen PNG per font.
 
 **Files:**
 - Create: `$R/plugins/komga-font-<id>-0.1.0.apk` (×5)
 - Create: `$R/plugins/specimens/<id>.png` (×5)
 
-- [ ] **Step 1: APKs kopieren/umbenennen**
+- [ ] **Step 1: Copy/rename APKs**
 
-Run (je Schrift): `cp komga-font-<id>/build/outputs/apk/debug/komga-font-<id>-debug.apk plugins/komga-font-<id>-0.1.0.apk` für alle fünf ids.
+Run (per font): `cp komga-font-<id>/build/outputs/apk/debug/komga-font-<id>-debug.apk plugins/komga-font-<id>-0.1.0.apk` for all five ids.
 
-- [ ] **Step 2: APK-Sanity (Meta-data + Fingerprint)**
+- [ ] **Step 2: APK sanity (metadata + fingerprint)**
 
-Je APK: `$HOME/Android/Sdk/build-tools/35.0.0/aapt2 dump xmltree --file AndroidManifest.xml plugins/komga-font-<id>-0.1.0.apk | grep -iE "DATA_CATEGORY|FONT|fonts.json|OFL|hasCode"` → muss DATA_CATEGORY=FONT, DATA_ASSET=fonts.json, LICENSE=OFL-1.1, hasCode=false zeigen.
-Cert-SHA-256 prüfen (muss dem Standard-Debug-Fingerprint entsprechen): `$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --print-certs plugins/komga-font-<id>-0.1.0.apk | grep -i "SHA-256"` → `f416a7f7...068da` (= `F4:16:A7:...:DA`). Notieren.
+Per APK: `$HOME/Android/Sdk/build-tools/35.0.0/aapt2 dump xmltree --file AndroidManifest.xml plugins/komga-font-<id>-0.1.0.apk | grep -iE "DATA_CATEGORY|FONT|fonts.json|OFL|hasCode"` → must show DATA_CATEGORY=FONT, DATA_ASSET=fonts.json, LICENSE=OFL-1.1, hasCode=false.
+Check cert SHA-256 (must match the standard debug fingerprint): `$HOME/Android/Sdk/build-tools/35.0.0/apksigner verify --print-certs plugins/komga-font-<id>-0.1.0.apk | grep -i "SHA-256"` → `f416a7f7...068da` (= `F4:16:A7:...:DA`). Note it.
 
-- [ ] **Step 3: Specimens erzeugen**
+- [ ] **Step 3: Generate specimens**
 
-Run: `mkdir -p plugins/specimens` dann je Schrift: `python3 tools/make_specimen.py komga-font-<id>/src/main/assets/fonts/<Font>.ttf "<Anzeigename>" plugins/specimens/<id>.png`.
-Prüfen: je PNG existiert, ist nicht leer, Maße 1000×420 (`python3 -c "from PIL import Image; print(Image.open('plugins/specimens/<id>.png').size)"`). Stichprobe ein PNG visuell ansehen (Read-Tool auf die Datei), dass die Schrift wirklich in ihrem Schnitt + lesbar gerendert ist.
+Run: `mkdir -p plugins/specimens` then per font: `python3 tools/make_specimen.py komga-font-<id>/src/main/assets/fonts/<Font>.ttf "<display name>" plugins/specimens/<id>.png`.
+Check: per PNG exists, is not blank, dimensions 1000×420 (`python3 -c "from PIL import Image; print(Image.open('plugins/specimens/<id>.png').size)"`). Visually inspect a sample PNG (Read tool on the file) that the font really renders in its own face + readable.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add plugins/komga-font-*-0.1.0.apk plugins/specimens && git commit -m "build(fonts): 5 Font-APKs + Specimen-Vorschaubilder nach plugins/
+cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add plugins/komga-font-*-0.1.0.apk plugins/specimens && git commit -m "build(fonts): 5 font APKs + specimen preview images into plugins/
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 6: repo.json-Einträge + FONTS-PROVENANCE.md + README
+## Task 6: repo.json entries + FONTS provenance.md + README
 
-Die fünf Schriften im Index registrieren (mit previewUrl/readmeUrl/license), Provenance dokumentieren, Repo-README ergänzen.
+Register the five fonts in the index (with previewUrl/readmeUrl/license), document provenance, extend the repo README.
 
 **Files:**
 - Modify: `$R/repo.json`
-- Create: `$R/FONTS-PROVENANCE.md`
+- Create: `$R/FONTS provenance.md`
 - Modify: `$R/README.md`
 
-- [ ] **Step 1: repo.json — fünf Font-Einträge ergänzen**
+- [ ] **Step 1: repo.json — add five font entries**
 
-In `repo.json` `plugins[]` fünf Objekte ergänzen (Komma-Hygiene beachten; gültiges JSON). Muster je Schrift (Werte einsetzen; `fingerprint` = der in Task 5 bestätigte Standard-Debug-SHA-256 `F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA`):
+In `repo.json` `plugins[]` add five objects (mind comma hygiene; valid JSON). Pattern per font (insert values; `fingerprint` = the standard debug SHA-256 confirmed in Task 5 `F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA`):
 ```json
-{ "packageName": "com.komgareader.font.ebgaramond", "name": "EB Garamond", "description": "Klassische Garamond-Serifenschrift fürs Lesen", "type": "font", "abiVersion": 2, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-font-ebgaramond-0.1.0.apk", "fingerprint": "F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA", "previewUrl": "plugins/specimens/ebgaramond.png", "readmeUrl": "komga-font-ebgaramond/README.md", "license": "OFL-1.1" }
+{ "packageName": "com.komgareader.font.ebgaramond", "name": "EB Garamond", "description": "Classic Garamond serif for reading", "type": "font", "abiVersion": 2, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-font-ebgaramond-0.1.0.apk", "fingerprint": "F4:16:A7:F7:44:DE:08:44:8F:E9:99:1C:AC:DB:2A:19:7E:14:82:DA:55:AE:2C:18:5F:EC:C6:24:C6:C0:68:DA", "previewUrl": "plugins/specimens/ebgaramond.png", "readmeUrl": "komga-font-ebgaramond/README.md", "license": "OFL-1.1" }
 ```
-Analog für `lora` („Lora-Serifenschrift, moderater Kontrast"), `merriweather` („Merriweather-Serifenschrift, sehr gut lesbar"), `sourceserif` („Source Serif 4 von Adobe"), `atkinson` („Atkinson Hyperlegible Next — auf Lesbarkeit optimiert").
-Validieren: `python3 -c "import json; json.load(open('repo.json'))"` → kein Fehler.
+Analogous for `lora` ("Lora serif, moderate contrast"), `merriweather` ("Merriweather serif, very readable"), `sourceserif` ("Source Serif 4 by Adobe"), `atkinson` ("Atkinson Hyperlegible Next — optimized for legibility").
+Validate: `python3 -c "import json; json.load(open('repo.json'))"` → no error.
 
-- [ ] **Step 2: FONTS-PROVENANCE.md** (data-provenance-Pflichtfelder je Schrift)
+- [ ] **Step 2: FONTS provenance.md** (data-provenance mandatory fields per font)
 
-Create `$R/FONTS-PROVENANCE.md` mit einer Tabelle/Sektion je Schrift: Name · Upstream-URL (Permalink) · SPDX-Lizenz (OFL-1.1) · Umfang (eine Regular-STATIC-TTF) · Filter/Verarbeitung (STATIC-Auswahl bzw. `fontTools`-Instanzierung falls genutzt) · Erfassungsdatum (2026-06-14) · Commit/Release-Pin · verifizierter Familienname (aus `families.txt`) · Risk-Notiz (RFN bei Lora/Merriweather/Source Serif → kein Derivat/keine Umbenennung; OFL koexistiert mit AGPL, Font = separates Werk). Abschlusszeile `Letzte Komplettrevision: 2026-06-14 (P3 Font-Plugins)`.
+Create `$R/FONTS provenance.md` with a table/section per font: name · upstream URL (permalink) · SPDX license (OFL-1.1) · scope (one Regular STATIC TTF) · filter/processing (STATIC selection or `fontTools` instancing if used) · collection date (2026-06-14) · commit/release pin · verified family name (from `families.txt`) · risk note (RFN for Lora/Merriweather/Source Serif → no derivative/no renaming; OFL coexists with AGPL, font = separate work). Closing line `Last full revision: 2026-06-14 (P3 font plugins)`.
 
-- [ ] **Step 3: README.md — Font-Kategorie ergänzen**
+- [ ] **Step 3: README.md — add the font category**
 
-In `$R/README.md` einen kurzen Abschnitt ergänzen, dass das Repo jetzt **Font-Plugins** (`type: font`, OFL-1.1, data-only) enthält und wie sie gebaut werden (`./gradlew :komga-font-<id>:assembleDebug`, `tools/make_specimen.py`). Englisch.
+In `$R/README.md` add a short section that the repo now also contains **font plugins** (`type: font`, OFL-1.1, data-only) and how to build them (`./gradlew :komga-font-<id>:assembleDebug`, `tools/make_specimen.py`). English.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add repo.json FONTS-PROVENANCE.md README.md && git commit -m "docs(repo): 5 Font-Einträge in repo.json + FONTS-PROVENANCE + README
+cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && git add repo.json FONTS provenance.md README.md && git commit -m "docs(repo): 5 font entries in repo.json + FONTS provenance + README
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 7: E2E auf dem Emulator (echter Repo-Browser-Pfad)
+## Task 7: E2E on the emulator (real repo browser path)
 
-Beweisen, dass die ganze Kette läuft: Repo-Browser zeigt eine Font-Zeile mit Info-Modal (Vorschau + README), Install (Fingerprint + Lizenz-Gate OFL-1.1 erlaubt), Picker zeigt die Schrift mit Live-Sample, Novel-Reader rendert darin. **Nur `emulator-5554`** — physische Boox `db4c96d` NIE ohne explizites OK.
+Prove the whole chain works: repo browser shows a font row with info modal (preview + README), install (fingerprint + license gate OFL-1.1 allowed), picker shows the font with live sample, novel reader renders in it. **Only `emulator-5554`** — physical Boox `db4c96d` NEVER without explicit OK.
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
-- [ ] **Step 1: App von main auf den Emulator bringen**
+- [ ] **Step 1: Get the app from main onto the emulator**
 
-Die aktuelle App (main = mit P1/P2) bauen + NUR auf den Emulator installieren (nie `installDebug` bei angeschlossener Boox):
+Build the current app (main = with P1/P2) + install ONLY on the emulator (never `installDebug` with the Boox connected):
 Run: `cd /home/gabriel/Documents/Projekte/komga-reader-main && ./gradlew :app:assembleDebug -q && adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk`
-(Bei versionCode-Downgrade-Block: `adb -s emulator-5554 uninstall com.komgareader.app` vorher.)
+(In case of a versionCode downgrade block: `adb -s emulator-5554 uninstall com.komgareader.app` first.)
 
-- [ ] **Step 2: Lokalen Repo-Server starten (kein GitHub-Push nötig)**
+- [ ] **Step 2: Start the local repo server (no GitHub push needed)**
 
-Run (Hintergrund): `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && python3 -m http.server 8077 >/tmp/komga-repo-http.log 2>&1 &`
-Emulator erreicht den Host über `10.0.2.2`. Repo-URL für die App: `http://10.0.2.2:8077/repo.json`.
-Run: `curl -s http://localhost:8077/repo.json | python3 -c "import json,sys; d=json.load(sys.stdin); print([p['packageName'] for p in d['plugins'] if p['type']=='font'])"` → muss die fünf Font-Pakete listen.
+Run (background): `cd /home/gabriel/Documents/Projekte/KomgaReaderPlugins && python3 -m http.server 8077 >/tmp/komga-repo-http.log 2>&1 &`
+The emulator reaches the host via `10.0.2.2`. Repo URL for the app: `http://10.0.2.2:8077/repo.json`.
+Run: `curl -s http://localhost:8077/repo.json | python3 -c "import json,sys; d=json.load(sys.stdin); print([p['packageName'] for p in d['plugins'] if p['type']=='font'])"` → must list the five font packages.
 
-- [ ] **Step 3: Repo in der App hinzufügen + Font-Zeile prüfen**
+- [ ] **Step 3: Add the repo in the app + check the font row**
 
-App starten, Plugins-Tab → Repo-Settings (⚙) → Repo-URL `http://10.0.2.2:8077/repo.json` hinzufügen → Reload (⟳). Filter „Schriften". Eine Font-Zeile (z. B. „EB Garamond") muss in „Verfügbar" erscheinen. ℹ-Info-Modal öffnen → Vorschau-Specimen-Bild + gerendertes README + Lizenz „OFL-1.1" sichtbar (Screenshot `adb -s emulator-5554 exec-out screencap -p > /tmp/p3-info-modal.png`).
-(UI-Navigation via `adb -s emulator-5554 shell uiautomator dump` + `input tap` wie in P2; Notification-Permission-Dialog ggf. mit „Don't allow" wegklicken.)
+Start the app, Plugins tab → Repo settings (⚙) → add repo URL `http://10.0.2.2:8077/repo.json` → Reload (⟳). Filter "Fonts". A font row (e.g. "EB Garamond") must appear in "Available". Open the ℹ info modal → preview specimen image + rendered README + license "OFL-1.1" visible (screenshot `adb -s emulator-5554 exec-out screencap -p > /tmp/p3-info-modal.png`).
+(UI navigation via `adb -s emulator-5554 shell uiautomator dump` + `input tap` as in P2; dismiss the notification-permission dialog with "Don't allow" if it appears.)
 
-- [ ] **Step 4: Installieren + Picker + Reader**
+- [ ] **Step 4: Install + picker + reader**
 
-Eine Schrift über das ℹ/Download-Control installieren (PackageInstaller-OS-Dialog bestätigen). Nach Install: Settings → Reader → Schriftart-Picker zeigt die Schrift mit **Live-Sample im echten Schnitt**; auswählen; einen NOVEL-Titel öffnen → Reflow rendert in der Schrift (Screenshots `/tmp/p3-picker.png`, `/tmp/p3-reader.png`). Lizenz-Gate-Beweis: OFL-1.1 wurde NICHT geblockt (Install + Registrierung erfolgten).
-Wenn kein NOVEL-Inhalt verfügbar: mindestens Picker + Live-Sample zeigen; den Render-Schritt als „Picker zeigt Schrift, Reader-Render = P2-bewährt" vermerken.
+Install one font via the ℹ/download control (confirm the PackageInstaller OS dialog). After install: Settings → Reader → font picker shows the font with a **live sample in the real face**; select it; open a NOVEL title → reflow renders in the font (screenshots `/tmp/p3-picker.png`, `/tmp/p3-reader.png`). License gate proof: OFL-1.1 was NOT blocked (install + registration succeeded).
+If no NOVEL content is available: at minimum show picker + live sample; note the render step as "picker shows font, reader render = P2-proven".
 
-- [ ] **Step 5: Aufräumen + Beleg**
+- [ ] **Step 5: Cleanup + evidence**
 
-HTTP-Server stoppen (`kill %1` bzw. den python-Prozess). Test-Font-Plugin vom Emulator deinstallieren (`adb -s emulator-5554 uninstall com.komgareader.font.<id>`). Screenshots als Beleg behalten. Bestätigen, dass `db4c96d` nie berührt wurde (`adb -s db4c96d shell pm list packages | grep komgareader.font` → leer). Kein Commit.
+Stop the HTTP server (`kill %1` or the python process). Uninstall the test font plugin from the emulator (`adb -s emulator-5554 uninstall com.komgareader.font.<id>`). Keep the screenshots as evidence. Confirm that `db4c96d` was never touched (`adb -s db4c96d shell pm list packages | grep komgareader.font` → empty). No commit.
 
 ---
 
-## Task 8: Doku-/Memory-Sync + Abschluss
+## Task 8: Doc/memory sync + wrap-up
 
 **Files:**
-- Modify (App-Repo Worktree `font-plugins-p3`): ggf. `docs/PROJECT-STATUS.md` (Font-Plugins jetzt verteilt), `README.md` falls es Plugin-Typen listet.
-- Memory (über Memory-Tool, nicht im Repo): `font-plugins-research`, `data-plugin-distribution` auf „P3 fertig".
+- Modify (app repo worktree `font-plugins-p3`): possibly `docs/PROJECT-STATUS.md` (font plugins now distributed), `README.md` if it lists plugin types.
+- Memory (via memory tool, not in the repo): `font-plugins-research`, `data-plugin-distribution` set to "P3 done".
 
-- [ ] **Step 1: komga-doc-sync prüfen (App-Repo)**
+- [ ] **Step 1: Check komga-doc-sync (app repo)**
 
-P3 änderte **keinen** App-Code, nur Distributions-Inhalte. Prüfen, ob eine App-Doku Plugin-Typen/Fonts auflistet, die „verteilte Font-Plugins existieren jetzt" erwähnen sollte (`docs/PROJECT-STATUS.md`). Falls ja, knapp ergänzen (Englisch). Falls nein, nichts tun. Im App-Repo-Worktree `/home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3` committen:
+P3 changed **no** app code, only distribution content. Check whether an app doc lists plugin types/fonts that should mention "distributed font plugins now exist" (`docs/PROJECT-STATUS.md`). If yes, add briefly (English). If no, do nothing. Commit in the app repo worktree `/home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3`:
 ```bash
-git -C /home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3 add -A && git -C /home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3 commit -m "docs: verteilte Font-Plugins (P3) erwähnen
+git -C /home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3 add -A && git -C /home/gabriel/Documents/Projekte/komga-reader/.claude/worktrees/font-plugins-p3 commit -m "docs: mention distributed font plugins (P3)
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>"
 ```
-(Wenn keine App-Doku betroffen ist, diesen Commit überspringen.)
+(If no app doc is affected, skip this commit.)
 
-- [ ] **Step 2: Provenance-/Lizenz-Gegencheck**
+- [ ] **Step 2: Provenance/license cross-check**
 
-Verifizieren: je Modul liegt `assets/OFL.txt` im APK (Task 5 aapt-Dump bzw. `unzip -l plugins/komga-font-<id>-0.1.0.apk | grep OFL`), `FONTS-PROVENANCE.md` deckt alle fünf ab, RFN-Schriften behalten Originalnamen. Im Report bestätigen.
+Verify: per module `assets/OFL.txt` is in the APK (Task 5 aapt dump or `unzip -l plugins/komga-font-<id>-0.1.0.apk | grep OFL`), `FONTS provenance.md` covers all five, RFN fonts keep their original names. Confirm in the report.
 
-- [ ] **Step 3: Verifikations-Notiz**
+- [ ] **Step 3: Verification note**
 
-E2E-Ergebnis (Screenshots, Fingerprint-Match, Gate-erlaubt) zusammenfassen. Kein weiterer Commit.
+Summarize the E2E result (screenshots, fingerprint match, gate allowed). No further commit.
 
 ---
 
-## Abschluss
+## Wrap-up
 
-Nach Task 8: `superpowers:finishing-a-development-branch` für **beide** Repos getrennt:
-- **KomgaReaderPlugins** (`feat/font-plugins`): Merge nach `main` + **Push** (GitHub) ist hier sinnvoll, damit `PluginRepoDefaults.OFFICIAL_URL` die Fonts ausliefert — Push aber nur mit explizitem User-OK (outward action). Bei der ausstehenden Aurora-WIP (Task 1) im Hinterkopf behalten, dass sie als eigener Commit drin ist.
-- **komga-reader** (`feat/font-plugins-p3-fonts`): nur Spec/Plan(/ggf. Doku) — lokaler Merge nach `main` wie bei P2 (kein Push, `origin` ist die fremde Linie / Multi-Session). 
-Memory-Updates (`font-plugins-research`, `data-plugin-distribution`) separat über das Memory-Tool.
+After Task 8: `superpowers:finishing-a-development-branch` for **both** repos separately:
+- **KomgaReaderPlugins** (`feat/font-plugins`): merge to `main` + **push** (GitHub) makes sense here, so `PluginRepoDefaults.OFFICIAL_URL` serves the fonts — but push only with explicit user OK (outward action). Keep in mind the pending Aurora WIP (Task 1) is in there as its own commit.
+- **komga-reader** (`feat/font-plugins-p3-fonts`): only spec/plan(/maybe docs) — local merge to `main` like in P2 (no push, `origin` is the foreign line / multi-session).
+Memory updates (`font-plugins-research`, `data-plugin-distribution`) separately via the memory tool.

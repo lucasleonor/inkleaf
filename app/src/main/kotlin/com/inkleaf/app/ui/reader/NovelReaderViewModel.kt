@@ -45,7 +45,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Zustand des Roman-Readers: reflowte Seiten zur aktuellen Viewport-Größe. */
+/** State the Roman-Readers: reflowte Pages to current Viewport-Size. */
 data class NovelUiState(
     val loading: Boolean = true,
     val error: UiError? = null,
@@ -53,25 +53,25 @@ data class NovelUiState(
     val currentPage: Int = 0,
     val chromeVisible: Boolean = false,
     /**
-     * Zähler, der bei **jedem** abgeschlossenen Re-Layout (Typografie-Änderung)
-     * erhöht wird. Der Screen keyt das Seiten-Rendern zusätzlich hierauf, damit
-     * nach einem Re-Layout eine frische Bitmap gerendert wird — auch wenn die
-     * Seitenzahl unverändert bleibt. Sonst zeichnete Compose die alte (im Cache
-     * gelöschte) Bitmap-Referenz weiter.
+     * Counter, the at **each** completed Re-Layout (Typography-Change)
+     * increases becomes. The Screen keys the Pages-Render additional hereof, so
+     * after a Re-Layout a fresh Bitmap rendered becomes  -  also if the
+     * Page unchanged remains. Otherwise drew Compose the old (in Cache
+     * deleted) Bitmap-Reference further.
      */
     val layoutGeneration: Int = 0,
 )
 
 /**
- * Roman-Reader-ViewModel (ViewerType.NOVEL): öffnet das EPUB über die
- * crengine-Reflow-Engine (Naht B) und schichtet es zur Pixel-Größe des Viewports
- * um. Die Bytes kommen über denselben [EpubBytesLoader] wie der paginierte Pfad
- * (lokaler Download oder Stream) — kein eigener Abrufweg.
+ * Roman-Reader-ViewModel (ViewerType.NOVEL): opens the EPUB over the
+ * crengine-Reflow-Engine (Seam B) and layers it to Pixel-Size the Viewport
+ * to. The Bytes come over same [EpubBytesLoader] how the paged Path
+ * (local Download or Stream)  -  no own Fetch.
  *
- * Eigenes ViewModel (analog [ComicReaderViewModel]), das den geteilten
- * [Viewer]-Vertrag erfüllt und das [ReaderScaffold] speist. Die
- * Hardware-Tasten laufen über den [HardwareButtonBus] (vor/zurück blättern),
- * exakt wie in den anderen Readern.
+ * Own ViewModel (analog [ComicReaderViewModel]), the the shared
+ * [Viewer]-Contract fulfills and the [ReaderScaffold] feeds. The
+ * Hardware-Tasten run over the [HardwareButtonBus] (before/back scroll),
+ * exact how in the other Readers.
  */
 @HiltViewModel
 class NovelReaderViewModel @Inject constructor(
@@ -89,19 +89,19 @@ class NovelReaderViewModel @Inject constructor(
     private val bookId: String = checkNotNull(savedStateHandle["bookId"])
     private val forceStream: Boolean = savedStateHandle.get<Boolean>("stream") ?: false
 
-    /** Quelle dieses Werks (Naht A) — aus der Navigation, nicht „die erste/aktive". */
+    /** Source this Work (Seam A)  -  out the Navigation, not "the first/active". */
     private val routeSourceId: Long = checkNotNull(savedStateHandle["sourceId"])
 
     private val _uiState = MutableStateFlow(NovelUiState())
     val uiState: StateFlow<NovelUiState> = _uiState.asStateFlow()
 
-    /** EPUB content language read once after open() — drives "auto" hyphenation resolution. */
+    /** EPUB content language read once after open()  -  drives "auto" hyphenation resolution. */
     private val _docLanguage = MutableStateFlow("")
 
     /**
-     * Globale Roman-Typografie als [ReflowConfig], aus den sechs persistierten
-     * Settings-Flows über den reinen [NovelSettings]-Mapper zusammengesetzt.
-     * Single Source of Truth — die UI liest hier, schreibt über die Setter.
+     * Global Roman-Typography as [ReflowConfig], out the six persisted
+     * Settings-Flows over the pure [NovelSettings]-Mapper composed.
+     * Single Source of Truth  -  the UI liest here, writes over the Setter.
      *
      * The inner [combine] also takes [_docLanguage] so that when the hyphenation
      * setting is "auto", [resolveHyphenationLang] maps it to the document's language
@@ -138,34 +138,34 @@ class NovelReaderViewModel @Inject constructor(
     val fontSampleFiles =
         catalog.fontSampleFiles.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    /** Overlay-Sichtbarkeit als eigener Flow für das geteilte [ReaderScaffold]. */
+    /** Overlay-Visibility as own Flow for the shared [ReaderScaffold]. */
     override val chromeVisible: StateFlow<Boolean> = _uiState
         .map { it.chromeVisible }
         .stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value.chromeVisible)
 
     /**
-     * Inhaltsverzeichnis des geöffneten Romans (flach, tiefenmarkiert). Wird einmal
-     * nach dem Öffnen/Re-Layout geladen — die Anker sind layout-unabhängig (Xpointer),
-     * also bleibt die Liste über Typo-Änderungen hinweg gültig.
+     * Table the opened Romans (flat, depth-marked). Becomes ONCE
+     * after the Open/Re-Layout loaded  -  the Anker are layout-independent (Xpointer),
+     * also remains the List over Typo-Changes away valid.
      */
     private val _chapters = MutableStateFlow<List<Chapter>>(emptyList())
     val chapters: StateFlow<List<Chapter>> = _chapters.asStateFlow()
 
     /**
-     * Seiten-Startindex je Kapitel im **aktuellen** Layout: bestimmt das aktuelle
-     * Kapitel aus der Seite. Muss nach jedem Re-Layout neu berechnet werden, weil
-     * sich die Seitenzuordnung der (stabilen) Anker mit der Typografie verschiebt.
+     * Pages-Start je Chapter in **current** Layout: defines the current
+     * Chapter out the Page. Must after each Re-Layout new calculated are, because
+     * itself the Page the (stable) Anker with the Typography shifts.
      */
     private val _chapterStartPages = MutableStateFlow<List<Int>>(emptyList())
 
     private val _currentChapterTitle = MutableStateFlow<String?>(null)
 
-    /** Titel des Kapitels, in dem die aktuelle Seite liegt (oder `null`, falls keins). */
+    /** Title the Chapter, in the the current Page lies (or `null`, that none). */
     val currentChapterTitle: StateFlow<String?> = _currentChapterTitle.asStateFlow()
 
     /**
-     * Kapitel-Startpositionen als Bruchteil 0–1 des Buchs (Startseite / letzte Seite) im
-     * **aktuellen** Layout — die Punkte auf dem Fortschrittsbalken des Page-Footers.
+     * Chapter-Start as Fraction 0-1 the Book (Home / last Page) in
+     * **current** Layout  -  the Dots on the Progress the Page-Footers.
      */
     val chapterFractions: StateFlow<List<Float>> =
         combine(_chapterStartPages, _uiState) { starts, ui ->
@@ -174,18 +174,18 @@ class NovelReaderViewModel @Inject constructor(
             else starts.map { (it / last).coerceIn(0f, 1f) }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Werktitel + Autor aus den EPUB-Metadaten — für den eigenen Page-Header (links). */
+    /** Work + Author out the EPUB-Metadata  -  for the own Page-Header (links). */
     private val _bookTitle = MutableStateFlow("")
     val bookTitle: StateFlow<String> = _bookTitle.asStateFlow()
     private val _bookAuthor = MutableStateFlow("")
     val bookAuthor: StateFlow<String> = _bookAuthor.asStateFlow()
 
-    /** Leseanteil 0–100 % der aktuellen Seite — für den Status-Fuß. */
+    /** Reading 0-100 % the current Page  -  for the Status-Footer. */
     val progressPercent: StateFlow<Int> = _uiState
         .map { percentOf(it.currentPage, it.pageCount) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
-    /** Local-only bookmarks of this work (Naht A, never synced). */
+    /** Local-only bookmarks of this work (Seam A, never synced). */
     val bookmarksFlow: StateFlow<List<NovelBookmark>> =
         bookmarks.observe(routeSourceId, bookId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -197,7 +197,7 @@ class NovelReaderViewModel @Inject constructor(
 
     /**
      * The xpointer last jumped to from the bookmark list. Its on-page marker is drawn extra-thick so
-     * that, with several bookmarks on the same page, it is clear which word was opened.
+     * that, with several bookmarks on the same page, it is clear which word what opened.
      */
     private val _highlightedBookmark = MutableStateFlow<String?>(null)
     val highlightedBookmark: StateFlow<String?> = _highlightedBookmark.asStateFlow()
@@ -212,21 +212,21 @@ class NovelReaderViewModel @Inject constructor(
     private val renderMutex = Mutex()
 
     /**
-     * Serialisiert **jeden** Zugriff auf das native [ReflowableDocument]:
-     * die Reflow-Engine ist explizit nicht thread-sicher, der Reader berührt sie aber
-     * aus mehreren `Dispatchers.IO`-Coroutinen (Re-Layout, Anker lesen/setzen, Suche,
-     * Kapitel-Sondierung). Ohne diese Sperre würde z. B. [recomputeChapterStartPages]
-     * (Seek-Schleife) mit [persistProgress] (`currentAnchor`) rennen und der native
-     * Zustand korrumpieren. Alle doc-berührenden Blöcke laufen unter dieser Sperre.
+     * Serialized **every** Access on the native [ReflowableDocument]:
+     * the Reflow-Engine is explicit not thread-safe, the Reader touched they but
+     * out several `Dispatchers.IO`-Coroutines (Re-Layout, Anker read/set, Search,
+     * Chapter-Probe). Without this Lock would e.g. [recomputeChapterStartPages]
+     * (Seek-Loop) with [persistProgress] (`currentAnchor`) run and the native
+     * State corrupt. All doc-touching Blocks run under this Lock.
      */
     private val documentMutex = Mutex()
     private var opened = false
 
-    /** Zuletzt persistierter Anker — verhindert redundante Schreib-/Push-Vorgänge je Seite. */
+    /** Last persisted Anker  -  prevents redundant Schreib-/Push-Operations je Page. */
     private var lastSavedAnchor: String? = null
 
-    /** Zuletzt auf das Dokument angewandte Typografie — verhindert ein redundantes
-     *  Re-Layout für die bereits beim Öffnen verwendete Konfiguration. */
+    /** Last on the Document applied Typography  -  prevents a redundant
+     *  Re-Layout for the already at Open used Configuration. */
     private var appliedConfig: ReflowConfig? = null
 
     init {
@@ -234,10 +234,10 @@ class NovelReaderViewModel @Inject constructor(
     }
 
     /**
-     * Öffnet das EPUB für den [viewportWidth]×[viewportHeight] großen Viewport und
-     * schichtet es mit der global persistierten Typografie ([reflowConfig]) um.
-     * Idempotent: ein erneuter Aufruf mit derselben Größe ist ein No-Op (der Screen
-     * ruft es beim ersten Layout auf). Danach läuft die Re-Layout-Beobachtung an.
+     * Opens the EPUB for the [viewportWidth]×[viewportHeight] large Viewport and
+     * layers it with the global persisted Typography ([reflowConfig]) to.
+     * Idempotent: a renewed Call with same Size is a No-Op (the Screen
+     * calls it at first Layout on). After runs the Re-Layout-Observation attached.
      */
     fun open(viewportWidth: Int, viewportHeight: Int) {
         if (opened || viewportWidth <= 0 || viewportHeight <= 0) return
@@ -245,16 +245,16 @@ class NovelReaderViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val bytes = bytesLoader.load(bookId, routeSourceId, forceStream)
-                // EINE kohärente Wiederaufnahme: der lokale Xpointer ist die Wahrheit (exakt,
-                // Schrift-/Viewport-unabhängig). Fehlt er, fällt es auf den groben Komga-%-Stand
-                // zurück (geräteübergreifend). Anker hat IMMER Vorrang vor dem Anteil.
+                // A coherent Resumption: the local Xpointer is the Truth (exact,
+                // Font-/Viewport-independent). Missing it, falls it on the coarse Komga-%-Stand
+                // back (cross-device). Anker has ALWAYS Priority before the Share.
                 val local = novelProgress.get(routeSourceId, bookId)
                 val savedAnchor = local?.anchor?.takeIf { it.isNotEmpty() }
                 val fallbackFraction = local?.fraction ?: bytesLoader.startProgressFraction(bookId, routeSourceId)
-                // Initialisierung vollständig unter der Document-Sperre abschließen — öffnen,
-                // umschichten, Position wiederherstellen, Kapitel laden + Startseiten sondieren —
-                // BEVOR die Re-Layout-Beobachtung anläuft. So kann kein Re-Layout gleichzeitig
-                // mit der Kapitel-Sondierung am nicht-thread-sicheren Dokument arbeiten.
+                // Initialization complete under the Document-Lock complete  -  open,
+                // rearrange, Position restore, Chapter load + Home probe  - 
+                // BEFORE the Re-Layout-Observation starts. So can no Re-Layout simultaneously
+                // with the Chapter-Probe am not-thread-safe Document work.
                 documentMutex.withLock {
                     val doc = withContext(Dispatchers.IO) {
                         documentFactory.open(bytes, ".epub", viewportWidth, viewportHeight)
@@ -288,7 +288,7 @@ class NovelReaderViewModel @Inject constructor(
                     val (count, startPage) = withContext(Dispatchers.IO) {
                         doc.pageCount() to doc.currentPage()
                     }
-                    // EPUB-Metadaten einmalig für den Page-Header lesen (layout-unabhängig).
+                    // EPUB-Metadata one-time for the Page-Header read (layout-independent).
                     _bookTitle.value = withContext(Dispatchers.IO) { doc.title() }
                     _bookAuthor.value = withContext(Dispatchers.IO) { doc.authors() }
                     _uiState.value = _uiState.value.copy(
@@ -310,11 +310,11 @@ class NovelReaderViewModel @Inject constructor(
     }
 
     /**
-     * Schichtet das geöffnete Dokument bei jeder Typografie-Änderung neu um und
-     * **erhält die Leseposition**: vor dem Re-Layout wird der stabile Anker der
-     * aktuellen Stelle gemerkt, danach wieder angesprungen — so springt der Leser
-     * beim Vergrößern der Schrift nicht auf eine zufällige Seite. Die bereits beim
-     * Öffnen angewandte Konfiguration ([appliedConfig]) wird übersprungen.
+     * Layers the opened Document at every Typography-Change new to and
+     * **receives the Reading**: before the Re-Layout becomes the stabile Anker the
+     * current place remembered, after again jumped  -  so jumps the Reader
+     * at Zoom the Font not on a random Page. The already at
+     * Open applied Configuration ([appliedConfig]) becomes skipped.
      */
     private fun observeReflowConfig() = viewModelScope.launch {
         reflowConfig.collect { cfg ->
@@ -332,27 +332,27 @@ class NovelReaderViewModel @Inject constructor(
                 if (anchor.isNotEmpty()) doc.seekToAnchor(anchor)
                 doc.pageCount() to doc.currentPage()
             }
-            // Cache leeren OHNE zu recyceln: die aktuell angezeigte Bitmap wird von
-            // Compose noch gezeichnet. Recyceln würde sie unter dem laufenden Frame
-            // wegziehen ("trying to use a recycled bitmap"). Die Referenz fallen zu
-            // lassen reicht — die nativen Pixel (Android O+ liegen sie im Native-Heap)
-            // gibt der GC frei, sobald keine Composition sie mehr hält.
+            // Cache empty WITHOUT to recycle: the current displayed Bitmap becomes from
+            // Compose still drawn. Recycle would they under the running Frame
+            // detach ("trying to use a recycled bitmap"). The Reference fallen to
+            // allow suffices  -  the native Pixel (Android O+ lie they in Native-Heap)
+            // there the GC free, as no Composition they more holds.
             renderMutex.withLock { renderCache.clear() }
             _uiState.value = _uiState.value.copy(
                 pageCount = pageCount,
                 currentPage = newPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
                 layoutGeneration = _uiState.value.layoutGeneration + 1,
             )
-            // Die Kapitel-Anker bleiben gültig (Xpointer, layout-unabhängig), aber ihre
-            // Seitenzuordnung hat sich verschoben -> Startseiten neu berechnen.
+            // The Chapter-Anker stay valid (Xpointer, layout-independent), but their
+            // Page has itself moved -> Home new calculate.
             recomputeChapterStartPagesLocked(doc)
         }
         refreshCurrentChapter()
     }
 
     /**
-     * Lädt das Inhaltsverzeichnis (einmal je Dokument) und berechnet die Seiten-Startindizes.
-     * **Voraussetzung:** der Aufrufer hält [documentMutex] — diese Variante greift selbst nicht.
+     * Loads the Table (ONCE je Document) and calculated the Pages-Start.
+     * **Prerequisite:** the Caller holds [documentMutex]  -  this Variant accesses itself not.
      */
     private suspend fun loadChaptersLocked(doc: ReflowableDocument) {
         val list = withContext(Dispatchers.IO) { doc.chapters() }
@@ -361,10 +361,10 @@ class NovelReaderViewModel @Inject constructor(
     }
 
     /**
-     * Bestimmt je Kapitel die Seite seines Ankers im **aktuellen** Layout, ohne die
-     * sichtbare Position zu verschieben: vor dem Sondieren wird der aktuelle Anker
-     * gemerkt und danach wieder angesprungen. **Voraussetzung:** der Aufrufer hält
-     * [documentMutex] — die Seek-Schleife darf nicht mit anderen Dokumentzugriffen rennen.
+     * Defines je Chapter the Page seines Anchor in **current** Layout, without the
+     * visible Position to shift: before the Probe becomes the current Anker
+     * remembered and after again jumped. **Prerequisite:** the Caller holds
+     * [documentMutex]  -  the Seek-Loop may not with other Document run.
      */
     private suspend fun recomputeChapterStartPagesLocked(doc: ReflowableDocument) {
         val list = _chapters.value
@@ -387,7 +387,7 @@ class NovelReaderViewModel @Inject constructor(
         }
     }
 
-    /** Setzt [currentChapterTitle] auf das letzte Kapitel, dessen Startseite ≤ aktueller Seite liegt. */
+    /** Sets [currentChapterTitle] on the last Chapter, whose Home ≤ current Page lies. */
     private fun refreshCurrentChapter() {
         val list = _chapters.value
         val starts = _chapterStartPages.value
@@ -409,10 +409,10 @@ class NovelReaderViewModel @Inject constructor(
     fun setFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}
 
     /**
-     * Rendert die reflowte Seite [index] (gecacht) in eine Bitmap. Der Cache-Treffer
-     * läuft unter [renderMutex]; der Cache-Miss rendert nativ unter [documentMutex]
-     * (das Dokument ist nicht thread-sicher). Lock-Reihenfolge stets documentMutex →
-     * renderMutex, identisch zu [relayout] — kein Deadlock.
+     * Renders the reflowed Page [index] (cached) in a Bitmap. The Cache-Hit
+     * runs under [renderMutex]; the Cache-Miss renders native under [documentMutex]
+     * (the Document is not thread-safe). Lock-Order always documentMutex →
+     * renderMutex, identical to [relayout]  -  no Deadlock.
      */
     suspend fun renderPage(index: Int): Bitmap? = withContext(Dispatchers.IO) {
         renderMutex.withLock { renderCache[index] }?.let { return@withContext it }
@@ -441,9 +441,9 @@ class NovelReaderViewModel @Inject constructor(
     }
 
     /**
-     * Springt zum (layout-unabhängigen) Anker — für TOC-Auswahl und Suchtreffer.
-     * Liest die neue Seite aus dem aktuellen Layout und übernimmt sie als
-     * Leseposition; der Screen löst daraufhin den Full-Refresh aus (wie beim Blättern).
+     * Jumps to (layout-independent) Anker  -  for TOC-Selection and Search.
+     * Liest the new Page out the current Layout and takes they as
+     * Reading; the Screen triggers subsequently the Full-Refresh out (how at Scroll).
      */
     fun goToAnchor(anchor: String) {
         if (anchor.isEmpty()) return
@@ -459,7 +459,7 @@ class NovelReaderViewModel @Inject constructor(
         }
     }
 
-    /** Springt an die relative Position [fraction] (0.0–1.0) — für „Gehe zu %". */
+    /** Jumps to the relative Position [fraction] (0.0-1.0)  -  for "Go to %". */
     fun goToProgress(fraction: Float) {
         viewModelScope.launch {
             val newPage = documentMutex.withLock {
@@ -473,7 +473,7 @@ class NovelReaderViewModel @Inject constructor(
         }
     }
 
-    /** Volltextsuche off-main-thread; liefert die Treffer in Lesereihenfolge (leer = keine). */
+    /** Full-text off-main-thread; provides the Hit in Reading (empty = no). */
     suspend fun search(query: String): List<SearchHit> {
         if (query.isBlank()) return emptyList()
         return documentMutex.withLock {
@@ -485,7 +485,7 @@ class NovelReaderViewModel @Inject constructor(
     /** Tap at page-relative pixel ([x],[y]) in bookmark mode: set or remove the word's bookmark. */
     fun onWordTap(x: Int, y: Int) {
         viewModelScope.launch {
-            // Pass the displayed page so the engine seeks to it before the hit-test — renderPage may
+            // Pass the displayed page so the engine seeks to it before the hit-test  -  renderPage may
             // serve a cached bitmap without moving the native view, which would otherwise desync the
             // native "current page" from the displayed page and resolve the wrong page (or nothing).
             val page = _uiState.value.currentPage
@@ -517,7 +517,7 @@ class NovelReaderViewModel @Inject constructor(
         val xps = bookmarksFlow.value.map { it.xpointer }
         if (xps.isEmpty()) return emptyMap()
         // Pass the displayed page (see onWordTap) so the native view is seeked to it before the
-        // markers are measured — otherwise a stale native page would hide the displayed page's marks.
+        // markers are measured  -  otherwise a stale native page would hide the displayed page's marks.
         val page = _uiState.value.currentPage
         return documentMutex.withLock {
             val doc = document ?: return emptyMap()
@@ -525,7 +525,7 @@ class NovelReaderViewModel @Inject constructor(
         }
     }
 
-    /** Jump to a bookmark's (layout-independent) anchor — same path as TOC/search; highlight it. */
+    /** Jump to a bookmark's (layout-independent) anchor  -  same path as TOC/search; highlight it. */
     fun jumpToBookmark(xpointer: String) {
         _highlightedBookmark.value = xpointer
         goToAnchor(xpointer)
@@ -569,11 +569,11 @@ class NovelReaderViewModel @Inject constructor(
     }
 
     /**
-     * Schreibt den Roman-Fortschritt **lokal zuerst** (Xpointer + grober Anteil, `dirty = true`)
-     * und pusht denselben Anteil als Prozent zu Komga — über denselben `pushProgress`-Pfad wie
-     * die anderen Reader. Gelingt der Push, wird der Eintrag als synchronisiert markiert; sonst
-     * bleibt er `dirty` (offline-first). Redundante Schreibvorgänge auf demselben Anker werden
-     * übersprungen.
+     * Writes the Roman-Progress **local first** (Xpointer + coarse Share, `dirty = true`)
+     * and pushes same Share as Percent to Komga  -  over same `pushProgress`-Path how
+     * the other Reader. Succeeds the Push, becomes the Entry as synchronized marked; otherwise
+     * remains it `dirty` (offline-first). Redundant Write on same Anker are
+     * skipped.
      */
     private fun persistProgress(page: Int) {
         val src = routeSourceId
@@ -592,13 +592,13 @@ class NovelReaderViewModel @Inject constructor(
         }
     }
 
-    /** Leseanteil 0.0..1.0 aus Seitenindex und Seitenzahl. Letzte Seite = 1.0, sonst index/(N-1). */
+    /** Reading 0.0..1.0 out Page and Page. Last Page = 1.0, otherwise index/(N-1). */
     private fun readingFraction(page: Int): Float {
         val lastIndex = (_uiState.value.pageCount - 1).coerceAtLeast(1)
         return (page.toFloat() / lastIndex).coerceIn(0f, 1f)
     }
 
-    /** Leseanteil als ganze Prozent (0–100) für den Status-Fuß. */
+    /** Reading as whole Percent (0-100) for the Status-Footer. */
     private fun percentOf(page: Int, pageCount: Int): Int {
         if (pageCount <= 1) return 0
         return ((page.toFloat() / (pageCount - 1)) * 100f).toInt().coerceIn(0, 100)
@@ -619,14 +619,14 @@ class NovelReaderViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        // Letzten Stand beim Schließen sichern: den Anker SYNCHRON lesen, solange das Dokument
-        // noch offen ist; die (suspendierende) Persistenz + der %-Push laufen im injizierten
-        // [appScope], da [viewModelScope] hier bereits abgebrochen wird (offline-first: der
-        // Schreibvorgang darf nicht still verloren gehen).
+        // Last Stand at Close secure: the Anker SYNCHRONOUS read, as the Document
+        // still open are; the (suspending) Persistence + the %-Push run in injected
+        // [appScope], there [viewModelScope] here already cancelled becomes (offline-first: the
+        // Write may not still lost go).
         persistOnClose()
         document?.close()
         document = null
-        // Bitmaps erst recyceln, dann den Cache leeren — sonst leckt der native Pixelspeicher.
+        // Bitmaps only recycle, then the Cache empty  -  otherwise leaks the native Pixel.
         renderCache.values.forEach { it.recycle() }
         renderCache.clear()
     }

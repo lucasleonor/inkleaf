@@ -598,8 +598,8 @@
       "textAlign": "center",
       "verticalAlign": "middle",
       "containerId": "opds",
-      "originalText": "OpdsSource (Basic-Auth)",
-      "text": "OpdsSource (Basic-Auth)",
+      "originalText": "OpdsSource (Basic Auth)",
+      "text": "OpdsSource (Basic Auth)",
       "lineHeight": 1.25,
       "baseline": 12
     },

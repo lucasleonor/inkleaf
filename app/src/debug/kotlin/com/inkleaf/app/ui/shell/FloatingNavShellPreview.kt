@@ -13,8 +13,8 @@ import com.inkleaf.ui.theme.AuroraPack
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Swap-Beweis: [FloatingNavBar] rendert mit dem Aurora-Look (Cobalt-Akzent, Schatten-Tiefe,
- * gerundete Pille). NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: [FloatingNavBar] renders with the Aurora look (cobalt accent, shadow depth,
+ * rounded pill). ONLY debug/preview, not a user setting.
  */
 @Preview(name = "Aurora FloatingNavBar")
 @Composable
@@ -24,9 +24,9 @@ private fun FloatingNavBarPreview() {
             Surface(color = MaterialTheme.colorScheme.background) {
                 FloatingNavBar(
                     items = listOf(
-                        BottomNavItem(AppIcons.Library, "Bibliothek"),
-                        BottomNavItem(AppIcons.Groups, "Gruppen"),
-                        BottomNavItem(AppIcons.Settings, "Einstellungen"),
+                        BottomNavItem(AppIcons.Library, "Library"),
+                        BottomNavItem(AppIcons.Groups, "Groups"),
+                        BottomNavItem(AppIcons.Settings, "Settings"),
                     ),
                     selectedIndex = 0,
                     onSelect = {},

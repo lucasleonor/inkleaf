@@ -17,10 +17,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Liest die Bytes eines lokal heruntergeladenen Buchs. Schmale, Android-freie Abstraktion
- * (DIP), damit Konsumenten wie [com.inkleaf.app.ui.reader.EpubBytesLoader] den lokalen
- * Lesepfad nutzen und unit-testen können, ohne den Android-gebundenen [DownloadManager]
- * konstruieren zu müssen. [DownloadManager] ist die einzige produktive Implementierung.
+ * Reads the bytes of a locally downloaded book. Slim, Android-free abstraction
+ * (DIP), so consumers like [com.inkleaf.app.ui.reader.EpubBytesLoader] can use the local
+ * reading path and unit-test it without having to construct the Android-bound [DownloadManager].
+ * [DownloadManager] is the only production implementation.
  */
 interface LocalBookBytes {
     fun bytesOf(book: DownloadedBook): ByteArray
@@ -35,14 +35,14 @@ class DownloadManager @Inject constructor(
     private val resolver: ContentResolver get() = ctx.contentResolver
 
     /**
-     * Streamt die Buchdatei über [write] in den konfigurierten Speicherort und merkt den Download in
-     * der DB. [write] bekommt den Ziel-[OutputStream] und schreibt die Bytes hinein (typisch
-     * `source.downloadTo(id, out, onProgress)`) — **ohne** die Datei je als Ganzes im RAM zu halten
-     * (das verhinderte `OutOfMemoryError` bei mehreren/großen Downloads auf dem kleinen E-Ink-Heap).
+     * Streams the book file via [write] to the configured storage location and records the download in
+     * the DB. [write] gets the target [OutputStream] and writes the bytes into it (typically
+     * `source.downloadTo(id, out, onProgress)`) — **without** ever holding the file in RAM as a whole
+     * (that prevented `OutOfMemoryError` with multiple/large downloads on the small E-Ink heap).
      *
-     * Wenn ein SAF-Tree-URI in den Settings gesetzt ist, wird die Datei dort per DocumentFile angelegt
-     * und der resultierende content-URI gespeichert. Sonst fällt es auf [filesDir]/downloads zurück.
-     * Schlägt [write] fehl (z.B. Netzfehler mitten im Stream), wird die angefangene Datei gelöscht.
+     * If a SAF tree URI is set in the settings, the file is created there via DocumentFile
+     * and the resulting content URI is saved. Otherwise it falls back to [filesDir]/downloads.
+     * If [write] fails (e.g. network error in the middle of the stream), the partially written file is deleted.
      */
     suspend fun store(
         bookRemoteId: String,
@@ -64,7 +64,7 @@ class DownloadManager @Inject constructor(
         val mimeType = mimeTypeFor(ext)
 
         val localPath: String = streamToStore(fileName, mimeType, write)
-        Log.i(TAG, "Gespeichert: $fileName → $localPath")
+        Log.i(TAG, "Saved: $fileName → $localPath")
 
         downloads.put(
             DownloadedBook(
@@ -93,18 +93,18 @@ class DownloadManager @Inject constructor(
         val treeDirUri = settings.downloadDir.firstOrNull()
         if (treeDirUri != null) {
             val treeDir = DocumentFile.fromTreeUri(ctx, Uri.parse(treeDirUri))
-            checkNotNull(treeDir) { "SAF-Tree-URI nicht erreichbar: $treeDirUri" }
-            check(treeDir.canWrite()) { "Kein Schreibzugriff auf $treeDirUri" }
-            // Vorhandene Datei gleichen Namens entfernen (Überschreiben-Semantik)
+            checkNotNull(treeDir) { "SAF tree URI not reachable: $treeDirUri" }
+            check(treeDir.canWrite()) { "No write access to $treeDirUri" }
+            // Remove an existing file of the same name (overwrite semantics)
             treeDir.findFile(fileName)?.delete()
             val docFile = treeDir.createFile(mimeType, fileName)
-                ?: error("Datei konnte nicht im SAF-Ordner angelegt werden: $fileName")
+                ?: error("File could not be created in the SAF folder: $fileName")
             try {
                 resolver.openOutputStream(docFile.uri)?.use { write(it) }
-                    ?: error("OutputStream für SAF-URI konnte nicht geöffnet werden: ${docFile.uri}")
-                check((docFile.length()) > 0L) { "Leere Datei heruntergeladen: $fileName" }
+                    ?: error("OutputStream for SAF URI could not be opened: ${docFile.uri}")
+                check((docFile.length()) > 0L) { "Empty file downloaded: $fileName" }
             } catch (e: Throwable) {
-                runCatching { docFile.delete() } // angefangene Datei nicht als gültigen Download liegen lassen
+                runCatching { docFile.delete() } // do not leave the partial file behind as a valid download
                 throw e
             }
             return docFile.uri.toString()
@@ -115,7 +115,7 @@ class DownloadManager @Inject constructor(
         val file = File(dir, fileName)
         try {
             file.outputStream().use { write(it) }
-            check(file.length() > 0L) { "Leere Datei heruntergeladen: $fileName" }
+            check(file.length() > 0L) { "Empty file downloaded: $fileName" }
         } catch (e: Throwable) {
             runCatching { file.delete() }
             throw e
@@ -125,17 +125,17 @@ class DownloadManager @Inject constructor(
 
     /**
      * Liest die Bytes eines heruntergeladenen Buches.
-     * Unterstützt sowohl [localPath] als Dateipfad als auch als `content://`-URI.
+     * Supports [localPath] both as a file path and as a `content://` URI.
      */
     fun readBytes(localPath: String): ByteArray = when {
         localPath.startsWith("content://") -> {
             resolver.openInputStream(Uri.parse(localPath))?.use { it.readBytes() }
-                ?: error("InputStream für content-URI nicht erreichbar: $localPath")
+                ?: error("InputStream for content URI not reachable: $localPath")
         }
         else -> File(localPath).readBytes()
     }
 
-    /** Alias für ReaderViewModel-Kompatibilität. */
+    /** Alias for ReaderViewModel compatibility. */
     override fun bytesOf(book: DownloadedBook): ByteArray = readBytes(book.localPath)
 
     suspend fun delete(bookRemoteId: String) = withContext(Dispatchers.IO) {

@@ -22,7 +22,7 @@ import javax.inject.Singleton
  * Resolves and applies the device standby cover, off the reader-open path (driven by
  * [com.inkleaf.app.work.ScreenSaverCoverWorker]). Two stages, the first being the crash fallback:
  *
- * 1. **Baseline:** the source's own cover — series poster for Webtoon, else the work's book cover —
+ * 1. **Baseline:** the source's own cover  -  series poster for Webtoon, else the work's book cover  - 
  *    applied immediately. If anything below crashes, this image is already the standby.
  * 2. **Upgrade (only when the baseline is much smaller than the screen):** a high-resolution cover.
  *    Streamable image works expose the full first page via [BrowsableSource.openPage] (cheap, native

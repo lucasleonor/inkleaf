@@ -46,22 +46,22 @@ class NovelBookmarkMigrationTest {
     }
 
     @Test
-    fun migration17to19_legtNovelBookmarkAn_ohneBestandsdatenZuLoeschen() = runBlocking {
-        // 1. v17-DB roh erzeugen: volles v17-Schema + eine read_progress-Bestandszeile.
+    fun migration17to19_createsNovelBookmark_withoutDeletingExistingData() = runBlocking {
+        // 1. create v17 DB raw: full v17 schema + one existing read_progress row.
         createV17DatabaseWithReadProgressRow()
 
-        // 2. Über Room mit den echten Migrationen öffnen (Ziel-Version = 19; Kette 17→18→19).
+        // 2. Open via Room with the real migrations (target version = 19; chain 17→18→19).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_17_18, MIGRATION_18_19)
             .allowMainThreadQueries()
             .build()
 
-        // 3a. Bestandsdaten überlebten die Migration (kein destruktiver Wipe).
+        // 3a. Existing data survived the migration (no destructive wipe).
         val survivor = db.readProgressDao().get("survivor-book")
         assertEquals("survivor-book", survivor?.bookRemoteId)
         assertEquals(5, survivor?.page)
 
-        // 3b. Die neue Tabelle ist nutzbar.
+        // 3b. The new table is usable.
         db.novelBookmarkDao().insert(
             NovelBookmarkEntity(
                 id = 0, sourceId = 1, bookId = "novel-1", xpointer = "/body/DocFragment[2].0",
@@ -76,19 +76,19 @@ class NovelBookmarkMigrationTest {
     }
 
     @Test
-    fun migration19to20_ergaenztMarkerStyleUndColor_ohneBestandsdatenZuLoeschen() = runBlocking {
-        // 1. v19-DB roh erzeugen: volles v19-Schema + ein novel_bookmark + die alte globale
-        //    Marker-Einstellung (bookmark_marker_style = MARGIN).
+    fun migration19to20_addsMarkerStyleAndColor_withoutDeletingExistingData() = runBlocking {
+        // 1. create v19 DB raw: full v19 schema + one novel_bookmark + the old global
+        //    marker setting (bookmark_marker_style = MARGIN).
         createV19DatabaseWithBookmarkRow()
 
-        // 2. Über Room mit der echten Migration öffnen (Ziel-Version = 20; Kette nur 19→20).
+        // 2. Open via Room with the real migration (target version = 20; chain only 19→20).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_19_20)
             .allowMainThreadQueries()
             .build()
 
-        // 3. Die neuen Spalten existieren, die Bestandszeile überlebte und der bisherige (globale)
-        //    Marker-Stil wurde übernommen (nicht der neue FLAG-Default); die Farbe ist Default-Schwarz.
+        // 3. The new columns exist, the existing row survived and the previous (global)
+        //    marker style was carried over (not the new FLAG default); the color is default black.
         val loaded = db.novelBookmarkDao().observe(2, "novel-9").first().single()
         assertEquals("/body/DocFragment[3].0", loaded.xpointer)
         assertEquals("Chapter", loaded.label)
@@ -100,18 +100,18 @@ class NovelBookmarkMigrationTest {
 
     @Test
     fun migration19to20_ohneGlobaleMarkerEinstellung_faelltAufUnderlineZurueck() = runBlocking {
-        // 1. v19-DB roh erzeugen MIT Bestands-Lesezeichen, aber OHNE die globale
-        //    bookmark_marker_style-Einstellung (häufiger Realfall: Nutzer hat den Stil nie geändert).
+        // 1. Create v19 DB raw WITH existing bookmarks, but WITHOUT the global
+        //    bookmark_marker_style setting (common real case: user never changed the style).
         createV19DatabaseWithBookmarkRow(markerSetting = null)
 
-        // 2. Über Room mit der echten Migration öffnen (19→20).
+        // 2. Open via Room with the real migration (19→20).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_19_20)
             .allowMainThreadQueries()
             .build()
 
-        // 3. Fehlt die Einstellung, greift der COALESCE-Fallback auf 'UNDERLINE' (nicht der neue
-        //    FLAG-Default), sodass die Bestandszeile ihren bisherigen (globalen Default-)Look behält.
+        // 3. If the setting is missing, the COALESCE fallback kicks in with 'UNDERLINE' (not the new
+        //    FLAG default), so the existing row keeps its previous (global default) look.
         val loaded = db.novelBookmarkDao().observe(2, "novel-9").first().single()
         assertEquals("UNDERLINE", loaded.markerStyle)
         assertEquals(0xFF000000.toInt(), loaded.color)
@@ -120,11 +120,11 @@ class NovelBookmarkMigrationTest {
     }
 
     /**
-     * Erzeugt eine vollständige v19-Datenbank (alle v17-Tabellen + `reading_session` aus 17→18 +
-     * `novel_bookmark` aus 18→19, im Pre-v20-Schema OHNE markerStyle/color), eine Bestandszeile in
-     * `novel_bookmark` und — wenn [markerSetting] nicht null — die alte globale Marker-Einstellung.
-     * Wie bei der v17-Variante muss das volle Schema vorhanden sein, weil Room beim Öffnen ALLE
-     * Tabellen validiert.
+     * Creates a complete v19 database (all v17 tables + `reading_session` from 17→18 +
+     * `novel_bookmark` from 18→19, in the pre-v20 schema WITHOUT markerStyle/color), one existing row in
+     * `novel_bookmark` and — when [markerSetting] is not null — the old global marker setting.
+     * As with the v17 variant, the full schema must be present because Room validates ALL
+     * tables when opening.
      */
     private fun createV19DatabaseWithBookmarkRow(markerSetting: String? = "MARGIN") {
         val callback = object : SupportSQLiteOpenHelper.Callback(19) {
@@ -201,14 +201,14 @@ class NovelBookmarkMigrationTest {
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `url` TEXT NOT NULL, `name` TEXT)",
                 )
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_plugin_repos_url` ON `plugin_repos` (`url`)")
-                // reading_session: aus MIGRATION_17_18.
+                // reading_session: from MIGRATION_17_18.
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `reading_session` (" +
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "`readerKind` TEXT NOT NULL, `bookRemoteId` TEXT NOT NULL, `sourceId` INTEGER NOT NULL, " +
                         "`startTs` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL)",
                 )
-                // novel_bookmark: aus MIGRATION_18_19, OHNE markerStyle/color (das ergänzt 19→20).
+                // novel_bookmark: from MIGRATION_18_19, WITHOUT markerStyle/color (added by 19→20).
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `novel_bookmark` (" +
                         "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
@@ -220,8 +220,8 @@ class NovelBookmarkMigrationTest {
                     "CREATE INDEX IF NOT EXISTS `index_novel_bookmark_sourceId_bookId` " +
                         "ON `novel_bookmark` (`sourceId`, `bookId`)",
                 )
-                // Alte globale Marker-Einstellung: existierende Lesezeichen sollen sie behalten.
-                // null = nie gesetzt (testet den COALESCE-'UNDERLINE'-Fallback der Migration).
+                // Old global marker setting: existing bookmarks should keep it.
+                // null = never set (tests the COALESCE 'UNDERLINE' fallback of the migration).
                 if (markerSetting != null) {
                     db.execSQL(
                         "INSERT INTO `settings` (`key`,`value`) VALUES ('bookmark_marker_style', '$markerSetting')",
@@ -246,10 +246,10 @@ class NovelBookmarkMigrationTest {
     }
 
     /**
-     * Erzeugt eine vollständige v17-Datenbank (alle Tabellen im v17-Schema, exakt wie Room sie
-     * nach den Migrationen 1→17 hätte) und eine Bestandszeile in `read_progress`. Das volle
-     * Schema ist nötig, weil Room beim Öffnen ALLE Tabellen validiert — eine Teil-DB würde an
-     * einer fehlenden Tabelle scheitern (Harness-Fehler, nicht Migration).
+     * Creates a complete v17 database (all tables in the v17 schema, exactly as Room
+     * would have them after migrations 1→17) and one existing row in `read_progress`. The full
+     * schema is needed because Room validates ALL tables when opening — a partial DB would fail on
+     * a missing table (harness error, not migration).
      */
     private fun createV17DatabaseWithReadProgressRow() {
         val callback = object : SupportSQLiteOpenHelper.Callback(17) {
@@ -340,7 +340,7 @@ class NovelBookmarkMigrationTest {
             .callback(callback)
             .build()
         val helper = FrameworkSQLiteOpenHelperFactory().create(config)
-        // Schreibender Zugriff löst onCreate aus und committet die v17-Tabellen.
+        // Write access triggers onCreate and commits the v17 tables.
         helper.writableDatabase.close()
         helper.close()
     }

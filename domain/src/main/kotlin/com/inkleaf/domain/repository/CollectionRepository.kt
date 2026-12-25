@@ -6,14 +6,14 @@ import com.inkleaf.domain.model.SyncStatus
 import com.inkleaf.domain.model.UserCollection
 import kotlinx.coroutines.flow.Flow
 
-/** Pro-Quelle-Sync-Verknüpfung einer Collection (App-seitige Wahrheit über den Sync-Stand). */
+/** Per-source sync link of a collection (app-side truth about the sync state). */
 data class CollectionSyncLink(
     val collectionId: Long,
     val sourceId: Long,
     val remoteCollectionId: String?,
     val status: SyncStatus,
     val dirty: Boolean,
-    val updatedAt: Long,   // UTC-Epochenmillis: lokale Änderungszeit bzw. zuletzt abgeglichener Server-Stand
+    val updatedAt: Long,   // UTC epoch millis: local change time or last synced server state
 )
 
 interface CollectionRepository {
@@ -24,23 +24,23 @@ interface CollectionRepository {
     suspend fun rename(collectionId: Long, name: String)
     suspend fun delete(collectionId: Long)
 
-    /** Setzt die geordnete Mitgliederliste (kanonisch) + markiert betroffene Quellen dirty. */
+    /** Sets the ordered member list (canonical) + marks affected sources dirty. */
     suspend fun setMembers(collectionId: Long, members: List<CollectionMember>)
     suspend fun addMember(collectionId: Long, member: CollectionMember)
     suspend fun removeMember(collectionId: Long, sourceId: Long, remoteId: String)
 
-    /** Aktualisiert NUR die Anzeigetitel der Mitglieder — KEINE Sync-Link-Änderung, kein dirty.
-     *  Für die Titel-Heilung (Altbestand mit title==remoteId). */
+    /** Updates ONLY the display titles of the members — NO sync-link change, no dirty.
+     *  For title healing (legacy data with title==remoteId). */
     suspend fun updateMemberTitles(collectionId: Long, members: List<CollectionMember>)
 
-    /** Sync-Engine schreibt Ergebnis zurück. */
+    /** Sync engine writes the result back. */
     suspend fun updateSyncLink(link: CollectionSyncLink)
     suspend fun get(collectionId: Long): UserCollection?
 
     /**
-     * Entfernt alle lokalen Sammlungs-Daten einer Quelle (beim Abmelden eines Servers): Mitglieder
-     * und Sync-Links dieser [sourceId]. Sammlungen, die dadurch komplett leer werden UND von dieser
-     * Quelle berührt waren, werden ganz gelöscht; Sammlungen mit Mitgliedern anderer Quellen bleiben.
+     * Removes all local collection data of a source (when logging off a server): members
+     * and sync links of this [sourceId]. Collections that become completely empty AND were only
+     * touched by this source are deleted entirely; collections with members of other sources remain.
      */
     suspend fun removeSource(sourceId: Long)
 }

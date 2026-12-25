@@ -15,9 +15,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * DAO-Vertrag für den Roman-Fortschritt: upsert→get gibt Anker + Anteil zurück,
- * der zusammengesetzte PK (sourceId+bookId) ersetzt beim erneuten Schreiben, und
- * [dirtyEntries] liefert nur den Sync-Rückstand. In-Memory-Room (instrumentiert).
+ * DAO contract for the novel progress: upsert→get returns anchor + share,
+ * the composite PK (sourceId+bookId) replaces on re-write, and
+ * [dirtyEntries] returns only the sync backlog. In-memory Room (instrumented).
  */
 @RunWith(AndroidJUnit4::class)
 class NovelProgressDaoTest {
@@ -36,7 +36,7 @@ class NovelProgressDaoTest {
     fun teardown() = db.close()
 
     @Test
-    fun upsert_dann_get_liefertAnkerUndAnteil() = runBlocking {
+    fun upsert_then_get_returnsAnchorAndFraction() = runBlocking {
         val dao = db.novelProgressDao()
         dao.upsert(
             NovelProgressEntity(
@@ -56,7 +56,7 @@ class NovelProgressDaoTest {
     }
 
     @Test
-    fun get_mitAndererQuelle_liefertNull() = runBlocking {
+    fun get_withOtherSource_returnsNull() = runBlocking {
         val dao = db.novelProgressDao()
         dao.upsert(NovelProgressEntity(1, "book-1", "/a", 0.1f, false, 1))
         assertNull(dao.get(sourceId = 2, bookId = "book-1"))
@@ -64,7 +64,7 @@ class NovelProgressDaoTest {
     }
 
     @Test
-    fun upsert_aufGleichenSchlüssel_ersetzt() = runBlocking {
+    fun upsert_onSameKey_replaces() = runBlocking {
         val dao = db.novelProgressDao()
         dao.upsert(NovelProgressEntity(1, "book-1", "/a", 0.10f, true, 1))
         dao.upsert(NovelProgressEntity(1, "book-1", "/b", 0.80f, true, 2))
@@ -75,7 +75,7 @@ class NovelProgressDaoTest {
     }
 
     @Test
-    fun dirtyEntries_liefertNurDirty() = runBlocking {
+    fun dirtyEntries_returnsOnlyDirty() = runBlocking {
         val dao = db.novelProgressDao()
         dao.upsert(NovelProgressEntity(1, "dirty-book", "/a", 0.2f, true, 1))
         dao.upsert(NovelProgressEntity(1, "clean-book", "/b", 0.3f, false, 1))

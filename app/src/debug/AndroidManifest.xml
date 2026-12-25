@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug-only: erlaubt Klartext-HTTP (z. B. lokaler Plugin-Repo-Testserver auf 10.0.2.2).
-     NICHT im Release — der Release-Build bleibt HTTPS-only. -->
+<!-- Debug-only: allows cleartext HTTP (e.g. local plugin repo test server on 10.0.2.2).
+     NOT in release — the release build stays HTTPS-only. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application

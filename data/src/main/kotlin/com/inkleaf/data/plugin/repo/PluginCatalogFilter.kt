@@ -1,23 +1,23 @@
 package com.inkleaf.data.plugin.repo
 
-/** Typ-Filter des Plugins-Tabs (Chip „Alle/Quellen/Presets/Sprachen/Reader-Presets"). */
+/** Type filter of the plugins tab (chip "All/Sources/Presets/Languages/Reader presets"). */
 enum class PluginTypeFilter { ALL, SOURCES, PRESETS, LANGUAGES, READER_PRESETS, UI_PACKS, PANEL_MODELS, FONTS }
 
-/** Eine Browser-Zeile: gemergter Eintrag + abgeleiteter Install-Zustand + ABI-Kompatibilität. */
+/** A browser row: merged entry + derived install state + ABI compatibility. */
 data class BrowserRow(
     val item: BrowsableEntry,
     val state: InstallState,
     val compatible: Boolean,
 )
 
-/** Quellen-agnostische Sicht auf ein installiertes Plugin-APK (Quelle ODER Preset). */
+/** Source-agnostic view of an installed plugin APK (source OR preset). */
 data class InstalledEntry(
     val packageName: String,
     val displayName: String,
     val kind: PluginKind,
 )
 
-/** Ergebnis der Filterung: beide Abschnitte + ob ein Divider dazwischen gehört. */
+/** Filtering result: both sections + whether a divider belongs between them. */
 data class VisibleRows(
     val installed: List<InstalledEntry>,
     val discovered: List<BrowserRow>,
@@ -36,11 +36,11 @@ private fun PluginKind.matches(filter: PluginTypeFilter): Boolean = when (filter
 }
 
 /**
- * Reine Filterung des Plugins-Tabs: Typ-Chip + Suchtext auf installierte UND entdeckte anwenden.
- * Installierte bleiben oben; ein bereits installierter Eintrag verschwindet unten aus den entdeckten
- * (er ist schon oben gelistet) — ein verfügbares Update [InstallState.UPDATE_AVAILABLE] bleibt jedoch
- * unten sichtbar, weil es handlungsrelevant ist. Der Divider erscheint nur, wenn nach Filterung BEIDE
- * Abschnitte Inhalt haben (keine schwebende Linie über leerem Bereich).
+ * Pure filtering of the plugins tab: apply type chip + search text to installed AND discovered.
+ * Installed stay on top; an already installed entry disappears from the discovered list below
+ * (it is already listed above) — an available update [InstallState.UPDATE_AVAILABLE] however remains
+ * visible below, because it is action-relevant. The divider only appears when, after filtering, BOTH
+ * sections have content (no floating line over an empty area).
  */
 fun visibleRows(
     installed: List<InstalledEntry>,

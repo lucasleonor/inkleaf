@@ -1,16 +1,16 @@
 package com.inkleaf.ui.slots
 
 /**
- * Deklarative Tap-Zonen-Beschreibung der Reader-Region. Die **Geometrie gehört dem Host**
- * (endliches Vokabular), der Screen/Pack liefert pro Zone nur die **Aktion** — kein opaker
- * Modifier. Ersetzt das frühere bespoke `tapModifier` der [ReaderScaffoldState] (Sub-Projekt A1b).
+ * Declarative tap-zone description of the reader region. The **geometry belongs to the host**
+ * (finite vocabulary), the screen/pack supplies only the **action** per zone — no opaque
+ * modifier. Replaces the former bespoke `tapModifier` of [ReaderScaffoldState] (sub-project A1b).
  *
- * Additiv erweiterbar: weitere Geometrien (Hälften, Quadranten) kommen als neue Fälle hinzu, ohne
- * bestehende zu brechen. Die externe/Enum-Aktionsform (Tap-Zone→`TapAction`-Enum statt Callback)
- * folgt mit dem externen Pack-Lader (L1/L2).
+ * Additively extensible: further geometries (halves, quadrants) are added as new cases without
+ * breaking existing ones. The external/enum action form (tap zone → `TapAction` enum instead of callback)
+ * comes with the external pack loader (L1/L2).
  */
 sealed interface ReaderTapZones {
-    /** Horizontale Drittel: links/mitte/rechts → je eine Aktion. Heute die einzige Geometrie. */
+    /** Horizontal thirds: left/center/right → one action each. Today the only geometry. */
     data class HorizontalThirds(
         val left: () -> Unit,
         val center: () -> Unit,
@@ -19,10 +19,10 @@ sealed interface ReaderTapZones {
 }
 
 /**
- * Pure Zonen-Dispatch: ruft anhand des **normalisierten** Tap-Anteils (x/Breite ∈ [0,1]) die
- * passende Zonen-Aktion. Die Drittel-Geometrie liegt damit an genau einer Stelle → unit-testbar
- * ohne Compose (siehe `ReaderTapZonesTest`). Grenzen wie zuvor im Host: `< 1/3` links, `> 2/3`
- * rechts, sonst Mitte (die Grenzanteile 1/3 und 2/3 selbst fallen auf Mitte).
+ * Pure zone dispatch: calls the matching zone action based on the **normalized** tap share (x/width ∈ [0,1]).
+ * The thirds geometry thus lives at exactly one place → unit-testable
+ * without Compose (see `ReaderTapZonesTest`). Boundaries as before in the host: `< 1/3` left, `> 2/3`
+ * right, otherwise center (the boundary shares 1/3 and 2/3 themselves fall to center).
  */
 fun ReaderTapZones.HorizontalThirds.dispatch(xFraction: Float) = when {
     xFraction < 1f / 3f -> left()

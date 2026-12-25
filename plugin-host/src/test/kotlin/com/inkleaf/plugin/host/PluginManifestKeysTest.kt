@@ -50,7 +50,7 @@ class PluginManifestKeysTest {
     }
 
     @Test fun dualReadFallsBackToLegacyKey() {
-        // Plugin-APK gegen das alte ABI (com.komgareader.plugin.*) bleibt auffindbar.
+        // A plugin APK built against the old ABI (com.komgareader.plugin.*) stays discoverable.
         val values = mapOf(
             PluginManifestKeys.legacyKey(PluginManifestKeys.ENTRY_CLASS) to "com.example.OldPlugin",
         )

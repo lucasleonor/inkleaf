@@ -1,6 +1,6 @@
 #!/bin/bash
-# Fährt den in CI gestarteten Emulator herunter (lässt einen extern/lokal laufenden in Ruhe,
-# wenn keine PID-Datei existiert).
+# Shuts down the emulator started in CI (leaves an externally/locally running one alone
+# when no PID file exists).
 set -euo pipefail
 readonly SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${HOME}/Android/Sdk}}"
 readonly ADB="${SDK}/platform-tools/adb"
@@ -13,7 +13,7 @@ if [[ -f /tmp/ci-emulator.pid ]]; then
   fi
   kill "$(cat /tmp/ci-emulator.pid)" 2>/dev/null || true
   rm -f /tmp/ci-emulator.pid
-  err "Emulator gestoppt"
+  err "Emulator stopped"
 else
-  err "keine CI-PID — nichts zu stoppen"
+  err "no CI PID — nothing to stop"
 fi

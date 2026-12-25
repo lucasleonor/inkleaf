@@ -4,16 +4,16 @@ import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.source.BrowsableSource
 
 /**
- * Entry-Point eines Quellen-Plugin-APKs (Plugin-Typ a). Der Host instanziiert die im
- * Manifest deklarierte Klasse und ruft [create] mit den vom Nutzer eingegebenen Config-Werten.
+ * Entry point of a source plugin APK (plugin type a). The host instantiates the class declared
+ * in the manifest and calls [create] with the config values entered by the user.
  *
- * Classloader-Regel: Das Plugin linkt plugin-api COMPILE-ONLY — diese Klassen kommen zur
- * Laufzeit vom Host-Classloader (Parent), nie aus dem APK (sonst ClassCastException).
+ * Classloader rule: the plugin links plugin-api COMPILE-ONLY — these classes come at runtime
+ * from the host classloader (parent), never from the APK (otherwise ClassCastException).
  */
 interface SourcePlugin {
     val metadata: PluginMetadata
     fun configSchema(): ConfigSchema
-    /** Erzeugt die laufende Quelle. Implementierungen dürfen zusätzlich SyncingSource implementieren. */
+    /** Creates the live source. Implementations may additionally implement SyncingSource. */
     fun create(config: Map<String, String>): BrowsableSource
 }
 

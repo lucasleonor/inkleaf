@@ -5,24 +5,24 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * Statischer Quelltext-Scan (kein Compose-Runtime): Jeder Reader-Screen **muss** Seiten
- * über `FilteredReaderAsyncImage(` oder `FilteredReaderImage(` rendern — niemals raw
- * `AsyncImage`/`Image` direkt.
+ * Static source-text scan (no Compose runtime): every reader screen **must** render pages
+ * via `FilteredReaderAsyncImage(` or `FilteredReaderImage(` — never raw
+ * `AsyncImage`/`Image` directly.
  *
- * Warum die Klammer im Muster (`FilteredReaderAsyncImage(`)? Import-Zeilen enden nie mit
- * `(` — damit werden Import- und Kommentarerwähnungen ausgeschlossen und nur echte
- * Call-Sites gezählt. Ein Screen, der den Composable nur importiert, aber nicht aufruft,
- * würde diesen Test ebenfalls fehlschlagen lassen.
+ * Why the parenthesis in the pattern (`FilteredReaderAsyncImage(`)? Import lines never end with
+ * `(` — this excludes import and comment mentions and counts only real
+ * call sites. A screen that only imports the composable but never calls it
+ * would also fail this test.
  *
- * Regressionsschutz: Wird ein neuer Reader-Screen ohne Filterpfad hinzugefügt, scheitert
- * dieser Test sofort. Wird eine bestehende Datei auf raw `AsyncImage` umgestellt und die
- * `FilteredReader*`-Referenz entfernt, fällt der Test ebenfalls.
+ * Regression guard: if a new reader screen is added without the filter path, this test
+ * fails immediately. If an existing file is switched to raw `AsyncImage` and the
+ * `FilteredReader*` reference is removed, the test fails as well.
  */
 class ReaderFilterCoverageTest {
 
     /**
-     * Löst das Reader-Verzeichnis auf, egal ob der Test aus dem Modul-Root (`app/`) oder
-     * aus dem Repo-Root gestartet wird.
+     * Resolves the reader directory, no matter whether the test is started from the module root
+     * (`app/`) or from the repo root.
      */
     private val readerDir: File by lazy {
         val relPath = "src/main/kotlin/com/inkleaf/app/ui/reader"
@@ -32,7 +32,7 @@ class ReaderFilterCoverageTest {
             fromModule.isDirectory -> fromModule
             fromRepo.isDirectory -> fromRepo
             else -> error(
-                "Reader-Verzeichnis nicht gefunden. Gesucht:\n" +
+                "Reader directory not found. Searched:\n" +
                     "  ${fromModule.absolutePath}\n  ${fromRepo.absolutePath}"
             )
         }
@@ -49,18 +49,18 @@ class ReaderFilterCoverageTest {
     fun `every reader screen renders pages through the color filter`() {
         val offenders = screens.filterNot { name ->
             val file = File(readerDir, "$name.kt")
-            // Wirft FileNotFoundException wenn die Datei fehlt — das ist gewollt: ein
-            // fehlender Screen-File ist ein lauter Fehler, kein stilles Übersehen.
+            // Throws FileNotFoundException if the file is missing — that is intended: a
+            // missing screen file is a loud error, not a silent skip.
             val src = file.readText()
-            // Klammer im Muster schließt Import-Zeilen und Kommentare aus:
-            // Imports enden nie mit `(`, Comments wären zusätzlicher Aufwand zum Fälschen.
+            // Parenthesis in the pattern excludes import lines and comments:
+            // imports never end with `(`, comments would be extra effort to fake.
             "FilteredReaderAsyncImage(" in src || "FilteredReaderImage(" in src
         }
         assertTrue(
             offenders.isEmpty(),
-            "Folgende Reader-Screens rendern Seiten NICHT über FilteredReader*: $offenders\n" +
-                "Jeder Screen muss FilteredReaderAsyncImage() (Coil) oder FilteredReaderImage() " +
-                "(MuPDF-Bitmap) verwenden, damit der Farb-Filter auf allen Pfaden aktiv ist."
+            "The following reader screens do NOT render pages via FilteredReader*: $offenders\n" +
+                "Every screen must use FilteredReaderAsyncImage() (Coil) or FilteredReaderImage() " +
+                "(MuPDF bitmap) so the color filter is active on all paths."
         )
     }
 }

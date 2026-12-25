@@ -28,7 +28,7 @@ import com.inkleaf.domain.render.Chapter
 
 /**
  * Table of contents as a modal (opened from the reader-chrome TOC button). Wraps the frameless
- * [NovelTocList] in [EinkInfoDialog] — same dialog frame as the other novel panels
+ * [NovelTocList] in [EinkInfoDialog]  -  same dialog frame as the other novel panels
  * (shared-structure-before-variants). Selecting a chapter jumps and dismisses.
  *
  * **No animation** (`animation-gating`), monochrome. Texts via [LocalStrings] (DE+EN).
@@ -56,13 +56,13 @@ fun NovelTocPanel(
     }
 }
 
-/** Eine oberste TOC-Ebene mit ihren (tieferen) Unter-Einträgen. */
+/** A topmost TOC-Level with their (deeper) Under-Entries. */
 internal data class TocGroup(val parent: Chapter, val children: List<Chapter>)
 
 /**
- * Gruppiert die flache, tiefenmarkierte Kapitelliste in oberste Ebenen + deren
- * Unterkapitel. Die niedrigste vorkommende Tiefe ist die oberste Ebene; alles Tiefere
- * fällt als Kind unter das jeweils vorhergehende Top-Level. Reine Funktion (unit-testbar).
+ * Grouped the flat, depth-marked Chapter in topmost Levels + whose
+ * Subchapters. The lowest occurring Depth is the topmost Level; everything Deeper
+ * falls as Child under the each previous Top-Level. Pure Function (unit-testable).
  */
 internal fun groupChapters(chapters: List<Chapter>): List<TocGroup> {
     if (chapters.isEmpty()) return emptyList()
@@ -164,7 +164,7 @@ private fun TocParentRow(
 
 @Composable
 private fun TocChildRow(chapter: Chapter, onSelect: () -> Unit) {
-    // Einrückung: Chevron-Spalte (36) + je Tiefe ein Schritt.
+    // Indentation: Chevron-Column (36) + je Depth a Step.
     val indent = (36 + chapter.depth.coerceAtLeast(1) * 16).dp
     Text(
         text = chapter.title,

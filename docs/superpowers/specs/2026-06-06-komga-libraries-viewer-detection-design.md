@@ -1,70 +1,70 @@
-# Spec: Komga-Libraries-Import + echte Viewer-Erkennung
+# Spec: Komga libraries import + real viewer detection
 
-**Datum:** 2026-06-06
-**Status:** Genehmigt (Brainstorming abgeschlossen)
+**Date:** 2026-06-06
+**Status:** Approved (brainstorming complete)
 
 ## Problem
 
-Die Viewer-Typ-Erkennung (PAGED / WEBTOON / EPUB) funktioniert nicht bei
-gemischtem Inhalt. Aktuell entscheidet `ResolveViewerType` rein über
-`series.contentTypeOverride ?: shelf.contentType` — d.h. eine ganze Gruppe wird
-auf **einen** Inhaltstyp gezwungen. Ein Komga-Server mit Webtoons, Manga und
-Novels in derselben Gruppe zeigt für alles den falschen Reader.
+Viewer-type detection (PAGED / WEBTOON / EPUB) does not work with
+mixed content. Currently `ResolveViewerType` decides purely via
+`series.contentTypeOverride ?: shelf.contentType` — i.e. a whole group is
+forced to **one** content type. A Komga server with webtoons, manga and
+novels in the same group shows the wrong reader for everything.
 
-Komga liefert die nötige Klassifizierung bereits über die API
-(`series.metadata.readingDirection`, `book.media.mediaProfile`), aber diese
-Felder werden weder in den DTOs noch im Domain-Modell abgebildet.
+Komga already delivers the needed classification via the API
+(`series.metadata.readingDirection`, `book.media.mediaProfile`), but these
+fields are mapped in neither the DTOs nor the domain model.
 
-Zusätzlich fehlt jeder Bezug zu Komgas **Libraries** (Top-Level-Container, die
-Series enthalten). `browse()` zieht stumpf alle Series ohne Library-Filter.
+Additionally, there is no reference at all to Komga's **libraries** (top-level containers that
+contain series). `browse()` blindly pulls all series without a library filter.
 
-## Ziele
+## Goals
 
-1. **Echte Viewer-Erkennung** aus Komga-Metadaten statt erzwungenem Gruppen-Typ.
-2. **Komga-Libraries importierbar** und einer App-Bibliothek frei zuordenbar
-   (Multi-Select, perspektivisch über mehrere Server-Quellen hinweg).
-3. **Saubere, server-agnostische Naht** — andere Quellen (OPDS, künftige
-   Webtoon-Sites) können dieselben Fähigkeiten optional implementieren.
-4. **Umbenennung** der UI: „Gruppen" → „Bibliotheken", aktuelle Browse-Tab →
-   „Browsen/Entdecken" (DE + EN).
-5. **Bibliotheken bearbeitbar** nach dem Erstellen (Settings-Icon → Edit-Modal).
-6. Viewer-Resolution-Regel **dokumentiert** (docs + Projekt-Skill).
+1. **Real viewer detection** from Komga metadata instead of a forced group type.
+2. **Komga libraries importable** and freely assignable to an app library
+   (multi-select, prospectively across several server sources).
+3. **Clean, server-agnostic seam** — other sources (OPDS, future
+   webtoon sites) can optionally implement the same capabilities.
+4. **UI rename:** "Groups" → "Libraries", current browse tab →
+   "Browse/Discover" (DE + EN).
+5. **Libraries editable** after creation (settings icon → edit modal).
+6. Viewer-resolution rule **documented** (docs + project skill).
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Keine Library-Verwaltung serverseitig (anlegen/löschen von Komga-Libraries).
-- Keine Komga-Collections/Read-Lists in diesem Schritt (nur Libraries).
-- Kein automatisches Re-Tagging schlecht gepflegter Komga-Metadaten.
+- No server-side library management (creating/deleting Komga libraries).
+- No Komga collections/read lists in this step (libraries only).
+- No automatic re-tagging of poorly maintained Komga metadata.
 
 ---
 
-## Architektur
+## Architecture
 
-### Naht A — Domain: `ReadingDirection`
+### Seam A — Domain: `ReadingDirection`
 
-Neues Domain-Enum, quellen-neutral:
+New domain enum, source-neutral:
 
 ```kotlin
 enum class ReadingDirection { LTR, RTL, VERTICAL, WEBTOON }
 ```
 
-`Series` bekommt ein nullable Feld:
+`Series` gets a nullable field:
 
 ```kotlin
 data class Series(
-    // ...bestehend...
+    // ...existing...
     val contentTypeOverride: ContentType? = null,
-    val readingDirection: ReadingDirection? = null,   // NEU; null = unbekannt
+    val readingDirection: ReadingDirection? = null,   // NEW; null = unknown
 )
 ```
 
-Komga füllt das Feld. OPDS und andere Quellen, die es nicht kennen, lassen es
-`null` — dann greift der Fallback.
+Komga fills the field. OPDS and other sources that don't know it leave it
+`null` — then the fallback applies.
 
-### Naht B — Viewer-Resolution (die Domain-Regel)
+### Seam B — Viewer resolution (the domain rule)
 
-`ResolveViewerType` wird auf Buch-Ebene aufgelöst (EPUB ist pro Buch, Webtoon
-pro Serie). Neue Signatur:
+`ResolveViewerType` is resolved at book level (EPUB is per book, webtoon
+per series). New signature:
 
 ```kotlin
 class ResolveViewerType {
@@ -76,28 +76,28 @@ class ResolveViewerType {
 }
 ```
 
-**Prioritätsregel (verbindlich, in Skill + docs dokumentiert):**
+**Priority rule (binding, documented in skill + docs):**
 
-| Stufe | Bedingung | Ergebnis |
+| Stage | Condition | Result |
 |-------|-----------|----------|
 | 1 | `series.contentTypeOverride != null` | map(override) |
 | 2 | `book.format == EPUB` | `EPUB` |
 | 3 | `series.readingDirection ∈ {VERTICAL, WEBTOON}` | `WEBTOON` |
 | 4 | `book.format ∈ {CBZ, CBR, PDF}` | `PAGED` |
 | 5 | `fallback != null` | map(fallback) |
-| 6 | sonst | `PAGED` |
+| 6 | otherwise | `PAGED` |
 
 `map(ContentType)`: MANGA/COMIC → PAGED, WEBTOON → WEBTOON, NOVEL → EPUB
-(bestehende Logik).
+(existing logic).
 
-Begründung Reihenfolge: Manueller Override schlägt alles. EPUB ist hart am
-Format erkennbar und eindeutig. Webtoon-Richtung schlägt das Default-Paged von
-Archiv-Formaten. Fallback nur, wenn Metadaten nichts hergeben (z.B. Webtoon
-ohne gesetzte `readingDirection`, Komga-Default ist `LEFT_TO_RIGHT`).
+Rationale for the order: manual override beats everything. EPUB is hard-recognizable from the
+format and unambiguous. Webtoon direction beats the default paged of
+archive formats. Fallback only when metadata yield nothing (e.g. webtoon
+without a set `readingDirection`; Komga default is `LEFT_TO_RIGHT`).
 
-### Naht C — Source-Container-Capability
+### Seam C — Source container capability
 
-Neue **optionale** Capability im `domain/source`-Paket:
+New **optional** capability in the `domain/source` package:
 
 ```kotlin
 data class SourceContainer(val id: String, val name: String)
@@ -107,34 +107,34 @@ interface ContainerSource : MediaSource {
 }
 ```
 
-`SourceFilter` wird erweitert:
+`SourceFilter` is extended:
 
 ```kotlin
 data class SourceFilter(
     val seriesId: String? = null,
-    val containerIds: List<String> = emptyList(),  // NEU; leer = kein Filter
+    val containerIds: List<String> = emptyList(),  // NEW; empty = no filter
 )
 ```
 
-- `KomgaSource` implementiert `ContainerSource`: `listContainers()` →
-  `GET /api/v1/libraries` → `[{id, name}]`. `browse()` hängt bei nicht-leerer
-  `containerIds` den Query-Param `library_id` (mehrfach) an `GET /series`.
-- OPDS/Stub implementieren `ContainerSource` **nicht** → UI behandelt solche
-  Quellen als „ganze Quelle, keine Container".
+- `KomgaSource` implements `ContainerSource`: `listContainers()` →
+  `GET /api/v1/libraries` → `[{id, name}]`. `browse()` with non-empty
+  `containerIds` appends the query param `library_id` (multiple) to `GET /series`.
+- OPDS/Stub do **not** implement `ContainerSource` → the UI treats such
+  sources as "whole source, no containers".
 
-### Naht D — Bibliothek (ehem. Shelf), Multi-Source/Multi-Lib
+### Seam D — Library (formerly shelf), multi-source/multi-lib
 
 ```kotlin
 data class Shelf(
     val id: Long,
     val name: String,
     val sources: List<ShelfSource>,
-    val defaultContentType: ContentType?,   // optionaler Viewer-Notnagel
+    val defaultContentType: ContentType?,   // optional viewer emergency fallback
 )
 
 data class ShelfSource(
     val sourceId: Long,
-    val containerIds: List<String>,   // leer = ganze Quelle
+    val containerIds: List<String>,   // empty = whole source
 )
 ```
 
@@ -144,62 +144,62 @@ data class ShelfSource(
 interface ShelfRepository {
     val shelves: Flow<List<Shelf>>
     suspend fun add(shelf: Shelf): Long
-    suspend fun update(shelf: Shelf)   // NEU
+    suspend fun update(shelf: Shelf)   // NEW
     suspend fun delete(id: Long)
 }
 ```
 
-**Room-Migration v5 → v6** (`AppDatabase` version 6):
-- `ShelfEntity`: Spalte `sourceIds: String` (CSV) **und** `contentType: String`
-  ersetzt durch `sources: String` (JSON von `List<ShelfSource>`) und
+**Room migration v5 → v6** (`AppDatabase` version 6):
+- `ShelfEntity`: column `sourceIds: String` (CSV) **and** `contentType: String`
+  replaced by `sources: String` (JSON of `List<ShelfSource>`) and
   `defaultContentType: String?` (nullable).
-- Echte Migration: alte CSV-`sourceIds` → JSON `[{sourceId, containerIds:[]}]`,
-  alter `contentType` → `defaultContentType`. Kein Datenverlust.
+- Real migration: old CSV `sourceIds` → JSON `[{sourceId, containerIds:[]}]`,
+  old `contentType` → `defaultContentType`. No data loss.
 
-### Naht E — Browse-Flow
+### Seam E — Browse flow
 
-`GroupBrowseViewModel` (umzubenennen passend zur „Bibliothek"-Terminologie,
-aber Datei-Rename optional): pro `ShelfSource` mit dessen `containerIds` browsen,
-Ergebnisse mergen. Beim Öffnen eines Buchs Viewer via
+`GroupBrowseViewModel` (rename to match the "library" terminology,
+but file rename optional): browse per `ShelfSource` with its `containerIds`,
+merge results. When opening a book, viewer via
 `ResolveViewerType(series, book, shelf.defaultContentType)`.
 
-### Naht F — Modal (erstellen + bearbeiten)
+### Seam F — Modal (create + edit)
 
-Ein gemeinsames `LibraryEditDialog` (ersetzt `CreateGroupDialog`):
-- Name-Feld (vorbefüllt im Edit).
-- Pro verbundener `ContainerSource`: ausklappbarer Abschnitt mit
-  Checkbox-Liste der `listContainers()`-Ergebnisse; Vorauswahl im Edit.
-- Optional Default-Typ-Chips (`defaultContentType`, auch „keiner").
-- Speichern → `add()` (neu) bzw. `update()` (Edit).
+One shared `LibraryEditDialog` (replaces `CreateGroupDialog`):
+- Name field (pre-filled in edit).
+- Per connected `ContainerSource`: expandable section with a
+  checkbox list of the `listContainers()` results; preselected in edit.
+- Optional default-type chips (`defaultContentType`, also "none").
+- Save → `add()` (new) resp. `update()` (edit).
 
-Bibliotheks-Karte in `GroupsScreen` bekommt ein Settings-Icon → öffnet das
-Modal im Edit-Modus.
+The library card in `GroupsScreen` gets a settings icon → opens the
+modal in edit mode.
 
-### Naht G — i18n-Rename (DE + EN)
+### Seam G — i18n rename (DE + EN)
 
-| Key (Bedeutung) | DE alt | DE neu | EN neu |
+| Key (meaning) | DE old | DE new | EN new |
 |-----------------|--------|--------|--------|
-| Gruppen-Tab | Gruppen | Bibliotheken | Libraries |
-| Browse-Tab | Stöbern | Browsen | Browse |
-| (ggf. „Bibliothek"-Label der Browse-Tab) | Bibliothek | Entdecken | Discover |
+| Groups tab | Groups | Libraries | Libraries |
+| Browse tab | Browse | Browse | Browse |
+| (if any "library" label of the browse tab) | Library | Discover | Discover |
 
-Exakte Keys beim Implementieren aus `de.kt`/`en.kt` verifizieren; beide Sprachen
-parität-konform halten.
+Verify the exact keys during implementation from `de.kt`/`en.kt`; keep both
+languages parity-conformant.
 
-### Naht H — Doku + Projekt-Skill
+### Seam H — Docs + project skill
 
-- `docs/` (z.B. `docs/domain/viewer-type-resolution.md`): Prioritätstabelle +
-  Begründung + Komga-Feld-Mapping.
-- Projekt-Skill `.claude/skills/komga-viewer-type-resolution/SKILL.md`: kompakte
-  Domain-Regel, damit künftige Arbeit die Reihenfolge nicht bricht.
+- `docs/` (e.g. `docs/domain/viewer-type-resolution.md`): priority table +
+  rationale + Komga field mapping.
+- Project skill `.claude/skills/komga-viewer-type-resolution/SKILL.md`: compact
+  domain rule, so future work does not break the order.
 
 ---
 
-## Datenfluss (neu)
+## Data flow (new)
 
 ```
 Komga API
-  GET /libraries           → SourceContainer[]        (Modal: Lib-Auswahl)
+  GET /libraries           → SourceContainer[]        (modal: lib selection)
   GET /series?library_id=  → SeriesDto(+readingDirection)
   GET /books               → BookDto(+mediaProfile)
         ↓ KomgaMapper
@@ -208,25 +208,25 @@ Komga API
   ViewerType → Reader
 ```
 
-## Tests (TDD)
+## Tests (test-driven)
 
-- `ResolveViewerTypeTest`: je Stufe der Prioritätsregel ein Test (Override,
-  EPUB-Format, WEBTOON-Richtung, Paged-Format, Fallback, Default-Paged).
-- `KomgaMapperTest`: `readingDirection`-Mapping inkl. unbekannter/leerer Wert →
-  null; `mediaProfile`/Format-Mapping.
-- `KomgaSource` (MockWebServer): `listContainers()` parst `/libraries`;
-  `browse()` mit `containerIds` setzt `library_id`-Param.
+- `ResolveViewerTypeTest`: one test per stage of the priority rule (override,
+  EPUB format, WEBTOON direction, paged format, fallback, default-paged).
+- `KomgaMapperTest`: `readingDirection` mapping incl. unknown/empty value →
+  null; `mediaProfile`/format mapping.
+- `KomgaSource` (MockWebServer): `listContainers()` parses `/libraries`;
+  `browse()` with `containerIds` sets the `library_id` param.
 - Migration v5→v6 (Room migration test): CSV+contentType → JSON+nullable.
-- ShelfRepository: `update()` persistiert und emittiert.
+- ShelfRepository: `update()` persists and emits.
 
-## Risiken
+## Risks
 
-- **Komga-Default `LEFT_TO_RIGHT`**: schlecht getaggte Webtoons zeigen Paged bis
-  Default-Fallback oder manueller Override greift — bewusst akzeptiert,
-  dokumentiert.
-- **Migration**: bestehende Gruppen müssen verlustfrei übernommen werden; echte
-  Room-Migration mit Test absichern (kein destructive fallback).
+- **Komga default `LEFT_TO_RIGHT`**: poorly tagged webtoons show paged until
+  the default fallback or a manual override applies — deliberately accepted,
+  documented.
+- **Migration**: existing groups must be migrated losslessly; secure a real
+  Room migration with a test (no destructive fallback).
 
-## Offene Punkte
+## Open points
 
-Keine — Design genehmigt.
+None — design approved.

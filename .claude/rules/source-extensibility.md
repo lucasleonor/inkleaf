@@ -1,82 +1,82 @@
-# Quellen-Erweiterbarkeit: Features quellen-agnostisch hinzufügen
+# Source extensibility: add features source-agnostically
 
-Das wichtigste Versprechen der App: **mehr als nur Komga**. Weitere Server (Kavita, OPDS),
-mehrere Quellen gleichzeitig, lokale Ordner, später Plugins. Damit das hält, gilt für **jedes**
-neue Metadatum und **jedes** neue Quellen-Feature dieses Muster — nie eine Abkürzung über
-quellenspezifischen Code in `domain` oder `app`.
+The app's most important promise: **more than just Komga**. More servers (Kavita, OPDS),
+multiple sources at once, local folders, later plugins. For this to hold, this pattern applies
+to **every** new metadata field and **every** new source feature — never a shortcut via
+source-specific code in `domain` or `app`.
 
-## Kochrezept A — neues Metadatum/Feld (z. B. Beschreibung, Status, Genres)
+## Recipe A — new metadata field (e.g. description, status, genres)
 
-Referenz-Implementierung: der Serien-Detail-Umbau (summary/status/genres/readingDirection).
-Schritte, **in dieser Reihenfolge**:
+Reference implementation: the series-detail rework (summary/status/genres/readingDirection).
+Steps, **in this order**:
 
-1. **Domain-Modell erweitern** (`domain/model/*.kt`): Feld mit sinnvollem Default hinzufügen
-   (`val summary: String? = null`). Generischer, quellen-neutraler Name — kein Komga-Jargon.
-2. **Interface erweitern, falls nötig** (`source-api/…/source/MediaSource.kt`): braucht es einen neuen
-   Abruf (z. B. `seriesDetail(remoteId): Series?`)? Dann ins `BrowsableSource`-Interface, mit
-   nullbarem/leerem Rückgabe-Vertrag für Quellen, die es nicht liefern können.
-3. **Jede** Quelle implementiert: Komga (echtes Mapping), OPDS (so viel der Feed hergibt, sonst `null`).
-   `StubSource` bleibt unberührt (kennt keine Inhalte).
-4. **Quellenspezifisches Mapping** lebt **nur** im Quellen-Modul (`KomgaMapper`, DTOs). DTO-Felder
-   mit Defaults (`val summary: String = ""`), Mapper macht `.ifBlank { null }`.
-5. **ViewModel** zieht das Feld über das Interface, fällt bei Fehler/Fehlen sauber zurück
+1. **Extend the domain model** (`domain/model/*.kt`): add the field with a sensible default
+   (`val summary: String? = null`). Generic, source-neutral name — no Komga jargon.
+2. **Extend the interface if needed** (`source-api/…/source/MediaSource.kt`): does it need a new fetch
+   (e.g. `seriesDetail(remoteId): Series?`)? Then into the `BrowsableSource` interface, with a
+   nullable/empty return contract for sources that can't provide it.
+3. **Every** source implements: Komga (real mapping), OPDS (as much as the feed provides, else `null`).
+   `StubSource` stays untouched (knows no content).
+4. **Source-specific mapping** lives **only** in the source module (`KomgaMapper`, DTOs). DTO fields
+   with defaults (`val summary: String = ""`), mapper does `.ifBlank { null }`.
+5. **ViewModel** pulls the field via the interface, falls back cleanly on error/absence
    (`runCatching { source.seriesDetail(id) }.getOrNull()`).
-6. **UI** rendert konditional: nur zeigen, wenn vorhanden. Lokalisierte Roh-Werte (Status etc.)
-   über `i18n` übersetzen, nie hartkodiert.
-7. **Tests:** Mapper-Unit-Tests für gesetzt **und** leer/null. E2E gegen lokale Test-Komga
-   (Metadaten via `PATCH /api/v1/series/{id}/metadata` setzen — siehe [[local-test-komga]]).
+6. **UI** renders conditionally: only show when present. Localized raw values (status etc.)
+   translated via `i18n`, never hardcoded.
+7. **Tests:** mapper unit tests for both set **and** empty/null. E2E against the local test Komga
+   (set metadata via `PATCH /api/v1/series/{id}/metadata` — see [[local-test-komga]]).
 
-**Anti-Pattern (sofort ablehnen):** Komga-DTO oder Komga-spezifisches Feld bis in `app`/`domain`
-durchreichen; `if (source is KomgaSource)` in der UI; Feld nur in einer Quelle füllen und in den
-anderen vergessen (bricht still bei Quellenwechsel).
+**Anti-pattern (reject immediately):** letting a Komga DTO or Komga-specific field leak into
+`app`/`domain`; `if (source is KomgaSource)` in the UI; filling the field in only one source and
+forgetting it in the others (silently breaks on source switch).
 
-## Kochrezept B — ganz neuer Server (z. B. Kavita, Phase 3)
+## Recipe B — a whole new server (e.g. Kavita, phase 3)
 
-1. Neues Modul `source-kavita`, hängt **nur** von `domain` ab.
-2. Klasse implementiert `BrowsableSource` (+ `SyncingSource`, falls Server Fortschritt syncen kann).
-   `SourceKind`-Eintrag ergänzen. Deterministische `id` via `SourceId.of(...)`.
-3. Eigener Mapper + DTOs im Modul. HTTP wie bei Komga (Retrofit/OkHttp + kotlinx.serialization).
-4. In `SourceManager`/DI registrieren. **Keine** Änderung an `domain` oder `app` außer Registrierung.
-5. Vertragstests gegen gemockte Server-Responses (MockWebServer-Muster wie `source-komga`).
+1. New module `source-kavita`, depends **only** on `domain`.
+2. Class implements `BrowsableSource` (+ `SyncingSource` if the server can sync progress).
+   Add a `SourceKind` entry. Deterministic `id` via `SourceId.of(...)`.
+3. Own mapper + DTOs in the module. HTTP like Komga (Retrofit/OkHttp + kotlinx.serialization).
+4. Register in `SourceManager`/DI. **No** change to `domain` or `app` except registration.
+5. Contract tests against mocked server responses (MockWebServer pattern like `source-komga`).
 
-Beweis, dass das Muster trägt: `source-opds` existiert bereits genau so und teilt sich kein
-Komga-Wissen.
+Proof that the pattern holds: `source-opds` already exists exactly like this and shares no
+Komga knowledge.
 
-Zweites Beispiel (Ist, 2026-06-14): **`source-local`** (`LocalSource`, `SourceKind.LOCAL`, id 0) liest
-einen SAF-Geräteordner als Quelle — genau nach diesem Rezept, plus zwei Besonderheiten, die jede
-gerätenahe oder rein-lokale Quelle betreffen: (1) das Modul ist eine **Android-Library** (nicht pur-JVM
-wie `source-opds`), weil es `Context`/SAF (`DocumentFile`) braucht — pure Logik (Parser/Mapper/Sortierung)
-bleibt trotzdem in plain-Kotlin-Klassen, JVM-unit-getestet; es hängt weiter nur an `domain`/`source-api`,
-**nie** an `render-core`/UI. (2) remoteIds müssen **opak** sein (keine `/`), weil die App sie als einzelne
-Nav-Pfadsegmente fädelt — `LocalSource` exponiert Base64-URL-kodierte remoteIds und dekodiert intern;
-quellenspezifische IDs mit Sonderzeichen (Pfade, Leerzeichen) immer kodieren. Lesen ohne seitenweises
-Streaming: `pages()` = `emptyList()` zurückgeben, dann rendert der Reader whole-file (s.
-`architecture-seams.md` „Reader-Lesepfad").
+Second example (current, 2026-06-14): **`source-local`** (`LocalSource`, `SourceKind.LOCAL`, id 0) reads
+a SAF device folder as a source — exactly per this recipe, plus two particularities that concern
+every device-local or purely local source: (1) the module is an **Android library** (not pure JVM
+like `source-opds`), because it needs `Context`/SAF (`DocumentFile`) — pure logic (parser/mapper/sorting)
+stays in plain Kotlin classes, JVM unit-tested; it still depends only on `domain`/`source-api`,
+**never** on `render-core`/UI. (2) remoteIds must be **opaque** (no `/`), because the app threads them
+as individual nav path segments — `LocalSource` exposes Base64-URL-encoded remoteIds and decodes internally;
+always encode source-specific IDs with special characters (paths, spaces). Reading without page-by-page
+streaming: return `pages()` = `emptyList()`, then the reader renders whole-file (see
+`architecture-seams.md` "Reader reading path").
 
-## Kochrezept C — externe Datei „öffnen mit" (kein Quellen-Modul, transiente Download-Zeile)
+## Recipe C — external file "open with" (no source module, transient download row)
 
-Manchmal kommt ein Werk **nicht** aus einer registrierten Quelle, sondern als einmaliger
-„Öffnen mit"-VIEW-Intent (z. B. eine `.epub`/`.cbz`/`.cbr`/`.pdf` aus dem Boox-Dateimanager).
-Dafür gibt es **keine** neue `MediaSource` — die reservierte transiente Quellen-ID
-`SourceId.EXTERNAL = 1L` (`source-api`) und der **bestehende Offline-/Download-Lesepfad** tragen es:
+Sometimes a work does **not** come from a registered source, but as a one-off
+"open with" VIEW intent (e.g. a `.epub`/`.cbz`/`.cbr`/`.pdf` from the Boox file manager).
+For that there is **no** new `MediaSource` — the reserved transient source id
+`SourceId.EXTERNAL = 1L` (`source-api`) and the **existing offline/download reading path** carry it:
 
-- **External Book File Handler (Ist, 2026-06-15):** `detectBookFormat(mime, fileName): BookFormat?`
-  (`domain/usecase`) erkennt das Format (`enum BookFormat{CBZ,CBR,PDF,EPUB}`). `ExternalBookOpener`
-  (`app/data`) `prepareEphemeral` fügt eine **transiente** `DownloadedBook`-Zeile mit
-  `sourceId = SourceId.EXTERNAL` und `localPath` = der content-URI ein → der bestehende Reader liest
-  sie über den Offline-Pfad (kein Reader-Umbau, keine `MediaSource`); `importToFolder` kopiert die
-  Bytes via `DocumentFile` in den lokalen(=Download-)SAF-Ordner; `purgeTransient`
-  (`DownloadRepository.removeBySourceId` → DAO `deleteBySourceId`) räumt die EXTERNAL-Zeilen bei
-  `SyncCoordinator.onAppStart` auf. **`LocalDownloadSync` reconciliert nur `sourceId == SourceId.LOCAL`**
-  (id 0) — die EXTERNAL-Zeilen (id 1) bleiben unberührt; das ist der Grund für die getrennte
-  reservierte ID. Verhalten persistiert über `SettingsRepository.externalOpenBehavior`
-  (`ExternalOpenBehavior{ASK,IMPORT,READ_ONLY}`, Room-Key `external_open_behavior`, keine Migration),
-  editierbar in Settings → Downloads. Der Download-Ordner-Picker dort setzt jetzt zugleich den lokalen
-  Ordner (`setBothFolders` als Default; der separate „Gemeinsamer Ordner"-Button ist entfernt). **Device-
-  Vorbehalt:** EPUB-Ephemeral-Open (crengine-`.so` arm64-only) und die tatsächliche „Öffnen mit"-Listung
-  im Boox-Dateimanager sind **noch nicht auf echter arm64-Boox verifiziert** (Soll); Build + Unit + DAO-
-  androidTest sind grün.
+- **External book file handler (current, 2026-06-15):** `detectBookFormat(mime, fileName): BookFormat?`
+  (`domain/usecase`) detects the format (`enum BookFormat{CBZ,CBR,PDF,EPUB}`). `ExternalBookOpener`
+  (`app/data`) `prepareEphemeral` inserts a **transient** `DownloadedBook` row with
+  `sourceId = SourceId.EXTERNAL` and `localPath` = the content URI → the existing reader reads
+  it via the offline path (no reader rework, no `MediaSource`); `importToFolder` copies the
+  bytes via `DocumentFile` into the local (= download) SAF folder; `purgeTransient`
+  (`DownloadRepository.removeBySourceId` → DAO `deleteBySourceId`) cleans up the EXTERNAL rows at
+  `SyncCoordinator.onAppStart`. **`LocalDownloadSync` reconciles only `sourceId == SourceId.LOCAL`**
+  (id 0) — the EXTERNAL rows (id 1) stay untouched; that is the reason for the separate
+  reserved id. Behavior persists via `SettingsRepository.externalOpenBehavior`
+  (`ExternalOpenBehavior{ASK,IMPORT,READ_ONLY}`, Room key `external_open_behavior`, no migration),
+  editable in Settings → Downloads. The download-folder picker there now also sets the local
+  folder (`setBothFolders` as default; the separate "Shared folder" button is removed). **Device
+  caveat:** EPUB ephemeral open (crengine `.so` arm64-only) and the actual "open with" listing
+  in the Boox file manager are **not yet verified on a real arm64 Boox** (target); build + unit + DAO
+  androidTest are green.
 
-## Bezug
+## See also
 
-Setzt `architecture-seams.md` (Naht A) voraus. Gehört zu [[project-komga-eink-reader]].
+Presupposes `architecture-seams.md` (seam A). Belongs to [[project-komga-eink-reader]].

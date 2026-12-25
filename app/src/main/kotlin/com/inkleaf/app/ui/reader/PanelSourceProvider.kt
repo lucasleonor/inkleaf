@@ -21,9 +21,9 @@ internal const val DEFAULT_MIN_CONFIDENCE = 0.55f
 
 /**
  * Built-in confidence schema for the panel-model plugin. Used instead of (or merged over) the
- * plugin's shipped `config.json` so the in-app slider always has sane bounds and the 0.55 default —
+ * plugin's shipped `config.json` so the in-app slider always has sane bounds and the 0.55 default  - 
  * independent of whatever the external plugin declares (a broken/missing range left the slider
- * pinned at its minimum). Bounds 0.10–0.95, step 0.05, default matches [DEFAULT_MIN_CONFIDENCE].
+ * pinned at its minimum). Bounds 0.10-0.95, step 0.05, default matches [DEFAULT_MIN_CONFIDENCE].
  */
 internal val PANEL_MIN_CONFIDENCE_FIELD = ConfigField(
     key = MIN_CONFIDENCE_KEY,
@@ -31,14 +31,14 @@ internal val PANEL_MIN_CONFIDENCE_FIELD = ConfigField(
     type = FieldType.NUMBER,
     required = false,
     // Dot decimal separator (NOT the default locale): the stored value is parsed with toFloatOrNull,
-    // which only accepts a dot — a German-locale "0,55" would fail to parse and pin the slider.
+    // which only accepts a dot  -  a German-locale "0,55" would fail to parse and pin the slider.
     default = String.format(java.util.Locale.ROOT, "%.2f", DEFAULT_MIN_CONFIDENCE),
     min = 0.1,
     max = 0.95,
     step = 0.05,
 )
 
-/** Parses the stored confidence string; falls back to [DEFAULT_MIN_CONFIDENCE] on null/invalid. */
+/** Parses the stored confidence string; that back to [DEFAULT_MIN_CONFIDENCE] on null/invalid. */
 internal fun resolveMinConfidence(stored: String?): Float =
     stored?.toFloatOrNull()?.takeIf { it in 0f..1f } ?: DEFAULT_MIN_CONFIDENCE
 

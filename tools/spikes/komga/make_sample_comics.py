@@ -28,7 +28,7 @@ def _page(series: str, book: str, page_number: int, bg: tuple[int, int, int]) ->
         draw.rectangle([60, y, PAGE_W - 60, y + 120], fill=(shade, shade, shade))
     font = ImageFont.load_default()
     draw.text((60, 100), f"{series} / {book}", fill="white", font=font)
-    draw.text((60, 140), f"Seite {page_number}", fill="white", font=font)
+    draw.text((60, 140), f"Page {page_number}", fill="white", font=font)
     return img
 
 

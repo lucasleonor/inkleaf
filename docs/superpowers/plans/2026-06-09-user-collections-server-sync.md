@@ -1,31 +1,31 @@
-# User-Collections mit server-agnostischem Teil-Sync — Implementation Plan
+# User collections with server-agnostic partial sync — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Der Nutzer legt benannte Collections an (ganze Serien oder einzelne Bücher), sammelt handverlesene Werke und synct sie lokal-first / best-effort server-agnostisch zum Server (Komga `/collections` bzw. `/readlists`), quellen-übergreifend per Fan-out + Merge.
+**Goal:** The user creates named collections (whole series or individual books), collects hand-picked works and syncs them local-first / best-effort server-agnostically to the server (Komga `/collections` or `/readlists`), across sources via fan-out + merge.
 
-**Architecture:** Neue *optionale* Naht-A-Capability `CollectionSyncSource` (additiv wie `ContainerSource`). Eine App-Collection ist die kanonische Vereinigung über N Quellen; eine `CollectionSyncManager`-Engine (imperative Shell in `app`) gruppiert Mitglieder nach `sourceId`, pusht pro sync-fähiger Quelle das Subset (Replace-Semantik), merged beim Pull. Offline-first über Room mit `dirty`/Status pro Quelle — gleiches Muster wie der bestehende Lesefortschritt-Sync. Pure Merge-/Gruppierungs-Funktionen im `domain` (TDD).
+**Architecture:** New *optional* seam-A capability `CollectionSyncSource` (additive like `ContainerSource`). An app collection is the canonical union across N sources; a `CollectionSyncManager` engine (imperative shell in `app`) groups members by `sourceId`, pushes the per-source subset for each sync-capable source (replace semantics), merges on pull. Offline-first via Room with `dirty`/status per source — same pattern as the existing reading-progress sync. Pure merge/grouping functions in `domain` (test-driven).
 
-**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room, Retrofit/OkHttp + kotlinx.serialization, JUnit + MockWebServer + Turbine (vorhandene Test-Infra).
+**Tech Stack:** Kotlin, Jetpack Compose, Hilt, Room, Retrofit/OkHttp + kotlinx.serialization, JUnit + MockWebServer + Turbine (existing Test-Infra).
 
 **Spec:** `docs/superpowers/specs/2026-06-09-user-collections-server-sync-design.md`
 
-**Konventionen (Pflicht):**
-- TDD: pure Funktionen/Mapper zuerst rot, dann grün. Domain/Mapper ohne I/O.
-- Quellen-agnostik: kein `KomgaSource`/`*Provider`-Typ in ViewModel/UI; Auflösung über `ActiveSource`.
-- E-Ink-Designsprache: `EinkModal`, `ChoiceRow`, `SettingsGroup`, `EinkInfoDialog`, `AppIcons.*`, Hairline-Token; Animation über `LocalDisplayBehavior`/`LocalEinkMode` gegatet.
-- i18n: jeder sichtbare Text als `Strings`-Key in DE **und** EN, echte Umlaute/ß.
-- Häufig committen (pro Task mindestens einmal).
-- Migration: **kein** destruktives `ALTER … DEFAULT`; neue Tabellen via `CREATE TABLE`. Upgrade-Test auf echter DB (kein inMemory-Falsch-Grün) — siehe `memory/room-migration-destructive-pitfall.md`.
+**Konventionen (mandatory):**
+- test-driven: pure functions/mappers first red, then green. Domain/mappers without I/O.
+- Source agnosticism: no `KomgaSource`/`*Provider` type in ViewModel/UI; resolution via `ActiveSource`.
+- E-ink design language: `EinkModal`, `ChoiceRow`, `SettingsGroup`, `EinkInfoDialog`, `AppIcons.*`, hairline token; animation gated via `LocalDisplayBehavior`/`LocalEinkMode`.
+- i18n: every visible text as a `Strings` key in DE **and** EN, real umlaut characters.
+- Commit often (at least once per task).
+- Migration: **no** destructive `ALTER … DEFAULT`; new tables via `CREATE TABLE`. Upgrade test on a real DB (no inMemory false-green) — see `memory/room-migration-destructive-pitfall.md`.
 
 ---
 
 ## File Structure
 
-**Neu:**
+**New:**
 - `domain/.../model/UserCollection.kt` — `CollectionKind`, `UserCollection`, `CollectionMember`, `SyncStatus`.
-- `domain/.../source/CollectionSyncSource.kt` — Naht-A-Capability + `RemoteCollection`.
-- `domain/.../repository/CollectionRepository.kt` — Repo-Interface.
+- `domain/.../source/CollectionSyncSource.kt` — seam-A capability + `RemoteCollection`.
+- `domain/.../repository/CollectionRepository.kt` — repo interface.
 - `domain/.../usecase/CollectionMerge.kt` — pure `groupBySource`/`mergeSubsets`/`deriveStatus`.
 - `data/.../db/CollectionEntities.kt` — 3 Entities.
 - `data/.../db/CollectionDao.kt` — DAO.
@@ -34,38 +34,38 @@
 - `app/.../data/CollectionSyncManager.kt` — Fan-out/Merge-Engine.
 - `app/.../ui/collections/CollectionsViewModel.kt`, `CollectionsScreen.kt`, `CollectionDetailScreen.kt`, `AddToCollectionSheet.kt`.
 
-**Geändert:**
-- `source-api/.../source/MediaSource.kt` *(nein — eigene Datei `CollectionSyncSource.kt` im selben Package `com.komgareader.domain.source`)*. Hinweis: das Package liegt physisch in `source-api` **und** `domain`? → es liegt in **`domain`** (Modell/Interface) bzw. **`source-api`** je nach Ist. **Prüfen:** `MediaSource.kt` liegt in `source-api/src/main/kotlin/com/komgareader/domain/source/` → neue Interface-Datei dort daneben.
-- `source-komga/.../KomgaApi.kt` — collections/readlists/me-Endpunkte.
-- `source-komga/.../KomgaSource.kt` — implementiert `CollectionSyncSource`.
+**Changed:**
+- `source-api/.../source/MediaSource.kt` *(no — own file `CollectionSyncSource.kt` in the same package `com.komgareader.domain.source`)*. Note: the package physically lies in `source-api` **and** `domain`? → it lies in **`domain`** (model/interface) resp. **`source-api`** depending on the actual state. **Check:** `MediaSource.kt` lies in `source-api/src/main/kotlin/com/komgareader/domain/source/` → put the new interface file next to it.
+- `source-komga/.../KomgaApi.kt` — collections/readlists/me-endpoints.
+- `source-komga/.../KomgaSource.kt` — implemented `CollectionSyncSource`.
 - `source-komga/.../KomgaMapper.kt` — `toRemoteCollection`.
 - `data/.../db/AppDatabase.kt` — Entities + Version 13→14 + Migration.
 - `data/.../di/DataModule.kt` — `CollectionRepository`-Binding.
 - `app/.../data/ActiveSource.kt` — `collectionSource(sourceId)`-Grenze.
-- `app/.../i18n/Strings.kt` — neue Keys.
-- App-Navigation (Groups-Region) — Einstieg „Collections".
+- `app/.../i18n/Strings.kt` — new keys.
+- app navigation (groups region) — entry point "Collections".
 
 ---
 
-## Phase A — Domain-Fundament (pure, kein Server)
+## Phase A — domain foundation (pure, no server)
 
-### Task 1: Domänen-Modell
+### Task 1: Domain model
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/UserCollection.kt`
 
-- [ ] **Step 1: Modell anlegen**
+- [ ] **Step 1: Create model**
 
 ```kotlin
 package com.komgareader.domain.model
 
-/** Granularität einer Collection. SERIES → Komga /collections, BOOK → Komga /readlists. */
+/** Granularity of a collection. SERIES → Komga /collections, BOOK → Komga /readlists. */
 enum class CollectionKind { SERIES, BOOK }
 
-/** Sync-Status einer Collection bezogen auf EINE Quelle. */
+/** Sync status of a collection relative to ONE source. */
 enum class SyncStatus { SYNCED, DIRTY, LOCAL_ONLY, UNSUPPORTED, FORBIDDEN }
 
-/** Ein Mitglied: ein Werk (Serie oder Buch) einer bestimmten Quelle. */
+/** A member: a work (series or book) of a specific source. */
 data class CollectionMember(
     val sourceId: Long,
     val remoteId: String,
@@ -73,8 +73,8 @@ data class CollectionMember(
 )
 
 /**
- * Kanonische, quellen-übergreifende Collection. Identität über Quellen hinweg = [name].
- * [members] ist geordnet; die App hält die kanonische Reihenfolge.
+ * Canonical, cross-source collection. Identity across sources = [name].
+ * [members] is ordered; the app holds the canonical order.
  */
 data class UserCollection(
     val id: Long,
@@ -93,26 +93,26 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/UserCollection.kt
-git commit -m "feat(domain): UserCollection-Modell (kind, members, SyncStatus)"
+git commit -m "feat(domain): UserCollection model (kind, members, sync status)"
 ```
 
 ---
 
-### Task 2: Naht-A-Capability `CollectionSyncSource`
+### Task 2: seam-A capability `CollectionSyncSource`
 
 **Files:**
 - Create: `source-api/src/main/kotlin/com/komgareader/domain/source/CollectionSyncSource.kt`
 
-> Lege die Datei im selben Verzeichnis wie `MediaSource.kt` ab (`find . -name MediaSource.kt -path '*/main/*'` bestätigt den Pfad).
+> Put the file in the same directory as `MediaSource.kt` (`find . -name MediaSource.kt -path '*/main/*'` confirms the path).
 
-- [ ] **Step 1: Interface anlegen**
+- [ ] **Step 1: Interface create**
 
 ```kotlin
 package com.komgareader.domain.source
 
 import com.komgareader.domain.model.CollectionKind
 
-/** Eine vom Server gehaltene Collection/Read-List (innerhalb EINER Quelle). */
+/** A server-held collection/read-list (within ONE source). */
 data class RemoteCollection(
     val remoteId: String,
     val name: String,
@@ -120,13 +120,13 @@ data class RemoteCollection(
 )
 
 /**
- * Optionale Capability (Naht A): Quelle kann Nutzer-Collections server-seitig schreiben.
- * Quellen ohne Schreibpfad (OPDS, Stub) implementieren das **nicht** → die UI hält deren
- * Mitglieder rein lokal. [kind] wählt im Impl die Endpunkt-Familie (Komga: collections vs
- * readlists). Mitgliedschaft wird per Voll-Liste gesetzt (Replace-Semantik).
+ * Optional capability (seam A): a source can write user collections server-side.
+ * Sources without a write path (OPDS, Stub) do **not** implement this → the UI keeps their
+ * members purely local. [kind] selects the endpoint family in the impl (Komga: collections vs
+ * readlists). Membership is set via the full list (replace semantics).
  */
 interface CollectionSyncSource : MediaSource {
-    /** Darf diese Sitzung wirklich schreiben? (Komga: Rolle ADMIN). Bei false nur lesen/lokal. */
+    /** May this session really write? (Komga: role ADMIN). If false, read-only/local only. */
     suspend fun canWriteCollections(): Boolean
     suspend fun listCollections(kind: CollectionKind): List<RemoteCollection>
     suspend fun createCollection(kind: CollectionKind, name: String, memberRemoteIds: List<String>): RemoteCollection
@@ -138,18 +138,18 @@ interface CollectionSyncSource : MediaSource {
 - [ ] **Step 2: Build**
 
 Run: `./gradlew :source-api:compileKotlin -q`
-Expected: BUILD SUCCESSFUL (source-api hängt an domain — `CollectionKind` ist sichtbar)
+Expected: BUILD SUCCESSFUL (source-api depends on domain — `CollectionKind` is visible)
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add source-api/src/main/kotlin/com/komgareader/domain/source/CollectionSyncSource.kt
-git commit -m "feat(source-api): CollectionSyncSource-Capability (Naht A, additiv)"
+git commit -m "feat(source-api): CollectionSyncSource-Capability (seam A, additive)"
 ```
 
 ---
 
-### Task 3: Pure Merge-/Status-Funktionen (TDD)
+### Task 3: Pure Merge-/Status-functions (test-driven)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/usecase/CollectionMerge.kt`
@@ -180,13 +180,13 @@ class CollectionMergeTest {
     @Test
     fun `mergeSubsets keeps canonical order, appends new remote members, drops removed`() {
         val canonical = listOf(m(1, "a"), m(2, "b"), m(1, "c"))
-        // Quelle 1 meldet jetzt a, c (unverändert) + d (neu); Quelle 2 meldet leer (b entfernt).
+        // Source 1 now reports a, c (unchanged) + d (new); source 2 reports empty (b removed).
         val perSource = mapOf(
             1L to listOf("a", "c", "d"),
             2L to emptyList(),
         )
         val merged = mergeSubsets(canonical, perSource, titleFor = { _, r -> "srv-$r" })
-        // a, c bleiben in kanonischer Reihenfolge; b weg (Quelle 2 leer); d hinten angehängt.
+        // a, c stay in canonical order; b gone (source 2 empty); d appended at the end.
         assertEquals(listOf("a" to 1L, "c" to 1L, "d" to 1L), merged.map { it.remoteId to it.sourceId })
         assertEquals("srv-d", merged.first { it.remoteId == "d" }.title)
     }
@@ -194,7 +194,7 @@ class CollectionMergeTest {
     @Test
     fun `mergeSubsets leaves members of non-syncable sources untouched`() {
         val canonical = listOf(m(9, "opds1"), m(1, "a"))
-        // Nur Quelle 1 ist sync-fähig (im Map). Quelle 9 fehlt → ihre Mitglieder bleiben.
+        // Only source 1 is sync-capable (in the map). Source 9 is missing → its members stay.
         val merged = mergeSubsets(canonical, mapOf(1L to listOf("a")), titleFor = { _, r -> r })
         assertEquals(listOf("opds1" to 9L, "a" to 1L), merged.map { it.remoteId to it.sourceId })
     }
@@ -222,16 +222,16 @@ package com.komgareader.domain.usecase
 import com.komgareader.domain.model.CollectionMember
 import com.komgareader.domain.model.SyncStatus
 
-/** Mitglieder nach Quelle gruppieren, Reihenfolge je Quelle erhalten. */
+/** Group members by source, preserving order per source. */
 fun groupBySource(members: List<CollectionMember>): Map<Long, List<CollectionMember>> =
     members.groupBy { it.sourceId }
 
 /**
- * Merge: kanonische App-Liste mit den von sync-fähigen Quellen gemeldeten Subsets abgleichen.
- * - Mitglieder einer Quelle, die im Map vorkommt, werden auf deren gemeldete remoteIds gefiltert
- *   (entfernte verschwinden), in kanonischer Reihenfolge.
- * - Neue remoteIds einer Quelle (im Map, aber nicht kanonisch) werden hinten angehängt.
- * - Mitglieder von Quellen, die NICHT im Map stehen (nicht sync-fähig), bleiben unangetastet.
+ * Merge: reconcile the canonical app list with the subsets reported by the sync-capable sources.
+ * - Members of a source that appears in the map are filtered to its reported remoteIds
+ *   (removed ones disappear), in canonical order.
+ * - New remoteIds of a source (in the map, but not canonical) are appended at the end.
+ * - Members of sources that are NOT in the map (not sync-capable) remain untouched.
  */
 fun mergeSubsets(
     canonical: List<CollectionMember>,
@@ -243,16 +243,16 @@ fun mergeSubsets(
     for (member in canonical) {
         val reported = perSourceRemoteIds[member.sourceId]
         if (reported == null) {
-            // Quelle nicht sync-fähig → Mitglied bleibt.
+            // Source not sync-capable → member stays.
             result += member
             seen += member.sourceId to member.remoteId
         } else if (member.remoteId in reported) {
             result += member
             seen += member.sourceId to member.remoteId
         }
-        // sonst: am Server entfernt → fallenlassen.
+        // otherwise: removed on the server → dropped.
     }
-    // Neue Server-Mitglieder hinten anhängen.
+    // Append new server members at the end.
     for ((sourceId, remoteIds) in perSourceRemoteIds) {
         for (remoteId in remoteIds) {
             if ((sourceId to remoteId) !in seen) {
@@ -264,7 +264,7 @@ fun mergeSubsets(
     return result
 }
 
-/** Status pro Quelle aus Capability + dirty ableiten. */
+/** Derive per-source status from capability + dirty. */
 fun deriveStatus(syncable: Boolean, canWrite: Boolean, dirty: Boolean): SyncStatus = when {
     !syncable -> SyncStatus.UNSUPPORTED
     !canWrite -> SyncStatus.FORBIDDEN
@@ -303,7 +303,7 @@ import com.komgareader.domain.model.SyncStatus
 import com.komgareader.domain.model.UserCollection
 import kotlinx.coroutines.flow.Flow
 
-/** Pro-Quelle-Sync-Verknüpfung einer Collection (App-seitige Wahrheit über den Sync-Stand). */
+/** Per-source sync link of a collection (app-side truth about the sync state). */
 data class CollectionSyncLink(
     val collectionId: Long,
     val sourceId: Long,
@@ -320,12 +320,12 @@ interface CollectionRepository {
     suspend fun rename(collectionId: Long, name: String)
     suspend fun delete(collectionId: Long)
 
-    /** Setzt die geordnete Mitgliederliste (kanonisch) + markiert betroffene Quellen dirty. */
+    /** Sets the ordered member list (canonical) + marks affected sources dirty. */
     suspend fun setMembers(collectionId: Long, members: List<CollectionMember>)
     suspend fun addMember(collectionId: Long, member: CollectionMember)
     suspend fun removeMember(collectionId: Long, sourceId: Long, remoteId: String)
 
-    /** Sync-Engine schreibt Ergebnis zurück. */
+    /** Sync engine writes the result back. */
     suspend fun updateSyncLink(link: CollectionSyncLink)
     suspend fun get(collectionId: Long): UserCollection?
 }
@@ -345,9 +345,9 @@ git commit -m "feat(domain): CollectionRepository-Interface + CollectionSyncLink
 
 ---
 
-## Phase B — Persistenz (Room)
+## Phase B — persistence (Room)
 
-### Task 5: Room-Entities + DAO
+### Task 5: Room entities + DAO
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/db/CollectionEntities.kt`
@@ -446,7 +446,7 @@ interface CollectionDao {
     @Query("DELETE FROM collection_sync_links WHERE collectionId = :id")
     suspend fun clearLinks(id: Long)
 
-    /** Mitglieder atomar ersetzen (kanonische Reihenfolge via position). */
+    /** members atomically replaced (canonical order via position). */
     @Transaction
     suspend fun replaceMembers(collectionId: Long, members: List<CollectionMemberEntity>) {
         clearMembers(collectionId)
@@ -464,23 +464,23 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/db/CollectionEntities.kt data/src/main/kotlin/com/komgareader/data/db/CollectionDao.kt
-git commit -m "feat(data): Room-Entities + DAO für Collections"
+git commit -m "feat(data): Room entities + DAO for collections"
 ```
 
 ---
 
-### Task 6: AppDatabase registrieren + Migration 13→14 (mit Upgrade-Test)
+### Task 6: Register AppDatabase + migration 13→14 (with upgrade test)
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt`
-- Test: `data/src/androidTest/kotlin/com/komgareader/data/db/CollectionMigrationTest.kt` *(falls androidTest fehlt: `data/src/test/...` mit Robolectric-Migration-Helper analog vorhandener Migrationstests — prüfe `find data -name '*MigrationTest*'` und folge dem dort etablierten Muster)*
+- Test: `data/src/androidTest/kotlin/com/komgareader/data/db/CollectionMigrationTest.kt` *(if androidTest is missing: `data/src/test/...` with a Robolectric migration helper analogous to existing migration tests — check `find data -name '*MigrationTest*'` and follow the pattern established there)*
 
-- [ ] **Step 1: Migration + Registrierung**
+- [ ] **Step 1: Migration + registration**
 
-In `AppDatabase.kt`: `entities`-Liste um die 3 neuen Entities ergänzen, `version = 13` → `version = 14`, `abstract fun collectionDao(): CollectionDao` ergänzen, und am Migrations-Block (wo `MIGRATION_4_5` etc. stehen) anhängen:
+In `AppDatabase.kt`: add the 3 new entities to the `entities` list, `version = 13` → `version = 14`, add `abstract fun collectionDao(): CollectionDao`, and append to the migrations block (where `MIGRATION_4_5` etc. live):
 
 ```kotlin
-/** v13 → v14: Collections (Nutzer-kuratierte Werk-Listen) + Mitglieder + Sync-Links. */
+/** v13 → v14: collections (user-curated work lists) + members + sync links. */
 val MIGRATION_13_14 = object : Migration(13, 14) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -518,14 +518,14 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
 }
 ```
 
-> Danach die `MIGRATION_13_14` dort registrieren, wo die DB gebaut wird (`Room.databaseBuilder(...).addMigrations(...)` in `DataModule.kt` — die bestehenden `MIGRATION_*` als Vorlage; **niemals** `fallbackToDestructiveMigration`).
+> Then register `MIGRATION_13_14` where the DB is built (`Room.databaseBuilder(...).addMigrations(...)` in `DataModule.kt` — the existing `MIGRATION_*` as template; **never** `fallbackToDestructiveMigration`).
 
-- [ ] **Step 2: Migration-Test (echte DB, kein inMemory)**
+- [ ] **Step 2: Migration test (real DB, no inMemory)**
 
-Folge dem im Repo etablierten Migration-Test-Muster (`find data -name '*Migration*Test*'`). Minimal: alte DB auf v13 öffnen, `MIGRATION_13_14` anwenden, prüfen dass `collections`/`collection_members`/`collection_sync_links` existieren und ein Insert in `collections` durchläuft.
+Follow the migration-test pattern established in the repo (`find data -name '*Migration*Test*'`). Minimal: open an old DB at v13, apply `MIGRATION_13_14`, check that `collections`/`collection_members`/`collection_sync_links` exist and an insert into `collections` works.
 
 ```kotlin
-// Skizze (an vorhandenes MigrationTestHelper-Muster anpassen):
+// Sketch (adapt to the existing MigrationTestHelper pattern):
 @Test
 fun migrate13To14_createsCollectionTables() {
     helper.createDatabase(TEST_DB, 13).close()
@@ -538,14 +538,14 @@ fun migrate13To14_createsCollectionTables() {
 
 - [ ] **Step 3: Run**
 
-Run: `./gradlew :data:test --tests '*CollectionMigration*' -q` (bzw. `:data:connectedAndroidTest` wenn androidTest)
+Run: `./gradlew :data:test --tests '*CollectionMigration*' -q` (or `:data:connectedAndroidTest` if androidTest)
 Expected: PASS
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/db/AppDatabase.kt data/src/main/kotlin/com/komgareader/data/di/DataModule.kt data/src/*/kotlin/com/komgareader/data/db/CollectionMigrationTest.kt
-git commit -m "feat(data): DB v14 + Migration 13->14 für Collections (Upgrade-Test)"
+git commit -m "feat(data): DB v14 + migration 13->14 for collections (upgrade test)"
 ```
 
 ---
@@ -557,7 +557,7 @@ git commit -m "feat(data): DB v14 + Migration 13->14 für Collections (Upgrade-T
 - Modify: `data/src/main/kotlin/com/komgareader/data/di/DataModule.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomCollectionRepositoryTest.kt`
 
-- [ ] **Step 1: Failing test (in-memory DB für Repo-Verhalten — NICHT für Migration)**
+- [ ] **Step 1: Failing test (in-memory DB for repo behavior — NOT for migration)**
 
 ```kotlin
 package com.komgareader.data.repository
@@ -589,12 +589,12 @@ class RoomCollectionRepositoryTest {
     @After fun tear() = db.close()
 
     @Test fun `create then setMembers yields ordered canonical collection`() = runBlocking {
-        val id = repo.create("Lese gerade", CollectionKind.SERIES)
+        val id = repo.create("Reading now", CollectionKind.SERIES)
         repo.setMembers(id, listOf(CollectionMember(1, "a", "A"), CollectionMember(2, "b", "B")))
         val c = repo.collections.first().single()
-        assertEquals("Lese gerade", c.name)
+        assertEquals("Reading now", c.name)
         assertEquals(listOf("a", "b"), c.members.map { it.remoteId })
-        // Beide Quellen wurden dirty markiert.
+        // Both sources were marked dirty.
         val links = repo.syncLinks(id).first().associateBy { it.sourceId }
         assertEquals(true, links.getValue(1).dirty)
         assertEquals(true, links.getValue(2).dirty)
@@ -605,7 +605,7 @@ class RoomCollectionRepositoryTest {
 - [ ] **Step 2: Run — fails**
 
 Run: `./gradlew :data:test --tests '*RoomCollectionRepositoryTest*' -q`
-Expected: FAIL (RoomCollectionRepository fehlt)
+Expected: FAIL (RoomCollectionRepository missing)
 
 - [ ] **Step 3: Implement**
 
@@ -662,7 +662,7 @@ class RoomCollectionRepository(private val dao: CollectionDao) : CollectionRepos
                 )
             },
         )
-        // Alle betroffenen Quellen dirty markieren (Status DIRTY bis die Engine sie auflöst).
+        // Mark all affected sources dirty (status DIRTY until the engine resolves them).
         members.map { it.sourceId }.toSet().forEach { sourceId ->
             dao.upsertLink(
                 CollectionSyncLinkEntity(
@@ -706,7 +706,7 @@ class RoomCollectionRepository(private val dao: CollectionDao) : CollectionRepos
     private suspend fun currentMembers(collectionId: Long): List<CollectionMember> =
         dao.getMembers(collectionId).map { CollectionMember(it.sourceId, it.remoteId, it.title) }
 
-    private suspend fun existingRemoteId(collectionId: Long, sourceId: Long): String? = null // Engine setzt den.
+    private suspend fun existingRemoteId(collectionId: Long, sourceId: Long): String? = null // engine sets it.
 
     private fun toLink(e: CollectionSyncLinkEntity) = CollectionSyncLink(
         collectionId = e.collectionId, sourceId = e.sourceId,
@@ -719,7 +719,7 @@ class RoomCollectionRepository(private val dao: CollectionDao) : CollectionRepos
 
 - [ ] **Step 4: DI-Binding**
 
-In `DataModule.kt` analog zum bestehenden `ShelfRepository`-Provider:
+In `DataModule.kt` analogous to the existing `ShelfRepository` provider:
 
 ```kotlin
 @Provides @Singleton
@@ -741,9 +741,9 @@ git commit -m "feat(data): RoomCollectionRepository + DI + Test"
 
 ---
 
-## Phase C — Komga-Impl (SERIES zuerst, BOOK gleich mitnehmen)
+## Phase C — Komga impl (SERIES first, BOOK included right away)
 
-### Task 8: Komga-DTOs + API-Endpunkte
+### Task 8: Komga-DTOs + API endpoints
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/dto/CollectionDtos.kt`
@@ -803,14 +803,14 @@ data class ReadListUpdateDto(
     val bookIds: List<String>? = null,
 )
 
-/** Ausschnitt aus GET /users/me — nur die Rollen für die Schreib-Capability. */
+/** Excerpt from GET /users/me — only the roles for the write capability. */
 @Serializable
 data class KomgaUserDto(val roles: List<String> = emptyList())
 ```
 
-- [ ] **Step 2: API-Endpunkte ergänzen**
+- [ ] **Step 2: Add API endpoints**
 
-In `KomgaApi.kt` Importe für `Body`/`POST`/`PUT` ergänzen (`retrofit2.http.POST`, `retrofit2.http.PATCH` ist vorhanden) und Methoden hinzufügen:
+In `KomgaApi.kt` add imports for `Body`/`POST`/`PUT` (`retrofit2.http.POST`, `retrofit2.http.PATCH` is present) and add methods:
 
 ```kotlin
     @GET("users/me")
@@ -847,7 +847,7 @@ In `KomgaApi.kt` Importe für `Body`/`POST`/`PUT` ergänzen (`retrofit2.http.POS
     suspend fun deleteReadList(@Path("id") id: String)
 ```
 
-Importe oben in `KomgaApi.kt` ergänzen:
+Add imports at the top of `KomgaApi.kt`:
 ```kotlin
 import com.komgareader.source.komga.dto.CollectionCreationDto
 import com.komgareader.source.komga.dto.CollectionDto
@@ -868,20 +868,20 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/dto/CollectionDtos.kt source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaApi.kt
-git commit -m "feat(source-komga): collections/readlists/me DTOs + Endpunkte"
+git commit -m "feat(source-komga): collections/readlists/me DTOs + endpoints"
 ```
 
 ---
 
-### Task 9: KomgaSource implementiert CollectionSyncSource (Vertrag-Test)
+### Task 9: KomgaSource implemented CollectionSyncSource (contract test)
 
 **Files:**
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaCollectionSyncTest.kt`
 
-- [ ] **Step 1: Failing contract test (MockWebServer-Muster wie vorhandene source-komga-Tests)**
+- [ ] **Step 1: Failing contract test (MockWebServer pattern like existing source-komga tests)**
 
-> Prüfe ein vorhandenes `source-komga`-Test, um Retrofit/Json/MockWebServer-Setup exakt zu kopieren (`find source-komga/src/test -name '*.kt'`).
+> Check an existing `source-komga` test to copy the Retrofit/Json/MockWebServer setup exactly (`find source-komga/src/test -name '*.kt'`).
 
 ```kotlin
 package com.komgareader.source.komga
@@ -903,7 +903,7 @@ class KomgaCollectionSyncTest {
 
     @Before fun setup() {
         server = MockWebServer(); server.start()
-        // Baue KomgaSource gegen server.url("/api/v1/") — nutze das vorhandene
+        // Build KomgaSource against server.url("/api/v1/") — use the existing
         // KomgaSource-Konstruktionsmuster (KomgaApi via Retrofit + KomgaMapper).
         source = buildKomgaSource(server.url("/api/v1/").toString(), id = 7, name = "K") as CollectionSyncSource
     }
@@ -932,16 +932,16 @@ class KomgaCollectionSyncTest {
 }
 ```
 
-> `buildKomgaSource(...)` ist ein Test-Helfer, den du nach dem vorhandenen `source-komga`-Konstruktionsmuster schreibst (oder den bestehenden Helfer wiederverwendest, falls einer existiert).
+> `buildKomgaSource(...)` is a test helper you write following the existing `source-komga` construction pattern (or reuse the existing helper if one exists).
 
 - [ ] **Step 2: Run — fails**
 
 Run: `./gradlew :source-komga:test --tests '*KomgaCollectionSyncTest*' -q`
-Expected: FAIL (KomgaSource implementiert CollectionSyncSource noch nicht)
+Expected: FAIL (KomgaSource does not implement CollectionSyncSource yet)
 
-- [ ] **Step 3: Implement — `KomgaSource` erweitern**
+- [ ] **Step 3: Implement — `KomgaSource` extend**
 
-`class KomgaSource ... : BrowsableSource, SyncingSource, ContainerSource, CollectionSyncSource {` und Methoden + Import (`com.komgareader.domain.model.CollectionKind`, `com.komgareader.domain.source.CollectionSyncSource`, `com.komgareader.domain.source.RemoteCollection`, DTOs):
+`class KomgaSource ... : BrowsableSource, SyncingSource, ContainerSource, CollectionSyncSource {` plus methods + import (`com.komgareader.domain.model.CollectionKind`, `com.komgareader.domain.source.CollectionSyncSource`, `com.komgareader.domain.source.RemoteCollection`, DTOs):
 
 ```kotlin
     override suspend fun canWriteCollections(): Boolean =
@@ -975,7 +975,7 @@ Expected: FAIL (KomgaSource implementiert CollectionSyncSource noch nicht)
     }
 ```
 
-- [ ] **Step 4: Mapper-Methoden (`KomgaMapper.kt`)**
+- [ ] **Step 4: Mapper-methods (`KomgaMapper.kt`)**
 
 ```kotlin
     fun toRemoteCollection(dto: com.komgareader.source.komga.dto.CollectionDto) =
@@ -994,24 +994,24 @@ Expected: PASS
 
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaCollectionSyncTest.kt
-git commit -m "feat(source-komga): KomgaSource implementiert CollectionSyncSource (+Vertrag-Test)"
+git commit -m "feat(source-komga): KomgaSource implemented CollectionSyncSource (+contract test)"
 ```
 
 ---
 
-## Phase D — Sync-Engine (app, imperative Shell)
+## Phase D — sync engine (app, imperative Shell)
 
 ### Task 10: `ActiveSource.collectionSource(sourceId)`-Grenze
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt`
 
-- [ ] **Step 1: Methode ergänzen** (agnostische Grenze — kein Komga-Typ nach außen)
+- [ ] **Step 1: Add method** (agnostic boundary — no Komga type leaks out)
 
 ```kotlin
 import com.komgareader.domain.source.CollectionSyncSource
 // ...
-    /** Quelle als Schreib-Capability, oder null wenn sie keine Collections schreiben kann. */
+    /** Source as a write capability, or null if it cannot write collections. */
     open suspend fun collectionSource(sourceId: Long): CollectionSyncSource? {
         syncAll()
         return sources.get(sourceId) as? CollectionSyncSource
@@ -1027,12 +1027,12 @@ Expected: BUILD SUCCESSFUL
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt
-git commit -m "feat(app): ActiveSource.collectionSource — agnostische Schreib-Grenze"
+git commit -m "feat(app): ActiveSource.collectionSource — source-agnostic write boundary"
 ```
 
 ---
 
-### Task 11: `CollectionSyncManager` (Fan-out + Merge + Namens-Adoption) — TDD mit Fake-Quelle
+### Task 11: `CollectionSyncManager` (fan-out + merge + name adoption) — test-driven with fake source
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt`
@@ -1097,7 +1097,7 @@ class CollectionSyncManagerTest {
         val mgr = CollectionSyncManager(repo, resolver = { s1 })
         val col = UserCollection(10, "Mix", CollectionKind.SERIES, listOf(CollectionMember(1, "a", "A")))
         mgr.push(col)
-        // adoptiert pre1 → update statt create
+        // adopted pre1 → update instead of create
         assertEquals(null, s1.lastCreate)
         assertEquals("pre1", s1.lastUpdate!!.first)
         assertEquals(listOf("a"), s1.lastUpdate!!.third)
@@ -1114,19 +1114,19 @@ class CollectionSyncManagerTest {
 
     @Test fun `push marks unsupported source (no CollectionSyncSource) UNSUPPORTED`() = runBlocking {
         val repo = FakeCollectionRepo()
-        val mgr = CollectionSyncManager(repo, resolver = { null })  // z.B. OPDS
+        val mgr = CollectionSyncManager(repo, resolver = { null })  // e.g. OPDS
         mgr.push(UserCollection(10, "X", CollectionKind.SERIES, listOf(CollectionMember(5, "o", "O"))))
         assertEquals(SyncStatus.UNSUPPORTED, repo.links.getValue(5).status)
     }
 }
 ```
 
-> `FakeCollectionRepo` ist eine minimale In-Memory-Implementierung von `CollectionRepository`, die `updateSyncLink` in eine `val links: MutableMap<Long, CollectionSyncLink>` schreibt (key = sourceId) und `setMembers`/`get` trivial hält. Schreibe sie im Test-File.
+> `FakeCollectionRepo` is a minimal in-memory implementation of `CollectionRepository` that writes `updateSyncLink` into a `val links: MutableMap<Long, CollectionSyncLink>` (key = sourceId) and holds `setMembers`/`get` trivially. Write it in the test file.
 
 - [ ] **Step 2: Run — fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*CollectionSyncManagerTest*' -q`
-Expected: FAIL (CollectionSyncManager fehlt)
+Expected: FAIL (CollectionSyncManager missing)
 
 - [ ] **Step 3: Implement**
 
@@ -1143,9 +1143,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Orchestriert den server-agnostischen Teil-Sync einer Collection: pro Quelle das Subset
- * (Replace-Semantik) upserten, Status pro Quelle in den Repository-Link schreiben. Hält
- * KEINE HTTP-Details (die liegen im Quellen-Impl); Quellen-Auflösung über [resolver]
+ * Orchestrates the server-agnostic part-sync of a collection: per source the subset
+ * (replace semantics) upsert, write the per-source status into the repository link. Holds
+ * NO HTTP details (those live in the source impl); source resolution via [resolver]
  * (in Prod = ActiveSource::collectionSource).
  */
 @Singleton
@@ -1156,7 +1156,7 @@ class CollectionSyncManager(
     @Inject constructor(repo: CollectionRepository, active: com.komgareader.app.data.ActiveSource) :
         this(repo, { id -> active.collectionSource(id) })
 
-    /** Pusht die kanonische Collection in alle betroffenen Quellen (best-effort, pro Quelle). */
+    /** Pushes the canonical collection to all affected sources (best-effort, per source). */
     suspend fun push(collection: UserCollection) {
         val perSource = groupBySource(collection.members)
         for ((sourceId, members) in perSource) {
@@ -1192,7 +1192,7 @@ class CollectionSyncManager(
 }
 ```
 
-> Falls Hilt mit dem zweiten Konstruktor zickt: stattdessen einen `@Provides` in einem app-DI-Modul, der `ActiveSource` injiziert und `CollectionSyncManager(repo) { active.collectionSource(it) }` baut. Wähle den Weg, der zur vorhandenen DI-Struktur passt.
+> If Hilt chokes on the second constructor: instead a `@Provides` in an app DI module that injects `ActiveSource` and builds `CollectionSyncManager(repo) { active.collectionSource(it) }`. Pick the path that fits the existing DI structure.
 
 - [ ] **Step 4: Run — passes**
 
@@ -1203,18 +1203,18 @@ Expected: PASS
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt app/src/test/kotlin/com/komgareader/app/data/CollectionSyncManagerTest.kt
-git commit -m "feat(app): CollectionSyncManager — Fan-out/Adopt/Status (TDD)"
+git commit -m "feat(app): CollectionSyncManager — Fan-out/Adopt/Status (test-driven)"
 ```
 
 ---
 
-### Task 12: Pull/Merge in den Manager
+### Task 12: pull/merge in the manager
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt`
 - Modify: `app/src/test/kotlin/com/komgareader/app/data/CollectionSyncManagerTest.kt`
 
-- [ ] **Step 1: Failing test ergänzen**
+- [ ] **Step 1: Add failing test**
 
 ```kotlin
     @Test fun `refresh merges server subsets back into canonical list`() = runBlocking {
@@ -1222,13 +1222,13 @@ git commit -m "feat(app): CollectionSyncManager — Fan-out/Adopt/Status (TDD)"
         val repo = FakeCollectionRepo()
         val mgr = CollectionSyncManager(repo, resolver = { s1 })
         val col = UserCollection(10, "Mix", CollectionKind.SERIES,
-            listOf(CollectionMember(1, "a", "A"), CollectionMember(1, "b", "B")))  // b lokal, am Server weg; d am Server neu
+            listOf(CollectionMember(1, "a", "A"), CollectionMember(1, "b", "B")))  // b local, gone on server; d new on server
         val merged = mgr.refresh(col)
-        assertEquals(listOf("a", "d"), merged.members.map { it.remoteId })  // b weg, d neu
+        assertEquals(listOf("a", "d"), merged.members.map { it.remoteId })  // b gone, d new
     }
 ```
 
-- [ ] **Step 2: Run — fails** (`refresh` fehlt)
+- [ ] **Step 2: Run — fails** (`refresh` missing)
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*CollectionSyncManagerTest*refresh*' -q`
 Expected: FAIL
@@ -1238,12 +1238,12 @@ Expected: FAIL
 ```kotlin
 import com.komgareader.domain.usecase.mergeSubsets
 // ...
-    /** Lädt pro sync-fähiger Quelle das Subset, merged in die kanonische Liste, persistiert. */
+    /** Loads the subset per sync-capable source, merges into the canonical list, persists. */
     suspend fun refresh(collection: UserCollection): UserCollection {
         val perSourceRemote = mutableMapOf<Long, List<String>>()
         val titles = mutableMapOf<Pair<Long, String>, String>()
         for (sourceId in collection.members.map { it.sourceId }.toSet()) {
-            val source = resolver(sourceId) ?: continue   // nicht sync-fähig → Mitglieder bleiben
+            val source = resolver(sourceId) ?: continue   // not sync-capable → members stay
             val remote = runCatching {
                 source.listCollections(collection.kind).firstOrNull { it.name == collection.name }
             }.getOrNull() ?: continue
@@ -1260,25 +1260,25 @@ import com.komgareader.domain.usecase.mergeSubsets
 - [ ] **Step 4: Run — passes**
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*CollectionSyncManagerTest*' -q`
-Expected: PASS (alle)
+Expected: PASS (all)
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt app/src/test/kotlin/com/komgareader/app/data/CollectionSyncManagerTest.kt
-git commit -m "feat(app): CollectionSyncManager.refresh — Merge aus N Quellen"
+git commit -m "feat(app): CollectionSyncManager.refresh — merge from N sources"
 ```
 
 ---
 
-## Phase E — UI (E-Ink-Designsprache)
+## Phase E — UI (e-ink design language)
 
 ### Task 13: i18n-Keys
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: Keys ergänzen** (Interface + `StringsDe` + `StringsEn`, echte Umlaute)
+- [ ] **Step 1: Add keys** (interface + `StringsDe` + `StringsEn`, real umlauts)
 
 Interface:
 ```kotlin
@@ -1301,20 +1301,20 @@ Interface:
 `StringsDe`:
 ```kotlin
     override val collections = "Collections"
-    override val collectionsEmpty = "Noch keine Collections. Sammle Werke in einer eigenen Liste."
-    override val newCollection = "Neue Collection"
+    override val collectionsEmpty = "No collections yet. Gather works into your own list."
+    override val newCollection = "New collection"
     override val collectionName = "Name"
-    override val collectionKindSeries = "Serien"
-    override val collectionKindBook = "Bücher"
-    override val addToCollection = "Zu Collection hinzufügen"
-    override val removeFromCollection = "Aus Collection entfernen"
-    override val collectionSyncNow = "Jetzt synchronisieren"
-    override val collectionLocalOnly = "Nur lokal"
-    override val collectionSyncInfoTitle = "Sync-Status"
-    override val collectionSyncUnsupported = "Die hinterlegte Quelle unterstützt keinen Sync — diese Werke bleiben nur lokal, kein Abgleich zwischen Geräten."
-    override val collectionSyncForbidden = "Dein Konto darf am Server keine Collections anlegen (nur Admins) — diese Werke bleiben nur lokal."
-    override val deleteCollection = "Collection löschen"
-    override val deleteCollectionServerToo = "Auch auf dem Server löschen"
+    override val collectionKindSeries = "Series"
+    override val collectionKindBook = "Books"
+    override val addToCollection = "Add to collection"
+    override val removeFromCollection = "Remove from collection"
+    override val collectionSyncNow = "Sync now"
+    override val collectionLocalOnly = "Local only"
+    override val collectionSyncInfoTitle = "Sync status"
+    override val collectionSyncUnsupported = "The configured source does not support syncing — these works stay local only, no cross-device sync."
+    override val collectionSyncForbidden = "Your account cannot create collections on the server (admins only) — these works stay local only."
+    override val deleteCollection = "Delete collection"
+    override val deleteCollectionServerToo = "Also delete on server"
 ```
 `StringsEn`:
 ```kotlin
@@ -1335,7 +1335,7 @@ Interface:
     override val deleteCollectionServerToo = "Also delete on server"
 ```
 
-- [ ] **Step 2: Build (Compile-Zeit-Parität DE/EN)**
+- [ ] **Step 2: Build (compile-time DE/EN parity)**
 
 Run: `./gradlew :app:compileDebugKotlin -q`
 Expected: BUILD SUCCESSFUL
@@ -1354,7 +1354,7 @@ git commit -m "feat(i18n): Collections-Strings (DE+EN)"
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt`
 
-- [ ] **Step 1: VM** (hängt nur an agnostischen Abstraktionen)
+- [ ] **Step 1: VM** (depends only on agnostic abstractions)
 
 ```kotlin
 package com.komgareader.app.ui.collections
@@ -1409,11 +1409,11 @@ class CollectionsViewModel @Inject constructor(
 }
 ```
 
-- [ ] **Step 2: `deleteEverywhere` im Manager ergänzen**
+- [ ] **Step 2: Add `deleteEverywhere` in the manager**
 
 In `CollectionSyncManager.kt`:
 ```kotlin
-    /** Löscht die Server-Collections in allen sync-fähigen Quellen (best-effort). */
+    /** Deletes the server collections in all sync-capable sources (best-effort). */
     suspend fun deleteEverywhere(collection: UserCollection) {
         for (sourceId in collection.members.map { it.sourceId }.toSet()) {
             val source = resolver(sourceId) ?: continue
@@ -1440,31 +1440,31 @@ git commit -m "feat(app): CollectionsViewModel + deleteEverywhere"
 
 ---
 
-### Task 15: Collections-Übersicht + Sync-Badge + Info-Dialog
+### Task 15: Collections overview + sync badge + info dialog
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsScreen.kt`
 
-- [ ] **Step 1: Screen** (nutzt vorhandene Bausteine: `SettingsTile`/`SeriesTile`-Stil, `EinkInfoDialog`, `EinkModal`, `ChoiceRow`, `AppIcons`, Hairline-Token)
+- [ ] **Step 1: Screen** (uses existing building blocks: `SettingsTile`/`SeriesTile` style, `EinkInfoDialog`, `EinkModal`, `ChoiceRow`, `AppIcons`, hairline token)
 
-Inhalt:
-- `LazyColumn` mit einer bordered Card pro Collection: Name (titleSmall) + „N Werke" + **Badge** (kleiner umrandeter Chip mit `AppIcons` + Text `collectionLocalOnly`, wenn irgendein Link-Status ∈ {LOCAL_ONLY, UNSUPPORTED, FORBIDDEN}). Tap aufs Badge → `EinkInfoDialog(title = collectionSyncInfoTitle, closeLabel = close)` mit den passenden Erklärtexten (`collectionSyncUnsupported`/`collectionSyncForbidden`). Tap auf die Zeile → Detail (Task 17).
-- Empty-State: `collectionsEmpty` + full-width `EinkOutlinedButton` „Neue Collection".
-- TopBar-Aktion `AppIcons.Plus` → öffnet Create-Modal (Task 16).
-- Badge-Status: aus `repo.syncLinks(id)` pro Collection beobachten (oder ableiten — für die Übersicht reicht: Collection hat mind. eine Quelle ohne SYNCED → Badge).
+Content:
+- `LazyColumn` with one bordered card per collection: name (titleSmall) + "N works" + **badge** (small bordered chip with `AppIcons` + text `collectionLocalOnly` if any link status ∈ {LOCAL_ONLY, UNSUPPORTED, FORBIDDEN}). Tap on the badge → `EinkInfoDialog(title = collectionSyncInfoTitle, closeLabel = close)` with the matching explanatory texts (`collectionSyncUnsupported`/`collectionSyncForbidden`). Tap on the row → detail (Task 17).
+- Empty-State: `collectionsEmpty` + full-width `EinkOutlinedButton` "New Collection".
+- TopBar action `AppIcons.Plus` → opens the create modal (Task 16).
+- Badge status: observe `repo.syncLinks(id)` per collection (or derive it — for the overview it is enough: collection has at least one source without SYNCED → badge).
 
-> Halte dich strikt an die E-Ink-Checkliste des Skills `komga-eink-ui-polish`. Keine Animation außer über `LocalEinkMode`/`LocalDisplayBehavior` gegatet. Badge-Chip = Hairline-Rahmen, kein Schatten.
+> Strictly follow the E-ink checklist of the `komga-eink-ui-polish` skill. No animation except gated via `LocalEinkMode`/`LocalDisplayBehavior`. Badge chip = hairline border, no shadow.
 
-- [ ] **Step 2: Build + visuell verifizieren**
+- [ ] **Step 2: Build + verify visually**
 
-Run: `./gradlew :app:installDebug -q` und auf `emulator-5554` öffnen; Screenshot der (leeren) Collections-Übersicht.
-Expected: Empty-State sichtbar, E-Ink-konform.
+Run: `./gradlew :app:installDebug -q` and open on `emulator-5554`; screenshot of the (empty) collections overview.
+Expected: empty state visible, E-ink compliant.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsScreen.kt
-git commit -m "feat(app): Collections-Übersicht + Sync-Badge + Erklär-Dialog"
+git commit -m "feat(app): collections overview + sync badge + explanation dialog"
 ```
 
 ---
@@ -1474,12 +1474,12 @@ git commit -m "feat(app): Collections-Übersicht + Sync-Badge + Erklär-Dialog"
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsScreen.kt`
 
-- [ ] **Step 1: `EinkModal`** mit `OutlinedTextField` (Name) + zwei `ChoiceRow` (Serien/Bücher → `CollectionKind`), Bestätigen ruft `vm.create(name, kind)`. Button-Reihenfolge: Abbrechen links, Anlegen rechts. Bestätigen disabled bei leerem Namen.
+- [ ] **Step 1: `EinkModal`** with `OutlinedTextField` (name) + two `ChoiceRow` (series/books → `CollectionKind`), confirm calls `vm.create(name, kind)`. Button order: cancel left, create right. Confirm disabled when the name is empty.
 
-- [ ] **Step 2: Build + verifizieren** (Modal öffnen, Collection „Test/Serien" anlegen → erscheint in der Liste)
+- [ ] **Step 2: Build + verify** (open modal, create collection "Test/Series" → appears in the list)
 
-Run: `./gradlew :app:installDebug -q`; am Emulator anlegen, Screenshot.
-Expected: neue Collection erscheint ohne Voll-Reload.
+Run: `./gradlew :app:installDebug -q`; at the Emulator create, Screenshot.
+Expected: new collection appears without a full reload.
 
 - [ ] **Step 3: Commit**
 
@@ -1490,19 +1490,19 @@ git commit -m "feat(app): Create-Collection-Modal (Name + kind)"
 
 ---
 
-### Task 17: Collection-Detail (Liste, entfernen, Sync-Status, jetzt syncen)
+### Task 17: Collection detail (list, remove, sync status, sync now)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionDetailScreen.kt`
 
 - [ ] **Step 1: Screen** — `SubPageScaffold(title = collection.name, onBack)`:
-  - geordnete Mitglieder-Liste (Cover via vorhandenen Coil-Fetcher über `coverBytes`, Titel, `AppIcons` „entfernen" → `vm.removeMember`).
-  - pro Quelle Sync-Status-Zeile (aus `repo.syncLinks(id)`), Badge + Tap → Info-Dialog (gleiche Texte wie Task 15).
+  - ordered member list (cover via the existing Coil fetcher over `coverBytes`, title, `AppIcons` "remove" → `vm.removeMember`).
+  - per-source sync status line (from `repo.syncLinks(id)`), badge + tap → info dialog (same texts as Task 15).
   - TopBar-Aktion `collectionSyncNow` → `vm.syncNow(id)`.
-  - Löschen-Aktion → Bestätigungs-`EinkModal` mit Checkbox/`ChoiceRow` `deleteCollectionServerToo` → `vm.delete(id, serverToo)`.
-  - Reorder: optional (YAGNI) — falls jetzt zu groß, nur entfernen/hinzufügen; Reihenfolge = Einfüge-Reihenfolge. (Reorder in einem späteren Task nachziehbar.)
+  - delete action → confirmation `EinkModal` with checkbox/`ChoiceRow` `deleteCollectionServerToo` → `vm.delete(id, serverToo)`.
+  - reorder: optional (YAGNI) — if too big now, only remove/add; order = insertion order. (Reorder can be added in a later task.)
 
-- [ ] **Step 2: Build + verifizieren** (Detail öffnen, leeres Mitglieder-Layout korrekt)
+- [ ] **Step 2: Build + verify** (open detail, empty member layout correct)
 
 Run: `./gradlew :app:installDebug -q`; Screenshot.
 
@@ -1510,95 +1510,95 @@ Run: `./gradlew :app:installDebug -q`; Screenshot.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionDetailScreen.kt
-git commit -m "feat(app): Collection-Detail (Mitglieder, Status, Sync, Löschen)"
+git commit -m "feat(app): collection detail (members, status, sync, delete)"
 ```
 
 ---
 
-### Task 18: „Zu Collection hinzufügen" aus SeriesDetail (SERIES)
+### Task 18: "Add to collection" from SeriesDetail (SERIES)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/collections/AddToCollectionSheet.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 
-- [ ] **Step 1: Auswahl-Sheet** (`EinkModal`): Liste bestehender SERIES-Collections als `ChoiceRow` (Häkchen wenn die Serie drin ist) + „Neue Collection". Auswahl ruft `vm.addMember(collectionId, CollectionMember(series.sourceId, series.remoteId, series.title))` bzw. `removeMember`.
+- [ ] **Step 1: Selection sheet** (`EinkModal`): list of existing SERIES collections as `ChoiceRow` (check mark if the series is in it) + "New collection". Selection calls `vm.addMember(collectionId, CollectionMember(series.sourceId, series.remoteId, series.title))` resp. `removeMember`.
 
-- [ ] **Step 2: Einstieg in SeriesDetail** — Aktion `AppIcons` + Label `addToCollection` in der Detail-Aktionsleiste; öffnet das Sheet mit `series.sourceId`/`remoteId`/`title`. Keine quellen-spezifischen Typen — nur das Domain-`Series`.
+- [ ] **Step 2: Entry in SeriesDetail** — action `AppIcons` + label `addToCollection` in the detail action bar; opens the sheet with `series.sourceId`/`remoteId`/`title`. No source-specific types — only the domain `Series`.
 
-- [ ] **Step 3: Build + E2E gegen Test-Komga (Admin)**
+- [ ] **Step 3: Build + E2E against test Komga (admin)**
 
-Run: `./gradlew :app:installDebug -q`. Mit verbundener Test-Komga (Admin-Key, siehe `memory/local-test-komga.md`): eine Serie zu einer SERIES-Collection hinzufügen → in der App sichtbar; am Server prüfen:
-`curl -H "X-API-Key: <key>" <baseUrl>/api/v1/collections` → die Collection enthält die `seriesId`.
-Expected: Server hält die Collection mit dem Werk.
+Run: `./gradlew :app:installDebug -q`. With the test Komga connected (admin key, see `memory/local-test-komga.md`): add a series to a SERIES collection → visible in the app; check on the server:
+`curl -H "X-API-Key: <key>" <baseUrl>/api/v1/collections` → the collection contains the `seriesId`.
+Expected: the server holds the collection with the work.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/collections/AddToCollectionSheet.kt app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt
-git commit -m "feat(app): zu SERIES-Collection hinzufügen + E2E gegen Test-Komga"
+git commit -m "feat(app): add to SERIES collection + E2E against test Komga"
 ```
 
 ---
 
-### Task 19: Navigation — Einstieg „Collections" in der Gruppen-Region
+### Task 19: Navigation — entry point "Collections" in the groups region
 
 **Files:**
-- Modify: die App-Navigation der „Gruppen"-Region (`app/.../ui/groups/…` bzw. `MainActivity`/`AppNavigation` — `grep -rn "settingsRoute\|Groups\|navGroups" app/src/main` zur Verortung)
+- Modify: the app navigation of the "groups" region (`app/.../ui/groups/…` resp. `MainActivity`/`AppNavigation` — `grep -rn "settingsRoute\|Groups\|navGroups" app/src/main` to locate)
 
-- [ ] **Step 1:** Einen Umschalter/zweiten Einstieg „Collections" neben den Shelf-Gruppen einhängen (eigene Fläche, Default laut Spec). Route auf `CollectionsScreen`; von dort Navigation ins `CollectionDetailScreen`. i18n-Label `collections`. Bottom-Nav-Mechanik unverändert (Icon über Label, Akzent-Balken-Logik wie bestehend).
+- [ ] **Step 1:** Hang a toggle/second entry "Collections" next to the shelf groups (own area, default per spec). Route to `CollectionsScreen`; from there navigate to `CollectionDetailScreen`. i18n label `collections`. Bottom-nav mechanics unchanged (icon above label, accent-bar logic as existing).
 
-- [ ] **Step 2: Build + verifizieren** (Einstieg sichtbar, Navigation Übersicht↔Detail funktioniert)
+- [ ] **Step 2: Build + verify** (entry visible, navigation overview↔detail works)
 
-Run: `./gradlew :app:installDebug -q`; Screenshot des Einstiegs.
+Run: `./gradlew :app:installDebug -q`; screenshot of the entry point.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add -A app/src/main/kotlin/com/komgareader/app
-git commit -m "feat(app): Navigations-Einstieg Collections (Gruppen-Region)"
+git commit -m "feat(app): navigation entry point Collections (groups region)"
 ```
 
 ---
 
-## Phase F — BOOK-Granularität schließen
+## Phase F — Close BOOK granularity
 
-### Task 20: „Zu Collection hinzufügen" aus der Buch-/Kapitel-Liste (BOOK) + E2E
+### Task 20: "Add to collection" from the book/chapter list (BOOK) + E2E
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/collections/AddToCollectionSheet.kt` (BOOK-Variante)
-- Modify: die Buch-/Kapitel-Listen-UI (`grep -rn "chapters\|BookTile\|chapterView" app/src/main` zur Verortung — `SeriesDetailScreen`/Kapitel-Liste)
+- Modify: the book/chapter list UI (`grep -rn "chapters\|BookTile\|chapterView" app/src/main` to locate — `SeriesDetailScreen`/chapter list)
 
-- [ ] **Step 1:** Sheet auch für `CollectionKind.BOOK` (Liste der BOOK-Collections); Long-Press/Aktion auf einem Buch/Kapitel → `vm.addMember(collectionId, CollectionMember(book.sourceId, book.remoteId, book.title))`. Filter im Sheet nach `kind`, damit Serien nur in SERIES- und Bücher nur in BOOK-Collections landen.
+- [ ] **Step 1:** Sheet also for `CollectionKind.BOOK` (list of BOOK collections); long-press/action on a book/chapter → `vm.addMember(collectionId, CollectionMember(book.sourceId, book.remoteId, book.title))`. Filter in the sheet by `kind`, so series only land in SERIES and books only in BOOK collections.
 
-- [ ] **Step 2: Build + E2E** — Buch zu einer BOOK-Collection hinzufügen → am Server prüfen:
-`curl -H "X-API-Key: <key>" <baseUrl>/api/v1/readlists` → die Read-List enthält die `bookId`.
-Expected: Server hält die Read-List mit dem Buch.
+- [ ] **Step 2: Build + E2E** — add a book to a BOOK collection → check on the server:
+`curl -H "X-API-Key: <key>" <baseUrl>/api/v1/readlists` → the read list contains the `bookId`.
+Expected: the server holds the read list with the book.
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add -A app/src/main/kotlin/com/komgareader/app
-git commit -m "feat(app): zu BOOK-Collection (Read-List) hinzufügen + E2E"
+git commit -m "feat(app): add to BOOK collection (read list) + E2E"
 ```
 
 ---
 
-## Abschluss-Verifikation
+## Final verification
 
-- [ ] Voller Build + alle Unit-Tests: `./gradlew :domain:test :data:test :source-komga:test :app:testDebugUnitTest -q` → grün.
-- [ ] Migration-Test grün (echte DB).
-- [ ] Emulator-Smoke: Collection (SERIES) anlegen → Serie hinzufügen → Badge/Status korrekt → am Server verifiziert; dann eine BOOK-Collection analog.
-- [ ] OPDS-Fallback: Bei einer OPDS-Quelle bleibt das Mitglied lokal, Badge + Erklär-Popup erscheinen (kein Crash).
-- [ ] Regeln nachziehen (`docs-match-code`): `architecture-seams.md` um den **Schreib**-Pfad (Naht A: `CollectionSyncSource`) ergänzen, `source-extensibility.md` referenzieren. Im selben Commit.
+- [ ] Full build + all unit tests: `./gradlew :domain:test :data:test :source-komga:test :app:testDebugUnitTest -q` → green.
+- [ ] Migration test green (real DB).
+- [ ] Emulator smoke: create a collection (SERIES) → add a series → badge/status correct → verified on the server; then a BOOK collection analogously.
+- [ ] OPDS fallback: with an OPDS source the member stays local, badge + explanation popup appear (no crash).
+- [ ] Update rules (`docs-match-code`): extend `architecture-seams.md` with the **write** path (seam A: `CollectionSyncSource`), reference `source-extensibility.md`. In the same commit.
 
 ---
 
-## Self-Review-Notiz (Plan ↔ Spec)
+## Self-review note (plan ↔ spec)
 
-- Spec §1 (lokal-first/best-effort) → Tasks 11/12 (Status pro Quelle, FORBIDDEN/UNSUPPORTED lokal).
-- Spec §2 (zwei Granularitäten, ein Konzept) → `CollectionKind` (Task 1), `when(kind)` in Komga (Task 9), BOOK-Abschluss (Task 20).
-- Spec §3 (eigenes Konzept) → eigene Tabellen/Screens, Shelf unangetastet.
-- Spec §4 (kein Typ) → Modell ohne Typ (Task 1).
+- Spec §1 (local-first/best-effort) → Tasks 11/12 (status per source, FORBIDDEN/UNSUPPORTED local).
+- Spec §2 (two granularities, one concept) → `CollectionKind` (Task 1), `when(kind)` in Komga (Task 9), BOOK completion (Task 20).
+- Spec §3 (own concept) → own tables/screens, shelf untouched.
+- Spec §4 (no type) → model without type (Task 1).
 - Spec §5 (Fan-out + Merge) → Tasks 11/12.
-- Spec „Namens-Adoption" → Task 11 Test 2. „Löschen mit Server" → Tasks 14/17. „Badge + Popup" → Tasks 15/17.
-- Offene bewusste Vereinfachung: Reorder der Mitglieder ist YAGNI-zurückgestellt (Task 17 Hinweis) — Reihenfolge = Einfüge-Reihenfolge, später nachziehbar.
+- Spec "name adoption" → Task 11 test 2. "Delete with server" → Tasks 14/17. "Badge + popup" → Tasks 15/17.
+- Open deliberate simplification: member reorder is YAGNI-deferred (Task 17 note) — order = insertion order, can be added later.

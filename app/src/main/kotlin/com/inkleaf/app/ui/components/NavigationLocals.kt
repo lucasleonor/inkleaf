@@ -3,12 +3,12 @@ package com.inkleaf.app.ui.components
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * „Zur Bibliothek"-Aktion: räumt den Navigations-Stack bis zur Graph-Wurzel ab und bringt den
- * Home/Bibliotheks-Screen wieder nach oben — von **jedem** Detail-Screen aus erreichbar, ohne den
- * Callback durch jede Route-Signatur zu fädeln.
+ * "To Library"-Action: clears the Navigations-Stack until the graph root and brings the
+ * Home/Library-Screen again after top  -  from **each** Detail-Screen out reachable, without the
+ * Callback through each Route-Signature to thread.
  *
- * Vom App-Gerüst ([com.inkleaf.app.MainActivity]) um den NavHost bereitgestellt (dieselbe
- * Home-Navigation wie der Reader-`onHome`). Default = No-Op, damit Previews/Tests ohne Navigation
- * komponieren. Consumer lesen `LocalOnHome.current` (z. B. der Home-Button im Serien-Detail-Header).
+ * From App-Scaffold ([com.inkleaf.app.MainActivity]) to the NavHost provided (same
+ * Home-Navigation how the Reader-`onHome`). Default = No-Op, so Previews/Tests without Navigation
+ * compose. Consumer read `LocalOnHome.current` (e.g. the Home-Button in Series-Detail-Header).
  */
 val LocalOnHome = staticCompositionLocalOf<() -> Unit> { {} }

@@ -1,9 +1,9 @@
 package com.inkleaf.domain.model
 
-/** Eine vom Server gehaltene Collection/Read-List (innerhalb EINER Quelle). */
+/** A collection/read list held by the server (within ONE source). */
 data class RemoteCollection(
     val remoteId: String,
     val name: String,
     val memberRemoteIds: List<String>,
-    val updatedAt: Long,   // UTC epoch millis (GMT), niemals zonenbehaftet
+    val updatedAt: Long,   // UTC epoch millis (GMT), never timezone-affected
 )

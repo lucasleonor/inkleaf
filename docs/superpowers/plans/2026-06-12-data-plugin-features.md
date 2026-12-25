@@ -1,78 +1,78 @@
-# Data-Plugin-Features Implementation Plan (Spec 2)
+# Data-Plugin Features Implementation Plan (Spec 2)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Drei Features auf dem data-plugin-Fundament: (A) Quellen-Plugin im „Server hinzufügen"-Selektor, (B) Reader-Preset-Plugins (`READER_PRESET`), (C) Sprach-Plugins (`LANGUAGE`, es/fr/it) via Runtime-Override.
+**Goal:** Three features on top of the data-plugin foundation: (A) source plugin in the "add server" selector, (B) reader-preset plugins (`READER_PRESET`), (C) language plugins (`LANGUAGE`, es/fr/it) via runtime override.
 
-**Architecture:** Folgt dem **plugin-domain-Rezept**: jede data-only Kategorie = reiner Parser (`:data`) + Importer/Apply (Host besitzt die Logik) + Heimat-UI mit garantiertem Default (nie `null`). Discovery läuft über das Fundament (`PluginHost.discoverDataPlugins(category)`), kein Discovery-Umbau. Feature A reicht keinen konkreten Quellen-Typ ins VM (Naht A). E-Ink-Invarianten bleiben host-erzwungen.
+**Architecture:** Follows the **plugin-domain recipe**: every data-only category = pure parser (`:data`) + importer/apply (host owns the logic) + home UI with a guaranteed default (never `null`). Discovery runs on the foundation (`PluginHost.discoverDataPlugins(category)`), no discovery rework. Feature A passes no concrete source type into the VM (seam A). E-Ink invariants stay host-enforced.
 
-**Tech Stack:** Kotlin, Compose, Hilt, Room (keine neue Tabelle), org.json, JUnit/kotlin.test, AndroidJUnit4.
+**Tech Stack:** Kotlin, Compose, Hilt, Room (no new table), org.json, JUnit/kotlin.test, AndroidJUnit4.
 
-**Worktree:** `/home/gabriel/Documents/Projekte/komga-reader-json-plugins` (Branch `feat/json-data-plugins`). Alle Pfade relativ; alle `git`/`./gradlew` von dort. Fundament (Spec 1) ist bereits gebaut (`PluginCategory`, `discoverDataPlugins`, `DiscoveredDataPlugin`, `resolveDataPluginManifest`).
+**Worktree:** `/home/gabriel/Documents/Projekte/komga-reader-json-plugins` (branch `feat/json-data-plugins`). All paths relative; all `git`/`./gradlew` from there. The foundation (Spec 1) is already built (`PluginCategory`, `discoverDataPlugins`, `DiscoveredDataPlugin`, `resolveDataPluginManifest`).
 
 ---
 
 ## File Structure
 
-**Neu (Code):**
+**New (code):**
 - `domain/src/main/kotlin/com/komgareader/domain/model/ReaderPreset.kt` — `ReaderPreset` + `ReaderPresetOverrides`
-- `domain/src/main/kotlin/com/komgareader/domain/usecase/ApplyReaderPreset.kt` — reine Apply-Reihenfolge (welche Setter)
+- `domain/src/main/kotlin/com/komgareader/domain/usecase/ApplyReaderPreset.kt` — pure apply order (which setters)
 - `data/src/main/kotlin/com/komgareader/data/plugin/ReaderPresetParser.kt` — `parseReaderPresetSpecs`
 - `data/src/main/kotlin/com/komgareader/data/plugin/LanguageSpecParser.kt` — `LanguageSpec` + `parseLanguageSpec`
-- `app/src/main/kotlin/com/komgareader/app/i18n/MapBackedStrings.kt` — Runtime-Override-`Strings`
-- `app/src/main/kotlin/com/komgareader/app/i18n/LanguageResolver.kt` — Code → aktive `Strings`
-- `app/src/main/kotlin/com/komgareader/app/ui/plugins/AddPluginSourceFlow.kt` — geteilter Plugin-Add-Flow (extrahiert)
+- `app/src/main/kotlin/com/komgareader/app/i18n/MapBackedStrings.kt` — runtime-override `Strings`
+- `app/src/main/kotlin/com/komgareader/app/i18n/LanguageResolver.kt` — code → active `Strings`
+- `app/src/main/kotlin/com/komgareader/app/ui/plugins/AddPluginSourceFlow.kt` — shared plugin-add flow (extracted)
 - Tests: `LanguageSpecParserTest`, `ReaderPresetParserTest`, `ApplyReaderPresetTest` (`:data`/`domain` test), `MapBackedStringsTest` (`app` unit), E2Es in `app/src/androidTest/.../ci/`
 
-**Geändert:**
-- `app/.../i18n/Strings.kt` — neue UI-Strings (Interface + StringsDe + StringsEn)
-- `app/.../MainActivity.kt` — aktive `Strings` über `LanguageResolver`
-- `app/.../data/PluginCatalog.kt` — Discovery `languagePlugins` + `readerPresetPlugins`
+**Changed:**
+- `app/.../i18n/Strings.kt` — new UI strings (interface + StringsDe + StringsEn)
+- `app/.../MainActivity.kt` — active `Strings` via `LanguageResolver`
+- `app/.../data/PluginCatalog.kt` — discovery `languagePlugins` + `readerPresetPlugins`
 - `app/.../ui/settings/SettingsViewModel.kt` — `availableLanguages`, `applyReaderPreset`, `readerPresets`
-- `app/.../ui/settings/SettingsContent.kt` — Sprach-Picker (dynamisch), „Preset anwenden"-Zeile, „Plugin"-Segment
-- `app/.../ui/plugins/PluginsViewModel.kt` + `PluginsScreen.kt` — Hub zeigt Language/ReaderPreset, `PluginKind` erweitert
-- `.claude/rules/architecture-seams.md` — Ist nachziehen (docs-match-code)
+- `app/.../ui/settings/SettingsContent.kt` — language picker (dynamic), "apply preset" row, "plugin" segment
+- `app/.../ui/plugins/PluginsViewModel.kt` + `PluginsScreen.kt` — hub shows Language/ReaderPreset, `PluginKind` extended
+- `.claude/rules/architecture-seams.md` — pull actual state along (docs-match-code)
 
-**Deliverables `/plugins/`:** `komga-lang-es`, `komga-lang-fr`, `komga-lang-it`, `komga-reader-preset-eink` (je aus `_template-data/`).
+**Deliverables `/plugins/`:** `komga-lang-es`, `komga-lang-fr`, `komga-lang-it`, `komga-reader-preset-eink` (each from `_template-data/`).
 
 ---
 
-### Task 1: Neue UI-Strings (Interface + DE + EN)
+### Task 1: New UI strings (interface + DE + EN)
 
-Setzt den finalen Key-Satz fest, **bevor** `MapBackedStrings` generiert wird. Alle neuen sichtbaren Strings der drei Features.
+Fixes the final key set **before** `MapBackedStrings` is generated. All new visible strings of the three features.
 
-**Files:** Modify `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` (Interface-Block, `StringsDe`, `StringsEn`).
+**Files:** Modify `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` (interface block, `StringsDe`, `StringsEn`).
 
-- [ ] **Step 1: Add to the `Strings` interface** (am Ende des Interface-Blocks, vor der schließenden `}` bei ~Zeile 299):
+- [ ] **Step 1: Add to the `Strings` interface** (at the end of the interface block, before the closing `}` at ~line 299):
 
 ```kotlin
-    // Feature A — Quellen-Plugin im Add-Server-Selektor
+    // Feature A — source plugin in the add-server selector
     val serverKindPlugin: String
     val addServerSelectPlugin: String
     val addServerNoSourcePlugins: String
-    // Feature B — Reader-Preset
+    // Feature B — reader preset
     val readerPresetApply: String
     val readerPresetNone: String
     val readerPresetConfirmTitle: String
     fun readerPresetConfirmBody(name: String): String
-    // Feature C — Sprache
+    // Feature C — language
     val languagePluginInstalledHint: String
 ```
 
-- [ ] **Step 2: Add the German overrides to `StringsDe`** (am Ende des `StringsDe`-Objekts):
+- [ ] **Step 2: Add the German overrides to `StringsDe`** (at the end of the `StringsDe` object):
 
 ```kotlin
     override val serverKindPlugin = "Plugin"
-    override val addServerSelectPlugin = "Quellen-Plugin wählen"
-    override val addServerNoSourcePlugins = "Keine Quellen-Plugins installiert — im Plugins-Tab hinzufügen."
-    override val readerPresetApply = "Preset anwenden"
-    override val readerPresetNone = "Keine Reader-Presets installiert"
-    override val readerPresetConfirmTitle = "Preset anwenden?"
-    override fun readerPresetConfirmBody(name: String) = "„$name" überschreibt die betroffenen Reader-Einstellungen."
-    override val languagePluginInstalledHint = "Installiert über Plugin"
+    override val addServerSelectPlugin = "Choose source plugin"
+    override val addServerNoSourcePlugins = "No source plugins installed — add one in the Plugins tab."
+    override val readerPresetApply = "Apply preset"
+    override val readerPresetNone = "No reader presets installed"
+    override val readerPresetConfirmTitle = "Apply preset?"
+    override fun readerPresetConfirmBody(name: String) = ""$name" overwrites the affected reader settings."
+    override val languagePluginInstalledHint = "Installed via plugin"
 ```
 
-- [ ] **Step 3: Add the English overrides to `StringsEn`** (am Ende des `StringsEn`-Objekts):
+- [ ] **Step 3: Add the English overrides to `StringsEn`** (at the end of the `StringsEn` object):
 
 ```kotlin
     override val serverKindPlugin = "Plugin"
@@ -85,7 +85,7 @@ Setzt den finalen Key-Satz fest, **bevor** `MapBackedStrings` generiert wird. Al
     override val languagePluginInstalledHint = "Installed via plugin"
 ```
 
-- [ ] **Step 4: Verify it compiles** (Compile-Zeit-Parität DE/EN erzwingt das Interface):
+- [ ] **Step 4: Verify it compiles** (compile-time DE/EN parity is enforced by the interface):
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -99,7 +99,7 @@ git commit -m "feat(i18n): add UI strings for plugin-source/reader-preset/langua
 
 ---
 
-### Task 2: Reader-Preset-Parser + Domain + Apply
+### Task 2: Reader-preset parser + domain + apply
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ReaderPreset.kt`
@@ -124,23 +124,23 @@ class ReaderPresetParserTest {
 
     @Test fun parsesPartialPreset() {
         val json = """
-            [{"abiVersion":2,"name":"Roman komfortabel",
+            [{"abiVersion":2,"name":"Comfortable novel",
               "settings":{"novelFontSizeEm":1.2,"novelLineHeight":1.4,"novelMarginPreset":"WIDE"}}]
         """.trimIndent()
         val presets = parseReaderPresetSpecs(json, abi)
         assertEquals(1, presets!!.size)
         val p = presets.single()
-        assertEquals("Roman komfortabel", p.name)
+        assertEquals("Comfortable novel", p.name)
         assertEquals(1.2f, p.overrides.novelFontSizeEm)
         assertEquals(1.4f, p.overrides.novelLineHeight)
         assertEquals("WIDE", p.overrides.novelMarginPreset)
-        assertNull(p.overrides.displayMode)        // nicht gesetzt → null
+        assertNull(p.overrides.displayMode)        // not set → null
         assertNull(p.overrides.webtoonOverlapPercent)
     }
 
     @Test fun parsesAllFields() {
         val json = """
-            [{"abiVersion":2,"name":"Voll","settings":{
+            [{"abiVersion":2,"name":"Full","settings":{
               "displayMode":"EINK","deviceManagedRefresh":false,"webtoonOverlapPercent":30,
               "novelFontSizeEm":1.0,"novelLineHeight":1.0,"novelMarginPreset":"NORMAL",
               "novelFontFamily":"DejaVu Sans","novelTextAlign":"JUSTIFY","novelHyphenationLang":"de",
@@ -170,7 +170,7 @@ class ReaderPresetParserTest {
     @Test fun ignoresUnknownAndWrongTypeKeys() {
         val json = """[{"name":"X","settings":{"bogus":1,"novelFontSizeEm":"notanumber","novelLineHeight":1.3}}]"""
         val o = parseReaderPresetSpecs(json, abi)!!.single().overrides
-        assertNull(o.novelFontSizeEm)              // falscher Typ → übersprungen
+        assertNull(o.novelFontSizeEm)              // wrong type → skipped
         assertEquals(1.3f, o.novelLineHeight)
     }
 }
@@ -179,7 +179,7 @@ class ReaderPresetParserTest {
 - [ ] **Step 2: Run, expect FAIL** (types undefined)
 
 Run: `./gradlew :data:test --tests "com.komgareader.data.plugin.ReaderPresetParserTest"`
-Expected: FAIL (Compile-Fehler — `ReaderPreset`/`parseReaderPresetSpecs` fehlen).
+Expected: FAIL (compile error — `ReaderPreset`/`parseReaderPresetSpecs` missing).
 
 - [ ] **Step 3: Create `ReaderPreset.kt`** (domain)
 
@@ -187,9 +187,9 @@ Expected: FAIL (Compile-Fehler — `ReaderPreset`/`parseReaderPresetSpecs` fehle
 package com.komgareader.domain.model
 
 /**
- * Ein benannter **Teil-**Snapshot der Reader-Einstellungen (data-only Plugin-Kategorie READER_PRESET).
- * Jedes Feld ist nullable — `null` = vom Preset NICHT gesetzt, beim Anwenden unberührt gelassen.
- * Generische, quellen-/geräte-neutrale Feldnamen (spiegeln die SettingsRepository-Setter).
+ * A named **partial** snapshot of reader settings (data-only plugin category READER_PRESET).
+ * Every field is nullable — `null` = NOT set by the preset, left untouched on apply.
+ * Generic, source-/device-neutral field names (mirror the SettingsRepository setters).
  */
 data class ReaderPresetOverrides(
     val displayMode: String? = null,
@@ -223,13 +223,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Parst ein JSON-Array benannter Reader-Preset-Einträge (data-only Plugin-Kategorie READER_PRESET)
- * in [ReaderPreset]. Rein — kein Android/I/O; das JSON kommt vom Host als String. `null` wenn der
- * Top-Level kein Array ist. Einträge ohne `name` werden übersprungen. Im `settings`-Objekt werden
- * unbekannte oder typ-falsche Keys übersprungen (gültige bleiben) → robuste Teil-Snapshots.
+ * Parses a JSON array of named reader-preset entries (data-only plugin category READER_PRESET)
+ * into [ReaderPreset]. Pure — no Android/I/O; the JSON comes from the host as a string. `null` if the
+ * top level is not an array. Entries without `name` are skipped. In the `settings` object,
+ * unknown or wrongly-typed keys are skipped (valid ones remain) → robust partial snapshots.
  *
- * Fehlt einem Eintrag `abiVersion`, erbt er die im Manifest deklarierte [manifestAbi]. ABI-/Wert-
- * Validierung beim Anwenden ist Sache der UI/des Hosts (Setter clampen selbst).
+ * If an entry lacks `abiVersion`, it inherits the [manifestAbi] declared in the manifest. ABI/value
+ * validation on apply is the UI's/host's business (setters clamp themselves).
  */
 fun parseReaderPresetSpecs(json: String, manifestAbi: Int): List<ReaderPreset>? {
     val array = runCatching { JSONArray(json) }.getOrNull() ?: return null
@@ -271,7 +271,7 @@ private fun JSONObject.optFloatOrNull(key: String): Float? =
 - [ ] **Step 5: Run, expect PASS**
 
 Run: `./gradlew :data:test --tests "com.komgareader.data.plugin.ReaderPresetParserTest"`
-Expected: PASS (6 Tests).
+Expected: PASS (6 tests).
 
 - [ ] **Step 6: Write the failing apply test** (`ApplyReaderPresetTest.kt`, domain)
 
@@ -312,9 +312,9 @@ package com.komgareader.domain.usecase
 import com.komgareader.domain.model.ReaderPresetOverrides
 
 /**
- * Senke für [applyReaderPreset] — entkoppelt die reine Apply-Reihenfolge von der konkreten
- * SettingsRepository-Verdrahtung (testbar ohne Android). Die Shell (ViewModel) reicht die echten
- * Setter herein.
+ * Sink for [applyReaderPreset] — decouples the pure apply order from the concrete
+ * SettingsRepository wiring (testable without Android). The shell (ViewModel) passes in the real
+ * setters.
  */
 class ReaderPresetSink(
     val setDisplayMode: (String) -> Unit,
@@ -330,7 +330,7 @@ class ReaderPresetSink(
     val setGuidedPanelOverlay: (Boolean) -> Unit,
 )
 
-/** Wendet nur die gesetzten (nicht-null) Felder eines Presets über die [sink] an. */
+/** Applies only the set (non-null) fields of a preset via the [sink]. */
 fun applyReaderPreset(o: ReaderPresetOverrides, sink: ReaderPresetSink) {
     o.displayMode?.let(sink.setDisplayMode)
     o.deviceManagedRefresh?.let(sink.setDeviceManagedRefresh)
@@ -360,7 +360,7 @@ git commit -m "feat(reader-preset): ReaderPreset model + parser + pure apply use
 
 ---
 
-### Task 3: Language-Spec-Parser
+### Task 3: Language-spec parser
 
 **Files:**
 - Create: `data/src/main/kotlin/com/komgareader/data/plugin/LanguageSpecParser.kt`
@@ -420,7 +420,7 @@ package com.komgareader.data.plugin
 
 import org.json.JSONObject
 
-/** Eine entdeckte Sprach-Nutzlast (data-only Plugin-Kategorie LANGUAGE). */
+/** A discovered language payload (data-only plugin category LANGUAGE). */
 data class LanguageSpec(
     val code: String,
     val name: String,
@@ -429,9 +429,9 @@ data class LanguageSpec(
 )
 
 /**
- * Parst ein einzelnes Sprach-JSON-Objekt in [LanguageSpec]. Rein — kein Android/I/O. `null`, wenn
- * der Top-Level kein Objekt ist oder `code`/`name`/`strings` fehlen. Nicht-String-Werte im
- * `strings`-Objekt werden übersprungen. Fehlt `abiVersion`, erbt es [manifestAbi].
+ * Parses a single language JSON object into [LanguageSpec]. Pure — no Android/I/O. `null` if the
+ * top level is not an object or `code`/`name`/`strings` are missing. Non-string values in the
+ * `strings` object are skipped. If `abiVersion` is missing, it inherits [manifestAbi].
  */
 fun parseLanguageSpec(json: String, manifestAbi: Int): LanguageSpec? {
     val obj = runCatching { JSONObject(json) }.getOrNull() ?: return null
@@ -461,9 +461,9 @@ git commit -m "feat(language): LanguageSpec + parseLanguageSpec (pure)"
 
 ---
 
-### Task 4: `MapBackedStrings` (Runtime-Override)
+### Task 4: `MapBackedStrings` (runtime override)
 
-`MapBackedStrings` implementiert das **gesamte** `Strings`-Interface. **Mechanisch aus `Strings.kt` generieren** — der Compiler erzwingt Vollständigkeit (jeder fehlende Member = Compile-Fehler; so kann nichts driften). Properties: `overrides["<name>"] ?: fallback.<name>`. Funktionen: Template-Interpolation der Platzhalter, sonst Fallback.
+`MapBackedStrings` implements the **whole** `Strings` interface. **Generate it mechanically from `Strings.kt`** — the compiler enforces completeness (every missing member = compile error; nothing can drift). Properties: `overrides["<name>"] ?: fallback.<name>`. Functions: interpolate the placeholder template, otherwise fallback.
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/i18n/MapBackedStrings.kt`
@@ -485,7 +485,7 @@ class MapBackedStringsTest {
 
     @Test fun missingKeyFallsBackToEnglish() {
         val s = MapBackedStrings(mapOf("libraryTitle" to "Biblioteca"), StringsEn)
-        assertEquals(StringsEn.appName, s.appName)   // nicht überschrieben → EN
+        assertEquals(StringsEn.appName, s.appName)   // not overridden → EN
     }
 
     @Test fun functionTemplateInterpolates() {
@@ -529,19 +529,19 @@ Class skeleton:
 package com.komgareader.app.i18n
 
 /**
- * [Strings] aus einer Runtime-Override-Map (Sprach-Plugin, Kategorie LANGUAGE). Jede Property/Funktion
- * liest zuerst die [overrides] (Key = Interface-Member-Name), fällt sonst auf [fallback] (Built-in,
- * i.d.R. [StringsEn]) zurück — ein partielles Plugin bleibt nutzbar. Funktionen interpolieren die
- * Platzhalter (`{count}`/`{message}`/`{name}`/`{id}`) im Override-Template.
+ * [Strings] from a runtime override map (language plugin, category LANGUAGE). Every property/function
+ * first reads [overrides] (key = interface member name), otherwise falls back to [fallback] (built-in,
+ * usually [StringsEn]) — a partial plugin stays usable. Functions interpolate the
+ * placeholders (`{count}`/`{message}`/`{name}`/`{id}`) in the override template.
  *
- * GENERIERT aus Strings.kt: jede Member-Override hier ist Pflicht (Interface erzwingt Vollständigkeit
- * → kein stilles Driften). Neue Strings im Interface erfordern hier eine neue Zeile (Compile-Fehler sonst).
+ * GENERATED from Strings.kt: every member override here is mandatory (the interface enforces
+ * completeness → no silent drift). New strings in the interface require a new line here (compile error otherwise).
  */
 class MapBackedStrings(
     private val overrides: Map<String, String>,
     private val fallback: Strings,
 ) : Strings {
-    // ... 261 val-Overrides + 4 fun-Overrides (generiert)
+    // ... 261 val overrides + 4 fun overrides (generated)
 }
 ```
 
@@ -559,11 +559,11 @@ git commit -m "feat(i18n): MapBackedStrings runtime override with English fallba
 
 ---
 
-### Task 5: PluginCatalog discovery für LANGUAGE + READER_PRESET
+### Task 5: PluginCatalog discovery for LANGUAGE + READER_PRESET
 
 **Files:** Modify `app/src/main/kotlin/com/komgareader/app/data/PluginCatalog.kt`.
 
-- [ ] **Step 1: Add StateFlows** (neben `_presetPlugins`, ~Zeile 71):
+- [ ] **Step 1: Add StateFlows** (next to `_presetPlugins`, ~line 71):
 
 ```kotlin
     private val _languagePlugins = MutableStateFlow<List<LanguageSpec>>(emptyList())
@@ -573,7 +573,7 @@ git commit -m "feat(i18n): MapBackedStrings runtime override with English fallba
     val readerPresetPlugins: StateFlow<List<ReaderPreset>> = _readerPresetPlugins.asStateFlow()
 ```
 
-Imports oben ergänzen:
+Add imports at the top:
 ```kotlin
 import com.komgareader.data.plugin.LanguageSpec
 import com.komgareader.data.plugin.parseLanguageSpec
@@ -582,7 +582,7 @@ import com.komgareader.domain.model.ReaderPreset
 import com.komgareader.plugin.PluginCategory
 ```
 
-- [ ] **Step 2: Discover them in `scanLocal()`** (im `scanLocal`-Block, nach der `presets`-Ermittlung, vor `_sources.value = …`):
+- [ ] **Step 2: Discover them in `scanLocal()`** (in the `scanLocal` block, after the `presets` determination, before `_sources.value = …`):
 
 ```kotlin
         val languages = withContext(Dispatchers.IO) {
@@ -600,7 +600,7 @@ import com.komgareader.plugin.PluginCategory
                 .getOrDefault(emptyList())
         }
 ```
-und nach `_presetPlugins.value = presets`:
+and after `_presetPlugins.value = presets`:
 ```kotlin
         _languagePlugins.value = languages
         _readerPresetPlugins.value = readerPresets
@@ -620,7 +620,7 @@ git commit -m "feat(plugin-catalog): discover LANGUAGE + READER_PRESET plugins"
 
 ---
 
-### Task 6: Feature C — Sprach-Auswahl verdrahten
+### Task 6: Feature C — wire up language selection
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/i18n/LanguageResolver.kt`
@@ -647,7 +647,7 @@ class LanguageResolverTest {
         val es = LanguageSpec("es", "Español", 2, mapOf("libraryTitle" to "Biblioteca"))
         val s = resolveStrings("es", listOf(es))
         assertEquals("Biblioteca", s.libraryTitle)
-        assertEquals(StringsEn.appName, s.appName)   // Fallback EN
+        assertEquals(StringsEn.appName, s.appName)   // fallback EN
     }
 
     @Test fun unknownCodeFallsBackToEnglish() {
@@ -664,9 +664,9 @@ package com.komgareader.app.i18n
 import com.komgareader.data.plugin.LanguageSpec
 
 /**
- * Löst den gespeicherten Sprach-Code in die aktive [Strings] auf. Built-in `de`/`en` zuerst; sonst ein
- * installiertes Sprach-Plugin mit diesem Code → [MapBackedStrings] mit EN-Fallback; sonst [StringsEn]
- * (sicherer Default, nie null). Spiegelt das StubSource-/Default-Prinzip der data-only Nähte.
+ * Resolves the stored language code to the active [Strings]. Built-in `de`/`en` first; otherwise an
+ * installed language plugin with this code → [MapBackedStrings] with EN fallback; otherwise [StringsEn]
+ * (safe default, never null). Mirrors the StubSource/default principle of the data-only seams.
  */
 fun resolveStrings(code: String, installed: List<LanguageSpec>): Strings = when (code) {
     "de" -> StringsDe
@@ -683,29 +683,29 @@ Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.i18n.Languag
 
 - [ ] **Step 4: Expose languages + flow in `SettingsViewModel.kt`**
 
-Konstruktor hat bereits Zugriff auf `PluginCatalog` (injiziert? — falls nicht, `catalog: PluginCatalog` zum Konstruktor hinzufügen; es ist `@Singleton`). Ergänze:
+The constructor already has access to `PluginCatalog` (injected? — if not, add `catalog: PluginCatalog` to the constructor; it is a `@Singleton`). Add:
 ```kotlin
     val availableLanguages = catalog.languagePlugins
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 ```
-(Import `com.komgareader.data.plugin.LanguageSpec` falls für Typannotation nötig.)
+(Import `com.komgareader.data.plugin.LanguageSpec` if needed for the type annotation.)
 
-- [ ] **Step 5: Build active Strings in `MainActivity.kt`** (Block bei Zeile 100–121 ändern)
+- [ ] **Step 5: Build active Strings in `MainActivity.kt`** (change the block at lines 100–121)
 
-Ersetze `val language = if (languageStr == "en") Language.EN else Language.DE` und das `LocalStrings provides stringsFor(language)` durch eine Auflösung über den Resolver:
+Replace `val language = if (languageStr == "en") Language.EN else Language.DE` and the `LocalStrings provides stringsFor(language)` with a resolution via the resolver:
 ```kotlin
     val installedLanguages by settingsViewModel.availableLanguages.collectAsState()
     val activeStrings = resolveStrings(languageStr, installedLanguages)
 ```
-und im `CompositionLocalProvider`:
+and in the `CompositionLocalProvider`:
 ```kotlin
         LocalStrings provides activeStrings,
 ```
-Imports: `com.komgareader.app.i18n.resolveStrings`. `Language`/`stringsFor` bleiben für `LanguageSettingsContent` referenziert; falls hier ungenutzt, deren Import entfernen, damit es ohne Warning baut.
+Imports: `com.komgareader.app.i18n.resolveStrings`. `Language`/`stringsFor` stay referenced for `LanguageSettingsContent`; if unused here, remove their import so it builds without warnings.
 
 - [ ] **Step 6: Dynamic language picker in `LanguageSettingsContent`** (`SettingsContent.kt` ~699–713)
 
-Ersetze die `Language.entries.forEach`-Schleife durch Built-ins **plus** installierte Plugins:
+Replace the `Language.entries.forEach` loop with built-ins **plus** installed plugins:
 ```kotlin
 @Composable
 fun LanguageSettingsContent(viewModel: SettingsViewModel, query: String) {
@@ -745,7 +745,7 @@ git commit -m "feat(language): resolve active Strings via installed language plu
 
 ---
 
-### Task 7: Feature B — Reader-Preset anwenden (VM + UI)
+### Task 7: Feature B — apply reader preset (VM + UI)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsViewModel.kt`
@@ -776,9 +776,9 @@ git commit -m "feat(language): resolve active Strings via installed language plu
         )
     }
 ```
-Imports: `com.komgareader.domain.model.ReaderPreset`, `com.komgareader.domain.usecase.ReaderPresetSink`, `com.komgareader.domain.usecase.applyReaderPreset`. **Hinweis:** falls `setDisplayMode` im VM noch fehlt (Explore zeigte `setDeviceManagedRefresh` etc., aber prüfe `setDisplayMode`), füge die fehlenden Wrapper analog der bestehenden Setter hinzu (`fun setDisplayMode(value: String) = viewModelScope.launch { settings.setDisplayMode(value) }.let {}`).
+Imports: `com.komgareader.domain.model.ReaderPreset`, `com.komgareader.domain.usecase.ReaderPresetSink`, `com.komgareader.domain.usecase.applyReaderPreset`. **Note:** if `setDisplayMode` is still missing in the VM (exploration showed `setDeviceManagedRefresh` etc., but check `setDisplayMode`), add the missing wrappers analogous to the existing setters (`fun setDisplayMode(value: String) = viewModelScope.launch { settings.setDisplayMode(value) }.let {}`).
 
-- [ ] **Step 2: Add "Preset anwenden" row to `GeneralScope`** (`SettingsContent.kt`, in `GeneralScope`, vor dessen schließender `}` bei ~Zeile 521)
+- [ ] **Step 2: Add an "apply preset" row to `GeneralScope`** (`SettingsContent.kt`, in `GeneralScope`, before its closing `}` at ~line 521)
 
 ```kotlin
         val presets by viewModel.readerPresets.collectAsState()
@@ -804,7 +804,7 @@ Imports: `com.komgareader.domain.model.ReaderPreset`, `com.komgareader.domain.us
             ) { Text(s.readerPresetConfirmBody(p.name), style = MaterialTheme.typography.bodyMedium) }
         }
 ```
-Imports: `com.komgareader.domain.model.ReaderPreset`. **Wichtig:** prüfe die echten Namen der vorhandenen Settings-Composables (`PickerRow`/`PickerOption`/`InfoRow`/`EinkModal`) im File und nutze exakt die existierenden Helfer-Signaturen; passe die obigen Aufrufe an die tatsächlichen Parameter an (z.B. heißt die Picker-Zeile evtl. anders). Wenn ein passender „nur-Auswahl"-Helfer fehlt, nutze `ChoiceRow` je Preset analog zum Sprach-Picker statt `PickerRow`.
+Imports: `com.komgareader.domain.model.ReaderPreset`. **Important:** check the real names of the existing settings composables (`PickerRow`/`PickerOption`/`InfoRow`/`EinkModal`) in the file and use exactly the existing helper signatures; adapt the calls above to the actual parameters (e.g. the picker row may be named differently). If no fitting "select-only" helper exists, use `ChoiceRow` per preset analogous to the language picker instead of `PickerRow`.
 
 - [ ] **Step 3: Verify compile**
 
@@ -820,16 +820,16 @@ git commit -m "feat(reader-preset): apply discovered presets from reader setting
 
 ---
 
-### Task 8: Feature A — geteilter Plugin-Add-Flow + „Plugin"-Segment
+### Task 8: Feature A — shared plugin-add flow + "plugin" segment
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/plugins/AddPluginSourceFlow.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt` (`AddConnectionModal`)
-- Modify ggf.: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (Flow wiederverwenden statt Duplikat)
+- Modify if needed: `app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt` (reuse the flow instead of a duplicate)
 
 - [ ] **Step 1: Extract the shared add-flow** — `AddPluginSourceFlow.kt`
 
-Ein Composable, das den TOFU→Config→Persist-Ablauf für eine Liste entdeckter Quellen-Plugins kapselt, sodass Plugins-Tab UND AddConnectionModal es nutzen. Es rendert die `PluginTofuModal`+`PluginConfigModal` (bestehend in `PluginSourceFlow.kt`) und ruft bei Abschluss `onAdd(plugin, values)`:
+A composable that encapsulates the TOFU→config→persist flow for a list of discovered source plugins, so the plugins tab AND AddConnectionModal both use it. It renders the `PluginTofuModal`+`PluginConfigModal` (existing in `PluginSourceFlow.kt`) and calls `onAdd(plugin, values)` on completion:
 ```kotlin
 package com.komgareader.app.ui.plugins
 
@@ -837,10 +837,10 @@ import androidx.compose.runtime.*
 import com.komgareader.plugin.host.DiscoveredPlugin
 
 /**
- * Geteilter TOFU→Config→Persist-Ablauf für das Hinzufügen einer Quellen-Plugin-Verbindung. Hält den
- * 2-Stufen-Modal-Zustand und ruft [onAdd] mit dem gewählten Plugin + Config-Werten. Wiederverwendet von
- * Plugins-Tab und „Server hinzufügen" (shared-structure-before-variants). [trigger] = aktuell gewähltes
- * Plugin (von außen gesetzt); null = nichts offen.
+ * Shared TOFU→config→persist flow for adding a source-plugin connection. Holds the
+ * 2-stage modal state and calls [onAdd] with the chosen plugin + config values. Reused by the
+ * plugins tab and "add server" (shared-structure-before-variants). [trigger] = currently chosen
+ * plugin (set from outside); null = nothing open.
  */
 @Composable
 fun AddPluginSourceModals(
@@ -861,11 +861,11 @@ fun AddPluginSourceModals(
     }
 }
 ```
-Falls `PluginsScreen` heute denselben TOFU→Config-Ablauf inline hat (`tofuFor`-State), **diesen** durch `AddPluginSourceModals` ersetzen (Duplikat entfernen). Verhalten muss gleich bleiben.
+If `PluginsScreen` today has the same TOFU→config flow inline (`tofuFor` state), **replace** it with `AddPluginSourceModals` (remove the duplicate). Behavior must stay the same.
 
 - [ ] **Step 2: Wire the "Plugin" segment into `AddConnectionModal`** (`SettingsContent.kt`)
 
-Der `AddConnectionModal` braucht Zugriff auf die entdeckten Quellen-Plugins + den Add-Callback. Reiche sie vom Settings-VM/PluginCatalog herein (die Settings-Connection-UI nutzt bereits ein VM — füge `sourcePlugins: List<DiscoveredPlugin>` und `onAddPluginSource: (DiscoveredPlugin, Map<String,String>) -> Unit` als Parameter hinzu, gespeist aus `catalog.sources` bzw. der geteilten `addPluginSource`-Logik). Erweitere den Selektor:
+The `AddConnectionModal` needs access to the discovered source plugins + the add callback. Pass them in from the settings VM/PluginCatalog (the settings connection UI already uses a VM — add `sourcePlugins: List<DiscoveredPlugin>` and `onAddPluginSource: (DiscoveredPlugin, Map<String,String>) -> Unit` as parameters, fed from `catalog.sources` or the shared `addPluginSource` logic). Extend the selector:
 ```kotlin
         SegmentedChoiceRow(
             label = s.serverSectionKind,
@@ -878,9 +878,9 @@ Der `AddConnectionModal` braucht Zugriff auf die entdeckten Quellen-Plugins + de
             onSelect = { kindInput = SourceKind.valueOf(it) },
         )
 ```
-Wenn `kindInput == SourceKind.PLUGIN`: statt der URL-Felder eine Auswahl der `sourcePlugins` rendern (je Plugin eine `ChoiceRow`, die `pluginTrigger = plugin` setzt); leer → `Text(s.addServerNoSourcePlugins)`. Unten im Modal `AddPluginSourceModals(trigger = pluginTrigger, onDismiss = { pluginTrigger = null }, onAdd = onAddPluginSource)` einhängen. Der reguläre `onSave`-Confirm-Button bleibt nur für KOMGA/OPDS aktiv (`confirmEnabled` entsprechend: bei PLUGIN false, da der Add über den Plugin-Flow läuft).
+If `kindInput == SourceKind.PLUGIN`: instead of the URL fields, render a selection of the `sourcePlugins` (per plugin a `ChoiceRow` that sets `pluginTrigger = plugin`); empty → `Text(s.addServerNoSourcePlugins)`. At the bottom of the modal, hook in `AddPluginSourceModals(trigger = pluginTrigger, onDismiss = { pluginTrigger = null }, onAdd = onAddPluginSource)`. The regular `onSave` confirm button stays active only for KOMGA/OPDS (`confirmEnabled` accordingly: for PLUGIN false, since the add goes through the plugin flow).
 
-**Naht A:** kein konkreter Quellen-Typ wandert ins VM — `DiscoveredPlugin`/`addPluginSource` sind die generische Plugin-Grenze (wie im Plugins-Tab), kein `KomgaSource` o.ä.
+**Seam A:** no concrete source type moves into the VM — `DiscoveredPlugin`/`addPluginSource` are the generic plugin boundary (like in the plugins tab), no `KomgaSource` etc.
 
 - [ ] **Step 3: Verify compile + existing plugin tests**
 
@@ -891,27 +891,27 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/plugins/AddPluginSourceFlow.kt app/src/main/kotlin/com/komgareader/app/ui/settings/SettingsContent.kt app/src/main/kotlin/com/komgareader/app/ui/plugins/PluginsScreen.kt
-git commit -m "feat(settings): add source plugins via Server-hinzufuegen selector (shared add-flow)"
+git commit -m "feat(settings): add source plugins via the add-server selector (shared add-flow)"
 ```
 
 ---
 
-### Task 9: Plugins-Tab-Hub zeigt Language + Reader-Preset
+### Task 9: Plugins-tab hub shows Language + Reader-Preset
 
-**Files:** Modify `app/.../ui/plugins/PluginsViewModel.kt`, `PluginsScreen.kt` (+ ggf. `PluginCatalog`/`PluginKind`).
+**Files:** Modify `app/.../ui/plugins/PluginsViewModel.kt`, `PluginsScreen.kt` (+ possibly `PluginCatalog`/`PluginKind`).
 
 - [ ] **Step 1: Inspect current `PluginKind` + installed-list assembly**
 
-Run: `grep -rn "enum class PluginKind\|PluginKind\." app/src/main/kotlin/com/komgareader/app/ | head -40`
-Verstehe, wie `installed`-Items (`PluginKind.SOURCE`/`PRESET`) gebaut werden und wie die Uninstall/Type-Filter funktionieren.
+Run: `grep -rn "enum class PluginKind\\|PluginKind\." app/src/main/kotlin/com/komgareader/app/ | head -40`
+Understand how `installed` items (`PluginKind.SOURCE`/`PRESET`) are built and how uninstall/type filter work.
 
 - [ ] **Step 2: Extend `PluginKind` + installed assembly** to include `LANGUAGE` and `READER_PRESET`
 
-Füge die zwei Enum-Werte hinzu und baue für entdeckte `languagePlugins`/`readerPresetPlugins` je eine installed-Row (Titel = `spec.name` / `preset.name`, `typeLabel` = neue i18n-Labels, Uninstall = `uninstall(packageName)`). **Hinweis:** Language-/ReaderPreset-Specs tragen heute keinen `packageName` (der Parser liefert nur Inhalt). Für die Uninstall-Zeile den `packageName` aus der Discovery durchreichen: erweitere die `PluginCatalog`-Flows auf ein Paar `(packageName, spec)` ODER halte zusätzlich die `DiscoveredDataPlugin`-Liste je Kategorie. Wähle den kleineren Diff: in `PluginCatalog` statt `List<LanguageSpec>` eine `List<InstalledData<LanguageSpec>>` mit `packageName` + `displayName` + `spec` führen (analog für ReaderPreset). Passe Task-6/7-Consumer (die nur `spec.name`/`spec.strings`/`overrides` brauchen) entsprechend an (`.map { it.spec }` an der Verbrauchsstelle).
+Add the two enum values and build an installed row for each discovered `languagePlugins`/`readerPresetPlugins` (title = `spec.name` / `preset.name`, `typeLabel` = new i18n labels, uninstall = `uninstall(packageName)`). **Note:** language/reader-preset specs currently carry no `packageName` (the parser only returns content). For the uninstall row, pass the `packageName` from discovery through: extend the `PluginCatalog` flows to a pair `(packageName, spec)` OR additionally keep the `DiscoveredDataPlugin` list per category. Pick the smaller diff: in `PluginCatalog`, instead of `List<LanguageSpec>`, carry a `List<InstalledData<LanguageSpec>>` with `packageName` + `displayName` + `spec` (analogous for ReaderPreset). Adjust the Task-6/7 consumers (which only need `spec.name`/`spec.strings`/`overrides`) accordingly (`.map { it.spec }` at the consumption site).
 
-Neue i18n-Labels in Strings (Interface+DE+EN): `pluginTabLanguageLabel` („Sprache"/„Language"), `pluginTabReaderPresetLabel` („Reader-Preset"). **Danach `MapBackedStrings` um diese Member ergänzen** (Compile-Fehler weist darauf hin).
+New i18n labels in Strings (interface+DE+EN): `pluginTabLanguageLabel` ("language"/"Language"), `pluginTabReaderPresetLabel` ("Reader-Preset"). **Afterwards extend `MapBackedStrings` with these members** (compile error points at it).
 
-- [ ] **Step 3: Render the new kinds in `PluginsScreen`** analog der bestehenden `PluginKind.SOURCE`/`PRESET`-Zweige (nur Anzeige + Uninstall; kein Configure für data-only — oder Configure zeigt eine Info). Type-Filter-Chip um die zwei Kategorien erweitern.
+- [ ] **Step 3: Render the new kinds in `PluginsScreen`** analogous to the existing `PluginKind.SOURCE`/`PRESET` branches (display + uninstall only; no configure for data-only — or configure shows an info). Extend the type-filter chip with the two categories.
 
 - [ ] **Step 4: Verify compile**
 
@@ -927,38 +927,38 @@ git commit -m "feat(plugins): hub lists installed language + reader-preset plugi
 
 ---
 
-### Task 10: Deliverable-Plugin-Repos unter `/plugins/`
+### Task 10: Deliverable plugin repos under `/plugins/`
 
-Vier data-only Plugins aus `_template-data/`: es/fr/it (LANGUAGE) + 1 Reader-Preset-Sample. Jedes ein eigenes Verzeichnis unter `plugins/` (im Haupt-Repo gitignored — wird **nicht** committet, nur lokal gebaut/installiert). Diese Task erzeugt die Quellbäume; sie sind die echten APK-Repos.
+Four data-only plugins from `_template-data/`: es/fr/it (LANGUAGE) + 1 reader-preset sample. Each its own directory under `plugins/` (gitignored in the main repo — **not** committed, only built/installed locally). This task creates the source trees; they are the real APK repos.
 
 - [ ] **Step 1: Build the reader-preset sample** `plugins/komga-reader-preset-eink/`
 
-Aus `plugins/_template-data/` kopieren. Manifest `DATA_CATEGORY=READER_PRESET`, `DATA_ASSET=data.json`, `ABI_VERSION=2`, eigenes `applicationId` (z.B. `com.komgareader.preset.reader.eink`), Label „E-Ink Reader-Presets". `assets/data.json`:
+Copy from `plugins/_template-data/`. Manifest `DATA_CATEGORY=READER_PRESET`, `DATA_ASSET=data.json`, `ABI_VERSION=2`, own `applicationId` (e.g. `com.komgareader.preset.reader.eink`), label "E-Ink Reader Presets". `assets/data.json`:
 ```json
 [
-  {"abiVersion":2,"name":"E-Ink Roman komfortabel",
+  {"abiVersion":2,"name":"E-Ink comfortable novel",
    "settings":{"novelFontSizeEm":1.2,"novelLineHeight":1.4,"novelMarginPreset":"WIDE","novelTextAlign":"LEFT","deviceManagedRefresh":true}},
-  {"abiVersion":2,"name":"Webtoon dicht",
+  {"abiVersion":2,"name":"Dense webtoon",
    "settings":{"webtoonOverlapPercent":10}}
 ]
 ```
 
 - [ ] **Step 2: Generate the three language payloads**
 
-Für jede Sprache (es/fr/it) ein Verzeichnis `plugins/komga-lang-<code>/` aus `_template-data/`. Manifest `DATA_CATEGORY=LANGUAGE`, `DATA_ASSET=data.json`, `ABI_VERSION=2`, `applicationId` `com.komgareader.lang.<code>`, Label = endonym (Español/Français/Italiano). `assets/data.json` = `{"abiVersion":2,"code":"<code>","name":"<endonym>","strings":{ … }}`.
+For each language (es/fr/it) one directory `plugins/komga-lang-<code>/` from `_template-data/`. Manifest `DATA_CATEGORY=LANGUAGE`, `DATA_ASSET=data.json`, `ABI_VERSION=2`, `applicationId` `com.komgareader.lang.<code>`, label = endonym (Español/Français/Italiano). `assets/data.json` = `{"abiVersion":2,"code":"<code>","name":"<endonym>","strings":{ … }}`.
 
-**Den `strings`-Inhalt so erzeugen:** lies ALLE `override val …`-Strings aus `StringsEn` in `app/.../i18n/Strings.kt` und übersetze jeden **Wert** ins Ziel-Sprachidiom. Die Keys sind die Property-Namen (z.B. `"libraryTitle"`). **Platzhalter erhalten:** wo EN `$count`/`$message`/`$name`/`$id` nutzt (die 4 Funktionen), das Template mit `{count}`/`{message}`/`{name}`/`{id}` schreiben (z.B. `"downloadingChapters":"Cargando {count} capítulos…"`). Vollständig (alle Keys), maschinen-Übersetzung ist ok (roh), echte Akzente/Umlaute.
+**How to produce the `strings` content:** read ALL `override val …` strings from `StringsEn` in `app/.../i18n/Strings.kt` and translate every **value** into the target language idiom. The keys are the property names (e.g. `"libraryTitle"`). **Keep placeholders:** where EN uses `$count`/`$message`/`$name`/`$id` (the 4 functions), write the template with `{count}`/`{message}`/`{name}`/`{id}` (e.g. `"downloadingChapters":"Cargando {count} capítulos…"`). Complete (all keys); machine translation is ok (raw), real accents/umlauts.
 
-> Diese drei Übersetzungs-Payloads sind groß — sie werden über drei **parallele** Übersetzungs-Subagenten erzeugt (einer je Sprache), die `StringsEn` lesen und das JSON schreiben. Siehe Ausführungs-Hinweis unten.
+> These three translation payloads are large — they are produced via three **parallel** translation subagents (one per language), each reading `StringsEn` and writing the JSON. See execution notes below.
 
-- [ ] **Step 3: Update `plugins/README.md`** um die vier konkreten Repos in einer Tabelle zu nennen (Name, Kategorie, applicationId).
+- [ ] **Step 3: Update `plugins/README.md`** to name the four concrete repos in a table (name, category, applicationId).
 
-- [ ] **Step 4: Confirm they are gitignored** (nur Inhalt lokal, nicht committet außer README-Update)
+- [ ] **Step 4: Confirm they are gitignored** (only content local, not committed except the README update)
 
 Run: `git status --short plugins`
-Expected: nur `plugins/README.md` (geändert) erscheint; die vier neuen Plugin-Verzeichnisse sind durch `/plugins/*/` ignoriert.
+Expected: only `plugins/README.md` (changed) appears; the four new plugin directories are ignored via `/plugins/*/`.
 
-- [ ] **Step 5: Commit (nur README)**
+- [ ] **Step 5: Commit (README only)**
 
 ```bash
 git add plugins/README.md
@@ -974,7 +974,7 @@ git commit -m "docs(plugins): list es/fr/it language + e-ink reader-preset deliv
 - Create: `app/src/androidTest/kotlin/com/komgareader/app/ci/PluginReaderPresetTest.kt`
 - Modify: `.claude/rules/architecture-seams.md`
 
-- [ ] **Step 1: Language E2E** (Muster wie `PluginColorPresetTest`, `assumeTrue`-gegated)
+- [ ] **Step 1: Language E2E** (pattern like `PluginColorPresetTest`, `assumeTrue`-gated)
 
 ```kotlin
 package com.komgareader.app.ci
@@ -997,31 +997,31 @@ class PluginLanguageTest {
     private val pkg = "com.komgareader.lang.es"
     private fun installed(p: String) = runCatching { ctx.packageManager.getPackageInfo(p, 0); true }.getOrDefault(false)
 
-    @Test fun language_plugin_entdeckt_und_geparst() {
-        assumeTrue("Sprach-APK '$pkg' nicht installiert — übersprungen", installed(pkg))
+    @Test fun language_plugin_discovered_and_parsed() {
+        assumeTrue("Language APK '$pkg' not installed — skipped", installed(pkg))
         val data = host.discoverDataPlugins(PluginCategory.LANGUAGE)
-        assertTrue("Kein LANGUAGE-Plugin entdeckt", data.isNotEmpty())
+        assertTrue("No LANGUAGE plugin discovered", data.isNotEmpty())
         val spec = parseLanguageSpec(data.first().assetJson, data.first().abiVersion)
-        assertTrue("Spec muss Code+Strings tragen", spec != null && spec.code.isNotBlank() && spec.strings.isNotEmpty())
+        assertTrue("Spec must carry code+strings", spec != null && spec.code.isNotBlank() && spec.strings.isNotEmpty())
     }
 }
 ```
 
-- [ ] **Step 2: Reader-Preset E2E** (analog, `pkg = "com.komgareader.preset.reader.eink"`, `PluginCategory.READER_PRESET`, `parseReaderPresetSpecs`, assert nicht-leere Preset-Liste mit nicht-leerem `name`).
+- [ ] **Step 2: Reader-preset E2E** (analogous, `pkg = \"com.komgareader.preset.reader.eink\"`, `PluginCategory.READER_PRESET`, `parseReaderPresetSpecs`, assert non-empty preset list with non-blank `name`).
 
-- [ ] **Step 3: Compile the androidTest** (Device-Lauf deferred wie Color-Preset; bekannter pre-existing Hilt-androidTest-Assemble-Bug ist unabhängig)
+- [ ] **Step 3: Compile the androidTest** (device run deferred like color-preset; the known pre-existing Hilt-androidTest assemble bug is independent)
 
-Run: `./gradlew :app:compileDebugAndroidTestKotlin` (falls dieser Task existiert) bzw. `:app:assembleDebugAndroidTest` — wenn letzteres am bekannten pre-existing Hilt-`RepoStore`/`PluginRepoClient`-MissingBinding scheitert, ist das **nicht** von dieser Arbeit; im Task-Review vermerken. Compile der neuen Testklassen darf nicht an unseren Typen scheitern.
+Run: `./gradlew :app:compileDebugAndroidTestKotlin` (if this task exists) or `:app:assembleDebugAndroidTest` — if the latter fails on the known pre-existing Hilt `RepoStore`/`PluginRepoClient` MissingBinding, that is **not** from this work; note it in the task review. Compiling the new test classes must not fail on our types.
 
-- [ ] **Step 4: docs-match-code** — ergänze in `.claude/rules/architecture-seams.md` (Plugin-Loader-Ist) einen Satz:
+- [ ] **Step 4: docs-match-code** — add to `.claude/rules/architecture-seams.md` (plugin-loader actual) a sentence:
 
 ```markdown
-- **Reader-Preset- + Sprach-Plugins (Ist, 2026-06-12, Spec 2):** Zwei neue data-only Kategorien über
-  `discoverDataPlugins`: `READER_PRESET` (benannte Teil-Snapshots der Reader-Settings → `parseReaderPresetSpecs`
-  → `applyReaderPreset` mutiert nur gesetzte Felder, **kein** Room-Table) und `LANGUAGE` (Runtime-i18n-Override
-  `MapBackedStrings` mit EN-Fallback, `language`-Setting hält beliebigen Code, `resolveStrings` in MainActivity).
-  Quellen-Plugins sind jetzt auch über den „Server hinzufügen"-Selektor („Plugin"-Segment, geteilter
-  `AddPluginSourceModals`-Flow) hinzufügbar, nicht nur im Plugins-Tab. Deliverables: `/plugins/komga-lang-{es,fr,it}`,
+- **Reader-preset + language plugins (actual, 2026-06-12, Spec 2):** Two new data-only categories via
+  `discoverDataPlugins`: `READER_PRESET` (named partial snapshots of the reader settings → `parseReaderPresetSpecs`
+  → `applyReaderPreset` mutates only set fields, **no** Room table) and `LANGUAGE` (runtime i18n override
+  `MapBackedStrings` with EN fallback, the `language` setting holds any code, `resolveStrings` in MainActivity).
+  Source plugins are now also addable via the "add server" selector ("Plugin" segment, shared
+  `AddPluginSourceModals` flow), not only in the plugins tab. Deliverables: `/plugins/komga-lang-{es,fr,it}`,
   `/plugins/komga-reader-preset-eink`.
 ```
 
@@ -1034,14 +1034,14 @@ git commit -m "test(plugins): language + reader-preset E2E (assumeTrue) + docs-m
 
 ---
 
-## Ausführungs-Hinweise
+## Execution notes
 
-- **Task 10 Step 2 (Übersetzungen):** drei parallele Übersetzungs-Subagenten (es/fr/it), jeder liest `StringsEn` aus `Strings.kt` und schreibt `plugins/komga-lang-<code>/src/main/assets/data.json` mit allen Keys übersetzt, Platzhalter `{…}` erhalten, echte Akzente.
-- **`MapBackedStrings` (Task 4) + neue Strings (Task 1, 9):** Reihenfolge wichtig — neue Interface-Strings VOR der `MapBackedStrings`-Generierung; spätere String-Adds (Task 9) ziehen eine `MapBackedStrings`-Zeile nach (Compiler erzwingt es). Wer Task 9 macht, baut `MapBackedStrings` mit.
-- **UI-Helfer-Namen (Task 7, 8):** der Plan nennt plausible Composable-Namen (`PickerRow`, `EinkModal`, `ChoiceRow`); der Implementer prüft die echten Signaturen im File und passt die Aufrufe an, statt zu erfinden.
+- **Task 10 Step 2 (translations):** three parallel translation subagents (es/fr/it), each reads `StringsEn` from `Strings.kt` and writes `plugins/komga-lang-<code>/src/main/assets/data.json` with all keys translated, placeholders `{…}` kept, real accents.
+- **`MapBackedStrings` (Task 4) + new strings (Task 1, 9):** order matters — new interface strings BEFORE the `MapBackedStrings` generation; later string adds (Task 9) pull in a `MapBackedStrings` line (the compiler enforces it). Whoever does Task 9 builds `MapBackedStrings` along.
+- **UI helper names (Task 7, 8):** the plan names plausible composable names (`PickerRow`, `EinkModal`, `ChoiceRow`); the implementer checks the real signatures in the file and adapts the calls instead of inventing them.
 
-## Self-Review-Ergebnis
+## Self-review result
 
-- **Spec-Coverage:** Feature A → Task 8 (+ Strings Task 1); Feature B → Task 2,7 (+ deliverable Task 10); Feature C → Task 3,4,6 (+ deliverables Task 10); Querschnitt PluginCatalog → Task 5; Hub → Task 9; Tests/docs → Task 11. Alles abgedeckt.
-- **Placeholder-Scan:** Code für die puren/tricky Teile (Parser, MapBackedStrings-Pattern, Resolver, Apply) vollständig; bulk-mechanische Teile (261 Overrides, 3 Übersetzungen) mit klarer Quelle (`Strings.kt`) + Compiler-Netz statt erfundenem Inhalt — bewusst, da 261×4 Werte nicht sinnvoll inline-bar.
-- **Typ-Konsistenz:** `parseReaderPresetSpecs(json, abi): List<ReaderPreset>?`, `ReaderPresetOverrides`(nullable Felder), `applyReaderPreset(overrides, sink)` + `ReaderPresetSink` konsistent Task 2↔7. `parseLanguageSpec(json, abi): LanguageSpec?`, `LanguageSpec(code,name,abiVersion,strings)`, `resolveStrings(code, installed): Strings`, `MapBackedStrings(overrides, fallback)` konsistent Task 3↔4↔6. `discoverDataPlugins(category)` aus dem Fundament konsistent genutzt (Task 5).
+- **Spec coverage:** Feature A → Task 8 (+ strings Task 1); Feature B → Task 2,7 (+ deliverable Task 10); Feature C → Task 3,4,6 (+ deliverables Task 10); cross-cutting PluginCatalog → Task 5; hub → Task 9; tests/docs → Task 11. All covered.
+- **Placeholder scan:** code for the pure/tricky parts (parser, MapBackedStrings pattern, resolver, apply) is complete; bulk-mechanical parts (261 overrides, 3 translations) have a clear source (`Strings.kt`) + compiler safety net instead of invented inline content — deliberate, since 261×4 values are not sensibly inline-able.
+- **Type consistency:** `parseReaderPresetSpecs(json, abi): List<ReaderPreset>?`, `ReaderPresetOverrides` (nullable fields), `applyReaderPreset(overrides, sink)` + `ReaderPresetSink` consistent Task 2↔7. `parseLanguageSpec(json, abi): LanguageSpec?`, `LanguageSpec(code,name,abiVersion,strings)`, `resolveStrings(code, installed): Strings`, `MapBackedStrings(overrides, fallback)` consistent Task 3↔4↔6. `discoverDataPlugins(category)` from the foundation used consistently (Task 5).

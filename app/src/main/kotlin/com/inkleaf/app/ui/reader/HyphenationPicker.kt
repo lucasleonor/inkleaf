@@ -17,7 +17,7 @@ import java.util.Locale
 
 private const val LANGUAGE_KEY = "__language__"
 
-/** Localized, capitalized display name for a hyphenation language code (e.g. "it" -> "Italienisch"). */
+/** Localized, capitalized display name for a hyphenation language code (e.g. "it" -> "Italian"). */
 internal fun hyphenationLanguageName(code: String): String =
     Locale(code).getDisplayLanguage(Locale.getDefault())
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }

@@ -15,12 +15,12 @@ import com.inkleaf.app.ui.settings.rememberPluginFormState
 import com.inkleaf.plugin.host.DiscoveredPlugin
 
 /**
- * TOFU-Bestätigungs-Dialog (Schritt 1 des Plugin-Flusses). Zeigt Anzeigename, Paketname
- * und Zertifikat-Fingerabdruck (SHA-256) des Plugins. Erst nach expliziter Bestätigung
- * werden die Plugin-Felder konfiguriert (Schritt 2). Abbrechen bricht den gesamten Fluss ab.
+ * TOFU-Confirmation-Dialog (Step 1 the Plugin-Flow). Shows Display, Package
+ * and Certificate-Fingerprint (SHA-256) the Plugins. Only after explicit Confirmation
+ * are the Plugin-fields configured (Step 2). Cancel breaks the entire flow.
  *
- * E-Ink-Invariante: Kein zweites Modal gleichzeitig — dieser Dialog ersetzt das Add-Modal
- * (der aufrufende State wechselt von [ConnectionModal.Add] zu [ConnectionModal.PluginTofu]).
+ * E-Ink-Invariant: No second Modal simultaneously  -  this Dialog replaces the Add-Modal
+ * (the calling State switches from [ConnectionModal.Add] to [ConnectionModal.PluginTofu]).
  */
 @Composable
 internal fun PluginTofuModal(
@@ -39,7 +39,7 @@ internal fun PluginTofuModal(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(s.pluginTrustBody, style = MaterialTheme.typography.bodyMedium)
-            // Paketname + Zertifikat-Fingerabdruck: monospaced, damit Hex-String lesbar ist.
+            // Package + Certificate-Fingerprint: monospaced, so Hex-String readable is.
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PluginInfoRow(label = plugin.metadata.displayName, value = plugin.packageName)
                 PluginInfoRow(
@@ -53,7 +53,7 @@ internal fun PluginTofuModal(
     }
 }
 
-/** Kompakte Label-/Wert-Zeile im TOFU-Dialog: Label gedämpft links, Wert rechts. */
+/** Compact Label-/Value-Row in TOFU-Dialog: Label dimmed links, Value right. */
 @Composable
 internal fun PluginInfoRow(label: String, value: String) {
     Column(Modifier.fillMaxWidth()) {
@@ -70,12 +70,12 @@ internal fun PluginInfoRow(label: String, value: String) {
 }
 
 /**
- * Plugin-Konfigurations-Modal (Schritt 2 des Plugin-Flusses). Rendert generisch die
- * Schema-Felder des Plugins via [PluginConfigForm] (state-Variante ohne eigenen Submit-Button).
- * Der [EinkModal]-eigene Bestätigen-Button übernimmt den Submit — [formState.isValid] steuert,
- * ob er aktiv ist.
+ * Plugin-Configuration-Modal (Step 2 the Plugin-Flow). Renders generic the
+ * Schema-fields the Plugins via [PluginConfigForm] (state-Variant without own Submit-Button).
+ * The [EinkModal]-own Confirm-Button takes the Submit  -  [formState.isValid] controls,
+ * whether it active is.
  *
- * E-Ink-Invariante: Kein zweites Modal gleichzeitig — dieser Dialog ersetzt [PluginTofuModal].
+ * E-Ink-Invariant: No second Modal simultaneously  -  this Dialog replaces [PluginTofuModal].
  */
 @Composable
 internal fun PluginConfigModal(
@@ -85,9 +85,9 @@ internal fun PluginConfigModal(
     initialValues: Map<String, String> = emptyMap(),
 ) {
     val s = LocalStrings.current
-    // Formular-Zustand im Aufrufer gehalten, damit EinkModal confirmEnabled + onConfirm
-    // auf den aktuellen Formular-Zustand zugreifen kann (Compose-State-Hoisting).
-    // initialValues vorbelegt = Bearbeiten (gespeicherte Plugin-Config); leer = Hinzufügen.
+    // Formular-State in Caller held, so EinkModal confirmEnabled + onConfirm
+    // on the current Formular-State zugreifen can (Compose-State-Hoisting).
+    // initialValues preset = Edit (saved Plugin-Config); empty = Add.
     val formState = rememberPluginFormState(plugin.configSchema, initialValues)
 
     EinkModal(

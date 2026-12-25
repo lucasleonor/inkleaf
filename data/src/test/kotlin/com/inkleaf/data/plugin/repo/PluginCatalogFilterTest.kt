@@ -104,7 +104,7 @@ class PluginCatalogFilterTest {
             ),
             query = "", typeFilter = PluginTypeFilter.ALL,
         )
-        // Installiertes erscheint nur oben, nicht doppelt unten.
+        // Installed appears only on top, not twice below.
         assertEquals(listOf("Comick"), out.discovered.map { it.item.entry.name })
     }
 
@@ -115,7 +115,7 @@ class PluginCatalogFilterTest {
             discovered = listOf(discovered("Kavita", PluginKind.SOURCE, state = InstallState.UPDATE_AVAILABLE)),
             query = "", typeFilter = PluginTypeFilter.ALL,
         )
-        // Ein verfügbares Update bleibt unten sichtbar (handlungsrelevant).
+        // An available update stays visible below (action-relevant).
         assertEquals(listOf("Kavita"), out.discovered.map { it.item.entry.name })
     }
 

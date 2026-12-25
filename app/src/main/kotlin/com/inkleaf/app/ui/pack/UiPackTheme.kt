@@ -17,13 +17,13 @@ import com.inkleaf.ui.theme.DesignTokens
 import com.inkleaf.ui.theme.UiPack
 
 /**
- * Übersetzt die deklarative [ThemeSpec] (domain, Primitive) in einen Runtime-[UiPack] — **nur hier in `:app`**
- * (domain/data bleiben Compose-frei). `null`, wenn der Pack keine Farb-Sektion liefert (`theme.hasColors` false) —
- * dann greift weiter der `tokenOverride`-Pfad für reine accent/cornerRadius-Packs. **Folge: `cornerRadius`/
- * `elevation`/`typography` gelten nur GEMEINSAM mit mindestens einem Farb-Modus (`light`/`dark`)** — ein reiner
- * Typo-/Radius-Pack ohne Farben ist hier ein No-op (so im Schema dokumentiert, `docs/ui-packs/README.md`).
- * Fehlender Modus mirror't den anderen; fehlende Einzel-Rolle bleibt Material-Default. E-Ink-Gate (Pack nur auf
- * LCD) liegt host-seitig in `KomgaReaderTheme`.
+ * Translated the declarative [ThemeSpec] (domain, Primitive) in a Runtime-[UiPack]  -  **only here in `:app`**
+ * (domain/data stay Compose-free). `null`, if the Pack no Color-Section provides (`theme.hasColors` false)  - 
+ * then accesses further the `tokenOverride`-Path for pure accent/cornerRadius-Packs. **Sequence: `cornerRadius`/
+ * `elevation`/`typography` apply only JOINTLY with at a Color-Mode (`light`/`dark`)**  -  a pure
+ * Typo-/Radius-Pack without Colors is here a No-op (so in Schema documented, `docs/ui-packs/README.md`).
+ * Missing Mode mirror't the other; missing Individual-Role remains Material-Default. E-Ink-Gate (Pack only on
+ * LCD) lies host-sided in `KomgaReaderTheme`.
  */
 fun UiPackSpec.toUiPackOrNull(): UiPack? {
     val t = theme?.takeIf { it.hasColors } ?: return null
@@ -84,5 +84,5 @@ private fun buildTypography(t: ThemeSpec): Typography {
     )
 }
 
-/** Parst `#RRGGBB` über das vorhandene [parseHexColor]; bei null/ungültig der [fallback]. */
+/** Parses `#RRGGBB` over the existing [parseHexColor]; at null/invalid the [fallback]. */
 private fun String?.hexOr(fallback: Color): Color = this?.let(::parseHexColor) ?: fallback

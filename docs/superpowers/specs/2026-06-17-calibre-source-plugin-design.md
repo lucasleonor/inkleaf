@@ -65,10 +65,10 @@ Authoritative shapes from `calibre/src/calibre/srv/ajax.py` (verified 2026-06-17
 
 | key | label | type | required | note |
 |---|---|---|---|---|
-| `url` | Server-URL | URL | yes | e.g. `http://192.168.1.10:8080` |
-| `username` | Benutzername | TEXT | no | only if Calibre auth enabled |
-| `password` | Passwort | SECRET | no | Basic-Auth |
-| `library` | Bibliothek | TEXT | no | blank → `default_library` from `/ajax/library-info` |
+| `url` | Server URL | URL | yes | e.g. `http://192.168.1.10:8080` |
+| `username` | Username | TEXT | no | only if Calibre auth enabled |
+| `password` | Password | SECRET | no | Basic Auth |
+| `library` | Library | TEXT | no | blank → `default_library` from `/ajax/library-info` |
 
 ## Data model — series-name join key
 
@@ -92,7 +92,7 @@ round-trip incl. names with `/`, spaces, quotes.
 | `browse(page, filter)` | **Series first, then standalone.** Resolve the Series category url once (`/ajax/categories`). Page over `/ajax/category/<series>?num&offset` → `items` (each → `Series(remoteId=series:<name>, title=name)`). When series pages are exhausted, page over `/ajax/search?query=series:false&num&offset` → `book_ids` → `/ajax/books` → each → `Series(remoteId=book:<id>)`. Offset math in a pure, tested `BrowsePaging` helper. `hasNextPage` chains the two phases. |
 | `search(query, page)` | `/ajax/search?query=<q>&num&offset` → `book_ids` → `/ajax/books` → group by `series` field (books with a series collapse into one Series tile; standalone → one-book Series). |
 | `books(seriesRemoteId)` | `series:` → `/ajax/search?query=series:"<name>"` → `book_ids` → `/ajax/books`, sort by `series_index`, map to `Book(number=series_index)`. `book:` → `/ajax/book/<id>` → single-element list. |
-| `seriesDetail(seriesRemoteId)` | `series:` → `Series(title=name)` + best-effort (Calibre series carry no description — summary/genres stay null/empty). `book:` → from `/ajax/book/<id>` (title, authors, comments→summary if present). Returns `null`-tolerant. |
+| `seriesDetail(seriesRemoteId)` | `series:` → `Series(title=name)` + best-effort (Calibre series carry no description — summary/genres stay null/empty). `book:` → from `/ajax/book/<id>` (title, authors, comments→summary if present). Returns `null` (tolerant). |
 | `pages(bookRemoteId)` | **`emptyList()`** — Calibre serves whole files, no page streaming. The reader then reads whole-file via `downloadFile` (same path as LocalSource PDF/CBR and OPDS-without-PSE). |
 | `openPage(ref)` | not reached (pages empty); throws `UnsupportedOperationException` defensively. |
 | `downloadFile(bookRemoteId, onProgress)` | `book:` id → `/ajax/book/<id>` → pick a supported format from `main_format`/`formats` (priority EPUB > PDF > CBZ > CBR) → `GET /get/<FMT>/<id>/<lib>`, streamed to bytes with `onProgress(read, total)` (total from Content-Length, else best-effort). |
@@ -121,7 +121,7 @@ komga-calibre-source/
     BrowsePaging.kt          (pure series→standalone offset math)
     api/CalibreApi.kt        (Retrofit interface)
     api/CalibreDtos.kt       (@Serializable DTOs, ignoreUnknownKeys)
-    client/CalibreAuthInterceptor.kt  (optional Basic-Auth header)
+    client/CalibreAuthInterceptor.kt  (optional Basic Auth header)
     client/CalibreClient.kt           (Retrofit/OkHttp builder)
   src/test/.../calibre/
     CalibreMapperTest.kt
@@ -143,7 +143,7 @@ exist, string coordinates otherwise.
   to `dependencyResolutionManagement.repositories` (currently only google()+mavenCentral() — the
   `plugin-sdk:0.1.0` artifact lives in mavenLocal, published by the host build).
 - `repo.json`: new entry
-  `{ packageName: "com.komgareader.plugin.calibre", name: "Calibre", description: "Calibre Content Server als Quelle (E-Books/Comics)", type: "source", abiVersion: 1, versionCode: 1, versionName: "0.1.0", apkUrl: "plugins/komga-calibre-source-0.1.0.apk", fingerprint: "<debug keystore SHA-256, same as siblings>" }`
+  `{ packageName: "com.komgareader.plugin.calibre", name: "Calibre", description: "Calibre Content Server as a source (e-books/comics)", type: "source", abiVersion: 1, versionCode: 1, versionName: "0.1.0", apkUrl: "plugins/komga-calibre-source-0.1.0.apk", fingerprint: "<debug keystore SHA-256, same as siblings>" }`
 - Built debug APK copied to `plugins/komga-calibre-source-0.1.0.apk`, signed with the shared debug
   keystore (same fingerprint `F4:16:…` as the other entries).
 
@@ -153,7 +153,7 @@ exist, string coordinates otherwise.
    plugin gives proper series grouping + richer metadata).
 2. **Server setup:** run the Calibre **Content Server** (`calibre-server` or `linuxserver/calibre`,
    default port 8080/8081), optionally `--enable-auth` for username/password.
-3. **Connect from the reader:** Settings → "Server hinzufügen" → Plugins → install Calibre →
+3. **Connect from the reader:** Settings → "Add server" → Plugins → install Calibre →
    TOFU-trust → config form: enter `url` (`http://<host>:<port>`), optional `username`/`password`,
    optional `library` (blank = default).
 4. **Quirks:** Content Server ≠ calibre-web; series cover = first volume's cover; whole-file reads
@@ -165,7 +165,7 @@ exist, string coordinates otherwise.
 
 - **Unit (JVM):** `CalibreMapperTest` (set + empty/null fields), `CalibreRemoteIdTest` (round-trip,
   `/`/space/quote names), `BrowsePagingTest` (series→standalone offset chaining), and
-  `CalibreSourceContractTest` (MockWebServer: exact `/ajax/` paths, Basic-Auth header present only
+  `CalibreSourceContractTest` (MockWebServer: exact `/ajax/` paths, Basic Auth header present only
   when configured, series grouping, format selection, whole-file download).
 - **E2E (mandatory, per user directive):** stand up a **Docker Calibre Content Server demo** with a
   small library of **real demo works** (a multi-volume series + a couple of standalone books, mixed

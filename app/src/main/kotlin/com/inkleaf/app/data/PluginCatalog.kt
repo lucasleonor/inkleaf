@@ -55,7 +55,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Pure Abbildung installierter Plugins auf die agnostische [InstalledEntry]-Sicht. */
+/** Pure Mapping installed Plugins on the agnostic [InstalledEntry]-Sicht. */
 fun installedEntriesOf(
     sources: List<DiscoveredPlugin>,
     presets: List<DiscoveredPresetPlugin>,
@@ -72,9 +72,9 @@ fun installedEntriesOf(
         fonts.map { InstalledEntry(it.packageName, it.displayName, PluginKind.FONT) }
 
 /**
- * Einziger Halter des Plugin-Discovery-Zustands (installierte APK-Quellen/-Presets + entdeckte
- * Repo-Einträge). Von [SyncCoordinator] (App-Start/Reload) und dem dünnen `PluginsViewModel`
- * (Reader) geteilt. Lokaler Scan = kein Netz; Repo-Fetch = Netz (nur App-Start 1× + manueller Reload).
+ * Only Halter the Plugin-Discovery-State (installed APK-Sources/-Presets + discovered
+ * Repo-Entries). From [SyncCoordinator] (App-Start/Reload) and the thin `PluginsViewModel`
+ * (Reader) shared. Local Scan = no Network; Repo-Fetch = Network (only App-Start 1× + manual Reload).
  */
 @Singleton
 class PluginCatalog @Inject constructor(
@@ -102,25 +102,25 @@ class PluginCatalog @Inject constructor(
     private val _readerPresetPlugins = MutableStateFlow<List<ReaderPreset>>(emptyList())
     val readerPresetPlugins: StateFlow<List<ReaderPreset>> = _readerPresetPlugins.asStateFlow()
 
-    /** Rohe [DiscoveredDataPlugin]-Sicht der Sprach-Plugins (für den Hub: packageName + displayName). */
+    /** Raw [DiscoveredDataPlugin]-Sicht the Language-Plugins (for the Hub: packageName + displayName). */
     private val _languageDataPlugins = MutableStateFlow<List<DiscoveredDataPlugin>>(emptyList())
     val languageDataPlugins: StateFlow<List<DiscoveredDataPlugin>> = _languageDataPlugins.asStateFlow()
 
-    /** Rohe [DiscoveredDataPlugin]-Sicht der Reader-Preset-Plugins (für den Hub: packageName + displayName). */
+    /** Raw [DiscoveredDataPlugin]-Sicht the Reader-Preset-Plugins (for the Hub: packageName + displayName). */
     private val _readerPresetDataPlugins = MutableStateFlow<List<DiscoveredDataPlugin>>(emptyList())
     val readerPresetDataPlugins: StateFlow<List<DiscoveredDataPlugin>> = _readerPresetDataPlugins.asStateFlow()
 
-    /** Geparste UI-Pack-Specs (nur wirksame, `hasAnyOverride`) — für Settings-Picker + Anwendung. */
+    /** Parsed UI-Pack-Specs (only effective, `hasAnyOverride`)  -  for Settings-Picker + Application. */
     private val _uiPackPlugins = MutableStateFlow<List<UiPackSpec>>(emptyList())
     val uiPackPlugins: StateFlow<List<UiPackSpec>> = _uiPackPlugins.asStateFlow()
 
-    /** Rohe [DiscoveredDataPlugin]-Sicht der UI-Pack-Plugins (für den Plugins-Tab: packageName + displayName). */
+    /** Raw [DiscoveredDataPlugin]-Sicht the UI-Pack-Plugins (for the Plugins-Tab: packageName + displayName). */
     private val _uiPackDataPlugins = MutableStateFlow<List<DiscoveredDataPlugin>>(emptyList())
     val uiPackDataPlugins: StateFlow<List<DiscoveredDataPlugin>> = _uiPackDataPlugins.asStateFlow()
 
     /**
-     * Metadaten installierter PANEL_MODEL-Plugins (metadata-only, kein Asset-Read).
-     * Große ONNX-Assets werden erst lazy über [PluginHost.binaryDataPluginBytes] geladen.
+     * Metadata installed PANEL_MODEL-Plugins (metadata-only, no Asset-Read).
+     * Big ONNX-Assets are only lazy over [PluginHost.binaryDataPluginBytes] loaded.
      */
     private val _panelModelDataPlugins = MutableStateFlow<List<DataPluginInfo>>(emptyList())
     val panelModelDataPlugins: StateFlow<List<DataPluginInfo>> = _panelModelDataPlugins.asStateFlow()
@@ -133,7 +133,7 @@ class PluginCatalog @Inject constructor(
     private val _allNovelFonts = MutableStateFlow(NovelFonts.ALL)
     val allNovelFonts: StateFlow<List<NovelFont>> = _allNovelFonts.asStateFlow()
 
-    // family -> TTF file on disk (plugin fonts + extracted built-ins), for the picker live sample.
+    // family -> TTF file on disk (plugin fonts + extracted built-into), for the picker live sample.
     private val _fontSampleFiles = MutableStateFlow<Map<String, File>>(emptyMap())
     val fontSampleFiles: StateFlow<Map<String, File>> = _fontSampleFiles.asStateFlow()
 
@@ -148,7 +148,7 @@ class PluginCatalog @Inject constructor(
 
     private val fetchMutex = Mutex()
 
-    /** Aktive Repo-Quellen (für das Repo-Verwaltungs-Modal). */
+    /** Active Repo-Sources (for the Repo-Admin-Modal). */
     val reposFlow: Flow<List<RepoSource>> = repoStore.observeActive()
 
     fun dismissError() { _error.value = null }
@@ -157,7 +157,7 @@ class PluginCatalog @Inject constructor(
     suspend fun fetchReadme(url: String): String? =
         if (url.isBlank()) null else client.fetchText(url)
 
-    /** Installierte als quellen-agnostische [InstalledEntry] (für die pure `visibleRows`-Filterung). */
+    /** Installed as sources-agnostic [InstalledEntry] (for the pure `visibleRows`-Filtering). */
     fun installedEntries(): List<InstalledEntry> =
         installedEntriesOf(
             _sources.value,
@@ -169,8 +169,8 @@ class PluginCatalog @Inject constructor(
         ) + _panelModelDataPlugins.value.map { InstalledEntry(it.packageName, it.displayName, PluginKind.PANEL_MODEL) }
 
     /**
-     * Lokaler APK-Scan (kein Netz): Quellen + Presets neu entdecken, danach Verwaistes prunen
-     * (deinstallierte APKs → Profile/Plugin-Quellen löschen). Verschoben aus PluginsViewModel.refresh().
+     * Local APK-Scan (no Network): Sources + Presets new discover, after Orphaned prune
+     * (uninstalled APKs → Profile/Plugin-Sources delete). Moved out PluginsViewModel.refresh().
      */
     suspend fun scanLocal() {
         val srcs = withContext(Dispatchers.IO) {
@@ -220,7 +220,7 @@ class PluginCatalog @Inject constructor(
             .mapNotNull { parseUiPackSpec(it.assetJson, it.packageName, it.displayName, it.abiVersion) }
             .filter { it.hasAnyOverride }
 
-        // Aktiver UI-Pack-Zeiger fällt auf "" zurück, wenn das Paket nicht mehr installiert/wirksam ist.
+        // Active UI-Pack-Pointer falls back to "", if the Package is no longer installed/effective.
         val activeUiPack = settings.activeUiPack.first()
         if (activeUiPack.isNotBlank() && _uiPackPlugins.value.none { it.packageName == activeUiPack }) {
             settings.setActiveUiPack("")
@@ -256,7 +256,7 @@ class PluginCatalog @Inject constructor(
         _allNovelFonts.value = NovelFonts.ALL + pluginFonts
         _fontSampleFiles.value = sampleFiles
 
-        // Active novel font falls back to default if its plugin is gone / license-blocked.
+        // Active novel font that back to default if its plugin is gone / license-blocked.
         val activeFont = settings.novelFontFamily.first()
         if (_allNovelFonts.value.none { it.family == activeFont }) {
             settings.setNovelFontFamily(NovelFonts.DEFAULT)
@@ -273,16 +273,16 @@ class PluginCatalog @Inject constructor(
             cfg?.let { registration.sourceIdOf(it) }?.let { collections.removeSource(it) }
         }
 
-        // Install-States der entdeckten Repo-Einträge lokal nachziehen (kein Netz): nach
-        // Install/Uninstall (onResume-Rescan) muss ein deinstalliertes Plugin in der Entdeckungs-
-        // Liste sofort wieder als installierbar erscheinen statt „Importiert" — der Netz-Index
-        // bleibt gleich, nur der lokale Paket-Stand ändert sich, also bloß neu ableiten.
+        // Install-States the discovered Repo-Entries local catch (no Network): after
+        // Install/Uninstall (onResume-Rescan) must a uninstalled Plugin in the Discovery-
+        // List immediately again as installable appear instead "Imported"  -  the Network-Index
+        // remains same, only the local Package-Stand changes itself, also merely new derive.
         if (_discovered.value.isNotEmpty()) {
             _discovered.value = withContext(Dispatchers.IO) { _discovered.value.map { it.item.toRow() } }
         }
     }
 
-    /** Netz-Repo-Fetch: aktive Repos laden, mergen, Install-Zustand berechnen. */
+    /** Network repo fetch: load and merge active repos, calculate install state. */
     suspend fun fetchRepos() {
         fetchMutex.withLock {
             _loading.value = true
@@ -316,7 +316,7 @@ class PluginCatalog @Inject constructor(
         return BrowserRow(this, installState(entry.versionCode, installedVersion), compatible)
     }
 
-    /** Lädt das APK, verifiziert den Fingerprint, startet die Installation (OS-Dialog). */
+    /** Loads the APK, verified the Fingerprint, starts the Installation (OS-Dialog). */
     suspend fun install(row: BrowserRow) {
         _error.value = null
         val url = resolveRepoUrl(row.item.repoUrl, row.item.entry.apkUrl)
@@ -332,7 +332,7 @@ class PluginCatalog @Inject constructor(
         when (installer.verifyAndInstall(dest, row.item.entry.fingerprint)) {
             is InstallResult.FingerprintMismatch -> _error.value = "fingerprint"
             is InstallResult.Failed -> _error.value = "install"
-            is InstallResult.SessionStarted -> Unit // OS-Dialog; Re-Scan beim onResume
+            is InstallResult.SessionStarted -> Unit // OS-Dialog; Re-Scan at onResume
         }
     }
 

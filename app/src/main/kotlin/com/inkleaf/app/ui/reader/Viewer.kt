@@ -3,27 +3,27 @@ package com.inkleaf.app.ui.reader
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * **Viewer-Naht (Reader-Vertrag).** Der eine gemeinsame Vertrag, den **jeder** Reader-ViewModel
- * (paged/webtoon, comic, novel) erfüllt — und gegen den das geteilte [ReaderScaffold] sowie der
- * Reader-Host arbeiten. Ein fünfter Reader (oder später eine deklarative UI-View) implementiert
- * **diesen** Vertrag, statt einen weiteren `when`-Zweig + eine Parallel-Linie danebenzustellen
- * (siehe `shared-structure-before-variants`).
+ * **Viewer-Seam (Reader-Contract).** The a common Contract, the **every** Reader-ViewModel
+ * (paged/webtoon, comic, novel) fulfills  -  and against the the shared [ReaderScaffold] as the
+ * Reader-Host work. A fifth Reader (or later a declarative UI-View) implemented
+ * **this** Contract, instead a further `when`-Zweig + a Parallel-Linie to
+ * (see `shared-structure-before-variants`).
  *
- * Bewusst eine **Compose-Zustands**-Naht (Sichtbarkeit als `StateFlow`, Settle-/Tap-Callbacks),
- * nicht das OO-`bind/onButton/teardown` aus der alten Spec — Compose verwaltet den Lifecycle
- * deklarativ. Hier liegt nur das, was die Reader **wirklich** teilen: Chrome, Navigation und
- * Seiten-Settle-Callbacks.
+ * Aware a **Compose-State**-Seam (Visibility as `StateFlow`, Settle-/Tap-Callbacks),
+ * not the OO-`bind/onButton/teardown` out the alten Spec  -  Compose managed the Life
+ * declarative. Here lies only the, what the Reader **really** share: Chrome, Navigation and
+ * Pages-Settle-Callbacks.
  */
 interface Viewer {
-    /** Sichtbarkeit des durchscheinenden Reader-Overlays (Bars ein/aus). */
+    /** Visibility the translucent Reader-Overlays (Bars a/out). */
     val chromeVisible: StateFlow<Boolean>
 
-    /** Mitte-Tap: Overlay ein-/ausblenden. */
+    /** Center-Tap: Overlay a-/hide. */
     fun toggleChrome()
 
-    /** Tap-Zone links/rechts: gezielt eine Seite ansteuern. */
+    /** Tap-Zone links/right: targeted a Page control. */
     fun navigateTo(page: Int)
 
-    /** Der Viewer hat eine Seite final eingenommen (Pager-/Scroll-Settle). */
+    /** The Viewer has a Page final taken (Pager-/Scroll-Settle). */
     fun onPageSettled(page: Int)
 }

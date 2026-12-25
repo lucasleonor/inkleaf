@@ -14,19 +14,19 @@ import com.inkleaf.domain.source.SourceManager
 import okio.Buffer
 
 /**
- * Reine, testbare Kern-Logik: lädt die Cover-Bytes über die Quellen-Naht. Löst die Quelle
- * aus dem [SourceManager] auf und ruft [BrowsableSource.coverBytes] — die UI muss keine
- * quellen-spezifische Thumbnail-URL oder Auth-Header kennen.
+ * Pure, testable Core-Logic: loads the Cover-Bytes over the Sources-Seam. Triggers the Source
+ * out the [SourceManager] on and calls [BrowsableSource.coverBytes]  -  the UI must no
+ * sources-specific Thumbnail-URL or Auth-Header know.
  */
 suspend fun loadCoverBytes(model: SourceCover, sources: SourceManager): ByteArray {
     val source = sources.get(model.sourceId) as? BrowsableSource
-        ?: error("Quelle ${model.sourceId} nicht registriert")
+        ?: error("Source ${model.sourceId} not registered")
     return source.coverBytes(model.remoteId, isSeriesCover = model.isSeries)
 }
 
 /**
- * Coil-2-[Fetcher], der ein [SourceCover] über die Quellen-Naht (Naht A) in Bytes auflöst,
- * analog zum [SourcePageFetcher] für Seiten. Hält Cover-Laden quellen-agnostisch.
+ * Coil-2-[Fetcher], the a [SourceCover] over the Sources-Seam (Seam A) in Bytes resolves,
+ * analog to [SourcePageFetcher] for Pages. Holds Cover-Load sources-agnostic.
  */
 class SourceCoverFetcher(
     private val model: SourceCover,
@@ -45,9 +45,9 @@ class SourceCoverFetcher(
             primary
         } else {
             // Offline / no source cover. Prefer the cached source thumbnail (instant bytes, the cover the
-            // user saw online — prewarmed at download or collection sync) over rendering the downloaded
+            // user saw online  -  prewarmed at download or collection sync) over rendering the downloaded
             // file (slow on the first view, and app-renderable only for PDF/CBR); fall back to that render
-            // for works whose source cover was never cached, else nothing.
+            // for works whose source cover what never cached, else nothing.
             coverCache.get(model.sourceId, model.remoteId, model.isSeries)
                 ?: localCover.render(model)
                 ?: primary
@@ -62,7 +62,7 @@ class SourceCoverFetcher(
         )
     }
 
-    /** Coil-Komponente: erzeugt für jedes [SourceCover] einen [SourceCoverFetcher]. */
+    /** Coil-Component: generates for each [SourceCover] a [SourceCoverFetcher]. */
     class Factory(
         private val sources: SourceManager,
         private val localCover: LocalCoverRenderer,

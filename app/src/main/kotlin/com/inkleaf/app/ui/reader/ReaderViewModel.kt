@@ -48,7 +48,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class ReaderUiState(
-    // Reader startet im Vollbild; das Overlay erscheint erst auf Tipp.
+    // Reader starts in Fullscreen; the Overlay appears only on Tip.
     val chromeVisible: Boolean = false,
 )
 
@@ -71,7 +71,7 @@ class ReaderViewModel @Inject constructor(
 
     private val bookId: String = checkNotNull(savedStateHandle["bookId"])
 
-    /** Quelle dieses Werks (Naht A) — aus der Navigation, nicht „die erste/aktive". */
+    /** Source this Work (Seam A)  -  out the Navigation, not "the first/active". */
     private val routeSourceId: Long = checkNotNull(savedStateHandle["sourceId"])
 
     /** Route-scoped identity, identical for every reader of this book (used by stats tracking). */
@@ -82,14 +82,14 @@ class ReaderViewModel @Inject constructor(
         BookFormat.valueOf(savedStateHandle.get<String>("format") ?: "CBZ")
     }.getOrDefault(BookFormat.CBZ)
 
-    /** Wenn true, lokalen Download ignorieren und immer streamen. */
+    /** If true, local Download ignore and always stream. */
     private val forceStream: Boolean = savedStateHandle.get<Boolean>("stream") ?: false
 
     private val initialViewerMode: ViewerMode = runCatching {
         ViewerMode.valueOf(savedStateHandle.get<String>("viewerMode") ?: "PAGED")
     }.getOrDefault(ViewerMode.PAGED)
 
-    /** Der Nicht-Webtoon-Modus, in dem geöffnet wurde (PAGED oder COMIC); Ziel beim Zurück-Togglen. */
+    /** The Not-Webtoon-Mode, in the opened was (PAGED or COMIC); Target at Back-Toggling. */
     private val pagedFamilyMode: ViewerMode =
         if (initialViewerMode == ViewerMode.WEBTOON) ViewerMode.PAGED else initialViewerMode
 
@@ -99,49 +99,49 @@ class ReaderViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ReaderUiState())
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
-    /** Overlay-Sichtbarkeit als eigener Flow für das geteilte [ReaderScaffold]. */
+    /** Overlay-Visibility as own Flow for the shared [ReaderScaffold]. */
     override val chromeVisible: StateFlow<Boolean> = _uiState
         .map { it.chromeVisible }
         .stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value.chromeVisible)
 
-    /** Von Buttons angeforderte Seite; Pager beobachtet dies und scrollt. */
+    /** From Buttons requested Page; Pager observed dies and scrolls. */
     private val _requestedPage = MutableStateFlow(-1)
     val requestedPage: StateFlow<Int> = _requestedPage.asStateFlow()
 
     private val _currentPage = MutableStateFlow(0)
 
     private val _previousPage = MutableStateFlow<Int?>(null)
-    /** Position vor dem letzten Sprung via Scrubber (Kindle-"Zurück zu…", #26). */
+    /** Position before the last Sprung via Scrubber (Kindle-"Back to…", #26). */
     val previousPage: StateFlow<Int?> = _previousPage.asStateFlow()
 
     private val _readingDirection = MutableStateFlow<ReadingDirection?>(null)
-    /** Leserichtung der Serie (RTL für Manga) — treibt reverseLayout und Tap-Zonen. */
+    /** Reading the Series (RTL for Manga)  -  drives reverseLayout and Tap-Zones. */
     val readingDirection: StateFlow<ReadingDirection?> = _readingDirection.asStateFlow()
 
     private val _nextBook = MutableStateFlow<Book?>(null)
-    /** Nächstes Buch der Serie (nach der Reihenfolge von books(seriesId)) — für Auto-Advance am Ende. */
+    /** Next Book the Series (after the Order from books(seriesId))  -  for Auto-Advance am Ende. */
     val nextBook: StateFlow<Book?> = _nextBook.asStateFlow()
 
     private val _previousBook = MutableStateFlow<Book?>(null)
-    /** Vorheriges Buch der Serie — für „previous auf der ersten Seite". */
+    /** Previous Book the Series  -  for "previous on the first Page". */
     val previousBook: StateFlow<Book?> = _previousBook.asStateFlow()
 
-    /** Einmaliges Event: zum nächsten Buch wechseln (Auto-Advance am Buchende). */
+    /** One-time Event: to next Book switch (Auto-Advance am End). */
     private val _advanceToNext = MutableSharedFlow<Book>(extraBufferCapacity = 1)
     val advanceToNext: SharedFlow<Book> = _advanceToNext.asSharedFlow()
 
-    /** Einmaliges Event: zum vorherigen Buch wechseln (previous auf der ersten Seite). */
+    /** One-time Event: to previous Book switch (previous on the first Page). */
     private val _goToPrevious = MutableSharedFlow<Book>(extraBufferCapacity = 1)
     val goToPrevious: SharedFlow<Book> = _goToPrevious.asSharedFlow()
 
-    /** Warnung an den Reader-Host (z. B. „kein nächstes Buch" an der letzten Seite). */
+    /** Warning to the Reader-Host (e.g. "no next Book" to the last Page). */
     private val _notice = MutableSharedFlow<ReaderNotice>(extraBufferCapacity = 1)
     val notice: SharedFlow<ReaderNotice> = _notice.asSharedFlow()
 
     val autoAdvance: StateFlow<Boolean> = settings.readerAutoAdvance
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Slot-Kanten des Pagers, vom PagedReaderScreen gemeldet (Spread-Aufteilung kennt nur der Screen). */
+    /** Slot-Kanten the Pagers, from PagedReaderScreen reported (Spread-Split knows only the Screen). */
     private var atStart = false
     private var atEnd = false
 
@@ -176,7 +176,7 @@ class ReaderViewModel @Inject constructor(
     /**
      * Explicit series metadata wins: RTL (and VERTICAL, which also reads right-to-left in a
      * paged viewer) → true, LTR/WEBTOON → false. When the source reports no direction (#20),
-     * a MANGA content type defaults to RTL — resolved with the same priority as the series
+     * a MANGA content type defaults to RTL  -  resolved with the same priority as the series
      * detail screen: shelf default → manual override → auto-detected type. Western
      * comics/books stay LTR.
      */
@@ -203,27 +203,27 @@ class ReaderViewModel @Inject constructor(
             ?: overrideRepository.get(routeSourceId, series.remoteId)
             ?: autoTypeRepository.get(routeSourceId, series.remoteId)
 
-    /** App-weiter Anzeige-Modus (EINK/SMARTPHONE) für den Reader. */
+    /** App-further Display-Mode (EINK/SMARTPHONE) for the Reader. */
     val displayMode: StateFlow<DisplayMode> = settings.displayMode
         .map { runCatching { DisplayMode.valueOf(it) }.getOrDefault(DisplayMode.EINK) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DisplayMode.EINK)
 
     /**
-     * Frame-Sprünge im Webtoon-Modus (Hardware-/Lautstärke-Tasten): +1 = vorwärts,
-     * -1 = rückwärts. Der WebtoonReaderScreen scrollt darauf um ~1 Bildschirmhöhe.
+     * Frame-Jumps in Webtoon-Mode (Hardware-/Volume-Tasten): +1 = forward,
+     * -1 = backward. The WebtoonReaderScreen scrolls on to ~1 Screen.
      */
     private val _frameStep = MutableSharedFlow<Int>(extraBufferCapacity = 8)
     val frameStep: SharedFlow<Int> = _frameStep.asSharedFlow()
 
     /**
-     * Schaltet den **Anzeige**-Modus paged⟷webtoon (bzw. comic⟷webtoon) auf demselben bereits
-     * geladenen [ReaderContent] um — kein Neuladen, nur ein anderes Layout über dieselbe
-     * `pages`-Liste. Dieser Toggle bleibt **bewusst** in diesem VM (kein Zwei-VM-Split): beide
-     * Layouts teilen `_currentPage` (Scroll-/Seitenposition über den Wechsel hinweg) und [frameStep].
-     * Ein separates `WebtoonReaderViewModel` müsste diesen geteilten Zustand entweder duplizieren,
-     * die Position beim Toggle verlieren oder den Inhalt neu laden (Lade-Sturm + Verhaltensänderung).
-     * Die genuin webtoon-spezifische *Lade-Logik* ist stattdessen in den puren [buildWebtoonStrip]
-     * ausgelagert und einzeln getestet.
+     * Switches the **Display**-Mode paged⟷webtoon (or comic⟷webtoon) on same already
+     * loaded [ReaderContent] to  -  no Reload, only a other Layout over same
+     * `pages`-List. This Toggle remains **aware** in to VM (no Two-VM-Split): both
+     * Layouts share `_currentPage` (Scroll-/Page over the Switch away) and [frameStep].
+     * A separates `WebtoonReaderViewModel` would this shared State either duplicate,
+     * the Position at Toggle lose or the Content new load (Lade-Storm + Behavior).
+     * The genuine webtoon-specific *loading logic* is instead in the pure [buildWebtoonStrip]
+     * outsourced and individual tested.
      */
     fun toggleViewerMode() {
         viewerMode.value = if (viewerMode.value == ViewerMode.WEBTOON) pagedFamilyMode else ViewerMode.WEBTOON
@@ -237,20 +237,20 @@ class ReaderViewModel @Inject constructor(
 
     private fun loadBook() = viewModelScope.launch {
         runCatching {
-            // EPUB läuft über den Roman-Reader (crengine-Reflow): nur den Modus
-            // signalisieren, die Bytes lädt der NovelReaderViewModel selbst über
-            // denselben Mechanismus (lokaler Download oder Stream). Kein MuPDF.
+            // EPUB runs over the Roman-Reader (crengine-Reflow): only the Mode
+            // signal, the Bytes loads the NovelReaderViewModel itself over
+            // same Mechanism (local Download or Stream). No MuPDF.
             if (format == BookFormat.EPUB) {
-                // Kein resolveSeriesMeta im Novel-Modus: _readingDirection liest nur der
-                // PagedReaderScreen und _nextBook/advanceToNext sind nur aus dem
-                // ReaderContent.Pages-Zweig von onPageSettled erreichbar — hier wären die
-                // drei Source-Requests (seriesIdOf/seriesDetail/books) pro Open vergeudet.
+                // No resolveSeriesMeta in Novel-Mode: _readingDirection liest only the
+                // PagedReaderScreen and _nextBook/advanceToNext are only out the
+                // ReaderContent.Pages-Zweig from onPageSettled reachable  -  here would the
+                // three Source-Requests (seriesIdOf/seriesDetail/books) per Open wasted.
                 _content.value = ReaderContent.Novel
                 return@launch
             }
 
-            // Zuerst prüfen ob lokal vorhanden — außer wenn forceStream gesetzt ist.
-            // Lokaler Download = whole-file → MuPDF-Render, unabhängig vom Modus.
+            // First check whether local present  -  except if forceStream is set.
+            // Local Download = whole-file → MuPDF-Render, independent from Mode.
             if (!forceStream && downloadRepository.get(bookId) != null) {
                 val src = active.get(routeSourceId)
                 resolveRtl(src)
@@ -258,7 +258,7 @@ class ReaderViewModel @Inject constructor(
                 return@launch
             }
 
-            // Kein lokaler Download (oder forceStream) → Stream über die Quelle dieses Werks.
+            // No local Download (or forceStream) → Stream over the Source this Work.
             val source = active.get(routeSourceId)
             resolveRtl(source)
             if (source == null) {
@@ -272,8 +272,8 @@ class ReaderViewModel @Inject constructor(
                 val pages = source.pages(bookId)
                 if (pages.isEmpty()) {
                     // Source cannot stream pages (OPDS without PSE, LocalSource PDF/CBR)
-                    // → render whole file via MuPDF. loadRendered löst die Serien-Meta selbst
-                    // auf — hier nicht nochmal, sonst doppelte Netzwerk-Fetches.
+                    // → render whole file via MuPDF. loadRendered triggers the Series-Meta itself
+                    // on  -  here not again, otherwise duplicate Network-Fetches.
                     loadRendered(source)
                 } else {
                     resolveSeriesMeta(source)
@@ -294,8 +294,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Liest Serien-Metadaten (Leserichtung) und das nächste Buch der Serie —
-     * failed nicht den Reader, wenn die Quelle das nicht kann.
+     * Liest Series-Metadata (Reading) and the next Book the Series  - 
+     * failed not the Reader, if the Source the not can.
      */
     private suspend fun resolveSeriesMeta(source: BrowsableSource?) {
         if (source == null) return
@@ -312,7 +312,7 @@ class ReaderViewModel @Inject constructor(
     /**
      * Whole-file path (downloaded book, local PDF/CBR, OPDS without PSE): MuPDF renders each page
      * via the shared [RenderedPageStore], exposed as a list of [RenderedPageImage] so the reader
-     * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
+     * host can dispatch paged/comic/webtoon on the resolved [ViewerMode]  -  the same as a streamed
      * book. [source] may be null for a purely local/offline download (progress then starts at 0).
      */
     private suspend fun loadRendered(source: BrowsableSource?) {
@@ -331,11 +331,11 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Baut den nahtlosen, kapitelübergreifenden Webtoon-Strip aus EINEM
-     * `books(seriesId)`-Call: Die Seiten-Refs werden deterministisch aus der
-     * Seitenzahl jedes Kapitels gebaut (kein Pro-Kapitel-Request!), die Bilder
-     * lädt die LazyColumn/Coil erst beim Sichtbarwerden. So entsteht kein
-     * Lade-Sturm bei Serien mit vielen Kapiteln.
+     * Builds the seamless, cross-chapter Webtoon-Strip out A
+     * `books(seriesId)`-Call: The Pages-Refs are deterministic out the
+     * Page each Chapter built (no Per-Chapter-Request!), the Bilder
+     * loads the LazyColumn/Coil only at Becoming. So arises no
+     * Lade-Storm at Series with many Chapters.
      */
     private suspend fun loadWebtoonStrip(source: BrowsableSource) {
         val seriesId = withContext(Dispatchers.IO) { source.seriesIdOf(bookId) }
@@ -345,8 +345,8 @@ class ReaderViewModel @Inject constructor(
             ?.let { it.page - 1 }
             ?: 0
 
-        // Reine Strip-Planung (Index ↔ Kapitel/Seite, flache Seiten-Liste, globaler Start) —
-        // im pur-getesteten [buildWebtoonStrip]. Hier nur das I/O + das Mapping auf SourceImage.
+        // Pure Strip-Planning (Index ↔ Chapter/Page, flat Pages-List, global Start)  - 
+        // in pur-tested [buildWebtoonStrip]. Here only the I/O + the Mapping on SourceImage.
         val plan = buildWebtoonStrip(
             chapters = books.map { WebtoonChapter(it.remoteId, it.pageCount) },
             openedBookRemoteId = bookId,
@@ -364,10 +364,10 @@ class ReaderViewModel @Inject constructor(
 
     private fun collectButtonEvents() = viewModelScope.launch {
         bus.events.collect { event ->
-            // Im Comic-Modus übernimmt der ComicReaderViewModel die Tasten.
+            // In Comic-Mode takes the ComicReaderViewModel the Tasten.
             if (viewerMode.value == ViewerMode.COMIC) return@collect
-            // Im Webtoon-Modus bedeutet eine Taste einen Frame-Sprung (Pixel-Scroll),
-            // nicht einen Seitenindex.
+            // In Webtoon-Mode means a Taste a Frame-Sprung (Pixel-Scroll),
+            // not a Page.
             if (viewerMode.value == ViewerMode.WEBTOON) {
                 val dir = when (event.button) {
                     HardwareButton.PAGE_NEXT -> 1
@@ -382,8 +382,8 @@ class ReaderViewModel @Inject constructor(
                 is ReaderContent.Webtoon -> c.pages.size
                 else -> return@collect
             }
-            // An der Kante (erster/letzter Slot — spread-aware vom Screen gemeldet) ist ein
-            // Vorwärts-/Rückwärts-Versuch ein Buch-Wechsel bzw. eine Warnung, keine Seite.
+            // At the edge (first/last slot  -  spread-aware, reported by the screen) is a
+            // Forward-/Backward-Attempt a Book-Switch or a Warning, no Page.
             if (event.button == HardwareButton.PAGE_NEXT && atEnd) {
                 requestNextAtEnd()
                 return@collect
@@ -406,22 +406,22 @@ class ReaderViewModel @Inject constructor(
     override fun onPageSettled(page: Int) {
         val index = page
         _currentPage.value = index
-        // Kein Auto-Advance beim Setteln: das bloße Erreichen der letzten Seite wechselt nicht
-        // das Buch — erst ein Vorwärts-Versuch an der Kante (requestNextAtEnd) (#18).
-        // Landet ein Settle auf der gemerkten Seite (z. B. manuell per Tap-Zone/Hardware-Taste
-        // zurückgeblättert), ist die „Zurück zu…"-Affordanz hinfällig — Speicher löschen,
-        // sonst zeigt der Footer eine tote Schaltfläche, während der Nutzer schon dort ist.
+        // No Auto-Advance at Settles: the mere Reach the last Page switches not
+        // the Book  -  only a Forward-Attempt to the Edge (requestNextAtEnd) (#18).
+        // Lands a Settle on the remembered Page (e.g. manual per Tap-Zone/Hardware-Taste
+        // paged), the "Back to…"-affordance is invalid  -  clear the stored value,
+        // otherwise the footer shows a dead button while the user is already there.
         if (index == _previousPage.value) _previousPage.value = null
-        // Im Webtoon-Strip wird der globale Index auf Kapitel + Seite abgebildet,
-        // damit der Fortschritt für das richtige Kapitel gepusht wird.
+        // In Webtoon-Strip becomes the global Index on Chapter + Page depicted,
+        // so the Progress for the right Chapter pushed becomes.
         when (val c = _content.value) {
             is ReaderContent.Webtoon -> {
                 if (c.strip.totalPages == 0) return
                 val pos = c.strip.locate(index)
                 val chapterPages = c.strip.chapters[pos.chapterIndex].pageCount
                 pushProgress(pos.bookRemoteId, page = pos.pageInChapter + 1, totalPages = chapterPages)
-                // Kein Auto-Advance im Webtoon: der Strip läuft nahtlos ins nächste Buch
-                // (Kapitelgrenze ≠ Buchende), und ohne resolveSeriesMeta wäre _nextBook ohnehin null.
+                // No Auto-Advance in Webtoon: the Strip runs seamless into next Book
+                // (Chapter ≠ End), and without resolveSeriesMeta would _nextBook anyway null.
             }
             is ReaderContent.Pages -> pushProgress(bookId, page = index + 1, totalPages = c.pages.size)
             else -> Unit
@@ -429,9 +429,9 @@ class ReaderViewModel @Inject constructor(
     }
 
     /**
-     * Vorwärts-Versuch an der letzten Seite / im letzten Spread (Tap-Zone, Swipe oder Taste):
-     * wechselt ins nächste Buch der Serie, wenn Auto-Advance aktiv ist; ohne nächstes Buch
-     * kommt eine Warnung (#18). Wird nie durch das bloße Setteln der letzten Seite ausgelöst.
+     * Forward-Attempt to the last Page / in last Spread (Tap-Zone, Swipe or Taste):
+     * switches to the next book of the series if Auto-Advance is active; without a next book
+     * comes a Warning (#18). Becomes never through the mere Settles the last Page triggered.
      */
     fun requestNextAtEnd() {
         val next = _nextBook.value
@@ -442,7 +442,7 @@ class ReaderViewModel @Inject constructor(
         if (autoAdvance.value) _advanceToNext.tryEmit(next)
     }
 
-    /** Rückwärts-Versuch an der ersten Seite: wechselt ins vorherige Buch, sonst Warnung. */
+    /** Backward-Attempt to the first Page: switches into previous Book, otherwise Warning. */
     fun requestPreviousAtStart() {
         val prev = _previousBook.value
         if (prev == null) {
@@ -452,7 +452,7 @@ class ReaderViewModel @Inject constructor(
         _goToPrevious.tryEmit(prev)
     }
 
-    /** Vom PagedReaderScreen gesetzt: der aktuelle Slot ist der erste bzw. letzte. */
+    /** Set by PagedReaderScreen: the current slot is the first or last. */
     fun updateEdgeState(atStart: Boolean, atEnd: Boolean) {
         this.atStart = atStart
         this.atEnd = atEnd
@@ -475,26 +475,26 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Scrubber-Sprung (#26): merkt sich die Ausgangsposition und springt. */
+    /** Scrubber-Sprung (#26): notes itself the Start and jumps. */
     fun jumpToPage(page: Int, pageCount: Int) {
         val target = page.coerceIn(0, pageCount - 1)
         if (target != _currentPage.value) {
-            // Nur der erste Sprung einer Sequenz merkt sich die Ausgangsseite — wiederholte
-            // Sprünge überschreiben sie nicht. Erst das Zurückkehren auf die gemerkte Seite
-            // (onPageSettled / restorePreviousPage) gibt den Speicher für die nächste Sequenz frei.
+            // Only the first Sprung a Sequence notes itself the Start  -  repeated
+            // Jumps overwrite they not. Only the Return on the remembered Page
+            // (onPageSettled / restorePreviousPage) there the Speicher for the next Sequence free.
             if (_previousPage.value == null) _previousPage.value = _currentPage.value
             navigateTo(target)
         }
     }
 
-    /** Kindle-"Zurück zu…": zurück zur gemerkten Position (#26). */
+    /** Kindle-"Back to…": back to remembered Position (#26). */
     fun restorePreviousPage(pageCount: Int) {
         val prev = _previousPage.value ?: return
         _previousPage.value = null
         navigateTo(prev.coerceIn(0, pageCount - 1))
     }
 
-    /** Tap-Zonen-Navigation: Seite ansteuern (Pager beobachtet requestedPage). */
+    /** Tap-Zones-Navigation: Page control (Pager observed requestedPage). */
     override fun navigateTo(page: Int) {
         if (page != _currentPage.value) {
             _currentPage.value = page

@@ -27,14 +27,14 @@ private class FakeBrowsable : BrowsableSource {
 
 class BrowsableSourceContractTest {
     @Test
-    fun `downloadFile und seriesIdOf erfüllbar über das interface`() = runTest {
+    fun `downloadFile and seriesIdOf satisfiable via the interface`() = runTest {
         val s: BrowsableSource = FakeBrowsable()
         assertEquals("epub:b1", String(s.downloadFile("b1")))
         assertEquals("s-b1", s.seriesIdOf("b1"))
     }
 
     @Test
-    fun `coverBytes liefert Serien- und Buch-Cover über das interface`() = runTest {
+    fun `coverBytes provides series and book covers via the interface`() = runTest {
         val s: BrowsableSource = FakeBrowsable()
         assertEquals("cover:s1:series", String(s.coverBytes("s1", isSeriesCover = true)))
         assertEquals("cover:b1:book", String(s.coverBytes("b1", isSeriesCover = false)))

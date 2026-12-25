@@ -29,9 +29,9 @@ import retrofit2.Retrofit
 private const val PAGE_SIZE = 50
 
 /**
- * Komga-Backend hinter den Domain-Nähten. Browsing/Lesen über [BrowsableSource],
- * Fortschritts-Sync über [SyncingSource]. HTTP via Retrofit/OkHttp, Mapping via
- * [KomgaMapper]. Wird über [KomgaSourceFactory] zusammengebaut.
+ * Komga backend behind the domain seams. Browsing/reading via [BrowsableSource],
+ * progress sync via [SyncingSource]. HTTP via Retrofit/OkHttp, mapping via
+ * [KomgaMapper]. Assembled via [KomgaSourceFactory].
  */
 class KomgaSource internal constructor(
     override val id: Long,
@@ -62,7 +62,7 @@ class KomgaSource internal constructor(
     override suspend fun books(seriesRemoteId: String): List<Book> {
         val response = api.listBooks(seriesRemoteId)
         check(response.last) {
-            "Komga lieferte trotz unpaged=true paginierte Bücher für Serie $seriesRemoteId"
+            "Komga returned paginated books despite unpaged=true for series $seriesRemoteId"
         }
         return response.content.map(mapper::toBook)
     }
@@ -78,9 +78,9 @@ class KomgaSource internal constructor(
         else api.getBookThumbnail(remoteId).bytes()
 
     /**
-     * Lädt die ganze Buchdatei. [onProgress] meldet `(gelesene Bytes, Gesamtbytes)`
-     * fortlaufend während des Streams — Gesamtbytes ist `-1`, wenn der Server keine
-     * Content-Length liefert. Standard-Aufrufer ohne Callback bekommen unverändert die Bytes.
+     * Loads the whole book file. [onProgress] reports `(read bytes, total bytes)`
+     * continuously during the stream — total bytes is `-1` when the server does not
+     * send a Content-Length. Plain callers without a callback get the bytes unchanged.
      */
     override suspend fun downloadFile(
         bookRemoteId: String,
@@ -138,13 +138,13 @@ class KomgaSource internal constructor(
 
     override suspend fun pullProgress(bookRemoteId: String): ReadProgress? {
         val book = api.getBook(bookRemoteId)
-        // localBookId/updatedAt sind beim reinen Pull noch unbekannt → Persistenz (Plan 1.4) füllt sie.
+        // localBookId/updatedAt are still unknown on a pure pull → persistence (plan 1.4) fills them in.
         return mapper.toReadProgress(book, localBookId = 0L, updatedAt = 0L)
     }
 
     override suspend fun setRead(bookRemoteId: String, read: Boolean, pageCount: Int) {
         if (read) {
-            // Komga markiert „gelesen" über completed=true auf der letzten Seite.
+            // Komga marks "read" via completed=true on the last page.
             api.updateProgress(bookRemoteId, ReadProgressUpdateDto(page = pageCount.coerceAtLeast(1), completed = true))
         } else {
             api.deleteProgress(bookRemoteId)
@@ -182,20 +182,20 @@ class KomgaSource internal constructor(
     }
 }
 
-/** Baut eine [KomgaSource] aus Verbindungsdaten zusammen. */
+/** Assembles a [KomgaSource] from connection data. */
 object KomgaSourceFactory {
 
-    // encodeDefaults: Default-Werte (z. B. `ordered = true`) MÜSSEN im Request-Body landen —
-    // Komga verlangt `ordered` beim Anlegen von Collections/Read-Lists (sonst 400).
+    // encodeDefaults: default values (e.g. `ordered = true`) MUST end up in the request body —
+    // Komga requires `ordered` when creating collections/read lists (otherwise 400).
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     /**
-     * Erstellt eine [KomgaSource].
+     * Creates a [KomgaSource].
      *
-     * Authentifizierungsreihenfolge:
-     * 1. [apiKey] gesetzt → API-Key-Header (`X-API-Key`)
-     * 2. [username] + [password] gesetzt → HTTP Basic Auth
-     * 3. Sonst → [IllegalArgumentException]
+     * Authentication order:
+     * 1. [apiKey] set → API key header (`X-API-Key`)
+     * 2. [username] + [password] set → HTTP basic auth
+     * 3. Otherwise → [IllegalArgumentException]
      */
     fun create(
         name: String,
@@ -208,7 +208,7 @@ object KomgaSourceFactory {
         val authInterceptor = when {
             !apiKey.isNullOrBlank() -> ApiKeyInterceptor(apiKey)
             !username.isNullOrBlank() && !password.isNullOrBlank() -> BasicAuthInterceptor(username, password)
-            else -> throw IllegalArgumentException("Kein Auth: API-Key oder Benutzer+Passwort nötig")
+            else -> throw IllegalArgumentException("No auth: API key or username+password required")
         }
         val client = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)

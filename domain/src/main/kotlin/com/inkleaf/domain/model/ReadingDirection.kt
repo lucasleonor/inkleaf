@@ -1,8 +1,8 @@
 package com.inkleaf.domain.model
 
 /**
- * Lese-Richtung einer Serie, quellen-agnostisch (Naht A). `VERTICAL`/`WEBTOON`
+ * Reading direction of a series, source-agnostic (seam A). `VERTICAL`/`WEBTOON`
  * bedeuten vertikalen Strip; `LTR`/`RTL` paginierte Comics/Manga. `null` =
- * unbekannt → der Viewer fällt auf Format bzw. Bibliotheks-Default zurück.
+ * unknown → the viewer falls back to format or library default.
  */
 enum class ReadingDirection { LTR, RTL, VERTICAL, WEBTOON }

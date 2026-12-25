@@ -119,7 +119,7 @@ class KomgaReaderApp : Application(), Configuration.Provider {
         super.onCreate()
         val manufacturer = Build.MANUFACTURER
         val isOnyx = manufacturer.equals("ONYX", ignoreCase = true)
-        Log.i("KomgaReaderApp", "Gerät-Hersteller=$manufacturer | Onyx-E-Ink-Modus=${if (isOnyx) "AKTIV" else "INAKTIV (No-Op)"}")
+        Log.i("KomgaReaderApp", "Device manufacturer=$manufacturer | Onyx E-Ink mode=${if (isOnyx) \"ACTIVE\" else \"INACTIVE (no-op)\"}")
     }
 }
 ```

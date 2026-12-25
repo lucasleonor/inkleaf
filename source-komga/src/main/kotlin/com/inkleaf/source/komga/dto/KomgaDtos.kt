@@ -2,7 +2,7 @@ package com.inkleaf.source.komga.dto
 
 import kotlinx.serialization.Serializable
 
-/** Spring-`Page`-Envelope (nur die genutzten Felder). */
+/** Spring `Page` envelope (only the fields used). */
 @Serializable
 data class KomgaPage<T>(
     val content: List<T> = emptyList(),
@@ -72,7 +72,7 @@ data class PageDto(
     val height: Int? = null,
 )
 
-/** Request-Body für PATCH read-progress. */
+/** Request body for PATCH read-progress. */
 @Serializable
 data class ReadProgressUpdateDto(
     val page: Int,

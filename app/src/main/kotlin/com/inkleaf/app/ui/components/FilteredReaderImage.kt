@@ -16,19 +16,19 @@ import com.inkleaf.domain.color.applyPixelPipeline
 import com.inkleaf.domain.model.ColorProfile
 
 /**
- * Aktives Profil für den Reader-Pfad. Wird in MainActivity bereitgestellt. Cover lesen weiter
- * [LocalImageFilter] (nur GPU-Matrix); Reader-Wrapper lesen DIESES, um die volle Pixel-Pipeline
- * zu entscheiden.
+ * Active Profile for the Reader-Path. Becomes in MainActivity provided. Cover read further
+ * [LocalImageFilter] (only GPU-Matrix); Reader-Wrapper read THIS, to the full Pixel-Pipeline
+ * to decide.
  */
 val LocalColorProfile = staticCompositionLocalOf { ColorProfile.OFF }
 
 /**
- * Coil-`AsyncImage` für **Reader-Seiten**. Wenn das aktive Profil [ColorProfile.needsPixelPipeline]
- * verlangt, läuft die volle Pixel-Pipeline als Coil-Transformation (colorFilter = null, da der
- * Kernel die lineare Stufe mitmacht). Sonst nur die billige GPU-Matrix (wie Cover).
- * [profileOverride] übersteuert das aktive Profil (Live-Vorschau im Editor).
- * [onState] meldet den Coil-Ladezustand (z. B. damit der Webtoon-Reader die Platzhalter-
- * Höhe erst nach erfolgreichem Laden auf die echte Bildhöhe freigibt).
+ * Coil-`AsyncImage` for **Reader-Pages**. If the active Profile [ColorProfile.needsPixelPipeline]
+ * requires, runs the full Pixel-Pipeline as Coil-Transformation (colorFilter = null, there the
+ * Kernel the linear Level joins). Otherwise only the cheap GPU-Matrix (how Cover).
+ * [profileOverride] overrides the active Profile (Live-Preview in Editor).
+ * [onState] reports the Coil-Loading (e.g. so the Webtoon-Reader the Placeholder-
+ * Height only after successful Load on the real Picture releases).
  */
 @Composable
 fun FilteredReaderAsyncImage(
@@ -51,9 +51,9 @@ fun FilteredReaderAsyncImage(
 }
 
 /**
- * Compose-`Image` für **MuPDF-Reader-Seiten** (EPUB/PDF). Verarbeitet das Bitmap pixelweise,
- * wenn das aktive Profil es verlangt; sonst GPU-Matrix. Verarbeitung ist auf (Bitmap, Profil)
- * gemerkt — kein Neurechnen pro Recomposition.
+ * Compose-`Image` for **MuPDF-Reader-Pages** (EPUB/PDF). Processed the Bitmap pixel-by-pixel,
+ * if the active Profile it requires; otherwise GPU-Matrix. Processing is on (Bitmap, Profile)
+ * remembered  -  no Recalculate per Recomposition.
  */
 @Composable
 fun FilteredReaderImage(

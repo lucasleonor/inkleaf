@@ -63,16 +63,16 @@ import com.inkleaf.domain.model.DitherMode
 
 private const val STEP = 0.05f
 
-/** Feste Breite der Pfeil-Slots links/rechts — symmetrisch, damit das Cover exakt zentriert bleibt. */
+/** Feste Wide the Arrow-Slots links/right  -  symmetric, so the Cover exact centered remains. */
 private val NAV_SLOT = 56.dp
 
-/** Höhe der Dropdown-Selektor-Zeile = Höhe des „＋"-Buttons daneben (gleiche Zeile → gleiche Höhe). */
+/** Height the Dropdown-Selector-Row = Height the "＋"-Buttons next (same Row → same Height). */
 private val SELECTOR_HEIGHT = 44.dp
 
 /**
- * Farbfilter-Sektion im Master-Detail-Settings-Host (kein eigenes Scaffold — der Host liefert
- * Titel + Scroll). Reihenfolge: zentrierte Vorschau → Profil-Selektor (Dropdown + Anlegen-Button)
- * → Editor. Der Editor öffnet sich nur über das Zahnrad bzw. „Neues Profil", nicht beim Auswählen.
+ * Color-Section in Master-Detail-Settings-Host (no own Scaffold  -  the Host provides
+ * Title + Scroll). Order: centered Preview → Profile-Selector (Dropdown + Create-Button)
+ * → Editor. The Editor opens itself only over the Gear or "New Profile", not at Select.
  */
 @Composable
 fun ColorFilterSettingsContent(
@@ -94,7 +94,7 @@ fun ColorFilterSettingsContent(
     var profilesExpanded by remember { mutableStateOf(false) }
     var selectorSize by remember { mutableStateOf(IntSize.Zero) }
 
-    // Zentrierte Vorschau: Cover mittig, Icon-Pfeile in symmetrischen festen Slots daneben.
+    // Centered Preview: Cover centered, Icon-Arrows in symmetric fixed Slots next.
     val previewProfile = edit?.let {
         ColorProfile(
             id = it.baseProfileId, name = it.name,
@@ -105,7 +105,7 @@ fun ColorFilterSettingsContent(
         )
     } ?: active
 
-    // Vorschau-Cover — bleibt oben gepinnt (scrollt nicht mit den Reglern weg).
+    // Preview-Cover  -  remains top pinned (scrolls not with the Sliders way).
     val cover: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -119,8 +119,8 @@ fun ColorFilterSettingsContent(
                     }
                 }
             }
-            // Fester, gerahmter Platzhalter — sofort sichtbar, bevor das Bild lädt; das Bild füllt ihn
-            // anschließend (kein Layout-Sprung, analog zu den Cover-Kacheln im Grid). Wichtig auf E-Ink.
+            // Fester, framed Placeholder  -  immediately visible, before the Picture loads; the Picture fills him
+            // subsequently (no Layout-Sprung, analog to the Cover-Tiles in Grid). Important on E-Ink.
             Box(
                 Modifier
                     .height(240.dp)
@@ -151,16 +151,16 @@ fun ColorFilterSettingsContent(
         }
     }
 
-    // Profil-Selektor + Editor — kann lang werden, deshalb der scrollbare Teil.
+    // Profile selector + editor  -  can be long, therefore the scrollable part.
     val controls: @Composable () -> Unit = {
-        // Profil-Selektor (zwischen Vorschau und Editor): aufklappbares Dropdown + Anlegen-Button rechts.
+        // Profile-Selector (between Preview and Editor): collapsible Dropdown + Create-Button right.
         SettingsGroup(s.colorFilterProfiles, query) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                // Selektor (collapsed); die aufgeklappte Liste liegt als Popup DARÜBER (kein Layout-Shift).
+                // Selector (collapsed); the collapsed List lies as Popup ABOUT (no Layout-Shift).
                 Box(modifier = Modifier.weight(1f).onGloballyPositioned { selectorSize = it.size }) {
                     Row(
                         modifier = Modifier
@@ -182,7 +182,7 @@ fun ColorFilterSettingsContent(
                     if (profilesExpanded) {
                         Popup(
                             alignment = Alignment.TopStart,
-                            // direkt unter den Selektor; überlappt den Inhalt darunter statt ihn zu schieben.
+                            // direct under the Selector; overlaps the Content below instead him to push.
                             offset = IntOffset(0, selectorSize.height),
                             onDismissRequest = { profilesExpanded = false },
                             properties = PopupProperties(focusable = true),
@@ -199,8 +199,8 @@ fun ColorFilterSettingsContent(
                                         ProfileRow(
                                             name = profile.name,
                                             selected = profile.id == active.id,
-                                            // Plugin-Profile (pluginPackage != null) sind gesperrt wie Built-ins —
-                                            // kein Editieren/Löschen im Farbfilter; Verwaltung läuft über den Plugin-Tab.
+                                            // Plugin-Profile (pluginPackage != null) are locked how Built-into  - 
+                                            // no Edit/Delete in Color; Management runs over the Plugin-Tab.
                                             editable = !profile.builtIn && profile.pluginPackage == null,
                                             onInfo = { infoProfile = profile },
                                             onEdit = {
@@ -209,7 +209,7 @@ fun ColorFilterSettingsContent(
                                                 profilesExpanded = false
                                             },
                                             onSelect = {
-                                                // Auswählen aktiviert nur — der Editor öffnet erst übers Zahnrad.
+                                                // Select activated only  -  the Editor opens only over Gear.
                                                 viewModel.setActive(profile.id)
                                                 viewModel.cancelEdit()
                                                 profilesExpanded = false
@@ -221,7 +221,7 @@ fun ColorFilterSettingsContent(
                         }
                     }
                 }
-                // Eigenständiger „Neues Profil"-Button rechts, oben ausgerichtet.
+                // Independent "New Profile"-Button right, top aligned.
                 Box(
                     modifier = Modifier
                         .height(SELECTOR_HEIGHT)
@@ -236,7 +236,7 @@ fun ColorFilterSettingsContent(
             }
         }
 
-        // Editor (Adjust) — erscheint nur beim Anlegen oder über das Zahnrad. Eng gestellt.
+        // Editor (Adjust)  -  appears only at Create or over the Gear. Eng put.
         edit?.takeIf { !it.builtIn }?.let { e ->
             val isNewDraft = e.baseProfileId == 0L
             Column(verticalArrangement = Arrangement.spacedBy(EinkTokens.sectionGap)) {
@@ -281,14 +281,14 @@ fun ColorFilterSettingsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                // Aktionen mittig, als umrandete Buttons.
+                // Actions centered, as bordered Buttons.
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) {
-                    // Konvention: sekundäre Aktion (Abbrechen/Löschen) links, primäre (Speichern/Aktualisieren) rechts.
+                    // Convention: secondary Action (Cancel/Delete) links, primary (Save/Update) right.
                     if (isNewDraft) {
-                        // Abbrechen: Editor verbergen, Entwurf verwerfen — das aktive Profil bleibt.
+                        // Cancel: Editor hide, Draft discard  -  the active Profile remains.
                         EinkOutlinedButton(onClick = { viewModel.cancelEdit() }) { Text(s.cancel) }
                         Button(onClick = { newName = ""; showSaveDialog = true }) { Text(s.save) }
                     } else {
@@ -302,13 +302,13 @@ fun ColorFilterSettingsContent(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxHeight == Dp.Infinity) {
-            // Unbegrenzte Höhe (Phone-Accordion in der Scroll-Liste): einfacher Stapel.
+            // Unlimited Height (Phone-Accordion in the Scroll-List): easier Stack.
             Column(verticalArrangement = Arrangement.spacedBy(EinkTokens.sectionGap)) {
                 cover()
                 controls()
             }
         } else {
-            // Begrenzte Höhe (Master-Detail): Cover oben gepinnt, nur die Regler scrollen.
+            // Limited Height (Master-Detail): Cover top pinned, only the Slider scroll.
             Column(Modifier.fillMaxSize()) {
                 cover()
                 Spacer(Modifier.height(EinkTokens.sectionGap))
@@ -340,7 +340,7 @@ fun ColorFilterSettingsContent(
         }
     }
 
-    // Read-only-Werteansicht (auch für gesperrte Presets wie Go-7), nur X zum Schließen.
+    // Read-only-Value (also for locked Presets how Go-7), only X to Close.
     infoProfile?.let { p ->
         EinkInfoDialog(title = p.name, onDismiss = { infoProfile = null }, closeLabel = s.close) {
             InfoValueRow(s.colorFilterSaturation, format(p.saturation))
@@ -362,7 +362,7 @@ fun ColorFilterSettingsContent(
         }
     }
 
-    // Read-only-Erklärung zu Dithering + den Modi (über das Info-Icon der Dither-Zeile).
+    // Read-only-Explanation to Dithering + the Modi (over the Info-Icon the Dither-Row).
     if (showDitherInfo) {
         EinkInfoDialog(title = s.colorFilterDither, onDismiss = { showDitherInfo = false }, closeLabel = s.close) {
             Text(s.colorFilterDitherAbout, style = MaterialTheme.typography.bodyMedium)
@@ -380,7 +380,7 @@ fun ColorFilterSettingsContent(
     }
 }
 
-/** Ein Modus-Block im Dither-Info-Modal: fetter Name + Beschreibung. */
+/** A Mode-Block in Dither-Info-Modal: fetter Name + Description. */
 @Composable
 private fun DitherModeInfo(name: String, description: String) {
     Column(Modifier.padding(bottom = 10.dp)) {
@@ -389,7 +389,7 @@ private fun DitherModeInfo(name: String, description: String) {
     }
 }
 
-/** Kompakte Profil-Zeile (≈40 dp). Zahnrad öffnet den Editor (nur editierbare Profile), Tippen wählt nur aus. */
+/** Compact Profile-Row (≈40 dp). Gear opens the Editor (only editable Profile), Tap selects only out. */
 @Composable
 private fun ProfileRow(
     name: String,
@@ -431,7 +431,7 @@ private fun InfoValueRow(label: String, value: String) {
 private fun format(v: Float): String =
     java.util.Locale.US.let { "%.2f".format(it, v) }.trimEnd('0').trimEnd('.')
 
-/** Dither-Auswahl als drei umrandete Segmente (Aus / Floyd-Steinberg / Ordered) — E-Ink-flach. */
+/** Dither-Selection as three bordered Segments (Out / Floyd-Steinberg / Ordered)  -  E-Ink-flat. */
 @Composable
 private fun DitherSelectorRow(
     selected: DitherMode,

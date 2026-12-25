@@ -25,10 +25,10 @@ import kotlinx.coroutines.delay
 import java.util.Date
 
 /**
- * Ersetzt den (jetzt überflüssigen) TopBar-Titel der Top-Level-Tabs: kompakter
- * vertikaler Block — **Uhrzeit oben, Akkustand unten**. Kompakt gehalten
- * (≤ 50 dp), damit er nicht höher als die übrigen TopBar-Elemente (Suchzeile) ist.
- * Vorher kam diese Info aus der System-Statusleiste, die im Vollbild ausgeblendet ist.
+ * Replaces the (now superfluous) Top-Title the Top-Level-Tabs: compact
+ * vertical Block  -  **Time top, Battery bottom**. Compact held
+ * (≤ 50 dp), so it not higher as the remaining Top-Elements (Search) is.
+ * Before came this Info out the System-Status, the in Fullscreen hidden are.
  */
 @Composable
 fun StatusCluster(modifier: Modifier = Modifier) {
@@ -36,7 +36,7 @@ fun StatusCluster(modifier: Modifier = Modifier) {
     var time by remember { mutableStateOf(currentTime(ctx)) }
     var battery by remember { mutableIntStateOf(batteryPercent(ctx)) }
 
-    // Minütlich aktualisieren — auf E-Ink reicht das, kein BroadcastReceiver-Lifecycle nötig.
+    // Every update  -  on E-Ink suffices the, no BroadcastReceiver-Life necessary.
     LaunchedEffect(Unit) {
         while (true) {
             time = currentTime(ctx)
@@ -45,8 +45,8 @@ fun StatusCluster(modifier: Modifier = Modifier) {
         }
     }
 
-    // ~25% größer als die Material-Label-Styles für bessere E-Ink-Lesbarkeit (Gewicht kommt
-    // aus der SemiBold-EinkTypography).
+    // ~25% larger as the Material-Label-Styles for better E-Ink-Readability (Weight comes
+    // out the SemiBold-EinkTypography).
     val timeStyle = MaterialTheme.typography.labelMedium.let {
         it.copy(fontSize = it.fontSize * 1.25f, lineHeight = it.lineHeight * 1.25f)
     }
@@ -56,7 +56,7 @@ fun StatusCluster(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.heightIn(max = 50.dp),
         verticalArrangement = Arrangement.Center,
-        // Uhrzeit mittig über dem Akku-Prozentwert → symmetrischer Block.
+        // Time centered over the Battery-Percentage → symmetric Block.
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(time, style = timeStyle, maxLines = 1)

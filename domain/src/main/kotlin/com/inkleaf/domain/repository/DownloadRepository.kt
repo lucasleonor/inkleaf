@@ -10,14 +10,14 @@ data class DownloadedBook(
     val format: String,
     val localPath: String,
     val totalPages: Int,
-    /** Serien-Metadaten für Offline-Browsing (ohne Server keine andere Quelle). */
+    /** Series metadata for offline browsing (without a server there is no other source). */
     val seriesTitle: String = "",
     val seriesCoverUrl: String? = null,
-    /** Band-Nummer (wie von der Quelle geliefert) — für die korrekte Offline-Sortierung der Bände
-     *  statt nach dem Titel-String. `null` = unbekannt (ältere Downloads), dann Titel-Fallback. */
+    /** Volume number (as delivered by the source) — for correct offline sorting of volumes
+     *  instead of by title string. `null` = unknown (older downloads), then title fallback. */
     val number: String? = null,
-    /** Reichhaltige Serien-Metadaten für die Offline-Detailseite (ohne Server nicht abfragbar) —
-     *  redundant je Band gespeichert wie [seriesTitle]/[seriesCoverUrl]. */
+    /** Rich series metadata for the offline detail page (not queryable without a server) —
+     *  stored redundantly per volume like [seriesTitle]/[seriesCoverUrl]. */
     val seriesSummary: String? = null,
     val seriesStatus: String? = null,
     val seriesGenres: List<String> = emptyList(),

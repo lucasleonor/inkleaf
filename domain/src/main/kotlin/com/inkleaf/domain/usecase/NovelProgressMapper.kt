@@ -4,22 +4,22 @@ import com.inkleaf.domain.model.ReadProgress
 import kotlin.math.roundToInt
 
 /**
- * Reiner Mapper zwischen dem geräteunabhängigen Roman-Leseanteil (0.0..1.0) und dem
- * Server-Sync- bzw. Wiederaufnahme-Modell.
+ * Pure mapper between the device-independent novel reading share (0.0..1.0) and the
+ * server sync / resume model.
  *
- * Roman-Layouts sind reflowt: die „Seite" hängt vom Viewport und der Typografie ab,
- * taugt also NICHT als geräteübergreifender Sync-Wert. Lokal ist der crengine-Xpointer
- * (Anker) die exakte Wahrheit; zu Komga wird nur der grobe Anteil als Prozent gesynct.
- * Komgas REST-Fortschritt ist seiten-basiert ([ReadProgress.page]/[ReadProgress.totalPages]),
- * darum wird der Anteil auf ein festes Prozent-Raster abgebildet, sodass
- * `page / totalPages == fraction` gilt (= totalProgression in Prozent).
+ * Novel layouts are reflowed: the "page" depends on the viewport and typography,
+ * so it is NOT suitable as a cross-device sync value. Locally the crengine xpointer
+ * (anchor) is the exact truth; to Komga only the coarse share is synced as percent.
+ * Komga's REST progress is page-based ([ReadProgress.page]/[ReadProgress.totalPages]),
+ * so the share is mapped onto a fixed percent grid, such that
+ * `page / totalPages == fraction` applies (= totalProgression in percent).
  */
 class NovelProgressMapper {
 
     /**
-     * Bildet den Leseanteil [fraction] (0.0..1.0) auf einen [ReadProgress] mit dem
-     * Prozent-Raster ab: [ReadProgress.totalPages] = 100, [ReadProgress.page] = Prozent
-     * (1-basiert, weil Komga-Seiten bei 1 beginnen). 100 % gilt als abgeschlossen.
+     * Maps the reading share [fraction] (0.0..1.0) to a [ReadProgress] with the
+     * percent grid: [ReadProgress.totalPages] = 100, [ReadProgress.page] = percent
+     * (1-based, because Komga pages start at 1). 100 % counts as completed.
      */
     fun toReadProgress(fraction: Float): ReadProgress {
         val clamped = fraction.coerceIn(0f, 1f)
@@ -34,15 +34,15 @@ class NovelProgressMapper {
     }
 
     /**
-     * Grober Wiederaufnahme-Anteil als Fallback. Liegt lokal ein [anchor] (Xpointer) vor,
-     * nutzt der Aufrufer die EXAKTE `seekToAnchor`-Position und ruft dies nicht auf; ohne
-     * Anker bleibt nur der über % rekonstruierte [fraction] (`seekToProgress`).
+     * Coarse resume share as fallback. If a local [anchor] (xpointer) exists,
+     * the caller uses the EXACT `seekToAnchor` position and does not call this; without
+     * an anchor only the %-reconstructed [fraction] remains (`seekToProgress`).
      */
     fun resumeFraction(anchor: String?, fraction: Float): Float =
         fraction.coerceIn(0f, 1f)
 
     private companion object {
-        /** Prozent-Raster: 100 Schritte → page == Prozent, totalPages == 100. */
+        /** Percent grid: 100 steps → page == percent, totalPages == 100. */
         const val PERCENT_SCALE = 100
     }
 }

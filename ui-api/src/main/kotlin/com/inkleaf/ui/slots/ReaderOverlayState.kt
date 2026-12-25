@@ -4,14 +4,14 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 
 /**
- * Capability-Surface der toggle­baren Reader-Chrome-Menüleiste: Titel + Navigations-/Shortcut-
- * Callbacks ([onBack] · [onHome] · [onSettings]) + die reader-spezifischen [actions]
- * (Inhaltsverzeichnis, Suche, Typografie, …). Ein [OverlaySlot]-Pack arrangiert daraus die Leiste.
+ * Capability surface of the toggleable reader chrome menu bar: title + navigation/shortcut
+ * callbacks ([onBack] · [onHome] · [onSettings]) + the reader-specific [actions]
+ * (table of contents, search, typography, …). An [OverlaySlot] pack arranges the bar from these.
  *
- * **Bewusst kein `visible`-Flag:** die Sichtbarkeit (chromeVisible) **und** der E-Ink-Scrim
- * (`readerOverlayScrim`) sind **host-erzwungen** (das `ReaderScaffold` rendert die Leiste nur bei
- * `chromeVisible`) — nicht Teil dieser Surface. So bleibt sie sauber und konsistent mit den anderen
- * Slot-Surfaces (kein Layout-/Zustands-Flag in der Surface).
+ * **Deliberately no `visible` flag:** the visibility (chromeVisible) **and** the E-Ink scrim
+ * (`readerOverlayScrim`) are **host-enforced** (`ReaderScaffold` renders the bar only when
+ * `chromeVisible`) — not part of this surface. So it stays clean and consistent with the other
+ * slot surfaces (no layout/state flag in the surface).
  */
 data class ReaderOverlayState(
     val title: String,

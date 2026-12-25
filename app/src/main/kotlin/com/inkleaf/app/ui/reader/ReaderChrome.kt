@@ -45,27 +45,27 @@ import kotlinx.coroutines.delay
 import java.time.LocalTime
 
 /**
- * Hintergrund-Farbe für die toggle­baren Reader-Overlays (Top-Menüleiste, einfacher
- * Status-Fuß, Tap-Zonen-Chips). Über [LocalEinkMode] gegatet
- * (`animation-gating`/`eink-design-language`): Auf E-Ink **deckend** (hart, kein
- * Durchscheinen — ruhiger, ghosting-arm), auf Smartphone mit [transparentAlpha]
- * durchscheinend, damit der Inhalt sichtbar bleibt.
+ * Background-Color for the toggle­bare Reader-Overlays (Top-Menu, easier
+ * Status-Footer, Tap-Zones-Chips). Over [LocalEinkMode] gated
+ * (`animation-gating`/`eink-design-language`): On E-Ink **opaque** (hard, no
+ * Show  -  calmer, ghosting-arm), on Smartphone with [transparentAlpha]
+ * translucent, so the Content visible remains.
  */
 @Composable
 fun readerOverlayScrim(base: Color, transparentAlpha: Float): Color =
     if (LocalEinkMode.current) base else base.copy(alpha = transparentAlpha)
 
 /**
- * Default-Onyx-Renderer der Reader-Chrome-Menüleiste, die **über** dem Inhalt schwebt (kein Reflow).
- * Zurück-Button links; rechts zuerst die reader-spezifischen [ReaderOverlayState.actions]
- * (Inhaltsverzeichnis, Suche, Typografie, …), dann die **geteilten** Shortcuts
- * [ReaderOverlayState.onHome] (Bibliothek) und [ReaderOverlayState.onSettings] (Einstellungen) ganz
- * rechts. Die geteilten Buttons leben hier an genau **einer** Stelle
- * (`shared-structure-before-variants`) — kein Reader baut sie selbst.
+ * Default-Onyx-Renderer the Reader-Chrome-Menu, the **over** the Content floats (no Reflow).
+ * Back-Button links; right first the reader-specific [ReaderOverlayState.actions]
+ * (Table, Search, Typography, …), then the **shared** Shortcuts
+ * [ReaderOverlayState.onHome] (Library) and [ReaderOverlayState.onSettings] (Settings) quite
+ * right. The shared buttons live here in exactly one place
+ * (`shared-structure-before-variants`)  -  no Reader builds they itself.
  *
- * `BoxScope`-Extension, weil die Leiste sich per `Modifier.align(Alignment.TopCenter)` im
- * Reader-`Box` positioniert. Die Sichtbarkeit gatet der Host ([ReaderScaffold]). Hintergrund über
- * [readerOverlayScrim]: E-Ink deckend schwarz, Smartphone halbtransparent.
+ * `BoxScope`-Extension, because the Bar itself per `Modifier.align(Alignment.TopCenter)` in
+ * Reader-`Box` positioned. The Visibility gated the Host ([ReaderScaffold]). Background over
+ * [readerOverlayScrim]: E-Ink opaque schwarz, Smartphone semi-transparent.
  */
 @Composable
 fun BoxScope.DefaultReaderOverlay(state: ReaderOverlayState) {
@@ -80,7 +80,7 @@ fun BoxScope.DefaultReaderOverlay(state: ReaderOverlayState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = state.onBack) {
-            Icon(AppIcons.Back, contentDescription = "Zurück", tint = Color.White)
+            Icon(AppIcons.Back, contentDescription = "Back", tint = Color.White)
         }
         Text(
             text = state.title,
@@ -88,8 +88,8 @@ fun BoxScope.DefaultReaderOverlay(state: ReaderOverlayState) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
-        // Erst die reader-spezifischen Aktionen (Inhaltsverzeichnis, Suche, Typografie, …),
-        // dann die geteilten Shortcuts Home + Einstellungen ganz rechts — über alle Reader gleich.
+        // Only the reader-specific Actions (Table, Search, Typography, …),
+        // then the shared Shortcuts Home + Settings quite right  -  over all Reader same.
         state.actions(this)
         IconButton(onClick = state.onHome) {
             Icon(
@@ -111,11 +111,11 @@ fun BoxScope.DefaultReaderOverlay(state: ReaderOverlayState) {
 }
 
 /**
- * Einfacher toggle­barer Status-Fuß (Seite X / N) für Paged/Webtoon/Epub. Schwebt am
- * unteren Rand, Hintergrund über [readerOverlayScrim] (E-Ink deckend).
+ * Easier toggle­barer Status-Footer (Page X / N) for Paged/Webtoon/Epub. Floats am
+ * lower Rand, Background over [readerOverlayScrim] (E-Ink opaque).
  *
- * [dark] = `true` für Reader mit schwarzem Hintergrund (schwarze Leiste, weiße Schrift),
- * `false` für helle Reader (graue Leiste, schwarze Schrift).
+ * [dark] = `true` for Reader with black Background (black Bar, white Font),
+ * `false` for light Reader (gray Bar, black Font).
  */
 @Composable
 fun BoxScope.ReaderStatusBar(text: String, dark: Boolean) {
@@ -133,13 +133,13 @@ fun BoxScope.ReaderStatusBar(text: String, dark: Boolean) {
 }
 
 /**
- * Dauerhafte, dünne **Info-Leiste** für den Roman-Reader — die geteilte Basis von
- * Page-Header und Page-Footer (DRY). Links [start], rechts [end], dazwischen Dehnung.
- * Eine Hairline-Trennlinie zur Inhaltsseite ([dividerOnTop] = Footer oben, Header unten).
+ * Durable, thin **Info-Bar** for the Roman-Reader  -  the shared Basis from
+ * Page-Header and Page-Footer (DRY). Links [start], right [end], in Stretch.
+ * A Hairline-Divider to Content ([dividerOnTop] = Footer top, Header bottom).
  *
- * Ersetzt den engine-eigenen crengine-Streifen durch eine E-Ink-konforme, flache Leiste
- * (weiße Fläche, schwarze Schrift, Hairline statt Schatten). Auf E-Ink deckend, auf
- * Smartphone leicht durchscheinend.
+ * Replaces the engine-own crengine-Stripe through a E-Ink-compliant, flat Bar
+ * (white Area, black Font, Hairline instead Shadow). On E-Ink opaque, on
+ * Smartphone slightly translucent.
  */
 @Composable
 fun BoxScope.ReaderInfoBar(
@@ -161,18 +161,18 @@ fun BoxScope.ReaderInfoBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (center != null) {
-                // [start] (Kapitel) links inhaltsbreit (gedeckelt, kürzt mit …), [end] (Seite) rechts
-                // inhaltsbreit; **nur** der [center] (Balken) trägt Gewicht und füllt damit die ganze
-                // Mitte zwischen den beiden Labels — so klebt der Balken nicht links, sondern sitzt
-                // mittig, und die Seitenzahl steht ganz rechts. Gap zu beiden Labels.
+                // [start] (Chapter) links content-wide (capped, shortens with …), [end] (Page) right
+                // content-wide; **only** the [center] (Bar) carries Weight and fills so the whole
+                // Center between the both Labels  -  so sticks the Bar not links, but sits
+                // centered, and the Page stands quite right. Gap to both Labels.
                 Box(Modifier.widthIn(max = LABEL_MAX)) { start() }
                 Spacer(Modifier.width(BAR_GAP))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { center() }
                 Spacer(Modifier.width(BAR_GAP))
                 end()
             } else {
-                // [start] füllt die Breite (linksbündig, kürzt mit …); [end] sitzt damit
-                // bündig am rechten Rand — mit demselben Abstand wie [start] links (BAR_INSET).
+                // [start] fills the Wide (left-aligned, shortens with …); [end] sits so
+                // aligned am right Rand  -  with same Spacing how [start] links (BAR_INSET).
                 Box(Modifier.weight(1f)) { start() }
                 end()
             }
@@ -181,13 +181,13 @@ fun BoxScope.ReaderInfoBar(
     }
 }
 
-/** Gemeinsamer horizontaler Rand-Abstand der Info-Leiste — links wie rechts identisch. */
+/** Common horizontal Rand-Spacing the Info-Bar  -  links how right identical. */
 private val BAR_INSET = 14.dp
 
-/** Abstand zwischen den Seiten-Labels und dem Fortschrittsbalken im Footer-Mittel-Slot. */
+/** Spacing between the Pages-Labels and the Progress in Footer-Mittel-Slot. */
 private val BAR_GAP = 12.dp
 
-/** Obergrenze für das linke Kapitel-Label, damit ein langer Titel den Balken nicht verdrängt. */
+/** Upper for the left Chapter-Label, so a long Title the Bar not displaced. */
 private val LABEL_MAX = 160.dp
 
 @Composable
@@ -196,9 +196,9 @@ private fun Hairline(color: Color) {
 }
 
 /**
- * Schwarze Schrift auf der weißen Info-Leiste — gemeinsamer Stil für Header-/Footer-Slots.
- * `bodyMedium` + SemiBold: einen Tick größer/dicker als der Material-Default, damit der
- * dünne Page-Header/-Footer auf E-Ink gut lesbar bleibt.
+ * Black Font on the white Info-Bar  -  common Style for Header-/Footer-Slots.
+ * `bodyMedium` + SemiBold: a Tick larger/dicker as the Material-Default, so the
+ * thin Page-Header/-Footer on E-Ink good readable remains.
  */
 @Composable
 fun ReaderInfoText(text: String, modifier: Modifier = Modifier) {
@@ -214,9 +214,9 @@ fun ReaderInfoText(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Aktuelle Uhrzeit als `HH:mm`, die sich minütlich aktualisiert (für den Page-Header
- * rechts, wie der frühere crengine-Streifen). Aktualisiert genau zum Minutenwechsel,
- * damit auf E-Ink höchstens ein Refresh pro Minute anfällt.
+ * Current Time as `HH:mm`, the itself every updates (for the Page-Header
+ * right, how the earlier crengine-Stripe). Updates exact to Minute,
+ * so on E-Ink at a Refresh per Minute arises.
  */
 @Composable
 fun rememberClockText(): String {
@@ -235,13 +235,13 @@ private fun currentHourMinute(): String =
     LocalTime.now().let { "%02d:%02d".format(it.hour, it.minute) }
 
 /**
- * Kompakte Tap-Zonen-Hints im eink-ui-Look (`komga-eink-ui`): je ein **kleiner Chip**
- * (weiße Fläche, schwarzer Rahmen, Pfeil über Label) mittig am linken/rechten Rand —
- * **nicht** das ganze Drittel überdeckend. Zeigt die Blätter-Richtung + Letzte/Nächste
- * Seite. Wird nur bei sichtbarem Chrome eingeblendet.
+ * Compact Tap-Zones-Hints in eink-ui-Look (`komga-eink-ui`): je a **smaller Chip**
+ * (white Area, black Frame, Arrow over Label) centered am left/right Rand  - 
+ * **not** the whole Third covering. Shows the Leaves-Direction + Last/Next
+ * Page. Becomes only at visible Chrome faded.
  *
- * **Nicht interaktiv** (kein `pointerInput`): die darunterliegenden Tap-Zonen des
- * [ReaderScaffold] bleiben aktiv — die Chips sind reine Orientierung.
+ * **Not interactive** (no `pointerInput`): the lying Tap-Zones the
+ * [ReaderScaffold] stay active  -  the Chips are pure Orientation.
  */
 @Composable
 fun BoxScope.ReaderTapZoneHints() {
@@ -260,8 +260,8 @@ fun BoxScope.ReaderTapZoneHints() {
 
 @Composable
 private fun TapZoneChip(modifier: Modifier, icon: ImageVector, label: String) {
-    // Schwarz mit weißer Schrift wie das Top-Overlay, über [readerOverlayScrim]
-    // geräteklassen-gegatet (E-Ink deckend, Smartphone durchscheinend).
+    // Schwarz with whiter Font how the Top-Overlay, over [readerOverlayScrim]
+    // device-gated (E-Ink opaque, Smartphone translucent).
     Column(
         modifier = modifier
             .background(readerOverlayScrim(Color.Black, 0.6f), RoundedCornerShape(EinkTokens.tileRadius))
@@ -280,11 +280,11 @@ private fun TapZoneChip(modifier: Modifier, icon: ImageVector, label: String) {
 }
 
 /**
- * Kurzer Start-Hinweis oben mittig, der beim Öffnen jedes Readers daran erinnert, dass
- * die Menüleiste per Tipp in die Mitte ein-/ausgeblendet wird. Verschwindet nach ~1,5 s.
+ * Short Start-Hint top centered, the at Open each Readers thereof remembers, that
+ * the Menu per Tip in the Center a-/hidden becomes. Disappears after ~1,5 s.
  *
- * Animation über [LocalEinkMode] gegatet (`animation-gating`): Smartphone blendet per
- * Fade ein/aus, E-Ink schaltet **sofort** (kein Ghosting durch animiertes Verblassen).
+ * Animation over [LocalEinkMode] gated (`animation-gating`): Smartphone hides per
+ * Fade a/out, E-Ink switches **immediately** (no Ghosting through animated Fade).
  */
 @Composable
 fun BoxScope.ReaderStartHint(text: String, visible: Boolean) {
@@ -310,9 +310,9 @@ fun BoxScope.ReaderStartHint(text: String, visible: Boolean) {
 }
 
 /**
- * Standard-Aktions-Icon, das zwischen den Lesemodi umschaltet — von allen Readern
- * im Overlay rechts genutzt. Hält das identische [AppIcons.ReaderMode]-Glyph an
- * einer Stelle. Callers that need a visually distinct action (e.g. the spread toggle,
+ * Standard action icon that switches between reading modes  -  used by all readers
+ * in the overlay on the right. Holds the identical [AppIcons.ReaderMode] glyph at
+ * one place. Callers that need a visually distinct action (e.g. the spread toggle,
  * which must not render the same glyph as the mode toggle on the icon-only e-ink
  * chrome) pass their own [icon].
  */

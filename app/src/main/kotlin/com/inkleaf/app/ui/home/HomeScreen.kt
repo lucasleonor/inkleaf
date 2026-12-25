@@ -91,9 +91,9 @@ private const val TAB_PLUGINS = 3
 private const val TAB_SETTINGS = 4
 
 /**
- * App-Gerüst mit Onyx-Bottom-Menubar und persistenter Suchzeile in der TopBar.
- * Die Suche durchsucht standardmäßig die Bibliothek (Ergebnisse erscheinen dort);
- * auf dem Einstellungs-Tab durchsucht sie stattdessen die Einstellungen.
+ * App-Scaffold with Onyx-Bottom-Menubar and persistent Search in the Top.
+ * The Search searches by the Library (Results appear there);
+ * on the Settings-Tab searches they instead the Settings.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,12 +118,12 @@ fun HomeScreen(
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var showCreateGroup by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
-    // Collections-Tab: Liste ⇄ Detail als interner Zustand (hochgezogen, damit die TopBar-Aktionen
-    // wissen, ob die Liste oder ein Detail sichtbar ist).
+    // Collections-Tab: List ⇄ Detail as internal State (raised, so the Top-Actions
+    // know, whether the List or a Detail visible is).
     var openCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val libraryVm: LibraryViewModel = hiltViewModel()
-    // Dieselbe VM-Instanz wie in den Tab-Screens (gemeinsamer NavBackStackEntry) — die TopBar
-    // liest/setzt den persistierten Ansichtsmodus, die Screens rendern danach.
+    // Same VM-Instance how in the Tab-Screens (common NavBackStackEntry)  -  the Top
+    // liest/sets the persisted View, the Screens render after.
     val groupsVm: com.inkleaf.app.ui.groups.GroupsViewModel = hiltViewModel()
     val collectionsVm: com.inkleaf.app.ui.collections.CollectionsViewModel = hiltViewModel()
     val pluginsVm: com.inkleaf.app.ui.plugins.PluginsViewModel = hiltViewModel()
@@ -131,12 +131,12 @@ fun HomeScreen(
     val updateVm: AppUpdateViewModel = hiltViewModel()
     val updateState by updateVm.state.collectAsState()
     val releaseNotes by updateVm.releaseNotes.collectAsState()
-    // App start: check for updates + check whether one was just installed (→ "what's new" notes).
+    // App start: check for updates + check whether one what just installed (→ "what's new" notes).
     LaunchedEffect(Unit) {
         updateVm.check()
         updateVm.checkJustUpdated()
     }
-    // Start banner: shows the update message for 4s as soon as an update is found — exactly ONCE per
+    // Start banner: shows the update message for 4s as soon as an update is found  -  exactly ONCE per
     // process (rememberSaveable survives rotation). E-Ink: appears/disappears instantly (no fade).
     var bannerShown by rememberSaveable { mutableStateOf(false) }
     var bannerVisible by remember { mutableStateOf(false) }
@@ -157,7 +157,7 @@ fun HomeScreen(
     val collectionsViewMode = tileViewModeOf(collectionsVm.viewMode.collectAsState().value, TileViewMode.LARGE_TILE)
 
     // Sync/reload buttons spin while their work runs (min-duration latch in each VM so even an
-    // instant/offline sync shows a turn — a conflated true→false pulse never animates on E-Ink).
+    // instant/offline sync shows a turn  -  a conflated true→false pulse never animates on E-Ink).
     val libraryRefreshing by libraryVm.refreshing.collectAsState()
     val collectionsSyncing by collectionsVm.syncing.collectAsState()
     val pluginsReloading by pluginsVm.reloading.collectAsState()
@@ -166,12 +166,12 @@ fun HomeScreen(
 
     fun submitSearch() {
         submitted = query
-        // Medien-Suche zeigt ihre Treffer in der Bibliothek — dorthin wechseln.
+        // Media-Search shows their Hit in the Library  -  there switch.
         if (!onSettingsTab) selected = TAB_LIBRARY
     }
 
-    // Geteilte Such-Capability — auf allen Tabs gleich (Placeholder/Clear je Tab variiert), genau wie
-    // der bisherige eine HomeHeaderState in der TopBar. Wird in jeden Tab-Header eingesetzt.
+    // Shared Such-Capability  -  on allen Tabs same (Placeholder/Clear je Tab varies), exact how
+    // the previous a HomeHeaderState in the Top. Becomes in every Tab-Header used.
     val sharedSearch = HomeHeaderSearch(
         query = query,
         onQueryChange = {
@@ -251,7 +251,7 @@ fun HomeScreen(
         },
     )
 
-    // Sammlungen-Liste: „+" (neue Sammlung) + rotierender Ansichts-Button + manueller Voll-Sync.
+    // Collections-List: "+" (new Collection) + rotating View-Button + manual Full-Sync.
     val collectionsHeader = headerOf(
         title = s.collections,
         actions = {
@@ -265,8 +265,8 @@ fun HomeScreen(
                 tileLabel = s.viewTile,
                 largeTileLabel = s.viewLargeTile,
             )
-            // Ganz rechts: manueller bidirektionaler Sync (push + pull) — dieselbe
-            // Refresh-Mechanik wie der Bibliotheks-Reload, ruft den Voll-Sync.
+            // Quite right: manual bidirectional Sync (push + pull)  -  same
+            // Refresh-Mechanism how the Library-Reload, calls the Full-Sync.
             SyncIconButton(
                 onClick = { collectionsVm.syncNow() },
                 syncing = collectionsSyncing,
@@ -275,7 +275,7 @@ fun HomeScreen(
         },
     )
 
-    // Bibliotheken: „+" (neue Bibliothek) + rotierender Ansichts-Button.
+    // Libraries: "+" (new Library) + rotating View-Button.
     val groupsHeader = headerOf(
         title = s.tabGroups,
         actions = {
@@ -292,7 +292,7 @@ fun HomeScreen(
         },
     )
 
-    // Plugins: „+" (externe Repos verwalten/hinzufügen) + manueller Reload (Repo-Fetch + Re-Scan).
+    // Plugins: "+" (manage/add external repos) + manual reload (repo fetch + re-scan).
     val pluginsHeader = headerOf(
         title = s.navPlugins,
         filter = HomeHeaderFilter(
@@ -325,8 +325,8 @@ fun HomeScreen(
 
     val settingsHeader = headerOf(title = s.settingsTitle)
 
-    // Im Sammlungs-Detail liefert CollectionDetailScreen seine EIGENE TopBar (Titel/Suche +
-    // Aktionen) → die COLLECTIONS-Destination bekommt dort header = null (kein Shell-Header).
+    // In Collection-Detail provides CollectionDetailScreen his OWN Top (Title/Search +
+    // Actions) → the COLLECTIONS-Destination gets there header = null (no Shell-Header).
     val collectionDetailOpen = openCollectionId != null
 
     val destinations = listOf(
@@ -411,7 +411,7 @@ fun HomeScreen(
         ),
     )
 
-    // Tab-Wechsel: Index setzen + Such-/Filter-/Dialog-Zustand zurücksetzen (unverändert übernommen).
+    // Tab-Switch: Index set + Such-/Filter-/Dialog-State reset (unchanged taken).
     fun selectTab(idx: Int) {
         selected = idx
         query = ""
@@ -428,15 +428,15 @@ fun HomeScreen(
         requestedSettingsSection = null
     }
 
-    // Form-Faktor wählt das Skelett (compact → Drawer-Deskriptor, sonst Bottom-Bar-Deskriptor);
-    // orthogonal zur Geräteklasse (die das Theme wählt). Die DeclarativeShell ordnet DIESELBE AppShellState an.
-    // Der User-Override (ShellLayoutMode) schlägt die breitenbasierte Ableitung (AUTO).
+    // Form-Factor selects the Skeleton (compact → Drawer-Descriptor, otherwise Bottom-Bar-Descriptor);
+    // orthogonal to Device (the the Theme selects). The DeclarativeShell orders SAME AppShellState an.
+    // The User-Override (ShellLayoutMode) suggests the width-based Derivation (AUTO).
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val shellLayoutModeStr by settingsVm.shellLayoutMode.collectAsState()
-    // `layoutMode` statt `shellLayoutMode`, um Shadowing des Enum-Typs [ShellLayoutMode] zu vermeiden.
+    // `layoutMode` instead `shellLayoutMode`, to Shadowing the Enum-Type [ShellLayoutMode] to avoid.
     val layoutMode = runCatching { ShellLayoutMode.valueOf(shellLayoutModeStr) }.getOrDefault(ShellLayoutMode.AUTO)
-    // Externer UI-Pack (L2): ein gesetzter navStyle-Override SCHLÄGT den Form-Faktor-Default
-    // (z. B. Drawer auch auf Boox-Breite). Fehlt der Pack/navStyle → Form-Faktor-Default.
+    // External UI-Pack (L2): a set navStyle-Override SUGGESTS the Form-Factor-Default
+    // (e.g. Drawer also on Boox-Wide). Missing the Pack/navStyle → Form-Factor-Default.
     val activeUiPackId by settingsVm.activeUiPack.collectAsState()
     val uiPacks by settingsVm.availableUiPacks.collectAsState()
     val shellOverride = remember(activeUiPackId, uiPacks) {
@@ -444,7 +444,7 @@ fun HomeScreen(
     }
     val displayModeStr by settingsVm.displayMode.collectAsState()
     val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
-    // L2-UI-Pack-Override schlägt den Aurora-Default; ohne beides → Form-Faktor-Default.
+    // L2-UI-Pack-Override suggests the Aurora-Default; without both → Form-Factor-Default.
     val effectiveOverride = shellOverride ?: auroraShellOverride(displayMode)
     val pack = ShellPackRegistry.forFormFactor(
         resolveFormFactor(layoutMode, configuration.screenWidthDp),
@@ -472,14 +472,14 @@ fun HomeScreen(
             },
         ),
     )
-    // Read-only "what's new" modal, shown once after an update was installed (based on the release body).
+    // Read-only "what's new" modal, shown once after an update what installed (based on the release body).
     releaseNotes?.let { notes ->
         ReleaseNotesDialog(notes) { updateVm.dismissReleaseNotes() }
     }
 }
 
 /**
- * Start banner "Update available: vX" — flat E-Ink look (1.5px border instead of shadow), centered
+ * Start banner "Update available: vX"  -  flat E-Ink look (1.5px border instead of shadow), centered
  * under the toolbar. Tapping it ([onClick]) jumps to the update. Pure display piece; the host owns
  * visibility and the 4-second timing.
  */
@@ -503,7 +503,7 @@ private fun UpdateBanner(version: String, onClick: () -> Unit) {
 }
 
 /**
- * Read-only "what's new" modal shown once after an update was installed. Renders the GitHub release
+ * Read-only "what's new" modal shown once after an update what installed. Renders the GitHub release
  * notes (tag description). [ReleaseNotesBody] is the single swap point for richer (markdown) rendering.
  */
 @Composable
@@ -533,7 +533,7 @@ private fun ReleaseNotesBody(body: String) {
     )
 }
 
-/** Kompakter Filter-Chip im Suchfeld: aktiv gesetzter Filter (Label + ✕ zum Entfernen). Akzentfarbe = aktiv. */
+/** Compact Filter-Chip in Search: active set Filter (Label + ✕ to Remove). Accent = active. */
 @Composable
 private fun TypeFilterChip(label: String, onRemove: () -> Unit) {
     val tokens = LocalDesignTokens.current

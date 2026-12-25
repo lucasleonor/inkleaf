@@ -1,87 +1,85 @@
-# Modularer Home-Header + plugin-domain-Skill
+# Modular home header + plugin-domain skill
 
-**Datum:** 2026-06-12
-**Status:** Design (genehmigt, vor Implementierungsplan)
+**Date:** 2026-06-12
+**Status:** Design (approved, before implementation plan)
 
-## Leitidee: „UI neu, Kernlogik gleich"
+## Guiding idea: "new UI, same core logic"
 
-Modulare UI heißt: der **ganze** Header (und perspektivisch das ganze Chrome) ist von der
-Community austausch-/neu-ordbar — **aber alle Fähigkeiten, die der Header bietet** (Library-Suche,
-Plugin-Suche + Sync, Filter-Optionen, Refresh, „neu"-Aktionen) bleiben **Core-besessen**. Ein
-UI-Pack *ordnet, restyled und versteckt* diese Fähigkeiten, **implementiert sie nie neu**. Die
-Kernlogik (Suche, Sync, Filter) lebt genau einmal im Core; nur die Präsentation ist plugbar.
+Modular UI means: the **whole** header (and prospectively the whole chrome) is reorderable/replaceable by the
+community — **but all capabilities the header offers** (library search,
+plugin search + sync, filter options, refresh, "new" actions) stay **core-owned**. A
+UI pack *arranges, restyles and hides* these capabilities, it **never re-implements** them. The
+core logic (search, sync, filter) lives exactly once in the core; only the presentation is pluggable.
 
-Konkret: der Host baut eine **Capability-Surface** (`HomeHeaderState`) — einen benannten Satz von
-Fähigkeiten + Callbacks. Der `HomeHeaderSlot` (Pack) bekommt diese Surface und arrangiert sie. Wenn
-die UI-Pack-**ABI** (Phase 4 Soll) gebaut wird, ist **dieser Capability-Satz** das, was dort
-registriert wird. Heute in-tree, aber ABI-fähig designt.
+Concretely: the host builds a **capability surface** (`HomeHeaderState`) — a named set of
+capabilities + callbacks. The `HomeHeaderSlot` (pack) receives this surface and arranges it. When the
+UI-pack **ABI** (phase-4 should) is built, **this capability set** is what gets registered there. In-tree today, but designed ABI-capable.
 
-Dieses Prinzip ist nicht header-spezifisch — es ist das allgemeine Rezept, ein Subsystem plugbar zu
-machen. Deshalb gehört es zuerst in einen **`plugin-domain`-Skill**, und der Header ist sein erstes
-Vorzeige-Beispiel.
+This principle is not header-specific — it is the general recipe for making a subsystem pluggable. Therefore it
+first goes into a **`plugin-domain` skill**, and the header is its first showcase example.
 
-## Reihenfolge (iterativ, Skill als Spec)
+## Order (iterative, skill as spec)
 
-1. **`plugin-domain`-Skill schreiben** — Philosophie + Plugin-Bau + Pluggable-Subsystem-Rezept.
-2. **Header bauen** strikt nach dem Skill (Capability-Surface + `HomeHeaderSlot`).
-3. **Validierungs-Schleife mit `skill-writer`** — prüfen, ob der Header dem Skill folgt; Skill **und**
-   Header iterativ angleichen, bis beide stimmen. Der Skill ist die Spec, der Header sein Beweis.
+1. **Write the `plugin-domain` skill** — philosophy + plugin building + pluggable-subsystem recipe.
+2. **Build the header** strictly according to the skill (capability surface + `HomeHeaderSlot`).
+3. **Validation loop with `skill-writer`** — check whether the header follows the skill; iteratively align skill **and**
+   header until both match. The skill is the spec, the header its proof.
 
 ---
 
-## Deliverable A — `plugin-domain`-Skill
+## Deliverable A — `plugin-domain` skill
 
-**Ort:** `.claude/skills/plugin-domain/SKILL.md` (+ Sub-Skills bei Bedarf). Einstiegs-/Index-Skill für
-jede Arbeit an Plugins **und** an plugbaren Subsystemen.
+**Location:** `.claude/skills/plugin-domain/SKILL.md` (+ sub-skills if needed). Entry/index skill for
+every piece of work on plugins **and** on pluggable subsystems.
 
-**Inhalt (drei Säulen):**
+**Content (three pillars):**
 
-1. **Plugin-Philosophie** (verdichtet aus den bestehenden Rules, nicht dupliziert — verweist):
-   - Core bleibt · Chrome + Capabilities austauschbar (die Trennlinie aus `big-picture-and-goals.md`).
-   - Variabilität hinter Nähten (`architecture-seams.md`), Gemeinsames vor der N-ten Variante
+1. **Plugin philosophy** (condensed from the existing rules, not duplicated — reference them):
+   - Core stays · chrome + capabilities replaceable (the dividing line from `big-picture-and-goals.md`).
+   - Variability behind seams (`architecture-seams.md`), shared structure before the n-th variant
      (`shared-structure-before-variants.md`).
-   - **Deklarativ, nicht arbiträrer Compose-Code** — Pack/Plugin liefert eine *Beschreibung*, der Host
-     rendert + erzwingt E-Ink-Invarianten.
-   - ABI-Gate als zwei Ints; neue Capability = neues optionales Interface (additiv, kein Bump).
-   - Die drei Plugin-Typen + Reihenfolge: Color-Preset (data-only) → Quelle → UI/Capability (zuletzt,
-     riskant).
-   - TOFU-Signatur-Pinning, `plugin-sdk` als einziges `compileOnly`-Artefakt.
-   - **„UI neu, Kernlogik gleich"**: Pack ordnet Capabilities, implementiert sie nie neu.
+   - **Declarative, not arbitrary Compose code** — pack/plugin delivers a *description*, the host
+     renders it + enforces E-Ink invariants.
+   - ABI gate as two ints; new capability = new optional interface (additive, no bump).
+   - The three plugin types + order: colour preset (data-only) → source → UI/capability (last,
+     risky).
+   - TOFU signature pinning, `plugin-sdk` as the only `compileOnly` artifact.
+   - **"New UI, same core logic"**: pack arranges capabilities, never re-implements them.
 
-2. **Wie ein Plugin gebaut wird:** `plugin-sdk` `compileOnly` linken, Manifest-Metadata
-   (`ENTRY_CLASS`/`ABI_VERSION`/Asset-Namen), Discovery via `PluginHost`, Signatur/Fingerprint,
-   Repo-Index-Eintrag. Verweist auf das Kavita-Plugin + Color-Preset-Plugin als Referenzen.
+2. **How a plugin is built:** link `plugin-sdk` `compileOnly`, manifest metadata
+   (`ENTRY_CLASS`/`ABI_VERSION`/asset names), discovery via `PluginHost`, signature/fingerprint,
+   repo index entry. Reference the Kavita plugin + colour-preset plugin as references.
 
-3. **Rezept: ein neues Subsystem plugbar machen** (der allgemeine Kern):
-   1. **Capability-Vertrag definieren** — welche Fähigkeiten exponiert das Subsystem? Als benannter,
-      stabiler Satz (Daten + Callbacks), nicht als arbiträrer Code.
-   2. **Host besitzt die Logik** — die Fähigkeit lebt einmal im Core; der Host baut die Surface.
-   3. **Naht/Slot mit Default** — In-Tree-Slot (wie `UiSlots`), Default-Pack = mitgeliefertes Verhalten,
-      fehlender Slot → Default (nie null, analog `StubSource`).
-   4. **ABI-fähig designen** — der Capability-Satz ist so geschnitten, dass er später in die UI-Pack-ABI
-      eingefroren werden kann; E-Ink-Invarianten bleiben **host-erzwungen**, nie vom Pack.
-   5. **Pack/Plugin ordnet/liefert** — die externe Seite arrangiert/restyled, implementiert nie die Logik.
+3. **Recipe: making a new subsystem pluggable** (the general core):
+   1. **Define the capability contract** — which capabilities does the subsystem expose? As a named,
+      stable set (data + callbacks), not as arbitrary code.
+   2. **Host owns the logic** — the capability lives once in the core; the host builds the surface.
+   3. **Seam/slot with default** — in-tree slot (like `UiSlots`), default pack = shipped behavior,
+      missing slot → default (never null, analogous to `StubSource`).
+   4. **Design ABI-capable** — the capability set is cut so it can later be frozen into the UI-pack ABI;
+      E-Ink invariants stay **host-enforced**, never from the pack.
+   5. **Pack/plugin arranges/supplies** — the external side arranges/restyles, never implements the logic.
 
-**Stil:** Wie die bestehenden Skills/Rules (deutsch, echte Umlaute, `[[wikilink]]`-Bezüge,
-Soll/Ist getrennt, docs-match-code). Kein Phantom-Typ, den `grep` nicht findet.
+**Style:** like the existing skills/rules (English, `[[wikilink]]` references,
+should/actual separated, docs-match-code). No phantom type that `grep` cannot find.
 
 ---
 
-## Deliverable B — Modularer Home-Header (erstes Beispiel des Rezepts)
+## Deliverable B — Modular home header (first example of the recipe)
 
-### B.1 Capability-Surface `HomeHeaderState`
+### B.1 Capability surface `HomeHeaderState`
 
-Host-gebauter Halter (neue Datei `app/ui/home/HomeHeader.kt`), benannte Fähigkeiten:
+Host-built holder (new file `app/ui/home/HomeHeader.kt`), named capabilities:
 
 ```kotlin
-/** Die Capability-Surface des Home-Headers: Fähigkeiten + Callbacks, die der Core bereitstellt
- *  und ein HomeHeaderSlot (Pack) arrangiert — nie neu implementiert. ABI-fähig geschnitten. */
+/** The capability surface of the home header: capabilities + callbacks provided by the core
+ *  and arranged by a HomeHeaderSlot (pack) — never re-implemented. Cut ABI-capable. */
 data class HomeHeaderState(
     val status: @Composable () -> Unit,                       // Default: StatusCluster
     val search: HomeHeaderSearch,
-    val filter: HomeHeaderFilter?,                            // null = kein Filter auf diesem Tab
-    val menu: @Composable () -> Unit,                         // offener Filter-Popup (anchored) oder {}
-    val actions: @Composable RowScope.() -> Unit,            // Tab-spezifische Rechts-Aktionen
+    val filter: HomeHeaderFilter?,                            // null = no filter on this tab
+    val menu: @Composable () -> Unit,                         // open filter popup (anchored) or {}
+    val actions: @Composable RowScope.() -> Unit,            // tab-specific right-side actions
 )
 
 data class HomeHeaderSearch(
@@ -91,121 +89,121 @@ data class HomeHeaderSearch(
     val placeholder: String,
     val clearLabel: String?,
     val onClear: (() -> Unit)?,
-    val leading: (@Composable RowScope.() -> Unit)?,        // Library-Filter-Chips o. Ä.
+    val leading: (@Composable RowScope.() -> Unit)?,        // library filter chips etc.
 )
 
-/** Generischer Filter-Icon-Slot — Library UND Plugins teilen ihn (DRY). */
+/** Generic filter-icon slot — library AND plugins share it (DRY). */
 data class HomeHeaderFilter(
     val icon: ImageVector,
     val contentDescription: String,
     val onClick: () -> Unit,
-    val onAnchor: (IntOffset) -> Unit,                       // onGloballyPositioned → Anchor
+    val onAnchor: (IntOffset) -> Unit,                       // onGloballyPositioned → anchor
 )
 ```
 
-E-Ink-Invarianten sind **nicht** Teil der Surface — sie bleiben host-erzwungen über
-`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`. Ein Pack liefert nur Struktur/Anordnung.
+E-Ink invariants are **not** part of the surface — they stay host-enforced via
+`LocalDisplayBehavior`/`LocalDesignTokens`/`LocalEinkMode`. A pack supplies only structure/arrangement.
 
-### B.2 `HomeHeaderSlot` in der `UiSlots`-Naht (zweite Region nach `header`)
+### B.2 `HomeHeaderSlot` in the `UiSlots` seam (second region after `header`)
 
-In `app/ui/slots/UiSlots.kt` analog zum bestehenden `header`:
+In `app/ui/slots/UiSlots.kt`, analogous to the existing `header`:
 
 ```kotlin
 typealias HomeHeaderSlot = @Composable (state: HomeHeaderState) -> Unit
 
 data class UiSlotPack(
     val header: HeaderSlot? = null,
-    val homeHeader: HomeHeaderSlot? = null,                  // NEU
+    val homeHeader: HomeHeaderSlot? = null,                  // NEW
 )
 data class ResolvedSlots(
     val header: HeaderSlot,
-    val homeHeader: HomeHeaderSlot,                          // NEU, garantiert non-null
+    val homeHeader: HomeHeaderSlot,                          // NEW, guaranteed non-null
 )
 object UiSlots {
     fun resolve(pack: UiSlotPack) = ResolvedSlots(
         header = pack.header ?: DefaultSlots.header,
-        homeHeader = pack.homeHeader ?: DefaultSlots.homeHeader,   // NEU
+        homeHeader = pack.homeHeader ?: DefaultSlots.homeHeader,   // NEW
     )
 }
 object DefaultSlots {
-    val homeHeader: HomeHeaderSlot = { state -> DefaultHomeHeader(state) }   // NEU
+    val homeHeader: HomeHeaderSlot = { state -> DefaultHomeHeader(state) }   // NEW
 }
 ```
 
-### B.3 `DefaultHomeHeader` (das heutige Layout extrahiert)
+### B.3 `DefaultHomeHeader` (today's layout extracted)
 
-`app/ui/home/HomeHeader.kt`: rendert die Surface im heutigen Onyx-Layout — StatusCluster links ·
-zentrierte `EinkSearchBar` (mit `search.leading`) · 40dp-Filter-Icon-Slot (gefüllt wenn
-`state.filter != null`) · `state.actions` rechts · `state.menu()`. Verhaltensgleich zum heutigen
-direkten `TopAppBar`-Aufruf (kein visueller Unterschied für das Default-Pack).
+`app/ui/home/HomeHeader.kt`: renders the surface in today's Onyx layout — StatusCluster left ·
+centered `EinkSearchBar` (with `search.leading`) · 40dp filter-icon slot (filled when
+`state.filter != null`) · `state.actions` right · `state.menu()`. Behavior identical to today's
+direct `TopAppBar` call (no visual difference for the default pack).
 
-### B.4 `HomeScreen` schrumpft
+### B.4 `HomeScreen` shrinks
 
-`HomeScreen` baut pro Tab eine `HomeHeaderState` aus seinen States/VMs und ruft
-`LocalResolvedSlots.current.homeHeader(state)` im `Scaffold(topBar = …)`. Die 282-Zeilen-Funktion
-verliert den inline-TopAppBar-Block; die Tab-Logik (welche Aktionen, welcher Filter) bleibt im Host.
+`HomeScreen` builds a `HomeHeaderState` per tab from its states/VMs and calls
+`LocalResolvedSlots.current.homeHeader(state)` in the `Scaffold(topBar = …)`. The 282-line function
+loses the inline TopAppBar block; the tab logic (which actions, which filter) stays in the host.
 
-### B.5 Plugins-Filter → Icon (DRY mit Library) — die kleine Ergänzung neben dem Refactor
+### B.5 Plugins filter → icon (DRY with library) — the small addition alongside the refactor
 
-Der rotierende `PluginFilterChip` **entfällt**. Der gemeinsame 40dp-Filter-Icon-Slot (heute nur
-Library) wird über `HomeHeaderFilter` **generisch** — **Library und Plugins teilen Icon + Anchor +
-Popup-Mechanik**. Für TAB_PLUGINS liefert der Host ein `HomeHeaderFilter` (Icon `AppIcons.Filter`)
-und als `menu` ein **neues `PluginFilterMenu`** (Einfach-Auswahl Alle/Quellen/Presets, **Häkchen auf
-aktiv**) im `AnchoredMenuPopup`, **analog `TypeFilterMenu`**. Library liefert weiter sein
-`TypeFilterMenu`. Damit ist die Filter-Icon-Mechanik genau **einmal** im `DefaultHomeHeader`, nicht
-pro Tab dupliziert.
+The rotating `PluginFilterChip` is **dropped**. The shared 40dp filter-icon slot (today only
+library) becomes **generic** via `HomeHeaderFilter` — **library and plugins share icon + anchor +
+popup mechanics**. For TAB_PLUGINS the host supplies a `HomeHeaderFilter` (icon `AppIcons.Filter`)
+and as `menu` a **new `PluginFilterMenu`** (single-select All/Sources/Presets, **checkmark on
+active**) in the `AnchoredMenuPopup`, **analogous to `TypeFilterMenu`**. Library keeps supplying its
+`TypeFilterMenu`. Thus the filter-icon mechanics exist exactly **once** in the `DefaultHomeHeader`, not
+duplicated per tab.
 
-### B.6 Swap-Beweis & Tests
+### B.6 Swap proof & tests
 
-- **Swap-Beweis:** `@Preview` (Debug-only) mit einem Alternativ-`HomeHeaderSlot` (z. B. Suche oben,
-  Aktionen darunter) — zeigt, dass das ganze Layout über ein Pack ersetzbar ist, ohne Tab-Logik
-  anzufassen. **Keine** Nutzer-Einstellung (Pack-Lader bleibt Phase-4-Soll).
-- **Unit-Test:** `UiSlots.resolve` — `homeHeader`-Fallback auf `DefaultSlots.homeHeader` wenn Pack
-  keinen liefert (nie null), und Durchreichen wenn vorhanden.
-- **E2E (`eink_test` 1264×1680@300):** Library-Filter unverändert (Icon → Menü → Filter wirkt);
-  Plugins-Filter jetzt **Icon + Menü** statt Chip (Alle/Quellen/Presets, Häkchen); Header rendert auf
-  allen 5 Tabs korrekt (Status/Suche/Aktionen/Menüs); Plugins-Suche + Reload + Repo-Settings
-  weiterhin funktional.
-
----
-
-## Deliverable C — Validierungs-Schleife (Skill ↔ Header)
-
-Nach dem Header-Bau: `skill-writer` (writing-skills) prüft den Header gegen den `plugin-domain`-Skill —
-folgt die Capability-Surface dem Rezept? Ist „UI neu, Kernlogik gleich" eingehalten (keine Logik im
-Slot)? Lücken → **Skill ergänzen** (Beispiel/Anti-Pattern) **und** **Header verbessern**, bis beide
-deckungsgleich sind. Der Header wird zum referenzierten Beispiel im Skill (`[[modular-home-header]]`).
+- **Swap proof:** `@Preview` (debug-only) with an alternative `HomeHeaderSlot` (e.g. search on top,
+  actions below) — shows that the whole layout is replaceable via a pack without touching tab logic.
+  **No** user setting (pack loader stays a phase-4 should).
+- **Unit test:** `UiSlots.resolve` — `homeHeader` falls back to `DefaultSlots.homeHeader` when the pack
+  supplies none (never null), and passes through when present.
+- **E2E (`eink_test` 1264×1680@300):** library filter unchanged (icon → menu → filter works);
+  plugins filter now **icon + menu** instead of chip (All/Sources/Presets, checkmark); header renders correctly on
+  all 5 tabs (status/search/actions/menus); plugins search + reload + repo settings
+  still functional.
 
 ---
 
-## Modulgrenzen / Invarianten (unverhandelbar)
+## Deliverable C — Validation loop (skill ↔ header)
 
-- **E-Ink host-erzwungen:** Bewegung über `allowsMotion`, Akzent über `allowsAccentColor` — nie im Slot.
-- **Quellen-agnostisch:** der Header kennt keine konkrete Quelle; Plugin-Filter operiert über
-  `PluginTypeFilter` (data), nicht über Plugin-Host-Typen in der UI.
-- **Default nie null:** fehlender Slot → `DefaultSlots` (analog `StubSource`).
-- **docs-match-code:** `architecture-seams.md` (UI-Slot-Naht: zweite Region `homeHeader`) +
-  `big-picture-and-goals.md` (HomeScreen-Ausnahme aufgehoben) im selben Commit nachziehen.
+After the header build: `skill-writer` (writing-skills) checks the header against the `plugin-domain` skill —
+does the capability surface follow the recipe? Is "new UI, same core logic" upheld (no logic in the
+slot)? Gaps → **extend the skill** (example/anti-pattern) **and** **improve the header**, until both
+are congruent. The header becomes the referenced example in the skill (`[[modular-home-header]]`).
 
-## Nicht-Ziele (YAGNI)
+---
 
-- **Kein** externer UI-Pack-Lader / kein eigenes `ui-api`-Modul / kein ABI-Freeze (alles Phase-4-Soll).
-  Der Slot-Vertrag bleibt bewusst in-tree, additiv erweiterbar.
-- **Keine** der anderen Chrome-Regionen (overlay/tiles/nav/settings/dialog) — nur `homeHeader`.
-- **Kein** Umbau der Tab-Logik / der ViewModels über das Nötige hinaus.
+## Module boundaries / invariants (non-negotiable)
 
-## Betroffene/neue Dateien (Richtwert)
+- **E-Ink host-enforced:** motion via `allowsMotion`, accent via `allowsAccentColor` — never in the slot.
+- **Source-agnostic:** the header knows no concrete source; the plugin filter operates via
+  `PluginTypeFilter` (data), not via plugin-host types in the UI.
+- **Default never null:** missing slot → `DefaultSlots` (analogous to `StubSource`).
+- **docs-match-code:** update `architecture-seams.md` (UI slot seam: second region `homeHeader`) +
+  `big-picture-and-goals.md` (HomeScreen exception lifted) in the same commit.
 
-**Neu:** `.claude/skills/plugin-domain/SKILL.md`; `app/ui/home/HomeHeader.kt` (`HomeHeaderState`,
+## Non-goals (YAGNI)
+
+- **No** external UI-pack loader / no own `ui-api` module / no ABI freeze (all phase-4 should).
+  The slot contract deliberately stays in-tree, additively extensible.
+- **None** of the other chrome regions (overlay/tiles/nav/settings/dialog) — only `homeHeader`.
+- **No** rework of the tab logic / view models beyond what is needed.
+
+## Affected/new files (guideline)
+
+**New:** `.claude/skills/plugin-domain/SKILL.md`; `app/ui/home/HomeHeader.kt` (`HomeHeaderState`,
 `HomeHeaderSearch`, `HomeHeaderFilter`, `DefaultHomeHeader`); `app/ui/components/PluginFilterMenu.kt`;
-Tests (`UiSlots.resolve`-Erweiterung).
-**Geändert:** `app/ui/slots/UiSlots.kt` (homeHeader-Region); `app/ui/home/HomeScreen.kt` (baut Surface,
-ruft Slot, Plugins-Chip → Filter raus); `.claude/rules/architecture-seams.md`,
+tests (`UiSlots.resolve` extension).
+**Changed:** `app/ui/slots/UiSlots.kt` (homeHeader region); `app/ui/home/HomeScreen.kt` (builds surface,
+calls slot, plugins chip → filter out); `.claude/rules/architecture-seams.md`,
 `.claude/rules/big-picture-and-goals.md` (docs-match-code).
 
-## Bezug
+## References
 
-`big-picture-and-goals.md` (ui-modularity, Plugins, Geräteklassen), `architecture-seams.md`
-(UI-Slot-Naht), `source-extensibility.md` + `source-agnostic-integration.md` (Naht-A-Rezept als
-Vorbild fürs Capability-Rezept), `shared-structure-before-variants.md` (DRY der Filter-Mechanik).
-Gehört zu [[project-komga-eink-reader]].
+`big-picture-and-goals.md` (ui-modularity, plugins, device classes), `architecture-seams.md`
+(UI slot seam), `source-extensibility.md` + `source-agnostic-integration.md` (seam-A recipe as
+model for the capability recipe), `shared-structure-before-variants.md` (DRY of the filter mechanics).
+Belongs to [[project-komga-eink-reader]].

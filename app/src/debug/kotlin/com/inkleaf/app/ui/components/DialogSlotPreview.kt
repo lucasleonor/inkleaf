@@ -24,10 +24,10 @@ import com.inkleaf.ui.slots.UiSlotPack
 import com.inkleaf.ui.theme.EinkTokens
 
 /**
- * Swap-Beweis: ein alternatives Dialog-Layout (Titel zentriert, Aktionen vertikal gestapelt,
- * Bestätigen oben), das dieselbe [DialogState]-Surface anders anordnet — ohne eine Aufrufstelle
- * anzufassen. Belegt, dass ein UI-Pack den Dialog-Look über die `dialog`-Region ersetzen kann,
- * während [EinkModal] unverändert aufgerufen wird. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative dialog layout (title centered, actions stacked vertically,
+ * confirm on top) that arranges the same [DialogState] surface differently — without touching
+ * a single call site. Demonstrates that a UI pack can replace the dialog look via the `dialog`
+ * region while [EinkModal] is still called unchanged. ONLY debug/preview, not a user setting.
  */
 @Composable
 fun AlternativeDialog(state: DialogState) {
@@ -48,8 +48,8 @@ fun AlternativeDialog(state: DialogState) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // headerAction wird in diesem Swap-Beweis bewusst weggelassen (kein Bestandteil des
-                // zentrierten Alternativ-Layouts). Produktive Packs müssen headerAction rendern.
+                // headerAction is deliberately omitted in this swap proof (not part of the
+                // centered alternative layout). Production packs must render headerAction.
                 if (state.title.isNotBlank()) {
                     Text(
                         state.title,
@@ -73,8 +73,8 @@ fun AlternativeDialog(state: DialogState) {
 }
 
 /**
- * Zeigt, dass derselbe [EinkModal]-Aufruf über ein Pack mit alternativem `dialog`-Slot den
- * [AlternativeDialog] rendert — gleiche Surface, anderer Dialog, Call-Site unverändert.
+ * Shows that the same [EinkModal] call, via a pack with an alternative `dialog` slot, renders
+ * the [AlternativeDialog] — same surface, different dialog, call site unchanged.
  */
 @Preview(widthDp = 1264, heightDp = 600)
 @Composable
@@ -84,13 +84,13 @@ private fun AlternativeDialogPreview() {
             resolveSlots(UiSlotPack(dialog = { state -> AlternativeDialog(state) })),
     ) {
         EinkModal(
-            title = "Beispiel-Dialog",
+            title = "Sample dialog",
             onDismiss = {},
-            confirmLabel = "Bestätigen",
+            confirmLabel = "Confirm",
             onConfirm = {},
-            dismissLabel = "Abbrechen",
+            dismissLabel = "Cancel",
         ) {
-            Text("Inhalt des Dialogs.")
+            Text("Dialog content.")
         }
     }
 }

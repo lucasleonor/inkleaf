@@ -16,14 +16,14 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Outlined-Button im E-Ink-Look: Rand = [EinkTokens.hairline] (1.5dp, schwarz/outline) statt
- * Material-Default (≈1dp, auf E-Ink kaum sichtbar). Sorgt für **einheitliche Linienstärke**
- * über die ganze App — jeder Outlined-Button nutzt diesen Wrapper, kein nacktes [OutlinedButton].
+ * Outlined-Button in E-Ink-Look: Rand = [EinkTokens.hairline] (1.5dp, schwarz/outline) instead
+ * Material-Default (≈1dp, on E-Ink hardly visible). Ensures for **uniform Line**
+ * over the whole App  -  every Outlined-Button uses this Wrapper, no naked [OutlinedButton].
  *
- * **Press-Feedback (E-Ink):** der Material-Ripple ist auf E-Ink praktisch unsichtbar, also kehrt
- * der Button **solange er gedrückt ist** Grund/Schrift um (Grund = Mono-Akzent, Schrift/Icon =
- * onAccent — schwarz/weiß). So sieht der Nutzer den Tap sofort als sauberen, sofortigen
- * Zustandswechsel (kein Bewegungs-Schnickschnack, `animation-gating`/`eink-design-language`).
+ * **Press-Feedback (E-Ink):** the Material-Ripple is on E-Ink practical invisible, also returns
+ * the Button **as it pressed is** Background/Font to (Background = Mono-Accent, Font/Icon =
+ * onAccent  -  schwarz/knows). So sees the User the Tap immediately as clean, immediate
+ * State (no Motion-Gimmicks, `animation-gating`/`eink-design-language`).
  */
 @Composable
 fun EinkOutlinedButton(

@@ -23,17 +23,17 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
 import com.inkleaf.ui.slots.UiSlotPack
 
 /**
- * Swap-Beweis: ein alternatives Detail-Gerüst — **eigener schlanker Titelbalken** (eine simple
- * [Column] mit Titel-[Text]) statt des `header`-Slots und **ohne** Material-Scaffold — dieselbe
- * [DetailScaffoldState]-Surface anders gerahmt, ohne die Call-Sites (SeriesDetail/GroupBrowse)
- * anzufassen. Belegt, dass ein UI-Pack das ganze Detail-Gerüst über die `detail`-Region ersetzen
- * kann. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative detail scaffold — **own slim title bar** (a simple
+ * [Column] with title [Text]) instead of the `header` slot and **without** a Material Scaffold —
+ * the same [DetailScaffoldState] surface framed differently, without touching the call sites
+ * (SeriesDetail/GroupBrowse). Demonstrates that a UI pack can replace the whole detail scaffold
+ * via the `detail` region. ONLY debug/preview, not a user setting.
  *
- * Bewusst weggelassene Fähigkeiten der Surface (R1–R4-Lehre): der
- * [DetailScaffoldState.snackbarHost] wird nicht gerendert (eigene Rahmung ohne Snackbar-Anker) und
- * die [DetailScaffoldState.actions] entfallen (der schlanke Titelbalken hat keine Aktions-Spalte).
- * Produktive Packs sollten beide platzieren. Der Body wird mit Null-Padding aufgerufen, da diese
- * Rahmung kein Material-Insets-Padding erzeugt.
+ * Deliberately omitted surface capabilities (R1–R4 lesson): the
+ * [DetailScaffoldState.snackbarHost] is not rendered (own framing without a snackbar anchor) and
+ * the [DetailScaffoldState.actions] are omitted (the slim title bar has no action column).
+ * Production packs should place both. The body is called with zero padding because this
+ * framing produces no Material insets padding.
  */
 @Composable
 fun AlternativeDetailScaffold(state: DetailScaffoldState) {
@@ -51,21 +51,21 @@ fun AlternativeDetailScaffold(state: DetailScaffoldState) {
 }
 
 /**
- * Zeigt, dass derselbe `detail`-Aufruf über ein Pack mit alternativem `detail`-Slot die
- * [AlternativeDetailScaffold] rendert — gleiche [DetailScaffoldState]-Surface, andere Rahmung,
- * Call-Site unverändert.
+ * Shows that the same `detail` call, via a pack with an alternative `detail` slot, renders the
+ * [AlternativeDetailScaffold] — same [DetailScaffoldState] surface, different framing,
+ * call site unchanged.
  */
 @Preview(widthDp = 360, heightDp = 240)
 @Composable
 private fun AlternativeDetailPreview() {
     val alternative: DetailSlot = { state -> AlternativeDetailScaffold(state) }
     val state = DetailScaffoldState(
-        title = "Beispiel-Serie",
+        title = "Sample series",
         onBack = {},
         actions = {},
         content = { padding ->
             Box(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                Text("Body-Inhalt (host-gebaut)")
+                Text("Body content (host-built)")
             }
         },
     )

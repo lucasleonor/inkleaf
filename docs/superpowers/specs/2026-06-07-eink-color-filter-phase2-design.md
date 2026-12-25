@@ -1,114 +1,114 @@
-# Design: E-Ink-Farbfilter Phase 2 — Pixel-Pipeline
+# Design: E-Ink Color Filter Phase 2 — pixels Pipeline
 
-**Datum:** 2026-06-07
+**Date:** 2026-06-07
 **Branch:** `feat/eink-color-filter`
-**Status:** Design genehmigt, Implementierung ausstehend
-**Baut auf:** `2026-06-06-eink-color-filter-design.md` (Phase 1, fertig)
+**Status:** Design approved, implementation pending
+**Builds on:** `2026-06-06-eink-color-filter-design.md` (Phase 1, done)
 
-## Zweck
+## Purpose
 
-Phase 1 gleicht den Kaleido-3-Farbverlust mit einer linearen 4×5-ColorMatrix aus
-(Sättigung/Kontrast/Helligkeit) — als Compose-`colorFilter` zur Zeichenzeit, GPU-billig,
-auf jedem Bild. Das deckt ~80 % ab, kann aber prinzipbedingt keine nicht-linearen oder
-nachbarschaftsbasierten Operationen.
+Phase 1 compensates the Kaleido-3 color loss with a linear 4×5 ColorMatrix
+(saturation/contrast/brightness) — as a Compose `colorFilter` at draw time, GPU-cheap,
+on every image. That covers ~80%, but by design cannot do non-linear or
+neighborhood-based operations.
 
-Phase 2 ergänzt vier bewusst rechen-/akku-intensivere Operationen für sichtbar bessere
-Wiedergabe auf dem Reader-Bild:
+Phase 2 adds four deliberately compute-/battery-intensive operations for visibly better
+reproduction on the reader screen:
 
-- **Gamma-Korrektur** — nicht-lineare Mittelton-Anhebung (Kaleido wirkt flau/dunkel).
-- **Tonwert-Korrektur (Levels)** — Schwarzpunkt/Weißpunkt strecken den Dynamikumfang.
-- **Unsharp-Mask** — Kantenschärfung gegen den Weichzeichn-Effekt des CFA.
-- **Dithering** — Fehlerdiffusion/Ordered gegen Banding und CFA-Raster.
+- **Gamma correction** — non-linear midtone lift (Kaleido looks flat/dark).
+- **Levels correction** — black point/white point stretch the dynamic range.
+- **Unsharp mask** — edge sharpening against the CFA softening effect.
+- **Dithering** — error diffusion/ordered against banding and CFA grid.
 
-Ziel des Features ist **Evaluierung**: der Nutzer will sehen, ob das Ergebnis den
-zusätzlichen Akku-Verbrauch rechtfertigt. Daher: voll abschaltbar, neutral als Default,
-nur dort teuer, wo es zählt (beim Lesen), nie beim Stöbern.
+The goal of the feature is **evaluation**: the user wants to see whether the result
+justifies the extra battery consumption. Hence: fully switchable, neutral by default,
+expensive only where it matters (while reading), never while browsing.
 
-## Leitprinzip — Stufen kontextabhängig überspringbar
+## Guiding principle — stages skippable depending on context
 
-Die teure Pixel-Verarbeitung darf **niemals** das Scrollen durch die Bibliothek bremsen.
-Drei Kontexte, drei Tiefen:
+The expensive pixel processing must **never** slow down scrolling through the library.
+Three contexts, three depths:
 
-| Kontext | Angewandte Stufen | Mechanik |
+| Context | Applied stages | Mechanics |
 |---|---|---|
-| **Stöbern (Cover in Lib/Detail)** | nur linear (Sat/Kontrast/Helligkeit) | GPU-`colorFilter` (Phase 1, unverändert) |
-| **Reader (Paged/Webtoon/EPUB)** | volle Pipeline (linear → Levels → Gamma → Unsharp → Dither) | Pixel-Kernel am Bitmap |
-| **Settings-Vorschau-Cover** | volle Pipeline (Demo) | Pixel-Kernel am kleinen Bitmap, live |
+| **Browsing (cover in lib/detail)** | linear only (sat/contrast/brightness) | GPU `colorFilter` (Phase 1, unchanged) |
+| **Reader (paged/webtoon/EPUB)** | full pipeline (linear → levels → gamma → unsharp → dither) | pixel kernel on the bitmap |
+| **Settings preview cover** | full pipeline (demo) | pixel kernel on the small bitmap, live |
 
-Eine **neutrale** Stufe (z. B. `gamma==1`) wird im Kernel übersprungen (Identität) — die
-Pipeline kostet nur, was wirklich gesetzt ist. Cover laufen nie durch den Kernel.
+A **neutral** stage (e.g. `gamma==1`) is skipped in the kernel (identity) — the
+pipeline only costs what is actually set. Covers never go through the kernel.
 
-## Architektur — eine neue Naht, dieselben Wrapper
+## Architecture — one new seam, same wrappers
 
-Phase 1 dockt als GPU-`colorFilter` an `FilteredAsyncImage`/`FilteredImage`. Phase 2 kann
-das nicht (Gamma/Unsharp/Dither sind nicht als 4×5-Matrix darstellbar) und braucht echte
-Pixel. Lösung: ein **reiner Pixel-Kernel** in `domain` (kein Android-/Compose-Import),
-der ein ARGB-`IntArray` in-place verarbeitet. Darüber zwei Andock-Punkte im `app`-Modul.
+Phase 1 docks as a GPU `colorFilter` onto `FilteredAsyncImage`/`FilteredImage`. Phase 2 cannot
+do that (gamma/unsharp/dither are not representable as a 4×5 matrix) and needs real
+pixels. Solution: a **pure pixel kernel** in `domain` (no Android/Compose import),
+that processes an ARGB `IntArray` in place. Above it, two docking points in the `app` module.
 
 ```
 ColorProfile ── needsPixelPipeline? ──────┐
-   nein → toColorFilterOrNull() (Matrix)   │  ja → applyPixelPipeline(IntArray, w, h, profile)
+   no → toColorFilterOrNull() (matrix)      │  yes → applyPixelPipeline(IntArray, w, h, profile)
         ↓ GPU                               ↓ CPU
-   Cover (Lib/Detail) — immer billig   Reader-Seiten (alle 3 Viewer):
-                                        · Coil-Transformation  (Komga-Streaming-Seiten, AsyncImage)
-                                        · Bitmap-Post-Process  (MuPDF EPUB/PDF, FilteredImage)
-                                        · Settings-Vorschau    (Demo am Beispiel-Cover)
+   Cover (lib/detail) — always cheap   Reader pages (all 3 viewers):
+                                        · Coil transformation  (Komga streaming pages, AsyncImage)
+                                        · Bitmap post-process  (MuPDF EPUB/PDF, FilteredImage)
+                                        · Settings preview    (demo on the sample cover)
 ```
 
-- **Cover-Pfad bleibt exakt wie Phase 1:** `FilteredAsyncImage` an Cover-Stellen liest
-  `LocalImageFilter` (GPU-Matrix). Kein Eingriff, kein Kernel — Scrollen unverändert schnell.
-- **Reader-Pfad entscheidet:** wenn `profile.needsPixelPipeline`, wird das Seiten-Bitmap durch
-  den Kernel geschickt (inkl. linearer Stufe, ein Pass) und mit `colorFilter = null` gerendert.
-  Sonst GPU-Matrix wie bisher. **Kein Doppelanwenden.**
-- **Kernel ist die einzige Quelle der Wahrheit** für die volle Reihenfolge. Der GPU-Matrix-Pfad
-  und die lineare Stufe des Kernels nutzen dieselbe `buildColorMatrix`-Mathematik (DRY).
+- **Cover path stays exactly like Phase 1:** `FilteredAsyncImage` at cover positions reads
+  `LocalImageFilter` (GPU matrix). No intervention, no kernel — scrolling stays just as fast.
+- **Reader path decides:** if `profile.needsPixelPipeline`, the page bitmap is sent through
+  the kernel (incl. the linear stage, one pass) and rendered with `colorFilter = null`.
+  Otherwise GPU matrix as before. **No double application.**
+- **Kernel is the single source of truth** for the full order. The GPU matrix path
+  and the kernel's linear stage use the same `buildColorMatrix` math (DRY).
 
-### Reader-Seiten-Wrapper (neuer Eintrittspunkt)
+### Reader page wrappers (new entry point)
 
-Die bestehenden Wrapper bekommen Reader-Varianten, die in die Pixel-Pipeline opten:
+The existing wrappers get reader variants that opt into the pixel pipeline:
 
-- `FilteredReaderImage(bitmap, …)` — MuPDF-Bitmap (EPUB/PDF). Wenn `needsPixelPipeline`:
-  Bitmap kopieren → `getPixels` → `applyPixelPipeline` → `setPixels` → ungefiltert rendern.
-  Sonst wie `FilteredImage` (GPU-Matrix).
-- Coil-Seiten (Paged/Webtoon streamen Komga-fertige Seitenbilder via Coil): eine Coil
-  `Transformation` (`ColorPipelineTransformation`), die denselben Kernel auf das dekodierte
-  Bitmap anwendet, **keyed** auf die Profil-Werte (Coil-Cache-Key → einmal rechnen pro
-  Bild+Profil, danach Cache). Wird nur an Reader-Seiten-Requests gehängt, nicht an Cover.
+- `FilteredReaderImage(bitmap, …)` — MuPDF bitmap (EPUB/PDF). If `needsPixelPipeline`:
+  copy bitmap → `getPixels` → `applyPixelPipeline` → `setPixels` → render unfiltered.
+  Otherwise like `FilteredImage` (GPU matrix).
+- Coil pages (paged/webtoon stream Komga-ready page images via Coil): a Coil
+  `Transformation` (`ColorPipelineTransformation`) that applies the same kernel to the decoded
+  bitmap, **keyed** on the profile values (Coil cache key → computed once per
+  image+profile, then cached). Only attached to reader page requests, not to covers.
 
-Cover-Stellen bleiben auf `FilteredAsyncImage`/`FilteredImage` (nur GPU-Matrix).
+Cover positions stay on `FilteredAsyncImage`/`FilteredImage` (GPU matrix only).
 
-## Pixel-Kernel — `domain/color/PixelPipeline.kt` (pure Kotlin)
+## pixels kernel — `domain/color/PixelPipeline.kt` (pure Kotlin)
 
 ```kotlin
 /**
- * Verarbeitet ARGB-Pixel in-place mit der vollen Filter-Pipeline. Reihenfolge:
- * linear (Sat→Kontrast→Helligkeit) → Levels → Gamma → Unsharp-Mask → Dithering.
- * Neutrale Stufen werden übersprungen. Pure Kotlin, testbar ohne Android.
+ * Processes ARGB pixels in place with the full filter pipeline. Order:
+ * linear (sat→contrast→brightness) → levels → gamma → unsharp mask → dithering.
+ * Neutral stages are skipped. Pure Kotlin, testable without Android.
  */
 fun applyPixelPipeline(pixels: IntArray, width: Int, height: Int, profile: ColorProfile)
 ```
 
-**Stufen (in dieser Reihenfolge):**
+**Stages (in this order):**
 
-1. **Linear** — pro Pixel die `buildColorMatrix(sat, contrast, brightness)` anwenden
-   (RGB getrennt, geklemmt 0..255). Identisch zur GPU-Matrix, nur auf der CPU. Übersprungen,
-   wenn linearer Teil neutral.
-2. **Levels** — Schwarzpunkt `bp` (0..0.4), Weißpunkt `wp` (0.6..1): `out = (in − bp·255) / ((wp−bp)·255) · 255`, geklemmt. Pro Kanal. Übersprungen bei `bp==0 && wp==1`.
-3. **Gamma** — `out = 255·(in/255)^(1/gamma)` als vorab gebaute 256-Eintrag-LUT (einmal pro
-   Profil-Anwendung, dann nur Lookup). Übersprungen bei `gamma==1`.
-4. **Unsharp-Mask** — Box-Blur mit Radius `r` (1..3) auf eine Bitmap-Kopie, dann
-   `out = clamp(in + amount·(in − blur))`. Übersprungen bei `amount==0`. Akku-intensivste Stufe.
-5. **Dithering** — zuletzt (näher am Display). `ditherMode`:
-   - `FLOYD_STEINBERG` — Fehlerdiffusion (sequentiell), quantisiert auf `ditherLevels` Stufen/Kanal.
-   - `ORDERED` — Bayer-4×4-Schwellenmatrix (parallelisierbar, billiger), quantisiert auf `ditherLevels`.
-   - `NONE` — übersprungen.
+1. **Linear** — apply `buildColorMatrix(sat, contrast, brightness)` per pixel
+   (RGB separate, clamped 0..255). Identical to the GPU matrix, only on CPU. Skipped
+   when the linear part is neutral.
+2. **Levels** — black point `bp` (0..0.4), white point `wp` (0.6..1): `out = (in − bp·255) / ((wp−bp)·255) · 255`, clamped. Per channel. Skipped when `bp==0 && wp==1`.
+3. **Gamma** — `out = 255·(in/255)^(1/gamma)` as a prebuilt 256-entry LUT (built once per
+   profile application, then lookup only). Skipped when `gamma==1`.
+4. **Unsharp mask** — box blur with radius `r` (1..3) on a bitmap copy, then
+   `out = clamp(in + amount·(in − blur))`. Skipped when `amount==0`. Most battery-intensive stage.
+5. **Dithering** — last (closest to the display). `ditherMode`:
+   - `FLOYD_STEINBERG` — error diffusion (sequential), quantizes to `ditherLevels` levels/channel.
+   - `ORDERED` — Bayer 4×4 threshold matrix (parallelizable, cheaper), quantizes to `ditherLevels`.
+   - `NONE` — skipped.
 
-Hilfsfunktion `buildGammaLut(gamma): IntArray` (256) separat + testbar.
+Helper `buildGammaLut(gamma): IntArray` (256) separate + testable.
 
-## Datenmodell — `ColorProfile` wächst (neutrale Defaults)
+## Data model — `ColorProfile` grows (neutral defaults)
 
-`domain/model/ColorProfile.kt` bekommt neue Felder mit neutralen Defaults — bestehende
-Profile (auch Custom in der DB) bleiben dadurch unverändert:
+`domain/model/ColorProfile.kt` gets new fields with neutral defaults — existing
+profiles (including custom ones in the DB) remain unchanged:
 
 ```kotlin
 enum class DitherMode { NONE, FLOYD_STEINBERG, ORDERED }
@@ -119,118 +119,118 @@ data class ColorProfile(
     val saturation: Float,
     val contrast: Float,
     val brightness: Float,
-    // Phase 2 — alle neutral:
+    // Phase 2 — all neutral:
     val blackPoint: Float = 0f,       // 0.0..0.4
     val whitePoint: Float = 1f,       // 0.6..1.0
     val gamma: Float = 1f,            // 0.4..2.5
     val sharpenAmount: Float = 0f,    // 0.0..2.0
     val sharpenRadius: Int = 1,       // 1..3 (px)
     val ditherMode: DitherMode = DitherMode.NONE,
-    val ditherLevels: Int = 16,       // 2..64, nur wirksam bei ditherMode != NONE
+    val ditherLevels: Int = 16,       // 2..64, only effective when ditherMode != NONE
     val builtIn: Boolean,
 ) {
     val isLinearNeutral: Boolean get() = saturation == 1f && contrast == 1f && brightness == 0f
     val needsPixelPipeline: Boolean get() =
         blackPoint > 0f || whitePoint < 1f || gamma != 1f ||
         sharpenAmount > 0f || ditherMode != DitherMode.NONE
-    /** True, wenn das Profil gar nichts verändert (kein Filter nötig). */
+    /** True when the profile changes nothing at all (no filter needed). */
     val isNeutral: Boolean get() = isLinearNeutral && !needsPixelPipeline
 }
 ```
 
-`toColorFilterOrNull()` (GPU-Pfad, Cover) basiert weiterhin **nur** auf dem linearen Teil
-(`isLinearNeutral`) — die Phase-2-Felder berührt der Cover-Pfad nie.
+`toColorFilterOrNull()` (GPU path, covers) continues to be based **only** on the linear part
+(`isLinearNeutral`) — the Phase-2 fields are never touched by the cover path.
 
-## Persistenz (Room v7 → v8)
+## Persistence (Room v7 → v8)
 
-- **`ALTER TABLE color_profiles`** um die neuen Spalten mit neutralen Defaults:
+- **`ALTER TABLE color_profiles`** with the new columns with neutral defaults:
   `black_point REAL NOT NULL DEFAULT 0`, `white_point REAL NOT NULL DEFAULT 1`,
   `gamma REAL NOT NULL DEFAULT 1`, `sharpen_amount REAL NOT NULL DEFAULT 0`,
   `sharpen_radius INTEGER NOT NULL DEFAULT 1`, `dither_mode TEXT NOT NULL DEFAULT 'NONE'`,
-  `dither_levels INTEGER NOT NULL DEFAULT 16`. Bestehende Zeilen werden automatisch neutral.
-- **Neues Built-in seeden:** „Boox Go Color 7 — Voll" mit moderat getunten Werten
-  (Vorschlag: `saturation=1.4, contrast=1.15, brightness=0.05, blackPoint=0.05, whitePoint=0.95,
-  gamma=1.2, sharpenAmount=0.6, sharpenRadius=1, ditherMode=NONE`). Dither bewusst aus im
-  Default — der Nutzer schaltet es zum Experimentieren selbst zu. Aktiv-Pointer **nicht**
-  umgestellt (bestehende Wahl des Nutzers bleibt).
-- `ColorProfileEntity` + `SEED_CALLBACK.onCreate` (Frisch-Installation) **und** Migration
-  (Upgrade) müssen beide das neue Built-in + die neuen Spalten kennen — dieselbe Dual-Seeding-
-  Falle wie Phase 1 beachten.
+  `dither_levels INTEGER NOT NULL DEFAULT 16`. Existing rows automatically become neutral.
+- **Seed new built-in:** "Boox Go Color 7 — Full" with moderately tuned values
+  (suggestion: `saturation=1.4, contrast=1.15, brightness=0.05, blackPoint=0.05, whitePoint=0.95,
+  gamma=1.2, sharpenAmount=0.6, sharpenRadius=1, ditherMode=NONE`). Dither deliberately off in the
+  default — the user switches it on themselves for experimenting. Active pointer **not**
+  switched (the user's existing choice remains).
+- `ColorProfileEntity` + `SEED_CALLBACK.onCreate` (fresh install) **and** migration
+  (upgrade) must both know the new built-in + the new columns — watch for the same dual-seeding
+  trap as in Phase 1.
 
-## UI — Editor um „Erweitert"-Sektion ergänzen
+## UI — editor extended with an "Advanced" section
 
-`ColorFilterSettingsContent.kt`: die bestehenden drei `CompactStepperRow` (Sättigung/Kontrast/
-Helligkeit) bleiben. Darunter neuer Block, E-Ink-konform (flach, 1.5dp-Border, keine Animation,
-beschriftete Stepper):
+`ColorFilterSettingsContent.kt`: the existing three `CompactStepperRow`s (saturation/contrast/
+brightness) remain. Below, a new block, E-Ink conformant (flat, 1.5dp border, no animation,
+labeled steppers):
 
-1. **SectionHeader „Erweitert"** (i18n).
-2. **Stepper:** Schwarzpunkt, Weißpunkt, Gamma, Schärfe, Schärfe-Radius (`CompactStepperRow`,
-   Schrittweiten je sinnvoll: Levels/Gamma 0.05, Schärfe 0.1, Radius 1).
-3. **Dither:** eine `ChoiceRow`-artige Auswahl (Aus / Floyd-Steinberg / Ordered) + Stufen-Stepper,
-   der nur sichtbar/aktiv ist, wenn Mode ≠ Aus.
-4. **Hinweiszeile** (bodySmall, `onSurfaceVariant`): „Wirkt nur beim Lesen, nicht auf Bibliotheks-
-   Cover. Erhöht den Akku-Verbrauch." (i18n, DE+EN).
+1. **SectionHeader "Advanced"** (i18n).
+2. **Steppers:** black point, white point, gamma, sharpen, sharpen radius (`CompactStepperRow`,
+   step sizes sensibly per control: levels/gamma 0.05, sharpen 0.1, radius 1).
+3. **Dither:** a `ChoiceRow`-style selection (Off / Floyd-Steinberg / Ordered) + levels stepper,
+   only visible/active when mode ≠ Off.
+4. **Hint line** (bodySmall, `onSurfaceVariant`): "Only applies while reading, not to library
+   covers. Increases battery consumption." (i18n, DE+EN).
 
-**Live-Vorschau:** das Vorschau-Cover zeigt den **vollen** Pipeline-Effekt, sofort bei jeder
-Stepper-Änderung neu berechnet (Kernel auf das ~240dp-Bitmap — klein genug für flüssiges
-Feedback, auch mit Floyd-Steinberg). Die Vorschau übersteuert lokal mit den Editor-Werten
-(wie Phase 1), ruft aber den Kernel statt nur den GPU-Filter.
+**Live preview:** the preview cover shows the **full** pipeline effect, recomputed immediately on every
+stepper change (kernel on the ~240dp bitmap — small enough for smooth
+feedback, even with Floyd-Steinberg). The preview locally overrides with the editor values
+(like Phase 1), but calls the kernel instead of only the GPU filter.
 
-Editor-Logik im `ColorFilterViewModel`: `EditState` wächst um die neuen Felder + Update-
-Funktionen (geklemmt auf die Bereiche). `beginNewProfile`/`saveAsNew`/`updateExisting`
-übernehmen die neuen Felder.
+Editor logic in `ColorFilterViewModel`: `EditState` grows by the new fields + update
+functions (clamped to the ranges). `beginNewProfile`/`saveAsNew`/`updateExisting`
+take over the new fields.
 
-## i18n (DE + EN, echte Umlaute, Compile-Zeit-Parität)
+## i18n (DE + EN, real umlauts, compile-time parity)
 
-Neue Keys: `colorFilterAdvanced`, `colorFilterBlackPoint`, `colorFilterWhitePoint`,
+New keys: `colorFilterAdvanced`, `colorFilterBlackPoint`, `colorFilterWhitePoint`,
 `colorFilterGamma`, `colorFilterSharpen`, `colorFilterSharpenRadius`, `colorFilterDither`,
 `colorFilterDitherNone`, `colorFilterDitherFloyd`, `colorFilterDitherOrdered`,
-`colorFilterDitherLevels`, `colorFilterReaderOnlyHint`. Built-in-Name „Boox Go Color 7 — Voll"
-(Eigenname, nicht übersetzt; „Voll"/„Full" lokalisiert wo sinnvoll).
+`colorFilterDitherLevels`, `colorFilterReaderOnlyHint`. Built-in name "Boox Go Color 7 — Full"
+(proper name, not translated; "Full" localized where sensible).
 
 ## Tests
 
-**Unit (TDD, zuerst — pure Kotlin):**
-- `buildGammaLut`: Stützpunkte (Evident-Data) — `lut[0]==0`, `lut[255]==255`, `gamma=1` →
-  Identität (`lut[i]==i`), `gamma>1` hebt Mitteltöne (`lut[128] > 128`).
-- `applyPixelPipeline`: Identität bei neutralem Profil (Pixel unverändert); Levels-Clipping
-  (Werte unter Schwarzpunkt → 0, über Weißpunkt → 255); linearer Teil stimmt mit
-  `buildColorMatrix` überein; Unsharp erhöht lokalen Kontrast an einer Kante; Floyd-Steinberg
-  erhält die mittlere Helligkeit eines Graufelds (Summe ≈ vorher, ± Quantum); Ordered ist
-  deterministisch (gleicher Input → gleicher Output).
-- `needsPixelPipeline`/`isNeutral`/`isLinearNeutral`: korrekt für neutrale und gesetzte Felder.
-- `RoomColorProfileRepository`: CRUD inkl. neuer Felder (round-trip durch DB).
-- Migration v7 → v8: Spalten existieren mit neutralen Defaults; bestehende Zeile bleibt neutral;
-  neues Built-in „Boox Go Color 7 — Voll" vorhanden; Aktiv-Pointer unverändert.
+**Unit (test-driven, first — pure Kotlin):**
+- `buildGammaLut`: anchor points (evident data) — `lut[0]==0`, `lut[255]==255`, `gamma=1` →
+  identity (`lut[i]==i`), `gamma>1` lifts midtones (`lut[128] > 128`).
+- `applyPixelPipeline`: identity with neutral profile (pixels unchanged); levels clipping
+  (values below black point → 0, above white point → 255); linear part matches
+  `buildColorMatrix`; unsharp increases local contrast at an edge; Floyd-Steinberg
+  preserves the mean brightness of a gray field (sum ≈ before, ± quantum); Ordered is
+  deterministic (same input → same output).
+- `needsPixelPipeline`/`isNeutral`/`isLinearNeutral`: correct for neutral and set fields.
+- `RoomColorProfileRepository`: CRUD incl. new fields (round-trip through DB).
+- Migration v7 → v8: columns exist with neutral defaults; existing row stays neutral;
+  new built-in "Boox Go Color 7 — Full" present; active pointer unchanged.
 
-**E2E / sichtbar (Invariante 5):**
-- Profil mit Phase-2-Werten aktiv → Reader-Seite (Paged + EPUB) sichtbar verarbeitet,
-  Bibliotheks-Cover **unverändert** linear (Beweis, dass Cover die Pipeline nicht durchlaufen).
-- Settings-Vorschau zeigt vollen Effekt live beim Justieren.
-- Screenshot Emulator `eink_test` (1264×1680@300); ideal echte Boox per USB für Kaleido-Eindruck
-  und Akku-/Latenz-Realeindruck.
+**E2E / visible (invariant 5):**
+- profiles with Phase-2 values active → reader page (paged + EPUB) visibly processed,
+  library cover **unchanged** linear (proof that covers do not go through the pipeline).
+- Settings preview shows the full effect live while adjusting.
+- Screenshot emulator `eink_test` (1264×1680@300); ideally real Boox via USB for Kaleido impression
+  and battery/latency real-world impression.
 
-## Provenance / Lizenz
+## Provenance / license
 
-Keine neuen externen Datenquellen. Alle Algorithmen (Levels, Gamma-LUT, Box-Blur/Unsharp,
-Floyd-Steinberg, Bayer-Ordered) sind selbst implementiert, Public-Domain-Standardverfahren.
-Lizenz unverändert AGPL-3.0-or-later.
+No new external data sources. All algorithms (levels, gamma LUT, box blur/unsharp,
+Floyd-Steinberg, Bayer ordered) are self-implemented, public-domain standard procedures.
+License unchanged AGPL-3.0-or-later.
 
-## Berührte/neue Dateien (Überblick)
+## Touched/new files (overview)
 
-**Neu:**
-- `domain/color/PixelPipeline.kt` (`applyPixelPipeline`, `buildGammaLut`) + Test
+**New:**
+- `domain/color/PixelPipeline.kt` (`applyPixelPipeline`, `buildGammaLut`) + test
 - `domain/model/DitherMode.kt` (enum)
-- `app/.../ui/components/FilteredReaderImage.kt` (Reader-Bitmap-Wrapper mit Kernel)
-- `app/.../color/ColorPipelineTransformation.kt` (Coil-Transformation für Reader-Seiten)
+- `app/.../ui/components/FilteredReaderImage.kt` (reader bitmap wrapper with kernel)
+- `app/.../color/ColorPipelineTransformation.kt` (Coil transformation for reader pages)
 
-**Geändert:**
-- `domain/model/ColorProfile.kt` — neue Felder + `needsPixelPipeline`/`isLinearNeutral`
-- `data/.../db/ColorProfileEntity.kt`, `ColorProfileDao.kt` — neue Spalten
-- `data/.../db/AppDatabase.kt` — v7→v8 + `MIGRATION_7_8` + Seed neues Built-in + SEED_CALLBACK
-- `data/.../repository/RoomColorProfileRepository.kt` — Mapping neue Felder
-- `app/.../ui/settings/ColorFilterSettingsContent.kt` — „Erweitert"-Sektion + Dither-Auswahl
-- `app/.../ui/settings/ColorFilterViewModel.kt` — `EditState` + Update-/Save-Funktionen
-- Reader-Seiten-Aufrufstellen (Paged/Webtoon Coil-Requests, EPUB `FilteredImage`→`FilteredReaderImage`)
-- `app/.../i18n/Strings.kt` — neue Keys (DE+EN)
+**Changed:**
+- `domain/model/ColorProfile.kt` — new fields + `needsPixelPipeline`/`isLinearNeutral`
+- `data/.../db/ColorProfileEntity.kt`, `ColorProfileDao.kt` — new columns
+- `data/.../db/AppDatabase.kt` — v7→v8 + `MIGRATION_7_8` + seed new built-in + SEED_CALLBACK
+- `data/.../repository/RoomColorProfileRepository.kt` — mapping new fields
+- `app/.../ui/settings/ColorFilterSettingsContent.kt` — "Advanced" section + dither selection
+- `app/.../ui/settings/ColorFilterViewModel.kt` — `EditState` + update/save functions
+- Reader page call sites (paged/webtoon Coil requests, EPUB `FilteredImage`→`FilteredReaderImage`)
+- `app/.../i18n/Strings.kt` — new keys (DE+EN)
 ```

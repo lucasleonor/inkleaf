@@ -39,10 +39,10 @@ fun GroupBrowseRoute(
 
     val title = when (val s = state) {
         is GroupBrowseUiState.Content -> s.shelf.name
-        else -> "Gruppe"
+        else -> "Group"
     }
-    // Detail-Gerüst über die Slot-Naht (austauschbar durch UI-Packs): Scaffold + Header + Body.
-    // Kein Snackbar. Header-Aktion: Aktualisieren.
+    // Detail-Scaffold over the Slot-Seam (interchangeable through UI-Packs): Scaffold + Header + Body.
+    // No Snackbar. Header-Action: Update.
     LocalResolvedSlots.current.detail(
         DetailScaffoldState(
             title = title,
@@ -63,7 +63,7 @@ fun GroupBrowseRoute(
                     }
                     is GroupBrowseUiState.NoServer -> {
                         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                            Text("Kein Server verbunden.", textAlign = TextAlign.Center)
+                            Text("No Server connected.", textAlign = TextAlign.Center)
                         }
                     }
                     is GroupBrowseUiState.Error -> {

@@ -1,231 +1,231 @@
 # Integrationstest-Suite + CI — Design
 
-> Status: Design (genehmigt 2026-06-10). Nächster Schritt: Implementierungsplan (writing-plans).
-> Bezug: `.claude/rules/big-picture-and-goals.md`, `architecture-seams.md`,
+> Status: Design (approved 2026-06-10). Next step: implementation plan (writing-plans).
+> reference: `.claude/rules/big-picture-and-goals.md`, `architecture-seams.md`,
 > `source-agnostic-integration.md`, `roadmap-and-invariants.md`,
-> `2026-06-09-user-collections-server-sync-design.md` (Collections-Push/Pull, parallel in Arbeit).
+> `2026-06-09-user-collections-server-sync-design.md` (collections push/pull, in progress in parallel).
 
-## 1. Ziel & Abgrenzung
+## 1. Goal & scope
 
-Eine **feature-orientierte Integrationstest-Suite**, die echte komplette Features gegen echte
-Backends prüft — nicht einzelne Funktionen/Module (das tun die 272 bestehenden Unit-Tests).
-Jeder Test bewacht zusätzlich eine **Big-Picture-Invariante** (Quellen-Agnostik, Viewer-Dispatch,
-Geräteklasse, Plugin-Integration), damit eine bequeme Abkürzung ein Langzeitziel nicht still
+A **feature-oriented integration test suite** that tests real complete features against real
+backends — not individual functions/modules (the 272 existing unit tests do that).
+Each test additionally guards a **big-picture invariant** (source agnosticism, viewer dispatch,
+device class, plugin integration), so a convenient shortcut cannot silently undermine a long-term
 zumauert.
 
-Die Suite läuft **zuerst lokal** vollständig, danach als **GitLab-CI** auf dem self-hosted
-KVM-Runner. Features, die noch nicht existieren (Plugins, modulare UI, Collections-Sync), werden
-**vorformuliert** und als `[pending]` markiert — sie laufen, sobald das Feature gebaut ist.
+The suite runs **fully locally first**, then as **GitLab CI** on the self-hosted
+KVM runner. Features that do not exist yet (plugins, modular UI, collections sync) are
+**pre-formulated** and marked `[pending]` — they run as soon as the feature is built.
 
-**Nicht-Ziele:** Pixel-genaue Render-Vergleiche (MuPDF/crengine-versionsabhängig); Last-/Performance-Tests;
-Ersatz der Unit-Tests.
+**Non-goals:** pixel-exact render comparisons (MuPDF/crengine version-dependent); load/performance tests;
+Ersatz the unit tests.
 
 ## 2. Test-Ebenen (Hybrid)
 
-Beide Sets sind `androidTest` (laufen on-device im Emulator; KVM ist vorhanden, daher kein
-JVM/Robolectric-Umbau nötig).
+Both sets are `androidTest` (run on-device in the emulator; KVM is available, so no
+JVM/Robolectric rework needed).
 
-| Set | Treibt über | Deckt ab | Stärke |
+| Set | Driven via | Covers | Strength |
 |---|---|---|---|
-| **Seam-Set** | VM · `ActiveSource` · `SourceManager` · Room gegen echte Komga | A2–6, B, C12–13, D15–17, E, F, G23, H2/H5–6/H10 | schnell, stabil, beweist Architektur-Invarianten |
-| **UI-Set** | Compose-Test-Rule + Semantics, echter Nutzerpfad (Dialog→Tap→Reader) | A1/A4, B7, C9–11, D14, G22, H1/H3–4/H7–9/H11 | am nächsten am echten „kompletten Feature" |
+| **Seam-Set** | VM · `ActiveSource` · `SourceManager` · Room against real Komga | A2–6, B, C12–13, D15–17, E, F, G23, H2/H5–6/H10 | fast, stable, proves architecture invariants |
+| **UI set** | Compose test rule + semantics, real user path (dialog→tap→reader) | A1/A4, B7, C9–11, D14, G22, H1/H3–4/H7–9/H11 | closest to the real "complete feature" |
 
-Manche Szenarien laufen auf beiden Ebenen (z.B. „Server entfernen → StubSource" Seam **und** UI).
+Some scenarios run on both levels (e.g. "remove server → StubSource" seam **and** UI).
 
-## 3. Fixture-Strategie (zweistufig, lizenz-getrieben)
+## 3. Fixture strategy (two-stage, license-driven)
 
-### Tier 1 — committbar (deterministischer Kern)
-Public-Domain / CC-BY / CC0-Comics + eigene minimale EPUBs. **Im Repo** unter `tools/ci-fixtures/content/`.
-Echter, renderbarer Inhalt, lizenz-sauber, teilbar, bit-deterministisch — trägt die Masse der
-Struktur-/Agnostik-Tests und ist auch ohne NAS CI-portabel (Default-Pfad).
+### Tier 1 — committable (deterministic core)
+Public-domain / CC-BY / CC0 comics + own minimal EPUBs. **In the repo** under `tools/ci-fixtures/content/`.
+Real, renderable content, license-clean, shareable, bit-deterministic — carries the bulk of the
+structure/agnosticism tests and is CI-portable even without the NAS (default path).
 
-- **Deferred Task:** Web-Suche nach geeigneten Werken — Kandidaten: Pepper&Carrot (CC-BY),
-  Sintel-Comic, Comics auf Wikimedia Commons, PD vor ~1929. Lizenz pro Fund in `PROVENANCE.md`.
-- ⚠️ Original-1939-Batman u.ä. sind **noch geschützt** → nicht verwenden. Nur explizit PD/CC.
+- **Deferred task:** web search for suitable works — candidates: Pepper&Carrot (CC-BY),
+  Sintel comic, comics on Wikimedia Commons, PD pre-~1929. License per find in `PROVENANCE.md`.
+- ⚠️ Original 1939 Batman etc. are **still protected** → do not use. Only explicit PD/CC.
 
-### Tier 2 — runner-lokal eingefroren (echte Vielfalt)
-Kuratierter Subset aus `/mnt/nas/Manga`, einmal kopiert nach `~/komga-ci-fixtures/` auf dem Runner.
-**Nie committet** (urheberrechtlich geschützt). Nur für Render-Smoke / Real-World-Edge-Cases
-(echtes cbz/cbr/pdf/epub mit echten Eigenheiten). Eingefroren = deterministisch.
+### Tier 2 — frozen runner-locally (real variety)
+Curated subset of `/mnt/nas/Manga`, copied once to `~/komga-ci-fixtures/` on the runner.
+**Never committed** (copyright-protected). Only for render smoke / real-world edge cases
+(real cbz/cbr/pdf/epub with real quirks). Frozen = deterministic.
 
 ### Determinismus-Garanten
-- **`tools/ci-fixtures/manifest.json`** (committbar, nur Metadaten): erwartete Serien-Namen,
-  Buch-Counts, Content-Typen, SHA der Quelldateien (Tier 1 vollständig, Tier 2 als Referenz).
-  Tests asserten gegen das Manifest — kein „was gerade auf dem NAS liegt".
-- **`tools/ci-fixtures/PROVENANCE.md`** (`data-provenance`-Regel, Pflicht): pro Quelle Name, URL,
-  Lizenz (SPDX wo möglich), Cap/Volumen, Erfassungsdatum, Risk-Notiz. Tier 2 explizit als
-  „runner-lokal, nie verteilt" markiert.
+- **`tools/ci-fixtures/manifest.json`** (committable, metadata only): expected series names,
+  book counts, content types, SHA of the source files (Tier 1 complete, Tier 2 as reference).
+  Tests assert against the manifest — not "whatever is on the NAS right now".
+- **`tools/ci-fixtures/PROVENANCE.md`** (`data-provenance` rule, mandatory): per source name, URL,
+  license (SPDX where possible), cap/volume, capture date, risk note. Tier 2 explicitly marked
+  as "runner-local, never distributed".
 
-## 4. Fixture-Topologie (Komga-Instanzen)
+## 4. fixture topology (Komga-Instanzen)
 
-| Instanz | Libraries | Zweck |
+| instance | Libraries | purpose |
 |---|---|---|
-| **Komga-A** | „Manga" (cbz) + „Novels-A" (epub, Set 1) | Hauptquelle, Manga + Novel-Dispatch |
-| **Komga-B** | „Webtoon" (cbz) + „Novels-B" (epub, Set 2, **disjunkt** zu A) | zweite Quelle, Webtoon-Dispatch, n-unterschiedliche-Server |
-| **Komga-C** (optional) | Spiegel von A (identischer Content) | n-**gleiche**-Server, SourceId-Stabilität/Dedup |
+| **Komga-A** | "Manga" (cbz) + "Novels-A" (epub, Set 1) | Hauptquelle, Manga + novel dispatch |
+| **Komga-B** | "Webtoon" (cbz) + "Novels-B" (epub, set 2, **disjoint** from A) | second source, webtoon dispatch, n-different servers |
+| **Komga-C** (optional) | Mirror of A (identical content) | n-**same** servers, sourceId stability/dedup |
 
-Jede Instanz liefert zusätzlich gratis einen **OPDS-Endpoint** → gemischte Quellenarten ohne
-Extra-Infra. Disjunkte Novel-Sets ermöglichen „Werk gehört zur zweiten Quelle"-Asserts und
+Each instance additionally provides a free **OPDS endpoint** → mixed source types without
+extra infra. Disjoint novel sets enable "book belongs to the second source" asserts and
 cross-source-Collections.
 
-## 5. Orchestrierung (Hybrid: Compose + gecachtes Volume)
+## 5. orchestration (Hybrid: Compose + gecachtes Volume)
 
 `tools/ci-fixtures/`:
-- **`docker-compose.yml`** — N Komga-Container (`gotson/komga`), je eigener Port, Fixture-Dirs
-  read-only gemountet (Tier 1 aus Repo, Tier 2 vom Runner-Pfad).
-- **`seed.sh`** — via Komga-REST: Admin-User + API-Key anlegen, Libraries auf die Mount-Pfade
-  zeigen lassen, auf **Scan-Ende pollen** (`/api/v1/libraries` Status), Topologie aus §4 herstellen.
-- **`freeze-from-nas.sh`** — Einmal-Kurator: kopiert den Tier-2-Subset deterministisch aus
-  `/mnt/nas/Manga`, schreibt Manifest-Einträge + PROVENANCE.
-- **Volume-Cache:** das gescannte Komga-config-Volume wird zwischen Läufen gecacht; Cache-Key =
-  Hash von `manifest.json`. Rebuild nur bei Fixture-Änderung. Lokal startet man über den
-  Compose+Seed-Pfad; die Cache-Schicht ist die CI-Beschleunigung (Start in Sekunden statt Scan-Minute).
+- **`docker-compose.yml`** — N Komga container (`gotson/komga`), each with its own port, fixture dirs
+  mounted read-only (Tier 1 from repo, Tier 2 from the runner path).
+- **`seed.sh`** — via Komga REST: create admin user + API key, point libraries at the mount paths,
+  poll for **scan completion** (`/api/v1/libraries` status), build the topology from §4.
+- **`freeze-from-nas.sh`** — one-time curator: copies the tier-2 subset deterministically from
+  `/mnt/nas/Manga`, writes manifest entries + PROVENANCE.
+- **Volume cache:** the scanned Komga config volume is cached between runs; cache key =
+  hash of `manifest.json`. Rebuild only on fixture change. Locally one starts via the
+  Compose+seed path; the cache layer is the CI accelerator (start in seconds instead of scan-minutes).
 
-## 6. Harness-Ergonomie (DRY-Topologie an einem Ort)
+## 6. Harness ergonomics (DRY topology in one place)
 
 `app/src/androidTest/.../ci/`:
-- **`CiKomga`** — liefert pro Instanz (`A`/`B`/`C`) ein `ServerConfig` (Port, API-Key, OPDS-Creds).
-  Tests sagen deklarativ „registriere A+B", nicht hardcoded URLs über die Suite verstreut.
-  (Heute hardcoden alle Instrumented-Tests `10.0.2.2:25600` + Key — diese Schuld wird hier
-  zentralisiert; `shared-structure-before-variants`.)
-- **`CiFixtures`** — liest `manifest.json`, stellt erwartete Counts/Namen für Asserts bereit.
-- **Base-Rules** — gemeinsames Setup (DB, isolierter Credential-Store, Source-Registrierung).
+- **`CiKomga`** — provides one `ServerConfig` per instance (`A`/`B`/`C`) (port, API key, OPDS creds).
+  Tests declaratively say "register A+B", not hardcoded URLs scattered across the suite.
+  (Today all instrumented tests hardcode `10.0.2.2:25600` + key — this debt is fixed here
+  centralized; `shared-structure-before-variants`.)
+- **`CiFixtures`** — reads `manifest.json`, provides expected counts/names for asserts.
+- **Base-Rules** — shared Setup (DB, isolated credential store, source registration).
 
-## 7. Prerequisites (vor den Tests, eigene Plan-Phase)
+## 7. Prerequisites (before the tests, own plan phase)
 
-1. **Prefs-Isolations-Bug fixen** — `KeystoreCredentialStore`/Prefs-Dateiname injizierbar machen;
-   Tests nutzen eine **eigene** Prefs-Datei. Heute ruft `clear()` auf die ECHTEN App-Prefs →
-   jeder Testlauf löscht den gespeicherten API-Key der App (`local-test-komga`, bekannter Bug).
-   Blocker für wiederholbare/parallele Läufe.
-2. **Runner-Config** — `devices = ["/dev/kvm"]` in `[runners.docker]` der `config.toml`
-   (least-privilege, kein `privileged = true`); CI-Image als root, damit der Job-User `/dev/kvm`
-   (root:kvm 0660) nutzen kann. Verifiziert: Host ist bare-metal mit `/dev/kvm` + VT-x; einzige
-   fehlende Zeile ist das Device-Passthrough.
+1. **fix the prefs isolation bug** — `KeystoreCredentialStore`/prefs file name make injectable;
+   Tests use their **own** prefs file. Today `clear()` hits the REAL app prefs →
+   every test run deletes the app's saved API key (`local-test-komga`, known bug).
+   Blocker for repeatable/parallel runs.
+2. **Runner-Config** — `devices = ["/dev/kvm"]` in `[runners.docker]` the `config.toml`
+   (least-privilege, no `privileged = true`); CI image as root, so the job user can use `/dev/kvm`
+   (root:kvm 0660). Verified: host is bare-metal with `/dev/kvm` + VT-x; the only
+   missing line is the device passthrough.
 
-## 8. CI-Pipeline (`.gitlab-ci.yml`)
+## 8. CI pipeline (`.gitlab-ci.yml`)
 
-| Stage | Inhalt | Umgebung |
+| Stage | Content | Environment |
 |---|---|---|
 | `build` | `assembleDebug` | JVM |
-| `unit` | `test` (272 bestehende) | JVM, KVM-frei, schnell |
-| `fixtures` | Compose hoch + `seed.sh` (oder Cache-Hit) | Docker |
+| `unit` | `test` (272 existing) | JVM, KVM-free, fast |
+| `fixtures` | Compose up + `seed.sh` (or cache hit) | Docker |
 | `instrumented` | headless Emulator (`-no-window -gpu swiftshader_indirect`, KVM) → `connectedDebugAndroidTest` | Emulator + KVM |
-| `teardown` | Compose runter, Artefakte (Test-Reports, Logcat) sichern | — |
+| `teardown` | Tear down Compose, back up artifacts (test reports, logcat) | — |
 
-Emulator-AVD wie der lokale `eink_test`: Boox-Geometrie 1264×1680@300dpi, damit CI-UI-Tests die
-reale Hardware-Proportion treffen.
+Emulator AVD like the local `eink_test`: Boox geometry 1264×1680@300dpi, so CI UI tests hit the
+real hardware proportions.
 
-> **Ist-Stand (2026-06-10, gebaut):** umgesetzt als 3-Stage-Pipeline (`build`/`unit`/`integration`)
-> auf einem **shell-executor**-Runner (Tag `android-kvm`), **nicht** docker-executor+dind. Grund:
-> `up.sh`-Volume-Mounts (relativ) und der KVM-Emulator laufen so direkt auf dem Host wie lokal,
-> ohne dind/Socket-/Volume-Pfad-Probleme. Der `integration`-Job kapselt `up.sh` + `tools/ci/emulator-up.sh`
+> **Current state (2026-06-10, built):** implemented as a 3-stage pipeline (`build`/`unit`/`integration`)
+> on a **shell-executor** runner (tag `android-kvm`), **not** docker-executor+dind. Reason:
+> `up.sh` volume mounts (relative) and the KVM emulator run directly on the host just like locally,
+> without dind/socket/volume-path problems. The `integration` job wraps `up.sh` + `tools/ci/emulator-up.sh`
 > (before), `connectedDebugAndroidTest …package=com.komgareader.app.ci` (script), Teardown (after).
-> Der docker-executor-`devices=["/dev/kvm"]`-Fix gilt nur für den verworfenen docker-Weg und entfällt
-> hier. `.gitlab-ci.yml` im Root, Helfer `tools/ci/emulator-{up,down}.sh`. Der erste echte Lauf
-> braucht `git push` + den registrierten Runner (siehe Plan CI, Runner-Voraussetzungen).
+> The docker-executor `devices=["/dev/kvm"]` fix only applies to the rejected docker path and is
+> dropped here. `.gitlab-ci.yml` in the root, helpers `tools/ci/emulator-{up,down}.sh`. The first real run
+> needs `git push` + the registered runner (see CI plan, runner prerequisites).
 
-## 9. Szenario-Katalog (A–H, 34 Szenarien)
+## 9. Scenario catalog (A–H, 34 scenarios)
 
-Marker: `[UI]` / `[Seam]` Ebene · `[pending]` Feature existiert noch nicht.
-„bewacht" = die Big-Picture-Invariante, die der Test absichert.
+Marker: `[UI]` / `[Seam]` level · `[pending]` feature does not exist yet.
+"watches" = the big-picture invariant that the test secures.
 
-### A — Quellen-Verbindung & Multi-Source (Naht A)
-- **A1** Verbinde 1 Server → Bibliothek erscheint `[UI]`
-- **A2** n unterschiedliche Server (A+B) → `all()` aggregiert beide, jedes Werk korrekte `sourceId` `[Seam]` — bewacht Aggregation
-- **A3** n „gleiche" Server (selbe baseUrl/key 2× ODER Spiegel-C) → `SourceId`-Stabilität/Dedup `[Seam]` — bewacht deterministische SourceId
-- **A4** Server entfernen → Werke fallen auf `StubSource`, Bibliothek bricht nie `[Seam+UI]` — bewacht StubSource-Invariante
-- **A5** Gemischte Arten live: Komga-REST + OPDS → beide browsebar, Lesen je über `openPage`/`downloadFile` `[Seam]` (= `MixedSourcesLiveTest`, ausgebaut)
-- **A6** Lackmustest: ein Feature läuft mit Stub/OPDS **ohne Code-Änderung** `[Seam]`
+### A — Source connection & multi-source (seam A)
+- **A1** Connect 1 server → library appears `[UI]`
+- **A2** n different servers (A+B) → `all()` aggregates both, each book has the correct `sourceId` `[Seam]` — guards aggregation
+- **A3** n "same" servers (same baseUrl/key 2× OR mirror C) → `SourceId` stability/dedup `[Seam]` — guards deterministic sourceId
+- **A4** Remove server → books fall back to `StubSource`, library never breaks `[Seam+UI]` — guards StubSource invariant
+- **A5** Mixed types live: Komga-REST + OPDS → both browsable, reading via `openPage`/`downloadFile` `[Seam]` (= `MixedSourcesLiveTest`, extended)
+- **A6** Acid test: one feature runs with Stub/OPDS **without code change** `[Seam]`
 
-### B — Werk-Auflösung pro Quelle
-- **B7** Werk der **zweiten** Quelle wird über `get(sourceId)` aufgelöst (nicht `current()`); sourceId durch Navigation gefädelt `[UI/Seam]` — bewacht multi-source pro-Werk
-- **B8** Cover/Seiten durch die Naht (`SourcePageFetcher`/`CoverFetcher`), keine direkte URL/Auth `[Seam]`
+### B — Book resolution per source
+- **B7** Book of the **second** source is resolved via `get(sourceId)` (not `current()`); sourceId threaded through navigation `[UI/Seam]` — guards multi-source per-book
+- **B8** Cover/pages through the seam (`SourcePageFetcher`/`CoverFetcher`), no direct URL/auth `[Seam]`
 
-### C — Reader-Dispatch (Viewer-Auflösung deterministisch)
-- **C9** Manga-getaggt → Paged/Comic-Reader `[UI]`
-- **C10** Webtoon-getaggt → Webtoon-Reader `[UI]`
+### C — Reader dispatch (viewer resolution deterministic)
+- **C9** Manga-tagged → Paged/comic reader `[UI]`
+- **C10** Webtoon-tagged → webtoon reader `[UI]`
 - **C11** Novel/EPUB → Novel-Reader (Reflow) `[UI]`
-- **C12** `contentTypeOverride` schlägt `Shelf.contentType` `[Seam]` — bewacht „kein Auto-Erkennen"
-- **C13** In-Reader-Toggle paged⟷webtoon teilt **einen** `RefreshScheduler`/`currentPage` `[Seam]`
+- **C12** `contentTypeOverride` beats `Shelf.contentType` `[Seam]` — guards "no auto-detection"
+- **C13** In-Reader-Toggle paged⟷webtoon shares **one** `RefreshScheduler`/`currentPage` `[Seam]`
 
 ### D — Sammlungen
-- **D14** Sammlung anlegen + Werk hinzufügen `[UI]`
-- **D15** Sammlung aus n Quellen (Werke aus A + B in einer Sammlung) `[UI/Seam]` — bewacht cross-source
-- **D16** Sammlung mit Werk gelöschter Quelle → Stub-Eintrag, kein Crash `[Seam]`
-- **D17** Collections-Push/Pull-Sync über n Server (server-seitige Komga-Collections, pro Quelle) `[Seam]` — bewacht multi-source-Sync; siehe `2026-06-09-user-collections-server-sync-design.md`
+- **D14** Create collection + add book `[UI]`
+- **D15** Collection across n sources (books from A + B in one collection) `[UI/Seam]` — guards cross-source
+- **D16** Collection with book of a deleted source → stub entry, no crash `[Seam]`
+- **D17** Collections push/pull sync across n servers (server-side Komga collections, per source) `[Seam]` — guards multi-source sync; see `2026-06-09-user-collections-server-sync-design.md`
 
-### E — Lesefortschritt / Sync (offline-first)
-- **E18** Fortschritt lokal (`dirty`) → Sync-Queue → an die richtige Quelle gepusht `[Seam]`
-- **E19** Offline lesen → später syncen `[Seam]`
-- **E20** Werk aus B synct zu B, nicht A `[Seam]` — bewacht multi-source-Sync
+### E — reading progress / Sync (offline-first)
+- **E18** Progress local (`dirty`) → sync queue → pushed to the correct source `[Seam]`
+- **E19** Read offline → sync later `[Seam]`
+- **E20** Book from B syncs to B, not A `[Seam]` — guards multi-source sync
 
 ### F — Download / Offline
-- **F21** `downloadFile` mit Progress → offline lesbar `[Seam]` (= `DownloadInstrumentedTest`, ausgebaut)
+- **F21** `downloadFile` with progress → readable offline `[Seam]` (= `DownloadInstrumentedTest`, extended)
 
-### G — Geräteklasse / E-Ink (orthogonale Achsen)
-- **G22** E-Ink-Modus: keine Bewegung, Akzent monochrom-schwarz (auch Kaleido) `[Seam/UI]` — bewacht device-class
-  - *Status (Plan 3):* die pure Logik `displayBehaviorFor(mode, capabilities)` ist durch den Domain-Unit-Test `DisplayBehaviorTest` (mono/kaleido/lcd) **vollständig abgedeckt** — kein Integrations-Duplikat. Sichtbare UI-Wirkung (Bewegung/Akzent im Compose-Baum) → UI-Set (Plan 4).
+### G — Device class / E-ink (orthogonal axes)
+- **G22** E-ink mode: no motion, accent monochrome black (also Kaleido) `[Seam/UI]` — guards device class
+  - *Status (plan 3):* the pure logic `displayBehaviorFor(mode, capabilities)` is **fully covered** by the domain unit test `DisplayBehaviorTest` (mono/kaleido/lcd) — no integration duplicate. Visible UI effect (motion/accent in the Compose tree) → UI set (plan 4).
 - **G23** Device-managed Refresh default → `fullRefresh` No-Op, Fast-Mode an `[Seam]`
-  - *Status (Plan 3):* `RefreshScheduler` ist pur + eigen-unit-getestet; der `OnyxRefresher.deviceManaged`-No-Op ist gerätenah (Boox-SDK), auf Nicht-Boox-HW nicht sinnvoll instrumentierbar — kein eigener Integrationstest.
+  - *Status (plan 3):* `RefreshScheduler` is pure + unit-tested on its own; the `OnyxRefresher.deviceManaged` no-op is device-specific (Boox SDK) and not meaningfully instrumentable on non-Boox HW — no dedicated integration test.
 
-### H — Plugins & modulare UI
-System grösstenteils noch nicht gebaut → vorformuliert, `[pending]` bis Feature existiert.
-**Querschnitt-Garantie für ALLE H-Tests:** nicht „lädt/registriert", sondern **„ist integriert"** —
-die geladene Sache ist real in der UI wirksam/sichtbar (Quelle in Bibliothek, Preset filtert echt,
-Slot rendert Pack-Inhalt, Theme-Token an den Call-Sites wirksam).
+### H — Plugins & modular UI
+System mostly not built yet → pre-formulated, `[pending]` until the feature exists.
+**Cross-cutting guarantee for ALL H tests:** not "loads/registers", but **"is integrated"** —
+the loaded thing is really effective/visible in the UI (source in library, preset really filters,
+Slot renders pack content, theme tokens effective at the call sites).
 
-*Color-Presets (c) — teils gebaut (`ColorPresetImporter`):*
-- **H1** Nur Farb-Preset laden (JSON→`ColorPresetSpec`→DB) → in Auswahl **und** Filter real angewandt `[UI]`
-- **H2** Preset löschbar, Built-ins nicht `[Seam]`
+*Color-Presets (c) — partly built (`ColorPresetImporter`):*
+- **H1** Load only a color preset (JSON→`ColorPresetSpec`→DB) → applied for real in selection **and** filter `[UI]`
+- **H2** Preset deletable, built-ins not `[Seam]`
 
 *Settings-Pack:*
-- **H3** Komplette Settings laden → alle Settings-Blöcke vom Pack bestückt `[UI/pending]`
-- **H4** Nur Teil-Settings → restliche Blöcke fallen auf Default `[UI/pending]` — bewacht Slot-Fallback
+- **H3** Load complete settings → all settings blocks filled by the pack `[UI/pending]`
+- **H4** Load only partial settings → remaining blocks fall back to default `[UI/pending]` — guards slot fallback
 
 *Source-Plugin (a):*
-- **H5** Server-Plugin laden → `SourcePlugin`→`BrowsableSource`→`register` → Werke browsebar **und in Bibliothek sichtbar** `[Seam+UI/pending]`
-- **H6** Plugin-Quelle deinstallieren → Werke fallen auf `StubSource` `[Seam/pending]`
+- **H5** Load server plugin → `SourcePlugin`→`BrowsableSource`→`register` → books browsable **and visible in the library** `[Seam+UI/pending]`
+- **H6** Uninstall plugin source → books fall back to `StubSource` `[Seam/pending]`
 
-*UI-Erweiterung / Slots (b, deklarativ):*
-- **H7** UI-Pack füllt **Subset** der Slots (nur header) → Rest Default, kein visueller Bruch, E-Ink-Invarianten host-erzwungen `[UI/pending]`
-- **H8** UI-Pack ersetzt **alle** Chrome-Slots = komplett neue Oberfläche (nur Smartphone) → Reader-Engines (Core) unverändert `[UI/pending]` — bewacht Core-bleibt/Chrome-austauschbar
-- **H9** Deklaratives Pack kann **keine** E-Ink-Invariante brechen (will Animation/Akzent → Host gated weg) `[UI/pending]` — bewacht host-enforced motion/accent
+*UI-Erweiterung / Slots (b, declarative):*
+- **H7** UI pack fills **subset** of the slots (only header) → rest default, no visual breakage, E-ink invariants host-enforced `[UI/pending]`
+- **H8** UI pack replaces **all** chrome slots = completely new surface (smartphone only) → reader engines (core) unchanged `[UI/pending]` — guards core-stays/chrome-swappable
+- **H9** Declarative pack **cannot** break an E-ink invariant (wants animation/accent → host gates it away) `[UI/pending]` — guards host-enforced motion/accent
 
-*Theme-Packs (gebaut: `UiPack`):*
-- **H10** Voller `UiPack` pro Geräteklasse (LCD Indigo / Kaleido gedämpft / mono S/W) via `packFor(behavior)`, im Host angewandt `[Seam/UI]`
-- **H11** Nur Farbpalette (Token-only, Smartphone und/oder Tablet) → ColorScheme ersetzt, Layout/Slots unverändert `[UI/pending]` — bewacht „Theme zuerst, Layout danach"
+*Theme-Packs (built: `UiPack`):*
+- **H10** Full `UiPack` per device class (LCD Indigo / Kaleido muted / mono B/W) via `packFor(behavior)`, applied in the host `[Seam/UI]`
+- **H11** Only color palette (token-only, smartphone and/or tablet) → ColorScheme replaced, layout/slots unchanged `[UI/pending]` — guards "theme first, layout later"
 
-## 9b. Umsetzungsstand (2026-06-11)
+## 9b. implementation status (2026-06-11)
 
-**Lokal grün, 29 Integrationstests** (`com.komgareader.app.ci.*`, Emulator gegen Live-CI-Backends):
-- **Seam (17):** A1seam/A2/A3a/A3b/A4 · A5/A6 (Komga+OPDS) · B7/B8 · C9–C12 (Resolver auf echten Metadaten) · E-local/E18/E20 · F21.
-- **UI (6):** Smoke · A1 (Add-Server übers UI) · A4 (Remove→Leerzustand) · C9 (Manga→`reader_paged`) · C11 (Novel→`reader_novel`) · D14 (Sammlung anlegen).
-- **Collection-Sync multi-source (2):** D15 (cross-source: App-Sammlung mit Mitgliedern aus A+B syncт jedes Subset zu seiner Quelle) · D16 (`removeSource` behält die andere Quelle + löscht nichts am Server, Invariante #2).
-- **Fortschritt-Round-Trip (1):** Lese-Fortschritt überlebt lokalen Wipe/Reconnect via Server-Pull (zwei Stacks/DBs, ein Server).
-- **Plugin-E2E (3, Block H):** Plugin-Tab-UI (installiertes Kavita-Plugin erscheint im Plugins-Tab → Entdeckung→UI-Integration) · Color-Preset-Discovery (data-only APK → `discoverColorPresetPlugins` + Spec-Parse) · Source-Plugin gegen **reproduzierbare CI-Kavita** (`PluginKavitaCiTest`, Port 25710, arg-gespeist). Alle drei mit `assumeTrue`-Präkondition (APK/Args vorhanden) → skippen statt failen, wenn die Voraussetzung fehlt.
-- **D17 Single-Server-Sync:** durch den gemergten `app/src/androidTest/.../CollectionSyncLiveTest.kt` abgedeckt (Discovery/Push-Pull-LWW/Reconnect-pull-only gegen Dev-Komga 25600). Voller Source-Plugin-Lade-Kette-E2E zusätzlich in `KavitaPluginLiveTest` (manuell, Dev-Kavita 5001).
-- **Kavita reproduzierbar:** Kavita-Instanz in `tools/ci-fixtures` (compose `kavita:25710` + `seed-kavita.sh`, emittiert `KAVITA_URL`/`KAVITA_KEY` nach `.keys.env`); CC0-Manga-Content geteilt mit Komga.
-- **G22/G23:** durch Domain-Unit-Tests (`DisplayBehaviorTest`/`RefreshScheduler`) abgedeckt — kein Integrations-Duplikat; UI-Akzent/Bewegung nicht robust UI-assertbar.
-- **Zurückgestellt:** C10 (Webtoon-UI, Logik seam-grün) · H1-„filtert echt"/H6 (`[pending]`) · optionaler UI-level-Fortschritt-Round-Trip · **Plugin-APK-Build/-Install in der CI-Pipeline** (Plugin-E2E setzen installierte APKs voraus; ohne Provisioning skippen sie).
-- **CI-Pipeline:** `.gitlab-ci.yml` (shell-executor, KVM-Emulator) gebaut + lokal validiert; erster echter Lauf = Push + Runner-Registrierung. ⚠️ Pipeline sollte die **Skip-Count** überwachen, damit „alle Plugin-Tests geskippt" (kein APK provisioniert) nicht still als grün durchgeht.
+**Locally green, 29 integration tests** (`com.komgareader.app.ci.*`, emulator against live CI backends):
+- **Seam (17):** A1seam/A2/A3a/A3b/A4 · A5/A6 (Komga+OPDS) · B7/B8 · C9–C12 (resolver on real metadata) · E-local/E18/E20 · F21.
+- **UI (6):** Smoke · A1 (add server via UI) · A4 (remove→empty state) · C9 (manga→`reader_paged`) · C11 (novel→`reader_novel`) · D14 (create collection).
+- **Collection sync multi-source (2):** D15 (cross-source: app collection with members from A+B syncs each subset to its source) · D16 (`removeSource` keeps the other source + deletes nothing on the server, invariant #2).
+- **Progress round-trip (1):** reading progress survives a local wipe/reconnect via server pull (two stacks/DBs, one server).
+- **Plugin E2E (3, block H):** plugin tab UI (installed Kavita plugin appears in the plugins tab → discovery→UI integration) · color-preset discovery (data-only APK → `discoverColorPresetPlugins` + spec parse) · source plugin against **reproducible CI Kavita** (`PluginKavitaCiTest`, port 25710, arg-fed). All three with an `assumeTrue` precondition (APK/args present) → skip instead of fail when the prerequisite is missing.
+- **D17 single-server sync:** covered by the merged `app/src/androidTest/.../CollectionSyncLiveTest.kt` (discovery/push-pull-LWW/reconnect-pull-only against dev Komga 25600). Full source-plugin load chain E2E additionally in `KavitaPluginLiveTest` (manual, dev Kavita 5001).
+- **Kavita reproducible:** Kavita instance in `tools/ci-fixtures` (compose `kavita:25710` + `seed-kavita.sh`, emits `KAVITA_URL`/`KAVITA_KEY` to `.keys.env`); CC0 manga content shared with Komga.
+- **G22/G23:** covered by domain unit tests (`DisplayBehaviorTest`/`RefreshScheduler`) — no integration duplicate; UI accent/motion not robustly UI-assertable.
+- **Deferred:** C10 (webtoon UI, logic seam-green) · H1-"really filters"/H6 (`[pending]`) · optional UI-level progress round-trip · **plugin APK build/install in the CI pipeline** (plugin E2E assumes installed APKs; without provisioning they skip).
+- **CI pipeline:** `.gitlab-ci.yml` (shell-executor, KVM emulator) built + locally validated; first real run = push + runner registration. ⚠️ The pipeline should monitor the **skip count** so that "all plugin tests skipped" (no APK provisioned) does not silently pass as green.
 
-Pläne: `plans/2026-06-10-integration-{fixtures-orchestration, harness-seam-AB, seam-CEFG, ui-hilt-infra, ui-catalog, ci-pipeline}.md` + `plans/2026-06-11-integration-{collsync-progress-roundtrip, plugin-e2e}.md`.
+Plans: `plans/2026-06-10-integration-{fixtures-orchestration, harness-seam-AB, seam-CEFG, ui-hilt-infra, ui-catalog, ci-pipeline}.md` + `plans/2026-06-11-integration-{collsync-progress-roundtrip, plugin-e2e}.md`.
 
-## 10. Neue/berührte Dateien (Übersicht)
+## 10. New/touched files (overview)
 
 - `tools/ci-fixtures/` — `docker-compose.yml`, `seed.sh`, `freeze-from-nas.sh`, `manifest.json`,
-  `PROVENANCE.md`, `content/` (Tier-1-Werke)
+  `PROVENANCE.md`, `content/` (Tier-1 works)
 - `app/src/androidTest/.../ci/` — `CiKomga`, `CiFixtures`, Base-Rules
-- Test-Klassen pro Block A–H; bestehende (`MixedSourcesLiveTest`, `DownloadInstrumentedTest`,
+- Test classes per block A–H; existing (`MixedSourcesLiveTest`, `DownloadInstrumentedTest`,
   `MultiServerPersistenceTest`, `LibraryFlowInstrumentedTest`, `ReaderFlowInstrumentedTest`)
-  eingegliedert/ausgebaut statt dupliziert
+  integrated/extended instead of duplicated
 - `.gitlab-ci.yml`
-- Prereq: `KeystoreCredentialStore` (injizierbarer Prefs-Name) + Aufrufer
+- Prereq: `KeystoreCredentialStore` (injizierbarer Prefs-Name) + callers
 
-## 11. Offene Punkte / Reihenfolge
+## 11. Open points / order
 
-1. Deferred: Web-Suche CC/PD-Tier-1-Werke + Lizenzen in PROVENANCE.
-2. H-Block bleibt `[pending]`, bis Plugin-/modulare-UI-System existiert (Phase 4 / ui-modularity).
-3. D17 hängt am Collections-Push/Pull-Feature (parallel in Arbeit) — Test darf vorlaufen.
-4. Implementierungs-Reihenfolge (für den Plan): Prereqs (§7) → Harness (§6) → Orchestrierung (§5,
+1. Deferred: web search for CC/PD Tier-1 works + licenses in PROVENANCE.
+2. H block stays `[pending]` until the plugin/modular-UI system exists (phase 4 / ui-modularity).
+3. D17 depends on the collections push/pull feature (in progress in parallel) — the test may run ahead.
+4. Implementation order (for the plan): prereqs (§7) → harness (§6) → orchestration (§5,
    Tier-1-Fixtures) → Seam-Block A/B/E/F → UI-Block A/C/D → G → Tier-2-Smoke → CI (§8) → H (`[pending]`).

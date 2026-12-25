@@ -1,58 +1,53 @@
-# Gemeinsame Struktur vor der N-ten Variante extrahieren
+# Extract shared structure before the N-th variant
 
-Bevor eine **weitere Variante** eines bereits mehrfach existierenden Bausteins
-dazukommt — ein vierter Reader, eine dritte Quelle, ein fünfter Dialog, ein
-weiterer Viewer — wird **zuerst geprüft, was die bestehenden Varianten teilen**,
-und ob dieses Geteilte schon an *einer* Stelle lebt oder als Duplikat über die
-Varianten verstreut ist. Liegt es verstreut, wird die gemeinsame Schicht
-**extrahiert, bevor** die neue Variante gebaut wird — nicht danach.
+Before a **further variant** of an already multiply-existing building block is added —
+a fourth reader, a third source, a fifth dialog, another viewer — it is **first checked
+what the existing variants share**, and whether that shared part already lives in *one*
+place or is scattered as duplicates across the variants. If it is scattered, the shared
+layer is **extracted before** the new variant is built — not after.
 
-Das ist **Planungs**-Arbeit, kein Nachgedanke: Wer eine N-te Variante plant, macht
-die Extraktion zu einem **expliziten Task im Plan**, der *vor* der neuen Variante
-steht.
+This is **planning** work, not an afterthought: whoever plans an N-th variant makes the
+extraction an **explicit task in the plan** that comes *before* the new variant.
 
-## Warum
+## Why
 
-Wird die N-te Variante neben N-1 leicht unterschiedliche Kopien gesetzt, driften
-sie auseinander. In diesem Projekt ist das nicht nur Stil: Tap-Zonen-,
-Overlay- und **Refresh-Logik** viermal leicht anders verdrahtet führt auf E-Ink
-zu **sichtbar inkonsistentem Refresh-Verhalten** (Ghosting, falsche
-partial/full-Promotion). Die Naht-Architektur (`architecture-seams.md`) kapselt
-die *Variabilität* hinter Interfaces — diese Regel ergänzt sie um die andere
-Richtung: das *Gemeinsame* gehört ebenso an genau eine Stelle.
+If the N-th variant is placed next to N-1 with slightly different copies, they drift apart.
+In this project that is not just style: tap-zone, overlay, and **refresh logic** wired
+slightly differently four times leads to **visibly inconsistent refresh behavior** on E-Ink
+(ghosting, wrong partial/full promotion). The seam architecture (`architecture-seams.md`)
+encapsulates the *variability* behind interfaces — this rule complements it in the other
+direction: the *shared* part likewise belongs in exactly one place.
 
-## Vorgehen beim Planen
+## Procedure when planning
 
-1. **Bestandsaufnahme:** Welche Varianten gibt es schon? Was tun sie alle gleich
-   (Zustand, Mechanik, Lifecycle, UI-Gerüst)?
-2. **Wo lebt das Gemeinsame?** An einer Stelle (gut) oder N-fach kopiert (Schuld)?
-   Teil-geteilt (ein Composable geteilt, der State aber nicht) ist auch Schuld.
-3. **Dünne Schicht extrahieren — zuerst:** ein gemeinsames Interface für den
-   geteilten Zustand/Vertrag **und/oder** ein Basis-Composable/Scaffold für das
-   geteilte Gerüst. Verhaltens-erhaltender Refactor mit den bestehenden Tests als
-   Netz.
-4. **Dann** die neue Variante *auf* dieser Schicht bauen — nicht als Parallel-Linie.
+1. **Inventory:** which variants already exist? What do they all do the same way
+   (state, mechanics, lifecycle, UI scaffold)?
+2. **Where does the shared part live?** In one place (good) or copied N times (debt)?
+   Partially shared (one composable shared, but not the state) is also debt.
+3. **Extract a thin layer — first:** a shared interface for the shared state/contract
+   **and/or** a base composable/scaffold for the shared scaffold. Behavior-preserving refactor
+   with the existing tests as a safety net.
+4. **Then** build the new variant *on* this layer — not as a parallel line.
 
-## Maß halten (YAGNI)
+## Keep measure (YAGNI)
 
-Die Schicht bleibt **dünn**: nur extrahieren, was wirklich geteilt ist. Keine
-spekulative Basisklasse für hypothetische Zukunft, keine tiefe Vererbung —
-Komposition/Delegation bevorzugen (siehe globale `functional-programming`- und
-`clean-code`-Regeln, DRY + Beck's Simple Design). Drei ehrlich verschiedene Zeilen
-sind besser als eine erzwungene Abstraktion. Aber dieselbe Logik N-mal *gleich*
-ist Duplikation und wird extrahiert.
+The layer stays **thin**: only extract what is really shared. No speculative base class for
+hypothetical future, no deep inheritance — prefer composition/delegation (see global
+`functional-programming` and `clean-code` rules, DRY + Beck's Simple Design). Three honestly
+different lines are better than a forced abstraction. But the same logic N times *identically*
+is duplication and gets extracted.
 
-## Symptome (Trigger)
+## Symptoms (triggers)
 
-- „Jeder X-Screen/Handler verdrahtet Y selbst."
-- Ein VM schert aus der geteilten Basis aus (eigenes VM ohne gemeinsames Interface).
-- Beim Copy-Paste der (N-1)-ten Variante als Start der N-ten.
-- Geteiltes Composable, aber jeder Aufrufer baut State/Lifecycle drumherum neu.
+- "Every X screen/handler wires Y itself."
+- A VM breaks out of the shared base (own VM without shared interface).
+- Copy-pasting the (N-1)-th variant as the start of the N-th.
+- Shared composable, but every caller builds state/lifecycle around it anew.
 
-## Bezug
+## See also
 
-Ergänzt `architecture-seams.md` (Variabilität kapseln) um die Gegenrichtung
-(Gemeinsames zentralisieren). Gehört zu [[project-komga-eink-reader]].
-Referenz-Anlass: Reader-Chrome-Vereinheitlichung (`ReaderChromeState` +
-`ReaderScaffold`) vor dem vierten Reader (NOVEL), siehe Plan
-`docs/superpowers/plans/2026-06-07-novel-reflow-reader.md` Phase 3.5.
+Complements `architecture-seams.md` (encapsulate variability) with the opposite direction
+(centralize the shared). Belongs to [[project-komga-eink-reader]].
+Reference occasion: reader-chrome unification (`ReaderChromeState` +
+`ReaderScaffold`) before the fourth reader (NOVEL), see plan
+`docs/superpowers/plans/2026-06-07-novel-reflow-reader.md` phase 3.5.

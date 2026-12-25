@@ -24,22 +24,22 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 import kotlin.math.roundToInt
 
-/** A named tick on an [EinkSliderRow] track — drawn taller with a small label beneath. */
+/** A named tick on an [EinkSliderRow] track  -  drawn taller with a small label beneath. */
 data class SliderLandmark(val index: Int, val label: String)
 
 /**
- * Discrete notched slider for an integer position over `0..stepCount` — the E-Ink-safe
+ * Discrete notched slider for an integer position over `0..stepCount`  -  the E-Ink-safe
  * replacement for a continuous Material `Slider` (which drags/flings and ghosts on E-Ink).
  *
  * Layout: [label] left, then a row of [−][notched track][+], the current [valueText] on the
  * right of the control row, and (optionally) [landmarks] as taller ticks with `bodySmall`
  * labels centred under the track. The position marker (filled thumb) and the filled portion of
- * the track use `LocalDesignTokens.accent` (mono = black, Kaleido/LCD = colour) — the same
+ * the track use `LocalDesignTokens.accent` (mono = black, Kaleido/LCD = colour)  -  the same
  * single selection signal as the rest of the app, behind `allowsAccentColor`. Never coupled to
  * the motion axis, never hardcoded.
  *
  * Interaction is **discrete only** (no drag/fling): −/+ step the position by one (clamped to
- * `0..stepCount`); tapping the track snaps to the nearest notch. No animation — every change is
+ * `0..stepCount`); tapping the track snaps to the nearest notch. No animation  -  every change is
  * an instant state swap (`animation-gating`/`eink-design-language`).
  */
 @Composable
@@ -91,7 +91,7 @@ fun EinkSliderRow(
         }
         // No text label row under the track: it read as a big empty gap before the next control
         // (request 2026-06-16). The landmark TICKS on the track still mark the named stops, and the
-        // current step's name shows in [valueText] on the right as you move — so the labels were
+        // current step's name shows in [valueText] on the right as you move  -  so the labels were
         // redundant. The slider is now the same height as the unlabelled ones above/below it.
     }
 }
@@ -99,7 +99,7 @@ fun EinkSliderRow(
 /**
  * The discrete track: `stepCount + 1` notches, a filled lead-in to [position], a tick at every
  * notch (taller at a landmark) and a filled thumb at [position]. Tapping snaps to the nearest
- * notch via [onSnap]. Pure draw + a single tap gesture — no drag, no animation.
+ * notch via [onSnap]. Pure draw + a single tap gesture  -  no drag, no animation.
  */
 @Composable
 private fun NotchedTrack(

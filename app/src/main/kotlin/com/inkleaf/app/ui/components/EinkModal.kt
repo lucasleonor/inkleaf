@@ -42,10 +42,10 @@ import com.inkleaf.ui.slots.DialogState
 import com.inkleaf.ui.slots.LocalResolvedSlots
 
 /**
- * Dünner Host-Wrapper: baut die [DialogState]-Surface aus den Parametern und delegiert an die
- * aufgelöste `dialog`-Region ([LocalResolvedSlots]). Fehlt im aktiven Pack ein Dialog-Slot, rendert
- * der Default ([DefaultDialog], der heutige Onyx-Look). So bleibt **jede** Aufrufstelle unverändert,
- * während der Dialog-Look über die Slot-Naht auswechselbar wird (DRY, analog `DefaultHomeHeader`).
+ * Thinner Host-Wrapper: builds the [DialogState]-Surface out the Parameters and delegated to the
+ * resolved `dialog`-Region ([LocalResolvedSlots]). Missing in active Pack a Dialog-Slot, renders
+ * the Default ([DefaultDialog], the todays Onyx-Look). So remains **each** Call unchanged,
+ * while the Dialog-Look over the Slot-Seam interchangeable becomes (DRY, analog `DefaultHomeHeader`).
  */
 @Composable
 fun EinkModal(
@@ -72,10 +72,10 @@ fun EinkModal(
 }
 
 /**
- * Mitgeliefertes Default-Rendering der `dialog`-Region im Onyx-Look: **immer schwarzer Rand**
- * (strongBorder/outline), weiße Surface, großer Radius. Ersetzt das nackte Material `AlertDialog`.
- * Titel oben, Inhalt mittig, Aktionen unten, voll-breit geteilt (Abbrechen links, Bestätigen rechts).
- * Genau ein Modal gleichzeitig. Keine Animation (host-erzwungene E-Ink-Invariante).
+ * Bundled Default-Rendering the `dialog`-Region in Onyx-Look: **always black Rand**
+ * (strongBorder/outline), white Surface, large Radius. Replaces the naked Material `AlertDialog`.
+ * Title top, Content centered, Actions bottom, full-wide shared (Cancel links, Confirm right).
+ * Exact a Modal simultaneously. No Animation (host-forced E-Ink-Invariant).
  */
 @Composable
 fun DefaultDialog(state: DialogState) {
@@ -95,8 +95,8 @@ fun DefaultDialog(state: DialogState) {
                 Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Sticky-Titel; optionale Header-Aktion (z. B. „+") rechts. Leerer Titel ohne Aktion
-                // → Kopfzeile entfällt ganz (kompaktes Modal).
+                // Sticky-Title; optional Header-Action (e.g. "+") right. Empty Title without Action
+                // → Header omitted quite (compact Modal).
                 if (state.title.isNotBlank() || state.headerAction != null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(state.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -114,8 +114,8 @@ fun DefaultDialog(state: DialogState) {
 }
 
 /**
- * Read-only-Modal im Onyx-Look: Titel links, **nur ein X oben rechts** zum Schließen,
- * darunter der Inhalt. Für reine Infos (z. B. Preset-Werte anzeigen) ohne Aktion.
+ * Read-only-Modal in Onyx-Look: Title links, **only a X top right** to Close,
+ * below the Content. For pure Infos (e.g. Preset-Values display) without Action.
  */
 @Composable
 fun EinkInfoDialog(
@@ -127,8 +127,8 @@ fun EinkInfoDialog(
     widthFraction: Float = 0.6f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // usePlatformDefaultWidth=false + schmale Surface → kompaktes, inhaltsgerechtes Modal
-    // (der Default-Dialog wäre für die wenigen Werte unnötig breit).
+    // usePlatformDefaultWidth=false + narrow Surface → compact, content-appropriate Modal
+    // (the Default-Dialog would for the few Values unnecessary wide).
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = modifier
@@ -142,22 +142,22 @@ fun EinkInfoDialog(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.padding(20.dp)) {
-                // Sticky Header: Titel links, X rechts.
+                // Sticky Header: Title links, X right.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {
                         Icon(AppIcons.Close, contentDescription = closeLabel, modifier = Modifier.size(22.dp))
                     }
                 }
-                // Scrollender Body mit Scroll-Affordance: lange Inhalte (Typo/TOC/Suche)
-                // bleiben erreichbar; rechts signalisiert ein Indikator die Scrollrichtung.
+                // Scrolling Body with Scroll-Affordance: long Contents (Typo/TOC/Search)
+                // stay reachable; right signals a Indicator the Scroll.
                 val scrollState = rememberScrollState()
                 Box(Modifier.heightIn(max = 560.dp).padding(top = 12.dp)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
-                            // Platz rechts für den Scroll-Indikator reservieren.
+                            // Space right for the Scroll-Indicator reserve.
                             .padding(end = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(contentSpacing),
                         content = content,
@@ -170,11 +170,11 @@ fun EinkInfoDialog(
 }
 
 /**
- * Kompaktes Ja/Nein-Confirm im Onyx-Look — schmaler als [EinkModal] (das volle Sticky-Header/
- * Footer-Gerüst mit scrollendem Body für reichen Inhalt). Für kurze Entscheidungen (Verlassen,
- * Löschen): **schwarzer Rand** (strongBorder/outline), weiße Surface, kompakter [titleMedium]-Titel,
- * optionale [message], darunter zwei gleich breite Buttons (Abbrechen links, Bestätigen rechts).
- * Streng S/W (host-erzwungene E-Ink-Invariante), keine Animation. Genau ein Modal gleichzeitig.
+ * Compact Yes/No-Confirm in Onyx-Look  -  narrower as [EinkModal] (the full Sticky-Header/
+ * Footer-Scaffold with scrolling Body for reach Content). For short Decisions (Leave,
+ * Delete): **black Rand** (strongBorder/outline), white Surface, compact [titleMedium]-Title,
+ * optional [message], below two same wide Buttons (Cancel links, Confirm right).
+ * Streng S/W (host-forced E-Ink-Invariant), no Animation. Exact a Modal simultaneously.
  */
 @Composable
 fun EinkConfirmDialog(
@@ -214,11 +214,11 @@ fun EinkConfirmDialog(
 
 /**
  * The shared modal action button (request 2026-06-17): the ONE flat button style for every dialog
- * footer ([DefaultDialog] + [EinkConfirmDialog]), matching the settings segmented buttons —
+ * footer ([DefaultDialog] + [EinkConfirmDialog]), matching the settings segmented buttons  - 
  * square-ish 8dp corners (not a Material pill), hairline border when outlined, filled in the device
  * accent (mono E-Ink = black) when [filled]. Secondary outlined, primary filled. [enabled] = false
  * renders an inactive (muted, non-clickable) state. Keeping all modal footers on this one button
- * makes the look sustainable — restyle here, every dialog follows.
+ * makes the look sustainable  -  restyle here, every dialog follows.
  */
 @Composable
 private fun FlatActionButton(
@@ -256,15 +256,15 @@ private fun FlatActionButton(
 }
 
 /**
- * Scroll-Richtungs-Anzeige am rechten Rand des Dialog-Bodys, über [LocalEinkMode] gegatet:
- * **E-Ink** zeigt statische Chevrons (oben ▲ wenn nach oben scrollbar, unten ▼ wenn nach
- * unten scrollbar — am Anfang nur ▼, am Ende nur ▲, mittig beide). **Smartphone** zeigt
- * eine schlanke Custom-Scrollbar. Nichts, wenn der Inhalt komplett passt.
+ * Scroll-Direction-Display am right Rand the Dialog-Bodies, over [LocalEinkMode] gated:
+ * **E-Ink** shows static Chevrons (top ▲ if after top scrollbar, bottom ▼ if after
+ * bottom scrollbar  -  am Start only ▼, am Ende only ▲, centered both). **Smartphone** shows
+ * a sleek Custom-Scrollbar. Nothing, if the Content complete fits.
  */
 @Composable
 private fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
     if (scrollState.maxValue == 0) return
-    // Indikatoren ragen in das Dialog-Padding hinein → näher am rechten Rand.
+    // Indicators ragen in the Dialog-Padding into → closer am right Rand.
     val toEdge = Modifier.offset(x = 12.dp)
     if (LocalEinkMode.current) {
         if (scrollState.value > 0) {
@@ -288,7 +288,7 @@ private fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
     }
 }
 
-/** Schlanke Custom-Scrollbar (Smartphone): Thumb proportional zur Sichtbarkeit, kein Stock-Control. */
+/** Sleek Custom-Scrollbar (Smartphone): Thumb proportional to Visibility, no Stock-Control. */
 @Composable
 private fun CustomScrollbar(scrollState: ScrollState, modifier: Modifier) {
     BoxWithConstraints(modifier) {

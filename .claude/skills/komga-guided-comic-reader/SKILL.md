@@ -1,18 +1,18 @@
 ---
 name: komga-guided-comic-reader
-description: Use when touching the Guided Comic Reader in the Komga-Reader (ViewerType.COMIC, ComicReaderScreen/ViewModel, panel-by-panel zoom, PanelDetector wiring, GuidedNavigator/PanelGeometry). Hält die verbindlichen Interaktions-, Pixelquellen- und Auflösungsregeln fest, damit der geführte Panel-Lesefluss und die E-Ink-Invarianten nicht versehentlich gebrochen werden.
+description: Use when touching the Guided Comic Reader in the Komga-Reader (ViewerType.COMIC, ComicReaderScreen/ViewModel, panel-by-panel zoom, PanelDetector wiring, GuidedNavigator/PanelGeometry). Keeps the binding interaction, pixel-source, and resolution rules fixed so the guided panel reading flow and the E-Ink invariants are not accidentally broken.
 ---
 
-# Guided Comic Reader (Domain-/Reader-Regel)
+# Guided Comic Reader (domain/reader rule)
 
-Comic-Lesemodus für E-Ink: im Kern Paged-Reader (volle Seite, Seitenblättern) +
-**Panel-für-Panel-Zoom**. Naht-konform — die Panel-Erkennung liefert die externe Lib **comic-cutter**
-(`io.github.gabriel-graf:comic-cutter-jvm` + `comic-cutter-onnx-jvm`, Paket `com.panela.comiccutter.*`)
-über die `PanelSource`-Naht (geometrisch ODER ML); Pixel kommen aus Coil, Streaming bleibt. Das frühere
-In-Tree-Modul `:guided-view` ist gelöscht. Volltext:
+Comic reading mode for E-Ink: at its core the paged reader (full page, page turning) +
+**panel-by-panel zoom**. Seam-conformant — panel detection is provided by the external lib **comic-cutter**
+(`io.github.gabriel-graf:comic-cutter-jvm` + `comic-cutter-onnx-jvm`, package `com.panela.comiccutter.*`)
+via the `PanelSource` seam (geometric OR ML); pixels come from Coil, streaming stays. The former
+in-tree module `:guided-view` is deleted. Full text:
 `docs/superpowers/specs/2026-06-06-guided-comic-reader-design.md`.
 
-## Auflösung — `ViewerType.COMIC`
+## Resolution — `ViewerType.COMIC`
 
 `ViewerType = PAGED, WEBTOON, EPUB, COMIC`. In `ResolveViewerType.map`:
 
@@ -20,116 +20,116 @@ In-Tree-Modul `:guided-view` ist gelöscht. Volltext:
 MANGA   -> PAGED      COMIC -> COMIC      WEBTOON -> WEBTOON      NOVEL -> EPUB
 ```
 
-`ContentType.COMIC` existiert bereits — **kein neuer Enum-Wert**. Die 6-stufige
-Prioritätsregel aus [[komga-viewer-type-resolution]] bleibt unverändert; nur das COMIC-Mapping
-wechselt von PAGED auf COMIC. App: `ViewerMode.COMIC`, `ReaderRoute` → `ComicReaderScreen`.
+`ContentType.COMIC` already exists — **no new enum value**. The 6-level
+priority rule from [[komga-viewer-type-resolution]] stays unchanged; only the COMIC mapping
+switches from PAGED to COMIC. App: `ViewerMode.COMIC`, `ReaderRoute` → `ComicReaderScreen`.
 
-## Pixelquelle — Coil, NIE MuPDF
+## Pixel source — Coil, NEVER MuPDF
 
-Kein Voll-Download fürs Streaming. Ablauf je Seite:
-Coil dekodiert die Komga-Seite → Bitmap abgreifen → auf ~1000px Breite **downscalen** →
-`RenderedPage` (ARGB-IntArray) → `ComicPageLoader.detect(page, panelSource)` ruft die vom
-`PanelSourceProvider` gelieferte `com.panela.comiccutter.PanelSource` auf und **sortiert** das Ergebnis
-mit `ReadingOrder.sort(panels, LEFT_TO_RIGHT)` in Lesereihenfolge. **Diese Sortierung ist Pflicht:** die
-ML-`PanelSource` liefert Panels in **Confidence-Reihenfolge**, nicht in Lesereihenfolge; die geometrische
-Quelle war schon sortiert → die Sortierung ist dort idempotent.
-Panel-Koordinaten liegen im Downscale-Raum → **zurückskalieren** auf Display-Größe
-(`PanelGeometry`) fürs Zoom-Rechteck. Detektion pro Seite **einmal**, gecacht
-(`Map<page, List<PanelRect>>`), auf `Dispatchers.Default`.
+No whole download for streaming. Flow per page:
+Coil decodes the Komga page → grab the bitmap → **downscale** to ~1000px width →
+`RenderedPage` (ARGB int array) → `ComicPageLoader.detect(page, panelSource)` calls the
+`com.panela.comiccutter.PanelSource` supplied by the `PanelSourceProvider` and **sorts** the result
+with `ReadingOrder.sort(panels, LEFT_TO_RIGHT)` into reading order. **This sorting is mandatory:** the
+ML `PanelSource` delivers panels in **confidence order**, not reading order; the geometric
+source was already sorted → the sorting is idempotent there.
+Panel coordinates live in the downscale space → **scale back** to display size
+(`PanelGeometry`) for the zoom rectangle. Detection per page **once**, cached
+(`Map<page, List<PanelRect>>`), on `Dispatchers.Default`.
 
-**Welche `PanelSource`? (`PanelSourceProvider`, @Singleton):** `GeometricPanelSource()` per Default;
-`MlPanelSource(OnnxModelRunner(bytes), MlFilter(...))`, wenn `SettingsRepository.useMlDetection` an ist
-(Toggle in Settings → Comic, Default **true**) **und** ein `PANEL_MODEL`-Plugin (data-only APK mit
-ONNX-Modell-Asset) installiert ist (`PluginHost.binaryDataPluginBytes(PANEL_MODEL)`). Jeder Fehler
-(kein Plugin, ONNX-Init) **degradiert sauber** auf geometrisch; die gewählte Quelle wird gecacht. Der
-Reader ist **agnostisch** gegen geometrisch-vs-ML — nur die rohe Erkennung unterscheidet sich.
+**Which `PanelSource`? (`PanelSourceProvider`, @Singleton):** `GeometricPanelSource()` by default;
+`MlPanelSource(OnnxModelRunner(bytes), MlFilter(...))` when `SettingsRepository.useMlDetection` is on
+(toggle in Settings → Comic, default **true**) **and** a `PANEL_MODEL` plugin (data-only APK with an
+ONNX model asset) is installed (`PluginHost.binaryDataPluginBytes(PANEL_MODEL)`). Every error
+(no plugin, ONNX init) **degrades cleanly** to geometric; the chosen source is cached. The
+reader is **agnostic** to geometric-vs-ML — only the raw detection differs.
 
-Leserichtung: `Series.readingDirection` `LTR → LEFT_TO_RIGHT`, `RTL → RIGHT_TO_LEFT`,
-Default `LEFT_TO_RIGHT`. (VERTICAL/WEBTOON sind nie COMIC.)
+Reading direction: `Series.readingDirection` `LTR → LEFT_TO_RIGHT`, `RTL → RIGHT_TO_LEFT`,
+default `LEFT_TO_RIGHT`. (VERTICAL/WEBTOON are never COMIC.)
 
-## Der zentrale Punkt: „nächstes Panel" ist gelöst
+## The central point: "next panel" is solved
 
-`ComicPageLoader` liefert Panels **in Leserichtung sortiert** (`ReadingOrder.sort`, s. o.). Nächstes
-Panel = nächster Listenindex. **Keine eigene Richtungserkennung bauen** — das ist der häufigste
-Fehler. `GuidedNavigator` steppt nur durch die sortierte Liste und über Seitengrenzen.
+`ComicPageLoader` delivers panels **sorted in reading direction** (`ReadingOrder.sort`, see above). Next
+panel = next list index. **Don't build your own direction detection** — that is the most common
+mistake. `GuidedNavigator` only steps through the sorted list and across page boundaries.
 
-## Interaktion — zustandsabhängig
+## Interaction — state-dependent
 
-Tap-Mitte bedeutet je Zustand etwas anderes (kein Widerspruch):
+Center tap means something different per state (no contradiction):
 
-| Zustand | Tap Panel | Tap Gutter/Rand | Tap links / rechts | HW-Tasten |
+| State | Tap panel | Tap gutter/edge | Tap left / right | HW buttons |
 |---|---|---|---|---|
-| Vollseite (≥2 Panels) | Zoom in **dieses** Panel | Chrome-Overlay | (ganze Fläche = Panel-Treffer) | ganze Seite blättern |
-| Gezoomt | — | — | links=voriges, rechts=nächstes Panel | voriges/nächstes Panel |
-| Vollseite (0/1 Panel) | — | Mitte=Chrome | links/rechts = Seite | ganze Seite blättern |
+| Full page (≥2 panels) | zoom into **this** panel | chrome overlay | (whole area = panel hit) | turn whole page |
+| Zoomed | — | — | left=previous, right=next panel | previous/next panel |
+| Full page (0/1 panel) | — | center=chrome | left/right = page | turn whole page |
 
-- Tap auf **beliebiges** Panel startet Guided **genau dort** (Tap auf Panel 3 → Start 3).
-- Nie ein Panel getippt → reiner Paged-Reader, Tasten blättern Seiten.
-- Gezoomt, Mitte-Tap = Zoom-Out auf Vollseite.
-- **Seitengrenze:** vorwärts über letztes Panel → Folgeseite Panel 0 (still umblättern);
-  rückwärts vor erstes Panel → Vorseite letztes Panel. Nachbarseite 0/1 Panel → Vollseite.
-- Panel-Zoom = Rechteck + kleiner Rand bildschirmfüllend, **sofort, keine Animation** (E-Ink).
+- Tap on **any** panel starts Guided **exactly there** (tap on panel 3 → start at 3).
+- No panel tapped → pure paged reader, buttons turn pages.
+- Zoomed, center tap = zoom out to full page.
+- **Page boundary:** forward past the last panel → next page panel 0 (silently page forward);
+  backward before the first panel → previous page last panel. Neighbor page with 0/1 panel → full page.
+- Panel zoom = rectangle + small margin, screen-filling, **immediate, no animation** (E-Ink).
 
-## Fallback + Toggle
+## Fallback + toggle
 
-- **Auto:** 0/1 Panel erkannt → Seite verhält sich wie Paged (Drittel-Zonen).
-  Splash-/Doppelseiten kommen am Stück. Detektor-Schwellen bleiben Default.
-- **Manuell:** Guided-Toggle im Chrome-Overlay. Aus → ganzer `ComicReaderScreen` = reiner
-  Paged. Session-Zustand im ViewModel. Default an.
+- **Auto:** 0/1 panels detected → page behaves like paged (third zones).
+  Splash/double pages come as a piece. Detector thresholds stay default.
+- **Manual:** guided toggle in the chrome overlay. Off → the whole `ComicReaderScreen` = pure
+  paged. Session state in the ViewModel. Default on.
 
 ## E-Ink
 
-Panel-Wechsel/Zoom-Out = Bildwechsel → Full-Refresh über `OnyxRefresher`/`RefreshScheduler`
-(wie Seitenwechsel). Kein blindes Invalidieren. No-Op auf Nicht-Boox (HW-gated).
-E-Ink-Designsprache gilt ([[komga-eink-ui-polish]]): flach, 1.5px-Border, monochrom, keine Animation.
+Panel change/zoom-out = image change → full refresh via `OnyxRefresher`/`RefreshScheduler`
+(like page turns). No blind invalidation. No-op on non-Boox (HW-gated).
+The E-Ink design language applies ([[komga-eink-ui-polish]]): flat, 1.5px border, monochrome, no animation.
 
-## Detektor-Algorithmus — jetzt in der externen Lib `comic-cutter`
+## Detector algorithm — now in the external lib `comic-cutter`
 
-Der Erkennungs-Algorithmus selbst lebt **nicht mehr im App-Repo** — er ist mit `:guided-view` ausgezogen
-in die Lib **comic-cutter** (`com.panela.comiccutter.*`). Zwei Quellen hinter der `PanelSource`-Naht:
-- **`GeometricPanelSource`** — der reine Flood-Fill/Connected-Components-Detektor (Profil-XY-Cut +
-  Flood-Fallback), funktional der Nachfolger des alten In-Tree-`PanelDetector`.
-- **`MlPanelSource`** — ein ONNX-Modell (`OnnxModelRunner` aus `comic-cutter-onnx-jvm`, Unter-Paket
-  `com.panela.comiccutter.onnx`) hinter `MlFilter` (Confidence-/Overlap-Schwellen). Modell-Bytes kommen
-  aus einem installierten `PANEL_MODEL`-Plugin.
+The detection algorithm itself no longer lives in the app repo — with `:guided-view` it was extracted
+into the lib **comic-cutter** (`com.panela.comiccutter.*`). Two sources behind the `PanelSource` seam:
+- **`GeometricPanelSource`** — the pure flood-fill/connected-components detector (profile-XY-cut +
+  flood fallback), functionally the successor of the old in-tree `PanelDetector`.
+- **`MlPanelSource`** — an ONNX model (`OnnxModelRunner` from `comic-cutter-onnx-jvm`, sub-package
+  `com.panela.comiccutter.onnx`) behind `MlFilter` (confidence/overlap thresholds). Model bytes come
+  from an installed `PANEL_MODEL` plugin.
 
-**Verhaltens-Vorbehalt:** der geometrische Algorithmus der Lib weicht vom alten In-Tree-Detektor ab
-(er ergänzt eine Merge-über-Split-Arbitrierung). Geometrische Panel-*Ergebnisse* können also leicht von
-früher abweichen — das ist **erwartet, kein Regress**.
+**Behavior caveat:** the lib's geometric algorithm differs from the old in-tree detector
+(it adds a merge-over-split arbitration). Geometric panel *results* may therefore differ slightly from
+before — that is **expected, not a regression**.
 
-**Degenerate-Guard (im ViewModel — host-seitig, unverändert):** Liefert die `PanelSource` <2 Panels ODER
-belegt ein Panel >85 % der Seitenfläche → Vollseite-Fallback (Seite verhält sich wie Paged, kein
-Panel-Zoom). Gilt für geometrisch UND ML gleich.
+**Degenerate guard (in the ViewModel — host-side, unchanged):** if the `PanelSource` returns <2 panels OR
+one panel covers >85% of the page area → full-page fallback (page behaves like paged, no
+panel zoom). Applies equally to geometric AND ML.
 
-**Letterbox-bewusste Tap/Zoom:** Tap-Koordinaten und Zoom-Rechteck rechnen gegen das
-Content-Rechteck (bei ContentScale.Fit: `contentW`×`contentH` innerhalb des Viewports), nicht
-gegen den rohen Viewport. `PanelGeometry.fitScale(panel, contentW, contentH, viewportW, viewportH,
-marginFraction)` liefert den korrekten Faktor inklusive Letterbox-Offset.
+**Letterbox-aware tap/zoom:** tap coordinates and the zoom rectangle are computed against the
+content rectangle (with ContentScale.Fit: `contentW`×`contentH` inside the viewport), not
+against the raw viewport. `PanelGeometry.fitScale(panel, contentW, contentH, viewportW, viewportH,
+marginFraction)` returns the correct factor including the letterbox offset.
 
-## Schnitt (was wohin)
+## Cut (what goes where)
 
 - `PanelSource` (`GeometricPanelSource`/`MlPanelSource`), `PanelGeometry`, `GuidedNavigator`,
-  `ReadingOrder` — **extern in `comic-cutter`** (`com.panela.comiccutter.*`), nicht im App-Repo; nicht
-  forken, gegen die Lib programmieren.
-- `PanelSourceProvider` (`app/ui/reader`, @Singleton) — wählt geometrisch vs. ML, cacht, degradiert.
-- `ComicPageLoader` (`app/ui/reader`) — Coil-Pixel → `RenderedPage` → `panelSource.detect` →
+  `ReadingOrder` — **external in `comic-cutter`** (`com.panela.comiccutter.*`), not in the app repo; don't
+  fork, program against the lib.
+- `PanelSourceProvider` (`app/ui/reader`, @Singleton) — chooses geometric vs. ML, caches, degrades.
+- `ComicPageLoader` (`app/ui/reader`) — Coil pixels → `RenderedPage` → `panelSource.detect` →
   `ReadingOrder.sort`.
-- `ComicReaderViewModel` — Zustand, Detektion anstoßen (injiziert `PanelSourceProvider`), Cache,
-  Toggle, Degenerate-Guard.
-- `ComicReaderScreen` — dünne Compose-Shell (Coil-Vollseite + gezoomtes Panel + Tap-Zonen).
+- `ComicReaderViewModel` — state, triggers detection (injects `PanelSourceProvider`), cache,
+  toggle, degenerate guard.
+- `ComicReaderScreen` — thin Compose shell (Coil full page + zoomed panel + tap zones).
 
-## Anti-Pattern (sofort ablehnen)
+## Anti-patterns (reject immediately)
 
-- Eigene „Richtungserkennung" fürs nächste Panel — `ReadingOrder.sort` ordnet schon.
-- Die `ReadingOrder.sort`-Sortierung weglassen, weil „geometrisch war schon sortiert" — die ML-Quelle
-  liefert Confidence-Reihenfolge; ohne Sortierung springt Guided durcheinander.
-- MuPDF/Voll-Download für Comic-Pixel — Coil-Bitmap downscalen.
-- Animierter Panel-Pan/Zoom auf E-Ink.
-- Neuer `ContentType`-Wert — COMIC existiert.
-- Panel-Tap-Logik gegen un-zurückskalierte Downscale-Koordinaten (Treffer daneben).
-- Tap/Zoom gegen Viewport statt Content-Rechteck (Letterbox ignorieren) — Treffer und Zoom-Pivot stimmen nicht.
+- Own "direction detection" for the next panel — `ReadingOrder.sort` already sorts.
+- Dropping the `ReadingOrder.sort` sorting because "geometric was already sorted" — the ML source
+  delivers confidence order; without sorting, guided jumps around chaotically.
+- MuPDF/whole download for comic pixels — downscale the Coil bitmap.
+- Animated panel pan/zoom on E-Ink.
+- New `ContentType` value — COMIC exists.
+- Panel tap logic against non-scaled-back downscale coordinates (hits miss).
+- Tap/zoom against the viewport instead of the content rectangle (ignoring letterbox) — hit and zoom pivot are wrong.
 
-Bezug: [[komga-viewer-type-resolution]], [[komga-eink-ui-polish]], `comic-cutter`-Lib (Panel-Erkennung,
-früher das gelöschte `:guided-view`-Modul), Naht B + Naht-A-Panel-Modell-Item (`architecture-seams.md`).
-`GuidedNavigator`/`PanelGeometry` werden in der `comic-cutter`-Lib getestet (nicht mehr im App-Repo);
-hier bleibt `ResolveViewerTypeTest` (COMIC-Stufen).
+See also: [[komga-viewer-type-resolution]], [[komga-eink-ui-polish]], the `comic-cutter` lib (panel detection,
+formerly the deleted `:guided-view` module), seam B + seam-A panel-model item (`architecture-seams.md`).
+`GuidedNavigator`/`PanelGeometry` are tested in the `comic-cutter` lib (no longer in the app repo);
+here remains `ResolveViewerTypeTest` (COMIC levels).

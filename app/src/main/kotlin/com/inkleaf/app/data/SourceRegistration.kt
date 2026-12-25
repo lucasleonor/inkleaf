@@ -13,10 +13,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Registriert die aktive Quelle aus der [ServerConfig] im [SourceManager] — Komga, OPDS oder
- * Plugin-APK, je nach [ServerConfig.kind]. Die konkreten Quellen-Typen (KomgaSourceProvider,
- * OpdsSourceFactory, PluginHost) leben NUR hier in der Wiring-Schicht; ViewModels sehen nur
- * `BrowsableSource` (über ActiveSource). Naht A gewahrt.
+ * Registered the active Source out the [ServerConfig] in [SourceManager]  -  Komga, OPDS or
+ * Plugin-APK, je after [ServerConfig.kind]. The concrete Sources-Types (KomgaSourceProvider,
+ * OpdsSourceFactory, PluginHost) leben ONLY here in the Wiring-Layer; ViewModels see only
+ * `BrowsableSource` (over ActiveSource). Seam A guaranteed.
  */
 @Singleton
 class SourceRegistration @Inject constructor(
@@ -37,11 +37,11 @@ class SourceRegistration @Inject constructor(
             password = config.password,
         )
         SourceKind.PLUGIN -> {
-            // Reservierte Wiring-Keys: __pkg/__entry/__sig steuern den Classloader-Pfad und
-            // werden NICHT ans Plugin weitergereicht — nur die echten Konfigurations-Einträge.
+            // Reserved Wiring-Keys: __pkg/__entry/__sig control the Classloader-Path and
+            // are NOT to Plugin forwarded  -  only the real Configuration-Entries.
             val pkg = config.extras["__pkg"] ?: return null
             val entry = config.extras["__entry"] ?: return null
-            val sig = config.extras["__sig"] ?: return null // ohne Pin nicht laden (TOFU)
+            val sig = config.extras["__sig"] ?: return null // without Pin not load (TOFU)
             val pluginConfig = config.extras.filterKeys { !it.startsWith("__") }
             pluginHost.sourceFor(pkg, entry, sig, pluginConfig)
         }
@@ -49,28 +49,28 @@ class SourceRegistration @Inject constructor(
     }
 
     /**
-     * Registriert **genau** die Quellen aus [configs] im [SourceManager] — beliebig viele,
-     * gemischte Quellenarten (n Komga, OPDS, später Plugin-Server). Gibt die aktiven `sourceId`s
-     * zurück.
+     * Registered **exact** the Sources out [configs] in [SourceManager]  -  arbitrary many,
+     * mixed Source (n Komga, OPDS, later Plugin-Server). There the active `sourceId`s
+     * back.
      *
-     * **Idempotent + atomar + ohne Churn:** Schon registrierte (gleiche `sourceId`) bleiben
-     * unangetastet — neu hinzugekommene werden registriert, nicht mehr gelistete abgemeldet.
-     * Das verhindert die Race, in der ein paralleler Coil-Fetcher `sources.get(id) == null` sähe.
-     * `synchronized`, damit nebenläufige Aufrufe sich nicht verschränken.
+     * **Idempotent + atomic + without Churn:** Already registered (same `sourceId`) stay
+     * untouched  -  new added are registered, not more listed signed.
+     * The prevents the Race, in the a paralleler Coil-Fetcher `sources.get(id) == null` would.
+     * `synchronized`, so concurrent Calls itself not intertwine.
      */
     fun sync(configs: List<ServerConfig>): Set<Long> = synchronized(lock) {
         val built = configs.mapNotNull { build(it) }
         val desiredIds = built.map { it.id }.toSet()
-        built.forEach { if (sources.get(it.id) == null) sources.register(it) } // nur Neue → kein Churn
-        (activeIds - desiredIds).forEach { sources.unregister(it) }            // Entfernte abmelden
+        built.forEach { if (sources.get(it.id) == null) sources.register(it) } // only New → no Churn
+        (activeIds - desiredIds).forEach { sources.unregister(it) }            // Removed sign
         activeIds = desiredIds
         desiredIds
     }
 
-    /** Reine Abbildung Config → sourceId (ohne Registrierung) — für Cleanup beim Server-Entfernen. */
+    /** Pure Mapping Config → sourceId (without Registration)  -  for Cleanup at Server-Remove. */
     fun sourceIdOf(config: ServerConfig): Long? = build(config)?.id
 
-    /** Übergangs-API: genau eine Quelle (null = keine). Delegiert an [sync]. */
+    /** Transitional-API: exact a Source (null = no). Delegated to [sync]. */
     fun activate(config: ServerConfig?): Long? =
         sync(listOfNotNull(config)).firstOrNull()
 

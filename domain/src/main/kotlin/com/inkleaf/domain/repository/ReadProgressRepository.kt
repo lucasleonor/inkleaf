@@ -2,7 +2,7 @@ package com.inkleaf.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** Lokaler Lesefortschritt eines Buchs (offline-first). */
+/** Local read progress of a book (offline-first). */
 data class LocalReadProgress(
     val bookRemoteId: String,
     val sourceId: Long,
@@ -14,17 +14,17 @@ data class LocalReadProgress(
 )
 
 /**
- * Persistiert Lesefortschritt **lokal zuerst** und markiert ihn als `dirty`, bis er zum
- * Server gepusht wurde. Die UI merged den lokalen Stand über den Server-Stand (höhere
- * Seite gewinnt). So zeigt ein Kapitel sein Lesezeichen auch offline sofort.
+ * Persists reading progress **locally first** and marks it as `dirty` until it has been
+ * pushed to the server. The UI merges the local state over the server state (higher
+ * page wins). So a chapter shows its bookmark offline immediately.
  */
 interface ReadProgressRepository {
-    /** Lokale Fortschritte je bookRemoteId — reaktiv für den Merge in der Detail-Ansicht. */
+    /** Local progress per bookRemoteId — reactive for the merge in the detail view. */
     val all: Flow<Map<String, LocalReadProgress>>
 
     /**
-     * Hält fest, dass ein Kapitel (an)gelesen wird — setzt mindestens [page] (kein Regress),
-     * `dirty=true`. Erzeugt damit das Lesezeichen lokal, bevor der Server es kennt.
+     * Records that a chapter is being read — sets at least [page] (no regress),
+     * `dirty=true`. Thus creates the bookmark locally before the server knows it.
      */
     suspend fun markProgress(
         sourceId: Long,
@@ -34,9 +34,9 @@ interface ReadProgressRepository {
         totalPages: Int,
     )
 
-    /** Noch nicht synchronisierte Einträge (für den späteren Server-Push). */
+    /** Not yet synced entries (for the later server push). */
     suspend fun dirty(): List<LocalReadProgress>
 
-    /** Markiert einen Eintrag als synchronisiert. */
+    /** Marks an entry as synced. */
     suspend fun markSynced(bookRemoteId: String)
 }

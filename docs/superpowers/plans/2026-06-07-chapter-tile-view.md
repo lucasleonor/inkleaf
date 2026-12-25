@@ -1,42 +1,42 @@
-# Kapitel-Ansicht Liste/Kachel-Toggle — Implementation Plan
+# Chapter view list/tile toggle — implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** In der Serien-Detail-Ansicht die Kapitelliste per Toggle zwischen Textliste und Cover-Kachel-Gitter umschaltbar machen; der Modus gilt global und wird persistiert.
+**Goal:** In the series detail view, make the chapter list toggleable between a text list and a cover-tile grid; the mode is global and persisted.
 
-**Architecture:** Neues String-Setting `chapterViewMode` ("LIST"|"GRID") über das bestehende `SettingsRepository`/`RoomSettingsRepository`-Muster. `SeriesDetailViewModel` exponiert es als eigenständigen `StateFlow` (kein Reload-Combine). `SeriesDetailScreen` rendert den ganzen Inhalt in **einem** `LazyVerticalGrid` (adaptiv): Hero + Header full-span, Kapitel je nach Modus als full-span `ChapterRow` oder als Kachel `ChapterTile`. Toggle ersetzt das entfernte Einklapp-Icon im Kapitel-Header.
+**Architecture:** New string setting `chapterViewMode` ("LIST"|"GRID") via the existing `SettingsRepository`/`RoomSettingsRepository` pattern. `SeriesDetailViewModel` exposes it as a standalone `StateFlow` (no reload combine). `SeriesDetailScreen` renders the whole content in **one** `LazyVerticalGrid` (adaptive): hero + header full-span, chapters depending on the mode as full-span `ChapterRow` or as a tile `ChapterTile`. The toggle replaces the removed collapse icon in the chapter header.
 
 **Tech Stack:** Kotlin, Jetpack Compose (LazyVerticalGrid), Hilt, Room (key/value settings), Coil (`FilteredAsyncImage`), Material Symbols Outlined, kotlin.test.
 
-**Referenz-Spec:** `docs/superpowers/specs/2026-06-07-chapter-tile-view-design.md`
-
-**Verbindliche Regeln:** `komga-eink-ui`-Skill (Tokens, Outlined-Icons, Hairline ≥1.5dp), `eink-design-language.md` (keine Animationen/Schatten, monochrom), Naht A (Cover-URL spiegelt bestehendes Series-Muster).
+**Reference spec:** `docs/superpowers/specs/2026-06-07-chapter-tile-view-design.md`
+**Binding rules:** `komga-eink-ui` skill (tokens, outlined icons, hairline ≥1.5dp), `eink-design-language.md` (no animations/shadows, monochrome), Seam A (cover URL mirrors the existing series pattern).
+**Binding rules:** `komga-eink-ui` skill (tokens, outlined icons, hairline ≥1.5dp), `eink-design-language.md` (no animations/shadows, monochrome), seam A (cover URL mirrors the existing series pattern).
 
 ---
 
-## Dateien-Übersicht
+## File overview
 
-| Datei | Verantwortung | Aktion |
+| File | Responsibility | Action |
 |---|---|---|
 | `domain/.../repository/SettingsRepository.kt` | Setting-Interface | Modify: `chapterViewMode` + Setter |
-| `data/.../repository/RoomSettingsRepository.kt` | Room-Impl | Modify: Key + Flow + Setter |
-| `data/src/test/.../repository/RoomSettingsRepositoryTest.kt` | Unit-Test (Fake-DAO) | Create |
-| `app/.../ui/series/SeriesDetailViewModel.kt` | VM-Exposition | Modify: inject `SettingsRepository`, `chapterViewMode` + `setChapterViewMode` |
+| `data/.../repository/RoomSettingsRepository.kt` | Room impl | Modify: Key + Flow + Setter |
+| `data/src/test/.../repository/RoomSettingsRepositoryTest.kt` | unit test (Fake-DAO) | Create |
+| `app/.../ui/series/SeriesDetailViewModel.kt` | VM exposure | Modify: inject `SettingsRepository`, `chapterViewMode` + `setChapterViewMode` |
 | `app/.../i18n/Strings.kt` | i18n-Keys | Modify: 2 Toggle-Keys (DE+EN) |
-| `app/.../ui/series/SeriesDetailScreen.kt` | Detail-UI | Modify: Header-Toggle, ein LazyVerticalGrid, `ChapterTile` |
+| `app/.../ui/series/SeriesDetailScreen.kt` | detail UI | Modify: header toggle, a LazyVerticalGrid, `ChapterTile` |
 
-Kein Room-Schema-Bump (die `settings`-Tabelle ist generisch key/value).
+No Room schema bump (the `settings` table is generic key/value).
 
 ---
 
-## Task 1: Setting `chapterViewMode` in domain + data (TDD)
+## Task 1: Setting `chapterViewMode` in domain + data (test-driven)
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt`
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/repository/RoomSettingsRepositoryTest.kt`
 
-- [ ] **Step 1: Failing Test schreiben**
+- [ ] **Step 1: Write the failing test**
 
 Erstelle `data/src/test/kotlin/com/komgareader/data/repository/RoomSettingsRepositoryTest.kt`:
 
@@ -53,7 +53,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** In-Memory-Fake des SettingsDao — kein Room nötig (reiner Unit-Test). */
+/** In-memory fake of the SettingsDao — no Room needed (pure unit test). */
 private class FakeSettingsDao : SettingsDao {
     private val store = MutableStateFlow<Map<String, String>>(emptyMap())
     override fun observe(key: String): Flow<String?> = store.map { it[key] }
@@ -68,13 +68,13 @@ private class FakeSettingsDao : SettingsDao {
 class RoomSettingsRepositoryTest {
 
     @Test
-    fun `chapterViewMode default ist LIST ohne gesetzten Wert`() = runBlocking {
+    fun `chapterViewMode default is GRID without a set value`() = runBlocking {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         assertEquals("LIST", repo.chapterViewMode.first())
     }
 
     @Test
-    fun `setChapterViewMode persistiert und Flow liefert neuen Wert`() = runBlocking {
+    fun `setChapterViewMode persists and the flow yields the new value`() = runBlocking {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         repo.setChapterViewMode("GRID")
         assertEquals("GRID", repo.chapterViewMode.first())
@@ -82,53 +82,53 @@ class RoomSettingsRepositoryTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen — muss fehlschlagen (Kompilierfehler: `chapterViewMode` existiert nicht)**
+- [ ] **Step 2: Run the test — must fail (compile error: `chapterViewMode` does not exist)**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomSettingsRepositoryTest"`
 Expected: FAIL — `unresolved reference: chapterViewMode` / `setChapterViewMode`.
 
-- [ ] **Step 3: Interface erweitern**
+- [ ] **Step 3: Interface extend**
 
-In `domain/.../repository/SettingsRepository.kt` — Property nach `webtoonOverlapPercent` (Zeile 12) ergänzen:
+In `domain/.../repository/SettingsRepository.kt` — add the property after `webtoonOverlapPercent` (line 12):
 
 ```kotlin
-    val webtoonOverlapPercent: Flow<Int>  // Überlappung zwischen Webtoon-Streifen in Prozent (0–50)
-    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — Kapitel als Textliste oder Cover-Gitter
+     val webtoonOverlapPercent: Flow<Int>  // overlap between webtoon strips in percent (0–50)
+    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — chapters as a text list or cover grid
 ```
 
-und den Setter nach `setWebtoonOverlapPercent` (Zeile 18) ergänzen:
+and add the setter after `setWebtoonOverlapPercent` (line 18):
 
 ```kotlin
     suspend fun setWebtoonOverlapPercent(percent: Int)
     suspend fun setChapterViewMode(mode: String)
 ```
 
-- [ ] **Step 4: Room-Impl erweitern**
+- [ ] **Step 4: Room impl extend**
 
 In `data/.../repository/RoomSettingsRepository.kt`:
 
-Flow-Property nach Zeile 18 (`webtoonOverlapPercent`) ergänzen:
+Add the flow property after line 18 (`webtoonOverlapPercent`):
 
 ```kotlin
     override val chapterViewMode: Flow<String> =
         dao.observe(KEY_CHAPTER_VIEW_MODE).map { it ?: "LIST" }
 ```
 
-Setter nach `setWebtoonOverlapPercent` (Zeile 28) ergänzen:
+Add the setter after `setWebtoonOverlapPercent` (line 28):
 
 ```kotlin
     override suspend fun setChapterViewMode(mode: String) =
         dao.put(SettingEntity(KEY_CHAPTER_VIEW_MODE, mode))
 ```
 
-Key-Konstante im `companion object` nach `KEY_WEBTOON_OVERLAP` (Zeile 39) ergänzen:
+Add the key constant in the `companion object` after `KEY_WEBTOON_OVERLAP` (line 39):
 
 ```kotlin
         const val KEY_WEBTOON_OVERLAP = "webtoon_overlap_percent"
         const val KEY_CHAPTER_VIEW_MODE = "chapter_view_mode"
 ```
 
-- [ ] **Step 5: Test laufen lassen — muss bestehen**
+- [ ] **Step 5: Run the test — must pass**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.repository.RoomSettingsRepositoryTest"`
 Expected: PASS (2 Tests).
@@ -137,28 +137,28 @@ Expected: PASS (2 Tests).
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/repository/SettingsRepository.kt data/src/main/kotlin/com/komgareader/data/repository/RoomSettingsRepository.kt data/src/test/kotlin/com/komgareader/data/repository/RoomSettingsRepositoryTest.kt
-git commit -m "feat(settings): chapterViewMode-Setting (Liste/Kachel) persistiert"
+git commit -m "feat(settings): chapterViewMode setting (list/tile) persisted"
 ```
 
 ---
 
-## Task 2: `SeriesDetailViewModel` exponiert chapterViewMode
+## Task 2: `SeriesDetailViewModel` exposed chapterViewMode
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailViewModel.kt`
 
-Begründung: Der Modus ist **unabhängig** vom Content-State — er darf **nicht** in den `state`-`combine` einfließen (sonst Voll-Reload/Ghosting beim Umschalten). Eigener `stateIn`-Flow + Setter, gespiegelt am `SettingsViewModel`-Muster.
+Rationale: the mode is **independent** of the content state — it must **not** feed into the `state` combine (otherwise full reload/ghosting when switching). Own `stateIn` flow + setter, mirroring the `SettingsViewModel` pattern.
 
-- [ ] **Step 1: Import + Konstruktor-Injektion ergänzen**
+- [ ] **Step 1: Add import + constructor injection**
 
-Import nach Zeile 21 (`ShelfRepository`) ergänzen:
+Add the import after line 21 (`ShelfRepository`):
 
 ```kotlin
 import com.komgareader.domain.repository.ShelfRepository
 import com.komgareader.domain.repository.SettingsRepository
 ```
 
-Konstruktor-Parameter nach `readProgressRepository` (Zeile 98) ergänzen:
+Add the constructor parameter after `readProgressRepository` (line 98):
 
 ```kotlin
     private val readProgressRepository: ReadProgressRepository,
@@ -166,87 +166,87 @@ Konstruktor-Parameter nach `readProgressRepository` (Zeile 98) ergänzen:
 ) : ViewModel() {
 ```
 
-- [ ] **Step 2: StateFlow + Setter ergänzen**
+- [ ] **Step 2: Add StateFlow + setter**
 
-Direkt nach dem `localBookIds`-Block (nach Zeile 224) einfügen:
+Insert directly after the `localBookIds` block (after line 224):
 
 ```kotlin
-    /** Globaler Kapitel-Anzeigemodus ("LIST"|"GRID") — unabhängig vom Content-State (kein Reload). */
+     /** Global chapter display mode ("LIST"|"GRID") — independent of the content state (no reload). */
     val chapterViewMode: StateFlow<String> = settings.chapterViewMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, "LIST")
 
-    /** Schaltet den globalen Kapitel-Anzeigemodus um und persistiert ihn. */
+    /** Switches the global chapter display mode and persists it. */
     fun setChapterViewMode(mode: String) {
         viewModelScope.launch { settings.setChapterViewMode(mode) }
     }
-```
 
-- [ ] **Step 3: Kompilieren**
+
+- [ ] **Step 3: Compile**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (Hilt löst `SettingsRepository` über das bestehende `DataModule.settingsRepository`-Binding auf — keine DI-Änderung nötig).
+Expected: BUILD SUCCESSFUL (Hilt resolves `SettingsRepository` via the existing `DataModule.settingsRepository` binding — no DI change needed).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailViewModel.kt
-git commit -m "feat(series): VM exponiert chapterViewMode + Setter"
+git commit -m "feat(series): VM exposes chapterViewMode + setter"
 ```
 
 ---
 
-## Task 3: i18n-Keys für den Toggle (DE + EN)
+## Task 3: i18n keys for the toggle (DE + EN)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: Interface-Keys ergänzen**
+- [ ] **Step 1: Add interface keys**
 
-Im `interface Strings` neben den anderen Kapitel-bezogenen Keys (z. B. nach `val chapters`) ergänzen:
+In `interface Strings`, next to the other chapter-related keys (e.g. after `val chapters`), add:
 
 ```kotlin
     val chapterViewSwitchToGrid: String
     val chapterViewSwitchToList: String
 ```
 
-- [ ] **Step 2: Deutsche Werte (`object StringsDe`)**
-
-```kotlin
-    override val chapterViewSwitchToGrid = "Kachelansicht"
-    override val chapterViewSwitchToList = "Listenansicht"
-```
-
-- [ ] **Step 3: Englische Werte (`object StringsEn`)**
+- [ ] **Step 2: German values (`object StringsDe`)**
 
 ```kotlin
     override val chapterViewSwitchToGrid = "Grid view"
     override val chapterViewSwitchToList = "List view"
 ```
 
-- [ ] **Step 4: Kompilieren (Compile-Zeit-Parität DE/EN erzwungen durch Interface)**
+- [ ] **Step 3: English values (`object StringsEn`)**
+
+```kotlin
+    override val chapterViewSwitchToGrid = "Grid view"
+    override val chapterViewSwitchToList = "List view"
+```
+
+- [ ] **Step 4: Compile (compile-time parity DE/EN enforced by the interface)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Fehlt eine Sprache ein Key → Kompilierfehler.
+Expected: BUILD SUCCESSFUL. If a language is missing a key → compile error.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "i18n(series): Keys für Kapitel-Ansicht-Toggle (DE/EN)"
+git commit -m "i18n(series): keys for chapter view toggle (DE/EN)"
 ```
 
 ---
 
-## Task 4: Header-Umbau — Einklappen entfernen, Toggle einführen
+## Task 4: header rebuild — remove collapse, introduce toggle
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 
-Ziel dieses Tasks: das Einklapp-Feature **vollständig** entfernen und durch den Liste/Kachel-Toggle ersetzen. Die Kapitel-Render-Logik (Liste vs. Grid) kommt in Task 6 — hier bleibt vorerst die bestehende `ChapterRow`-Liste, nur ohne `AnimatedVisibility`/Collapse.
+Goal of this task: **completely** remove the collapse feature and replace it with the list/tile toggle. The chapter render logic (list vs. grid) comes in Task 6 — for now the existing `ChapterRow` list stays, only without `AnimatedVisibility`/collapse.
 
-- [ ] **Step 1: Nicht mehr benötigte Imports entfernen**
+- [ ] **Step 1: Remove no-longer-needed imports**
 
-In `SeriesDetailScreen.kt` diese Imports löschen (Collapse-Animation entfällt):
+Delete these imports in `SeriesDetailScreen.kt` (collapse animation is gone):
 
 ```
 import androidx.compose.animation.AnimatedVisibility
@@ -258,9 +258,9 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 ```
 
-- [ ] **Step 2: Toggle-Icon-Imports + LazyVerticalGrid-Imports ergänzen**
+- [ ] **Step 2: Add toggle-icon imports + LazyVerticalGrid imports**
 
-Ergänzen (alphabetisch passend einsortieren):
+Add (insert alphabetically as appropriate):
 
 ```kotlin
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -272,9 +272,9 @@ import androidx.compose.material.icons.outlined.ViewList
 import com.komgareader.app.ui.theme.EinkTokens
 ```
 
-- [ ] **Step 3: `ChaptersSectionHeader` umbauen (Collapse raus, Toggle rein)**
+- [ ] **Step 3: `ChaptersSectionHeader` rebuild (Collapse out, Toggle in)**
 
-Ersetze die komplette `ChaptersSectionHeader`-Funktion (Zeilen 586–611) durch:
+Replace the whole `ChaptersSectionHeader` function (lines 586–611) with:
 
 ```kotlin
 @Composable
@@ -296,7 +296,7 @@ private fun ChaptersSectionHeader(
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.weight(1f),
         )
-        // Toggle Liste ⇄ Kachel: zeigt das Ziel-Layout-Icon. Sofortiger Wechsel (E-Ink).
+        // Toggle list ⇄ tile: shows the target layout icon. Immediate switch (E-Ink).
         IconButton(onClick = onToggleViewMode) {
             Icon(
                 if (gridMode) Icons.Outlined.ViewList else Icons.Outlined.GridView,
@@ -309,16 +309,16 @@ private fun ChaptersSectionHeader(
 }
 ```
 
-- [ ] **Step 4: `SeriesDetailContent` — Collapse-State entfernen, Modus durchreichen**
+- [ ] **Step 4: `SeriesDetailContent` — remove collapse state, pass the mode through**
 
-In `SeriesDetailContent` (ab Zeile 224):
+In `SeriesDetailContent` (from line 224):
 
-(a) Zeile 229 löschen:
+(a) delete line 229:
 ```kotlin
     var chaptersExpanded by rememberSaveable { mutableStateOf(true) }
 ```
 
-(b) Neue Parameter zur `SeriesDetailContent`-Signatur ergänzen (nach `onTypeMenuAnchor`, vor `modifier`):
+(b) add new parameters to the `SeriesDetailContent` signature (after `onTypeMenuAnchor`, before `modifier`):
 ```kotlin
     onTypeMenuAnchor: (IntOffset) -> Unit,
     gridMode: Boolean,
@@ -326,7 +326,7 @@ In `SeriesDetailContent` (ab Zeile 224):
     modifier: Modifier = Modifier,
 ```
 
-(c) Den `ChaptersSectionHeader`-Aufruf (Zeilen 274–280) ersetzen durch:
+(c) Replace the `ChaptersSectionHeader` call (lines 274–280) with:
 ```kotlin
         item {
             ChaptersSectionHeader(
@@ -337,7 +337,7 @@ In `SeriesDetailContent` (ab Zeile 224):
         }
 ```
 
-(d) Den `AnimatedVisibility`-Kapitelblock (Zeilen 282–314) ersetzen durch die **schlichte Liste ohne Animation** (Grid kommt in Task 6):
+(d) Replace the `AnimatedVisibility` chapter block (lines 282–314) with the **plain list without animation** (grid comes in Task 6):
 ```kotlin
         item {
             Column {
@@ -365,14 +365,14 @@ In `SeriesDetailContent` (ab Zeile 224):
         }
 ```
 
-- [ ] **Step 5: `SeriesDetailScreen` — Modus lesen + an Content geben**
+- [ ] **Step 5: `SeriesDetailScreen` — read the mode + pass it to Content**
 
-Im `SeriesDetailScreen` nach Zeile 101 (`cancelling`) ergänzen:
+In `SeriesDetailScreen` after line 101 (`cancelling`), add:
 ```kotlin
     val chapterViewMode by viewModel.chapterViewMode.collectAsState()
 ```
 
-Im `SeriesDetailContent`-Aufruf (nach `onTypeMenuAnchor = { burgerAnchor = it },`, Zeile 175) ergänzen:
+In the `SeriesDetailContent` call (after `onTypeMenuAnchor = { burgerAnchor = it },`, line 175), add:
 ```kotlin
                     onTypeMenuAnchor = { burgerAnchor = it },
                     gridMode = chapterViewMode == "GRID",
@@ -387,25 +387,25 @@ Im `SeriesDetailContent`-Aufruf (nach `onTypeMenuAnchor = { burgerAnchor = it },
 - [ ] **Step 6: Kompilieren**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. Kapitel sind nun immer sichtbar; Toggle-Button da, schaltet das Setting (Grid-Render folgt in Task 6 — bis dahin bleibt die Liste in beiden Modi).
+Expected: BUILD SUCCESSFUL. Chapters are now always visible; toggle button there, switches the setting (grid rendering follows in Task 6 — until then the list stays in both modes).
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt
-git commit -m "refactor(series): Kapitel-Einklappen entfernt, Liste/Kachel-Toggle im Header"
+git commit -m "refactor(series): chapter collapse removed, list/tile toggle in the header"
 ```
 
 ---
 
-## Task 5: `ChapterTile`-Composable (Cover + Ecken-Overlays)
+## Task 5: `ChapterTile`-Composable (Cover + corner overlays)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 
-Reine UI-Composable — visuell, kein Unit-Test (Verifikation per E2E in Task 7). Imports `ImageRequest`, `AuthHeaders`, `FilteredAsyncImage`, `LocalContext`, `EinkActionMenu`, `LoadingIndicator` sind bereits in der Datei.
+Pure UI composable — visual, no unit test (verification via E2E in Task 7). Imports `ImageRequest`, `AuthHeaders`, `FilteredAsyncImage`, `LocalContext`, `EinkActionMenu`, `LoadingIndicator` are already in the file.
 
-- [ ] **Step 1: Zusätzliche Imports ergänzen**
+- [ ] **Step 1: Add additional imports**
 
 ```kotlin
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -416,15 +416,15 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.text.style.TextOverflow
 ```
 
-(Falls ein Import bereits existiert, nicht doppelt hinzufügen.)
+(If an import already exists, do not add it twice.)
 
-- [ ] **Step 2: `ChapterTile` + `CoverBadge` ans Dateiende (nach `ChapterRow`) ergänzen**
+- [ ] **Step 2: Add `ChapterTile` + `CoverBadge` at the end of the file (after `ChapterRow`)**
 
 ```kotlin
 /**
- * Kapitel als Kachel: eigenes Cover mit Status-/Aktions-Overlays in den Ecken.
- * oben-rechts = Lesezeichen + „gelesen"-Häkchen, unten-rechts = Download/Löschen.
- * Tap öffnet das Kapitel, Long-Press öffnet das Gelesen/Ungelesen-Menü (wie ChapterRow).
+ * Chapter as a tile: own cover with status/action overlays in the corners.
+  * top-right = bookmark + "read" checkmark, bottom-right = download/delete.
+  * Tap opens the chapter, long-press opens the read/unread menu (like ChapterRow).
  */
 @Composable
 private fun ChapterTile(
@@ -492,7 +492,7 @@ private fun ChapterTile(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // oben-rechts: Lesezeichen + Häkchen (nur was zutrifft), vertikal gestapelt.
+             // top-right: bookmark + checkmark (only what applies), stacked vertically.
             Column(
                 Modifier.align(Alignment.TopEnd).padding(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -514,7 +514,7 @@ private fun ChapterTile(
                     )
                 }
             }
-            // unten-rechts: Download / Löschen / Lade-Spinner.
+             // bottom-right: download / delete / loading spinner.
             Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 when {
                     isDownloading -> CoverBadge {
@@ -563,8 +563,8 @@ private fun ChapterTile(
 }
 
 /**
- * Opaker Eck-Chip auf dem Cover: solide Fläche + Hairline-Rahmen, damit Icons auf
- * jedem (Kaleido-)Cover kontraststark bleiben. Optional klickbar (Download/Löschen).
+  * Opaque corner chip on the cover: solid area + hairline border, so icons stay
+  * high-contrast on every (Kaleido) cover. Optionally clickable (download/delete).
  */
 @Composable
 private fun CoverBadge(
@@ -580,30 +580,30 @@ private fun CoverBadge(
 }
 ```
 
-- [ ] **Step 3: Kompilieren (Composable noch ungenutzt — Grid-Verdrahtung in Task 6)**
+- [ ] **Step 3: Compile (composable not yet used — grid wiring in task 6)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (ggf. „unused"-Warnung für `ChapterTile` — in Task 6 verdrahtet).
+Expected: BUILD SUCCESSFUL (possibly an "unused" warning for `ChapterTile` — wired in Task 6).
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt
-git commit -m "feat(series): ChapterTile mit Cover + Ecken-Overlay-Badges"
+git commit -m "feat(series): ChapterTile with cover + corner overlay badges"
 ```
 
 ---
 
-## Task 6: Ein LazyVerticalGrid — Liste vs. Kachel-Gitter verdrahten
+## Task 6: Wire a LazyVerticalGrid — list vs. tile grid
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 
-Den `LazyColumn`-Container in `SeriesDetailContent` durch **ein** `LazyVerticalGrid` ersetzen: Hero + Header full-span; Kapitel im LIST-Modus full-span `ChapterRow`, im GRID-Modus adaptive `ChapterTile`-Zellen.
+Replace the `LazyColumn` container in `SeriesDetailContent` with **one** `LazyVerticalGrid`: hero + header full-span; chapters in LIST mode full-span `ChapterRow`, in GRID mode adaptive `ChapterTile` cells.
 
-- [ ] **Step 1: `LazyColumn` durch `LazyVerticalGrid` ersetzen**
+- [ ] **Step 1: Replace `LazyColumn` with `LazyVerticalGrid`**
 
-In `SeriesDetailContent`: `LazyColumn(modifier = modifier) {` (Zeile 239) ersetzen durch:
+In `SeriesDetailContent`: `LazyColumn(modifier = modifier) {` (line 239) replace with:
 
 ```kotlin
     LazyVerticalGrid(
@@ -615,24 +615,24 @@ In `SeriesDetailContent`: `LazyColumn(modifier = modifier) {` (Zeile 239) ersetz
     ) {
 ```
 
-- [ ] **Step 2: Hero- und Header-`item` auf full-span setzen**
+- [ ] **Step 2: Set hero and header `item`s to full-span**
 
-Den Hero-`item { SeriesHeroCard(...) }` (Zeile 241) öffnen als:
+Open the hero `item { SeriesHeroCard(...) }` (line 241) as:
 ```kotlin
         item(span = { GridItemSpan(maxLineSpan) }) {
             SeriesHeroCard(
 ```
-(Der `SeriesHeroCard`-Aufruf selbst bleibt unverändert. Das `modifier = Modifier.padding(12.dp)` im Aufruf bleibt — Grid-`contentPadding` ersetzt nur die LazyColumn-Ränder.)
+(The `SeriesHeroCard` call itself stays unchanged. The `modifier = Modifier.padding(12.dp)` in the call stays — the grid `contentPadding` only replaces the LazyColumn insets.)
 
-Den Header-`item { ChaptersSectionHeader(...) }` aus Task 4 öffnen als:
+Open the header `item { ChaptersSectionHeader(...) }` from Task 4 as:
 ```kotlin
         item(span = { GridItemSpan(maxLineSpan) }) {
             ChaptersSectionHeader(
 ```
 
-- [ ] **Step 3: Kapitel-Rendering nach Modus aufteilen**
+- [ ] **Step 3: Split chapter rendering by mode**
 
-Den schlichten Listen-`item { Column { books.forEach { ChapterRow(...) } } }` aus Task 4 ersetzen durch:
+Replace the plain list `item { Column { books.forEach { ChapterRow(...) } } }` from Task 4 with:
 
 ```kotlin
         if (gridMode) {
@@ -683,81 +683,81 @@ Den schlichten Listen-`item { Column { books.forEach { ChapterRow(...) } } }` au
     }
 ```
 
-- [ ] **Step 4: Verwaiste Imports prüfen/entfernen**
+- [ ] **Step 4: Check/remove orphaned imports**
 
-Falls `LazyColumn` (`androidx.compose.foundation.lazy.LazyColumn`) jetzt ungenutzt ist → Import entfernen. `androidx.compose.foundation.layout.PaddingValues` ist bereits importiert (Zeile 15).
+If `LazyColumn` (`androidx.compose.foundation.lazy.LazyColumn`) is now unused → remove the import. `androidx.compose.foundation.layout.PaddingValues` is already imported (line 15).
 
 - [ ] **Step 5: Kompilieren**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 6: Unit-Tests gesamt grün**
+- [ ] **Step 6: All unit tests green**
 
 Run: `./gradlew :data:testDebugUnitTest :app:testDebugUnitTest`
-Expected: PASS (inkl. `RoomSettingsRepositoryTest`).
+Expected: PASS (incl. `RoomSettingsRepositoryTest`).
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt
-git commit -m "feat(series): adaptives LazyVerticalGrid — Liste/Kachel je nach Modus"
+git commit -m "feat(series): adaptive LazyVerticalGrid — list/tile depending on the mode"
 ```
 
 ---
 
-## Task 7: E2E-Verifikation (Emulator-Screenshots)
+## Task 7: E2E verification (emulator screenshots)
 
 **Files:**
-- Keine Code-Änderung — Verifikation gegen lokale Test-Komga + Emulator `eink_test` (1264×1680@300, siehe Memory `local-test-komga`).
+- No code change — verification against the local test Komga + emulator `eink_test` (1264×1680@300, see memory `local-test-komga`).
 
-- [ ] **Step 1: Debug-APK bauen**
+- [ ] **Step 1: build the debug APK**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 2: Emulator `eink_test` starten, App installieren, Test-Komga verbinden**
+- [ ] **Step 2: Start emulator `eink_test`, install app, connect test Komga**
 
-Sicherstellen, dass die lokale Test-Komga (Docker) läuft und der Server in der App verbunden ist. Eine Serie mit mehreren Kapiteln öffnen (z. B. Berserk/Saga).
+Make sure the local test Komga (Docker) is running and the server is connected in the app. Open a series with several chapters (e.g. Berserk/Saga).
 
-- [ ] **Step 3: Listen-Modus screenshotten**
+- [ ] **Step 3: Screenshot the list mode**
 
-Detail-Ansicht öffnen (Default „LIST"). Screenshot ziehen:
+Open the detail view (default "LIST"). Take a screenshot:
 ```bash
 adb -s emulator-5554 exec-out screencap -p > /tmp/chapter-list.png
 ```
-Erwartet: Kapitel als Textliste, im Kapitel-Header rechts das **Gitter-Icon** (`GridView`), kein Einklapp-Pfeil mehr.
+Expected: chapters as a text list, in the chapter header on the right the **grid icon** (`GridView`), no more collapse chevron.
 
-- [ ] **Step 4: Toggle → Kachel-Modus, screenshotten**
+- [ ] **Step 4: Toggle → tile mode, screenshot**
 
-Auf das Toggle-Icon tippen. Screenshot:
+Tap the toggle icon. Screenshot:
 ```bash
 adb -s emulator-5554 exec-out screencap -p > /tmp/chapter-grid.png
 ```
-Erwartet: ~4-spaltiges Cover-Gitter; je Kachel Cover + Titel darunter; Overlays — Lesezeichen/Häkchen oben-rechts, Download/Löschen unten-rechts (als kontraststarke Chips); Header-Icon jetzt **Listen-Icon** (`ViewList`).
+Expected: ~4-column cover grid; per tile cover + title below; overlays — bookmark/checkmark top-right, download/delete bottom-right (as high-contrast chips); header icon now the **list icon** (`ViewList`).
 
-- [ ] **Step 5: Persistenz prüfen**
+- [ ] **Step 5: Check persistence**
 
-Zurück zur Bibliothek, andere Serie öffnen → muss ebenfalls im Kachel-Modus erscheinen (global). App-Neustart → Modus bleibt „GRID".
+Back to the library, open another series → must also appear in tile mode (global). Restart the app → mode stays "GRID".
 ```bash
-adb -s emulator-5554 shell am force-stop com.komgareader.app && adb -s emulator-5554 shell am start -n com.komgareader.app/.MainActivity
+adb -s emulator-5554 shell at the force-stop com.komgareader.app && adb -s emulator-5554 shell at the start -n com.komgareader.app/.MainActivity
 ```
-Erwartet: nach Neustart weiterhin Kachel-Modus.
+Expected: after restart still tile mode.
 
-- [ ] **Step 6: Beide Screenshots sichten (Read-Tool) und gegen die Erwartung prüfen**
+- [ ] **Step 6: Inspect both screenshots (Read tool) and compare against the expectation**
 
-Read `/tmp/chapter-list.png` und `/tmp/chapter-grid.png`. Prüfen: E-Ink-Kontrast der Eck-Chips, Hairline-Rahmen sichtbar, keine abgeschnittenen Titel, Toggle-Icon korrekt.
+Read `/tmp/chapter-list.png` and `/tmp/chapter-grid.png`. Check: E-Ink contrast of the corner chips, hairline border visible, no cut-off titles, toggle icon correct.
 
-- [ ] **Step 7: Abschluss-Hinweis**
+- [ ] **Step 7: Final note**
 
-Kein eigener Commit nötig (keine Code-Änderung). Bei sichtbaren Mängeln → betroffenen Task erneut öffnen (Tile-Maße/Chip-Kontrast in Task 5, Spaltenzahl `minSize` in Task 6).
+No own commit needed (no code change). On visible defects → reopen the affected task (tile dimensions/chip contrast in Task 5, column count `minSize` in Task 6).
 
 ---
 
-## Self-Review (durch den Plan-Autor)
+## Self-review (by the plan author)
 
-- **Spec-Coverage:** Setting (T1) · VM-Exposition ohne Reload (T2) · i18n (T3) · Einklappen raus + Toggle (T4) · ChapterTile mit Ecken-Overlays (T5) · ein LazyVerticalGrid adaptiv (T6) · TDD-Unit + E2E (T1, T7). Naht-A-Cover-URL gespiegelt (T5). Alle Spec-Abschnitte abgedeckt.
-- **Typ-Konsistenz:** `chapterViewMode`/`setChapterViewMode` identisch in domain/data/VM. Modus-Strings `"LIST"`/`"GRID"` durchgängig. `ChapterTile`-Signatur in T5 = Aufruf in T6.
-- **Keine Platzhalter:** alle Schritte mit echtem Code/Befehl + erwartetem Ergebnis.
-- **E-Ink:** Outlined-Icons, `EinkTokens.hairline`/`tileRadius`/`tileGap`/`screenPadding`, keine Animation, kein Reload beim Toggle.
+- **Spec coverage:** setting (T1) · VM exposure without reload (T2) · i18n (T3) · collapse removed + toggle (T4) · ChapterTile with corner overlays (T5) · one adaptive LazyVerticalGrid (T6) · test-driven unit + E2E (T1, T7). Seam-A cover URL mirrored (T5). All spec sections covered.
+- **Type consistency:** `chapterViewMode`/`setChapterViewMode` identical in domain/data/VM. Mode strings `"LIST"`/`"GRID"` used throughout. `ChapterTile` signature in T5 = call in T6.
+- **No placeholders:** all steps with real code/command + expected result.
+- **E-Ink:** outlined icons, `EinkTokens.hairline`/`tileRadius`/`tileGap`/`screenPadding`, no animation, no reload on toggle.
 ```

@@ -269,7 +269,7 @@ In `Strings.kt` interface (with the other `novelHyphenation*`):
 In `StringsDe`:
 
 ```kotlin
-    override val novelHyphenationAuto = "Automatisch"
+    override val novelHyphenationAuto = "Automatic"
 ```
 
 In `StringsEn`:
@@ -317,15 +317,15 @@ git commit -m "feat(novel): expose Automatic hyphenation option (de+en)"
 ## Task 6: Docs sync + verification
 
 **Files:**
-- Modify: `.claude/rules/architecture-seams.md` (Naht B: new `contentLanguage()` on `ReflowableDocument` + JNI `nativeLanguage`)
+- Modify: `.claude/rules/architecture-seams.md` (seam B: new `contentLanguage()` on `ReflowableDocument` + JNI `nativeLanguage`)
 
-- [ ] **Step 1: Update the seam doc** — add a dated (2026-06-15) note under Naht B render seam: `ReflowableDocument.contentLanguage()` (default `""`) surfaces the EPUB `dc:language` via new JNI `nativeLanguage` (wraps `LVDocView::getLanguage`); the novel reader's `"auto"` hyphenation resolves it through the pure `resolveHyphenationLang`.
+- [ ] **Step 1: Update the seam doc** — add a dated (2026-06-15) note under seam B render seam: `ReflowableDocument.contentLanguage()` (default `""`) surfaces the EPUB `dc:language` via new JNI `nativeLanguage` (wraps `LVDocView::getLanguage`); the novel reader's `"auto"` hyphenation resolves it through the pure `resolveHyphenationLang`.
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add .claude/rules/architecture-seams.md
-git commit -m "docs: sync novel auto-hyphenation seam change (Naht B)"
+git commit -m "docs: sync novel auto-hyphenation seam change (seam B)"
 ```
 
 - [ ] **Step 3: Full unit suite**

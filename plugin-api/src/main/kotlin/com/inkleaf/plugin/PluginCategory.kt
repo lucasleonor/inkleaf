@@ -1,8 +1,8 @@
 package com.inkleaf.plugin
 
 /**
- * Kategorien für **data-only** Plugins (kein Code, nur JSON-Asset). Code-Quellen-Plugins
- * laufen über [com.inkleaf.plugin.host.PluginManifestKeys.ENTRY_CLASS] und haben hier
- * KEINEN Eintrag. Neue Kategorie hinzufügen = additiv, kein ABI-Bruch.
+ * Categories for **data-only** plugins (no code, just a JSON asset). Code source plugins
+ * run via [com.inkleaf.plugin.host.PluginManifestKeys.ENTRY_CLASS] and have
+ * NO entry here. Adding a new category = additive, no ABI break.
  */
 enum class PluginCategory { COLOR_PRESET, READER_PRESET, LANGUAGE, UI_PACK, PANEL_MODEL, FONT }

@@ -51,14 +51,14 @@ import com.inkleaf.domain.repository.ServerConfig
 
 
 /**
- * Zustand des Verbindungs-Modals. Genau ein Modal gleichzeitig (E-Ink-Regel) →
- * ein einziger nullbarer State steuert den gesamten Fluss:
+ * State of the connection modals. Exactly one modal at a time (E-Ink rule) →
+ * a only nullable State controls the entire Flow:
  *
- * - [Add]  → Standard-Formular für Komga/OPDS
- * - [Edit] → Verbindung bearbeiten (Komga/OPDS)
- * - [EditPlugin] → Plugin-Quelle über ihr eigenes Config-Form bearbeiten (vorbelegt), NICHT den
- *   Komga/OPDS-Dialog: der schreibt nur `baseUrl`/Komga-Auth + normalisiert die URL (`/api/v1/`)
- *   und fasst die Plugin-`extras` (woraus das Plugin seine URL liest) nie an.
+ * - [Add]  → Standard-Formular for Komga/OPDS
+ * - [Edit] → Connection edit (Komga/OPDS)
+ * - [EditPlugin] → Plugin-Source over her own Config-Form edit (preset), NOT the
+ *   Komga/OPDS-Dialog: the writes only `baseUrl`/Komga-Auth + normalized the URL (`/api/v1/`)
+ *   and fasst the Plugin-`extras` (of the Plugin his URL liest) never an.
  */
 private sealed interface ConnectionModal {
     data object Add : ConnectionModal
@@ -69,20 +69,20 @@ private sealed interface ConnectionModal {
 @Composable
 fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
-    // Lokaler Ordner (SourceKind.LOCAL) wird unter „Downloads" verwaltet, nicht hier — daher
-    // aus der „Verbundene Server"-Liste ausblenden (UX: ein lokaler Ordner ist kein Server).
+    // Local Folder (SourceKind.LOCAL) becomes under "Downloads" managed, not here  -  therefore
+    // hide from the "Connected Server" list (UX: a local folder is not a server).
     val servers by viewModel.serverList.collectAsState()
     val displayedServers = servers.filter { it.kind != SourceKind.LOCAL }
     val sourcePlugins by viewModel.sourcePlugins.collectAsState()
 
-    // Genau EIN Modal gleichzeitig: null = zu (E-Ink-Invariante).
+    // Exact A Modal simultaneously: null = to (E-Ink-Invariant).
     var modal by remember { mutableStateOf<ConnectionModal?>(null) }
-    // Plugin-Add-Flow: modal wird auf null gesetzt BEVOR pendingPlugin gesetzt wird →
-    // zu keinem Zeitpunkt sind AddConnectionModal und PluginTofuModal gleichzeitig sichtbar.
+    // Plugin-Add-Flow: modal becomes on null set BEFORE pendingPlugin set becomes →
+    // to no Point are AddConnectionModal and PluginTofuModal simultaneously visible.
     var pendingPlugin by remember { mutableStateOf<DiscoveredPlugin?>(null) }
 
-    // Verbundene Server (mehrere gleichzeitig, gemischt) — „+" im Kopf öffnet das Modal,
-    // jede Zeile trägt Zahnrad (Bearbeiten) + Papierkorb (Entfernen).
+    // Connected Server (several simultaneously, mixed)  -  "+" in Header opens the Modal,
+    // each Row carries Gear (Edit) + Trash (Remove).
     SettingsGroup(
         s.connectedServers,
         query,
@@ -105,9 +105,9 @@ fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 displayedServers.forEach { cfg ->
-                    // Plugin-Quelle über IHR Config-Form bearbeiten (vorbelegt aus den extras), nicht
-                    // den Komga/OPDS-Dialog. Ist das Plugin nicht (mehr) installiert, fehlt das Schema
-                    // → kein Bearbeiten möglich (onEdit = null → kein Zahnrad, nur Entfernen + neu).
+                    // Plugin-Source over HER Config-Form edit (preset out the extras), not
+                    // the Komga/OPDS-Dialog. Sind the Plugin not (more) installed, missing the Schema
+                    // → no Edit possible (onEdit = null → no Gear, only Remove + new).
                     val pluginForRow =
                         if (cfg.kind == SourceKind.PLUGIN) {
                             sourcePlugins.firstOrNull { it.packageName == cfg.extras["__pkg"] }
@@ -141,8 +141,8 @@ fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
             },
             sourcePlugins = sourcePlugins,
             onPluginSelected = { plugin ->
-                // AddConnectionModal schließen BEVOR pendingPlugin gesetzt wird:
-                // modal = null → keine Überschneidung mit PluginTofuModal.
+                // AddConnectionModal close BEFORE pendingPlugin set becomes:
+                // modal = null → no Overlap with PluginTofuModal.
                 modal = null
                 pendingPlugin = plugin
             },
@@ -157,8 +157,8 @@ fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
         )
         is ConnectionModal.EditPlugin -> PluginConfigModal(
             plugin = mode.plugin,
-            // Vorbelegt mit den gespeicherten Plugin-Werten (ohne die reservierten __-Wiring-Keys).
-            // Schon getrusted (Signatur gepinnt) → kein TOFU-Schritt; Upsert über die bestehende id.
+            // Preset with the saved Plugin-Values (without the reserved __-Wiring-Keys).
+            // Already trusted (Signature pinned) → no TOFU-Step; Upsert over the existing id.
             initialValues = mode.config.extras.filterKeys { !it.startsWith("__") },
             onDismiss = { modal = null },
             onSubmit = { values ->
@@ -169,8 +169,8 @@ fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
         null -> Unit
     }
 
-    // Plugin-TOFU→Config-Flow: läuft erst wenn modal == null, also nie gleichzeitig
-    // mit AddConnectionModal oder EditConnectionModal (E-Ink-Invariante: max. 1 Dialog).
+    // Plugin-TOFU→Config-Flow: runs only if modal == null, also never simultaneously
+    // with AddConnectionModal or EditConnectionModal (E-Ink-Invariant: max. 1 Dialog).
     AddPluginSourceModals(
         trigger = pendingPlugin,
         onDismiss = { pendingPlugin = null },
@@ -184,8 +184,8 @@ fun ConnectionSettingsContent(viewModel: SettingsViewModel, query: String) {
 @Composable
 fun AppearanceSettingsContent(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
-    // Anzeige-Modus (E-Ink ⟷ Smartphone) gehört zur Darstellung — eigene Gruppe ganz oben, über dem
-    // Erscheinungsbild. Steuert Bewegung/Akzentfarbe (DisplayBehavior); orthogonal zum Layout-Modus (Reader).
+    // Display-Mode (E-Ink ⟷ Smartphone) belongs to Representation  -  own Group quite top, over the
+    // Appearance. Controls Motion/Accent (DisplayBehavior); orthogonal to Layout-Mode (Reader).
     val displayModeStr by viewModel.displayMode.collectAsState()
     val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
     val displayLabel: (DisplayMode) -> String = { dm ->
@@ -196,19 +196,19 @@ fun AppearanceSettingsContent(viewModel: SettingsViewModel, query: String) {
     }
     val themeModeStr by viewModel.themeMode.collectAsState()
     val themeMode = runCatching { ThemeMode.valueOf(themeModeStr) }.getOrDefault(ThemeMode.SYSTEM)
-    // Externer UI-Pack (L2): „Standard" + jeder installierte data-only UI-Pack (analog Sprach-Picker).
+    // External UI-Pack (L2): "Standard" + every installed data-only UI-Pack (analog Language-Picker).
     val activeUiPack by viewModel.activeUiPack.collectAsState()
     val uiPacks by viewModel.availableUiPacks.collectAsState()
 
-    // UI-Pack: „Standard" + jeder installierte data-only UI-Pack, als (key,label)-Liste für den Picker.
+    // UI-Pack: "Standard" + every installed data-only UI-Pack, as (key,label)-List for the Picker.
     val uiPackOptions = remember(uiPacks) {
         listOf("" to s.uiPackDefault) + uiPacks.map { it.packageName to it.displayName }
     }
     val uiPackLabel = uiPackOptions.firstOrNull { it.first == activeUiPack }?.second ?: s.uiPackDefault
     var showUiPackPicker by remember { mutableStateOf(false) }
 
-    // Inline-Segment-Selektoren statt vertikaler Auswahl-Listen (request 2026-06-17, Reader-Look):
-    // Label links, Optionen als Buttons rechts. UI-Pack als Wert+Picker-Modal (variable Länge).
+    // Inline-Segment-Selectors instead vertical Selection-Listen (request 2026-06-17, Reader-Look):
+    // Label links, Options as Buttons right. UI-Pack as Value+Picker-Modal (variable Length).
     Column(Modifier.padding(start = SettingsGroupIndent), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         SegmentedChoiceRow(
             label = s.settingsDisplayMode,
@@ -256,7 +256,7 @@ fun AppearanceSettingsContent(viewModel: SettingsViewModel, query: String) {
 }
 
 /**
- * Screensaver group: choose the device standby image — off, a user-picked custom image, or the
+ * Screensaver group: choose the device standby image  -  off, a user-picked custom image, or the
  * cover of the book currently being read (auto-refreshed each time a book opens). Picking an image
  * via SAF persists the URI (persistable read permission) and applies it at once.
  */
@@ -309,9 +309,9 @@ private fun ScreenSaverGroup(viewModel: SettingsViewModel, query: String) {
 
 
 /**
- * Wandelt einen SAF-Tree-URI in einen voll qualifizierten, lesbaren Pfad
- * (z. B. `/storage/emulated/0/Download/LocalTest`). Best-effort: bei unbekanntem
- * Volume/Format fällt es auf den rohen URI-String zurück.
+ * Converts a SAF-Tree-URI in a full qualified, readable Path
+ * (e.g. `/storage/emulated/0/Download/LocalTest`). Best-effort: at unknown
+ * Volume/Format falls it on the raw URI-String back.
  */
 internal fun treeUriToDisplayPath(uriString: String): String = runCatching {
     val docId = DocumentsContract.getTreeDocumentId(Uri.parse(uriString))
@@ -336,8 +336,8 @@ fun DownloadsSettingsContent(viewModel: SettingsViewModel, query: String) {
     fun folderName(uri: Uri): String =
         androidx.documentfile.provider.DocumentFile.fromTreeUri(ctx, uri)?.name ?: "Local"
 
-    // Ein einziger Ordner für Server-Downloads UND geräte-lokale Werke (intern: Download-Ordner +
-    // die LOCAL-Quelle, gemeinsam gesetzt). Der Nutzer pflegt nur diesen einen Ordner.
+    // A only Folder for Server-Downloads AND devices-local Works (intern: Download-Folder +
+    // the LOCAL-Source, jointly set). The User maintains only this a Folder.
     val folderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri: Uri? ->
@@ -348,7 +348,7 @@ fun DownloadsSettingsContent(viewModel: SettingsViewModel, query: String) {
     }
     val externalOpenBehavior by viewModel.externalOpenBehavior.collectAsState()
 
-    // Beide werden zusammen gesetzt; fällt auf den jeweils anderen zurück (Alt-Zustand).
+    // Both are together set; falls on the each other back (Alt-State).
     val folderPath = (downloadDir ?: localFolder)?.let { treeUriToDisplayPath(it) } ?: s.defaultFolder
     val folderSet = downloadDir != null || localFolder != null
 
@@ -396,7 +396,7 @@ fun LanguageSettingsContent(viewModel: SettingsViewModel, query: String) {
                 viewModel.setLanguage(lang.code)
             }
         }
-        // Built-in-Codes (auto/de/en) nicht doppelt zeigen, falls ein Plugin sie shadowt.
+        // Built-in-Codes (auto/de/en) not double show, that a Plugin they shadows.
         installed.filterNot { it.code == Language.AUTO.code || it.code == Language.DE.code || it.code == Language.EN.code }.forEach { spec ->
             ChoiceRow(spec.name, selected = spec.code == languageStr, query = query, dense = true) {
                 viewModel.setLanguage(spec.code)

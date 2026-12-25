@@ -1,36 +1,36 @@
-# Suche-Reset + Werk-Typ-Filter — Implementation Plan
+# Search Reset + Work-Type Filter — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Suchfeld bekommt einen ✕-Reset, und beim Stöbern lassen sich Werke per nicht-modalem Multi-Select-Menü nach Werk-Typ filtern (Chips im Suchfeld, Erklär-Platzhalter bei leerem Ergebnis).
+**Goal:** The search field gets an ✕ reset, and while browsing, works can be filtered by work type via a non-modal multi-select menu (chips in the search field, explanatory placeholder on empty result).
 
-**Architecture:** Reine Filterfunktion `filterSeries` (testbar) in `app/ui/library`. `EinkSearchBar` erhält Chips-Slot + ✕-Button. Filter-State in `HomeScreen`, durchgereicht an `LibraryScreen`. Nicht-modales `AnchoredMenuPopup` wird aus `SeriesDetailScreen` in `app/ui/components` extrahiert und vom neuen `TypeFilterMenu` mitgenutzt.
+**Architecture:** Pure filter function `filterSeries` (testable) in `app/ui/library`. `EinkSearchBar` gets a chips slot + ✕ button. Filter state in `HomeScreen`, passed through to `LibraryScreen`. The non-modal `AnchoredMenuPopup` is extracted from `SeriesDetailScreen` into `app/ui/components` and reused by the new `TypeFilterMenu`.
 
-**Tech Stack:** Kotlin, Jetpack Compose, JUnit 5 (jupiter), Hilt. E-Ink-Designsprache (flach, Hairline-Border, keine Animationen).
-
----
-
-## Datei-Übersicht
-
-- Create: `app/src/main/kotlin/com/komgareader/app/ui/library/SeriesFilter.kt` — reine Filterfunktion
-- Create: `app/src/test/kotlin/com/komgareader/app/ui/library/SeriesFilterTest.kt` — Unit-Tests
-- Create: `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt` — extrahiertes Popup
-- Create: `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt` — Multi-Select-Filtermenü
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt` — Popup-Duplikat entfernen, geteilte Version importieren
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/EinkSearchBar.kt` — Chips-Slot + ✕-Button
-- Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` — neue Keys (Interface + StringsDe + StringsEn)
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — Filter-State, Icon, Menü, Chips, ✕-Reset
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt` — Filter anwenden + Platzhalter
+**Tech Stack:** Kotlin, Jetpack Compose, JUnit 5 (jupiter), Hilt. E-Ink design language (flat, hairline border, no animations).
 
 ---
 
-## Task 1: Reine Filterfunktion `filterSeries` (TDD)
+## File overview
+
+- Create: `app/src/main/kotlin/com/komgareader/app/ui/library/SeriesFilter.kt` — pure filter function
+- Create: `app/src/test/kotlin/com/komgareader/app/ui/library/SeriesFilterTest.kt` — unit tests
+- Create: `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt` — extracted popup
+- Create: `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt` — multi-select filter menu
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt` — remove popup duplicate, import shared version
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/EinkSearchBar.kt` — chips slot + ✕ button
+- Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt` — new keys (interface + StringsDe + StringsEn)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt` — filter state, icon, menu, chips, ✕ reset
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt` — apply filter + placeholder
+
+---
+
+## Task 1: Pure filter function `filterSeries` (test-driven)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/library/SeriesFilter.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/library/SeriesFilterTest.kt`
 
-- [ ] **Step 1: Failing-Test schreiben**
+- [ ] **Step 1: Write failing test**
 
 `app/src/test/kotlin/com/komgareader/app/ui/library/SeriesFilterTest.kt`:
 ```kotlin
@@ -50,7 +50,7 @@ class SeriesFilterTest {
         series("Berserk", ContentType.MANGA),
         series("Saga", ContentType.COMIC),
         series("Tower", ContentType.WEBTOON),
-        series("Roman ohne Typ", null),
+        series("Novel without type", null),
     )
 
     @Test fun `empty query and empty filter returns all`() {
@@ -93,12 +93,12 @@ class SeriesFilterTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen (muss fehlschlagen)**
+- [ ] **Step 2: Run test (must fail)**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.library.SeriesFilterTest"`
 Expected: FAIL — `Unresolved reference: filterSeries`.
 
-- [ ] **Step 3: Minimale Implementierung**
+- [ ] **Step 3: Minimal implementation**
 
 `app/src/main/kotlin/com/komgareader/app/ui/library/SeriesFilter.kt`:
 ```kotlin
@@ -108,10 +108,10 @@ import com.komgareader.domain.model.ContentType
 import com.komgareader.domain.model.Series
 
 /**
- * Reine Filterfunktion fürs Stöbern: behält eine Serie, wenn der Titel den (leeren oder
- * gesetzten) Suchtext enthält UND der Typ-Filter leer ist oder der manuell zugewiesene
- * Typ ([Series.contentTypeOverride]) zu den gewählten Typen gehört. Serien ohne Typ
- * fallen bei aktivem Filter immer heraus (beim Stöbern greift kein Regal-Default).
+ * Pure browsing filter function: keeps a series if the title contains the (empty or set)
+ * query text AND the type filter is empty or the manually assigned type
+ * ([Series.contentTypeOverride]) is among the selected types. Series without a type
+ * always drop out when a filter is active (no shelf default applies while browsing).
  */
 fun filterSeries(
     series: List<Series>,
@@ -123,27 +123,27 @@ fun filterSeries(
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen (muss grün sein)**
+- [ ] **Step 4: Run test (must pass)**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.library.SeriesFilterTest"`
-Expected: PASS (7 Tests grün).
+Expected: PASS (7 tests green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/library/SeriesFilter.kt app/src/test/kotlin/com/komgareader/app/ui/library/SeriesFilterTest.kt
-git commit -m "feat(library): reine filterSeries-Funktion (Titel + Werk-Typ) mit Tests"
+git commit -m "feat(library): pure filterSeries function (title + work type) with tests"
 ```
 
 ---
 
-## Task 2: `AnchoredMenuPopup` in geteilte Komponente extrahieren (DRY)
+## Task 2: Extract `AnchoredMenuPopup` into a shared component (DRY)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt`
 
-- [ ] **Step 1: Geteilte Komponente anlegen**
+- [ ] **Step 1: Create the shared component**
 
 `app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt`:
 ```kotlin
@@ -170,9 +170,10 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
 /**
- * Positioniert ein Popup an einem absoluten Fenster-Anker. [alignEnd] = true richtet die
- * rechte Kante am Anker aus (Dropdown nach links, z.B. unter einem Icon oben rechts);
- * sonst die linke Kante (Kontextmenü genau am Druckpunkt). Stets im Fenster geklemmt.
+ * Positions a popup at an absolute window anchor. [alignEnd] = true aligns the popup's
+ * right edge with the anchor (dropdown opening to the left, e.g. under an icon at the top
+ * right); otherwise the left edge (context menu exactly at the press point). Always clamped
+ * inside the window.
  */
 private class AnchorPositionProvider(
     private val anchor: IntOffset,
@@ -191,7 +192,7 @@ private class AnchorPositionProvider(
     }
 }
 
-/** Bordered E-Ink-Popup-Container am [anchor]; flach, kein Material-Dropdown. */
+/** Bordered E-Ink popup container at [anchor]; flat, no Material dropdown. */
 @Composable
 fun AnchoredMenuPopup(
     anchor: IntOffset,
@@ -217,17 +218,17 @@ fun AnchoredMenuPopup(
 }
 ```
 
-- [ ] **Step 2: Privates Duplikat aus `SeriesDetailScreen.kt` entfernen**
+- [ ] **Step 2: Remove the private duplicate from `SeriesDetailScreen.kt`**
 
-Lösche in `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt` den kompletten Block `private class AnchorPositionProvider(...) { ... }` (ehemals ~Z.1180–1200) **und** die `private fun AnchoredMenuPopup(...)`-Funktion (ehemals ~Z.1202–1225). Beide Definitionen wandern komplett in die neue Datei.
+In `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt` delete the whole block `private class AnchorPositionProvider(...) { ... }` (formerly ~lines 1180–1200) **and** the `private fun AnchoredMenuPopup(...)` function (formerly ~lines 1202–1225). Both definitions move entirely into the new file.
 
-- [ ] **Step 3: Geteilte Version importieren + ungenutzte Imports entfernen**
+- [ ] **Step 3: Import the shared version + remove unused imports**
 
-Füge in `SeriesDetailScreen.kt` zu den `com.komgareader.app.ui.components`-Importen hinzu:
+In `SeriesDetailScreen.kt` add to the `com.komgareader.app.ui.components` imports:
 ```kotlin
 import com.komgareader.app.ui.components.AnchoredMenuPopup
 ```
-Entferne die jetzt ungenutzten Imports (waren nur fürs Popup):
+Remove the now-unused imports (were only for the popup):
 ```kotlin
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -236,54 +237,39 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.window.PopupPositionProvider
 ```
-`import androidx.compose.ui.unit.IntOffset` **bleibt** (Anker-State nutzt es weiter).
+`import androidx.compose.ui.unit.IntOffset` **stays** (anchor state still uses it).
 
-- [ ] **Step 4: Build prüfen**
+- [ ] **Step 4: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL, keine „unresolved reference"-Fehler für `AnchoredMenuPopup`.
+Expected: BUILD SUCCESSFUL, no "unresolved reference" errors for `AnchoredMenuPopup`.
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/AnchoredMenuPopup.kt app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailScreen.kt
-git commit -m "refactor(ui): AnchoredMenuPopup in geteilte Komponente extrahiert (DRY)"
+git commit -m "refactor(ui): AnchoredMenuPopup extracted into shared component (DRY)"
 ```
 
 ---
 
-## Task 3: i18n-Keys ergänzen
+## Task 3: Add i18n keys
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 
-- [ ] **Step 1: Interface-Keys hinzufügen**
+- [ ] **Step 1: Add interface keys**
 
-In `Strings.kt` im `interface Strings` direkt nach `val searchNoResults: String` (Z.108) einfügen:
+In `Strings.kt` in `interface Strings` directly after `val searchNoResults: String` (line 108) insert:
 ```kotlin
     val clearSearch: String
     val filterByType: String
     val filterTypePlaceholder: String
 ```
 
-- [ ] **Step 2: Deutsche Werte (`object StringsDe`) hinzufügen**
+- [ ] **Step 2: Add German values (`object StringsDe`)**
 
-In `object StringsDe` nach `override val searchNoResults = "Keine Treffer"` (Z.238) einfügen:
-```kotlin
-    override val clearSearch = "Suche zurücksetzen"
-    override val filterByType = "Nach Werk-Typ filtern"
-    override val filterTypePlaceholder =
-        "Keine Werke mit dem gewählten Typ gefunden.\n\n" +
-            "Die App muss wissen, welcher Lesemodus zu welchem Werk gehört " +
-            "(Manga, Comic, Webtoon, Roman). Lege den Typ entweder gesammelt im Tab " +
-            "\"Bibliotheken\" fest (Bibliothek bearbeiten → Werk-Typ wählen — gilt für alle " +
-            "Werke darin) oder einzeln in den Serien-Details über das Drei-Punkte-Menü oben " +
-            "rechts → \"Typ zuweisen\"."
-```
-
-- [ ] **Step 3: Englische Werte (`object StringsEn`) hinzufügen**
-
-In `object StringsEn` nach `override val searchNoResults = "No results"` (Z.368) einfügen:
+In `object StringsDe` after `override val searchNoResults = "No results"` (line 238) insert:
 ```kotlin
     override val clearSearch = "Clear search"
     override val filterByType = "Filter by type"
@@ -296,28 +282,43 @@ In `object StringsEn` nach `override val searchNoResults = "No results"` (Z.368)
             "right → \"Assign type\"."
 ```
 
-- [ ] **Step 4: Build prüfen (Compile-Zeit-Parität)**
+- [ ] **Step 3: Add English values (`object StringsEn`)**
+
+In `object StringsEn` after `override val searchNoResults = "No results"` (line 368) insert:
+```kotlin
+    override val clearSearch = "Clear search"
+    override val filterByType = "Filter by type"
+    override val filterTypePlaceholder =
+        "No works found for the selected type.\n\n" +
+            "The app needs to know which reading mode each work uses " +
+            "(Manga, Comic, Webtoon, Novel). Set the type either in bulk under the " +
+            "\"Libraries\" tab (edit a library → choose work type — applies to everything " +
+            "in it) or per series in the series details via the three-dot menu in the top " +
+            "right → \"Assign type\"."
+```
+
+- [ ] **Step 4: Check build (compile-time parity)**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL — fehlt ein Key in einer Sprache, bricht der Compiler (beide `object` müssen `Strings` voll implementieren).
+Expected: BUILD SUCCESSFUL — if a key is missing in one language, the compiler breaks (both `object`s must fully implement `Strings`).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt
-git commit -m "feat(i18n): Keys für Suche-Reset, Typ-Filter und Erklär-Platzhalter (DE/EN)"
+git commit -m "feat(i18n): keys for search reset, type filter and explanation placeholder (DE/EN)"
 ```
 
 ---
 
-## Task 4: `EinkSearchBar` — Chips-Slot + ✕-Reset
+## Task 4: `EinkSearchBar` — chips slot + ✕ reset
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/components/EinkSearchBar.kt`
 
-- [ ] **Step 1: Signatur + Layout erweitern**
+- [ ] **Step 1: Extend signature + layout**
 
-Ersetze in `EinkSearchBar.kt` die komplette `EinkSearchBar`-Funktion (Z.34–84) durch:
+Replace the whole `EinkSearchBar` function in `EinkSearchBar.kt` (lines 34–84) with:
 ```kotlin
 @Composable
 fun EinkSearchBar(
@@ -389,35 +390,35 @@ fun EinkSearchBar(
 }
 ```
 
-- [ ] **Step 2: Fehlende Imports ergänzen**
+- [ ] **Step 2: Add missing imports**
 
-Füge in `EinkSearchBar.kt` zu den Imports hinzu:
+Add to the imports in `EinkSearchBar.kt`:
 ```kotlin
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.outlined.Close
 ```
 
-- [ ] **Step 3: Build prüfen**
+- [ ] **Step 3: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. (Bestehende Aufrufe ohne neue Parameter kompilieren weiter — alle neuen Parameter haben Defaults.)
+Expected: BUILD SUCCESSFUL. (Existing calls without the new parameters keep compiling — all new parameters have defaults.)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/EinkSearchBar.kt
-git commit -m "feat(search): EinkSearchBar mit ✕-Reset und führendem Chip-Slot"
+git commit -m "feat(search): EinkSearchBar with ✕ reset and leading chip slot"
 ```
 
 ---
 
-## Task 5: `TypeFilterMenu` — nicht-modales Multi-Select-Menü
+## Task 5: `TypeFilterMenu` — non-modal multi-select menu
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt`
 
-- [ ] **Step 1: Komponente anlegen**
+- [ ] **Step 1: Create the component**
 
 `app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt`:
 ```kotlin
@@ -444,9 +445,9 @@ import com.komgareader.app.i18n.localizedContentType
 import com.komgareader.domain.model.ContentType
 
 /**
- * Nicht-modales Multi-Select-Menü zum Filtern nach Werk-Typ (kein „Auto" — das ist ein
- * Filter, keine Zuweisung). Tippen toggelt einen Typ, das Menü bleibt offen; Häkchen
- * markiert aktive Typen. Klappt unter dem Filter-Icon oben rechts nach links auf.
+ * Non-modal multi-select menu for filtering by work type (no "auto" — this is a
+ * filter, not an assignment). Tapping toggles a type, the menu stays open; a checkmark
+ * marks active types. Opens under the filter icon at the top right, towards the left.
  */
 @Composable
 fun TypeFilterMenu(
@@ -492,28 +493,28 @@ fun TypeFilterMenu(
 }
 ```
 
-- [ ] **Step 2: Build prüfen**
+- [ ] **Step 2: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. (`localizedContentType` ist eine Extension auf `Strings` in `Strings.kt`.)
+Expected: BUILD SUCCESSFUL. (`localizedContentType` is an extension on `Strings` in `Strings.kt`.)
 
 - [ ] **Step 3: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/components/TypeFilterMenu.kt
-git commit -m "feat(library): TypeFilterMenu (nicht-modales Multi-Select-Overlay)"
+git commit -m "feat(library): TypeFilterMenu (non-modal multi-select overlay)"
 ```
 
 ---
 
-## Task 6: `HomeScreen` — Filter-State, Icon, Menü, Chips, ✕-Reset
+## Task 6: `HomeScreen` — filter state, icon, menu, chips, ✕ reset
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt`
 
-- [ ] **Step 1: Imports ergänzen**
+- [ ] **Step 1: Add imports**
 
-Füge in `HomeScreen.kt` zu den Imports hinzu:
+Add to the imports in `HomeScreen.kt`:
 ```kotlin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -535,11 +536,11 @@ import com.komgareader.app.ui.components.TypeFilterMenu
 import com.komgareader.app.i18n.localizedContentType
 import com.komgareader.domain.model.ContentType
 ```
-Hinweis: `mutableStateOf`, `getValue`, `setValue`, `remember`, `Icon`, `IconButton`, `Box`, `Alignment`, `Modifier` sind bereits importiert.
+Note: `mutableStateOf`, `getValue`, `setValue`, `remember`, `Icon`, `IconButton`, `Box`, `Alignment`, `Modifier` are already imported.
 
-- [ ] **Step 2: Filter-State + Menü-Anker als State anlegen**
+- [ ] **Step 2: Add filter state + menu anchor as state**
 
-In `fun HomeScreen(...)` direkt nach `var submitted by rememberSaveable { mutableStateOf("") }` (Z.61) einfügen:
+In `fun HomeScreen(...)` directly after `var submitted by rememberSaveable { mutableStateOf("") }` (line 61) insert:
 ```kotlin
     val typeFilter = rememberSaveable(
         saver = listSaver<MutableState<Set<ContentType>>, Int>(
@@ -550,24 +551,24 @@ In `fun HomeScreen(...)` direkt nach `var submitted by rememberSaveable { mutabl
     var filterMenuOpen by remember { mutableStateOf(false) }
     var filterAnchor by remember { mutableStateOf(IntOffset.Zero) }
 ```
-Ergänze dafür die Imports:
+For that, add the imports:
 ```kotlin
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.setValue
 ```
-(`getValue` ist bereits importiert.)
+(`getValue` is already imported.)
 
-- [ ] **Step 3: Tab-Wechsel setzt Filter mit zurück**
+- [ ] **Step 3: Tab switch resets the filter too**
 
-In der `EinkBottomBar`-`onSelect`-Lambda (Z.115–120) nach `submitted = ""` einfügen:
+In the `EinkBottomBar` `onSelect` lambda (lines 115–120) after `submitted = ""` insert:
 ```kotlin
                     typeFilter.value = emptySet()
                     filterMenuOpen = false
 ```
 
-- [ ] **Step 4: `EinkSearchBar`-Aufruf um Chips + ✕ erweitern**
+- [ ] **Step 4: Extend the `EinkSearchBar` call with chips + ✕**
 
-Ersetze den `EinkSearchBar(...)`-Aufruf (Z.89–96) durch:
+Replace the `EinkSearchBar(...)` call (lines 89–96) with:
 ```kotlin
                         EinkSearchBar(
                             query = query,
@@ -592,11 +593,11 @@ Ersetze den `EinkSearchBar(...)`-Aufruf (Z.89–96) durch:
                             modifier = Modifier.fillMaxWidth(0.6f).widthIn(max = 360.dp),
                         )
 ```
-(`localizedContentType` wurde bereits in Step 1 importiert.)
+(`localizedContentType` was already imported in Step 1.)
 
-- [ ] **Step 5: Filter-Icon im CenterEnd-Cluster (nur Library-Tab)**
+- [ ] **Step 5: Filter icon in the CenterEnd cluster (library tab only)**
 
-Ersetze den `Box(Modifier.align(Alignment.CenterEnd))`-Block (Z.97–106) durch:
+Replace the `Box(Modifier.align(Alignment.CenterEnd))` block (lines 97–106) with:
 ```kotlin
                         Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
                             if (selected == TAB_LIBRARY) {
@@ -623,14 +624,14 @@ Ersetze den `Box(Modifier.align(Alignment.CenterEnd))`-Block (Z.97–106) durch:
                             }
                         }
 ```
-Ergänze den Import:
+Add the import:
 ```kotlin
 import androidx.compose.ui.layout.positionInWindow
 ```
 
-- [ ] **Step 6: Filter-Menü rendern**
+- [ ] **Step 6: Render the filter menu**
 
-Direkt nach dem `TopAppBar { ... }`-Title-Block, noch innerhalb des `title = { Box(...) { ... } }` (also direkt vor dessen schließender `}` der äußeren Box, Z.107), einfügen:
+Directly after the `TopAppBar { ... }` title block, still inside `title = { Box(...) { ... } }` (i.e. directly before the outer Box's closing `}`, line 107), insert:
 ```kotlin
                         if (filterMenuOpen && selected == TAB_LIBRARY) {
                             TypeFilterMenu(
@@ -646,9 +647,9 @@ Direkt nach dem `TopAppBar { ... }`-Title-Block, noch innerhalb des `title = { B
                         }
 ```
 
-- [ ] **Step 7: Filter an `LibraryScreen` durchreichen**
+- [ ] **Step 7: Pass the filter through to `LibraryScreen`**
 
-Ersetze die `TAB_LIBRARY -> LibraryScreen(...)`-Zeile (Z.126) durch:
+Replace the `TAB_LIBRARY -> LibraryScreen(...)` line (line 126) with:
 ```kotlin
                 TAB_LIBRARY -> LibraryScreen(
                     query = submitted,
@@ -658,11 +659,11 @@ Ersetze die `TAB_LIBRARY -> LibraryScreen(...)`-Zeile (Z.126) durch:
                 )
 ```
 
-- [ ] **Step 8: Lokalen `FilterChip`-Helfer anlegen**
+- [ ] **Step 8: Add the local `FilterChip` helper**
 
-Am Dateiende von `HomeScreen.kt` (nach der schließenden `}` von `HomeScreen`) einfügen:
+At the end of `HomeScreen.kt` (after `HomeScreen`'s closing `}`) insert:
 ```kotlin
-/** Kompakter E-Ink-Filter-Chip im Suchfeld: Label + ✕ zum Entfernen des Typs. */
+/** Compact E-Ink filter chip in the search field: label + ✕ to remove the type. */
 @Composable
 private fun FilterChip(label: String, onRemove: () -> Unit) {
     Row(
@@ -687,12 +688,12 @@ private fun FilterChip(label: String, onRemove: () -> Unit) {
     }
 }
 ```
-Ergänze den Import:
+Add the import:
 ```kotlin
 import androidx.compose.material3.MaterialTheme
 ```
 
-- [ ] **Step 9: Build prüfen**
+- [ ] **Step 9: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -701,19 +702,19 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt
-git commit -m "feat(home): Werk-Typ-Filter-Icon, Multi-Select-Menü, Filter-Chips, ✕-Reset"
+git commit -m "feat(home): work-type filter icon, multi-select menu, filter chips, ✕ reset"
 ```
 
 ---
 
-## Task 7: `LibraryScreen` — Filter anwenden + Erklär-Platzhalter
+## Task 7: `LibraryScreen` — apply filter + explanation placeholder
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt`
 
-- [ ] **Step 1: `LibraryScreen`-Signatur + Durchreichung**
+- [ ] **Step 1: `LibraryScreen` signature + pass-through**
 
-Ersetze die `LibraryScreen`-Signatur (Z.54–60) durch:
+Replace the `LibraryScreen` signature (lines 54–60) with:
 ```kotlin
 @Composable
 fun LibraryScreen(
@@ -724,28 +725,28 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
 ```
-Ergänze den Import:
+Add the import:
 ```kotlin
 import com.komgareader.domain.model.ContentType
 ```
 
-- [ ] **Step 2: `BrowseTab`-Aufruf um `typeFilter` erweitern**
+- [ ] **Step 2: Extend the `BrowseTab` call with `typeFilter`**
 
-Im `BrowseTab(...)`-Aufruf (Z.80–88) nach `query = query,` einfügen:
+In the `BrowseTab(...)` call (lines 80–88) after `query = query,` insert:
 ```kotlin
             typeFilter = typeFilter,
 ```
 
-- [ ] **Step 3: `BrowseTab`-Signatur erweitern**
+- [ ] **Step 3: Extend the `BrowseTab` signature**
 
-In der `private fun BrowseTab(`-Signatur (Z.92–101) nach `query: String,` einfügen:
+In the `private fun BrowseTab(` signature (lines 92–101) after `query: String,` insert:
 ```kotlin
     typeFilter: Set<ContentType>,
 ```
 
-- [ ] **Step 4: Filter-Logik + Platzhalter im Content-Zweig**
+- [ ] **Step 4: Filter logic + placeholder in the content branch**
 
-Ersetze den kompletten `is LibraryUiState.Content -> { ... }`-Block (Z.124–152) durch:
+Replace the whole `is LibraryUiState.Content -> { ... }` block (lines 124–152) with:
 ```kotlin
         is LibraryUiState.Content -> {
             val shown = remember(current.series, query, typeFilter) {
@@ -783,67 +784,67 @@ Ersetze den kompletten `is LibraryUiState.Content -> { ... }`-Block (Z.124–152
             }
         }
 ```
-Hinweis: `filterSeries` stammt aus Task 1 (gleiches Package `com.komgareader.app.ui.library`, kein Import nötig).
+Note: `filterSeries` comes from Task 1 (same package `com.komgareader.app.ui.library`, no import needed).
 
-- [ ] **Step 5: Build prüfen**
+- [ ] **Step 5: Check build**
 
 Run: `./gradlew :app:compileDebugKotlin`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 6: Volltest + Commit**
+- [ ] **Step 6: Full test + commit**
 
 Run: `./gradlew :app:testDebugUnitTest`
-Expected: PASS (inkl. `SeriesFilterTest`).
+Expected: PASS (incl. `SeriesFilterTest`).
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/library/LibraryScreen.kt
-git commit -m "feat(library): Werk-Typ-Filter anwenden + Erklär-Platzhalter bei leerem Ergebnis"
+git commit -m "feat(library): apply work-type filter + explanation placeholder on empty result"
 ```
 
 ---
 
-## Task 8: Verifikation (Build + E2E-Screenshot)
+## Task 8: Verification (build + E2E screenshot)
 
-**Files:** keine
+**Files:** none
 
-- [ ] **Step 1: Voller Debug-Build**
+- [ ] **Step 1: Full debug build**
 
 Run: `./gradlew :app:assembleDebug`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 2: APK auf Emulator `eink_test` installieren**
+- [ ] **Step 2: Install APK on emulator `eink_test`**
 
-Stelle sicher, dass der Emulator `eink_test` (1264×1680@300) läuft und die lokale Test-Komga
-(siehe Memory `local-test-komga`) verbunden ist. Dann:
+Make sure the emulator `eink_test` (1264×1680@300) is running and the local test Komga
+(see memory `local-test-komga`) is connected. Then:
 Run: `./gradlew :app:installDebug`
 Expected: `Installed on 1 device`.
 
-- [ ] **Step 3: Manuelle E2E-Prüfung (Screenshots als Beweis)**
+- [ ] **Step 3: Manual E2E check (screenshots as proof)**
 
-Auf dem Browse-/Bibliothek-Tab prüfen und je einen Screenshot ablegen
+On the browse/library tab, check and save one screenshot each
 (`adb exec-out screencap -p > /tmp/<name>.png`):
-1. Text eingeben → ✕ erscheint links der Lupe → ✕ tippen → Suche **und** Ergebnisse zurückgesetzt.
-2. Filter-Icon (rechts neben Sync) tippen → nicht-modales Menü → Manga + Comic wählen → zwei Chips
-   im Suchfeld; Grid zeigt nur Manga/Comic.
-3. Einen Chip-✕ tippen → Typ verschwindet, Grid aktualisiert.
-4. Filter auf einen Typ ohne Treffer setzen (bei verbundenem Server) → ausführlicher
-   Erklär-Platzhalter (Bibliotheken / 3-Punkte-Menü).
-5. Ohne Server + Filter aktiv → weiterhin „Server verbinden"-Platzhalter (`libraryEmpty`).
+1. Type text → ✕ appears left of the magnifier → tap ✕ → search **and** results reset.
+2. Tap the filter icon (right of sync) → non-modal menu → choose Manga + Comic → two chips
+   in the search field; grid shows only manga/comic.
+3. Tap a chip's ✕ → type disappears, grid updates.
+4. Set the filter to a type with no hits (with server connected) → detailed
+   explanation placeholder (libraries / 3-dot menu).
+5. Without server + filter active → still the "connect server" placeholder (`libraryEmpty`).
 
-- [ ] **Step 4: Abschluss-Commit (falls noch uncommittete Reste)**
+- [ ] **Step 4: Final commit (if uncommitted leftovers)**
 
 ```bash
 git status
 ```
-Erwartung: working tree clean (alle Änderungen in Tasks 1–7 committet).
+Expectation: working tree clean (all changes committed in Tasks 1–7).
 
 ---
 
-## Self-Review-Notizen
+## Self-review notes
 
-- **Spec-Abdeckung:** A (Task 4+6), B (Tasks 1,5,6,7), C (Task 7), D-Refactor (Task 2),
-  i18n (Task 3), Tests (Task 1), E2E (Task 8). Alle Spec-Abschnitte abgedeckt.
-- **Typ-Konsistenz:** `filterSeries(series, query, types)` einheitlich in Tasks 1/7;
-  `TypeFilterMenu(anchor, selected, onToggle, onDismiss)` einheitlich in Tasks 5/6;
-  `EinkSearchBar`-Parameter `clearLabel/onClear/leading` einheitlich in Tasks 4/6;
-  `localizedContentType` (existierende Extension) — kein erfundener Name verwendet.
-- **Saver:** `Set<ContentType>` über Ordinals (`listSaver`) — überlebt Prozess-Tod via `rememberSaveable`.
+- **Spec coverage:** A (Task 4+6), B (Tasks 1,5,6,7), C (Task 7), D-refactor (Task 2),
+  i18n (Task 3), tests (Task 1), E2E (Task 8). All spec sections covered.
+- **Type consistency:** `filterSeries(series, query, types)` uniform in Tasks 1/7;
+  `TypeFilterMenu(anchor, selected, onToggle, onDismiss)` uniform in Tasks 5/6;
+  `EinkSearchBar` parameters `clearLabel/onClear/leading` uniform in Tasks 4/6;
+  `localizedContentType` (existing extension) — no invented name used.
+- **Saver:** `Set<ContentType>` via ordinals (`listSaver`) — survives process death via `rememberSaveable`.

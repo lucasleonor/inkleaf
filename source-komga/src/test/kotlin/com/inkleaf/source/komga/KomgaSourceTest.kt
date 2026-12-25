@@ -16,12 +16,12 @@ class KomgaSourceTest {
 
     private val server = MockWebServer()
     private fun source(): KomgaSource =
-        KomgaSourceFactory.create(name = "Mein Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
+        KomgaSourceFactory.create(name = "My Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
 
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `browse mappt Series-Seite und hasNextPage`() = runTest {
+    fun `browse maps the series page and hasNextPage`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"content":[
               {"id":"S1","name":"Berserk","booksCount":3,"metadata":{"title":"Berserk","status":"ONGOING"}},
@@ -33,7 +33,7 @@ class KomgaSourceTest {
 
         assertEquals(2, result.items.size)
         assertEquals("S1", result.items[0].remoteId)
-        assertEquals("Saga", result.items[1].title) // Fallback auf name
+        assertEquals("Saga", result.items[1].title) // fallback to name
         assertTrue(result.hasNextPage) // last=false
         val req = server.takeRequest()
         assertTrue(req.path!!.startsWith("/api/v1/series?"))
@@ -41,15 +41,15 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `search reicht die Query durch`() = runTest {
+    fun `search passes the query through`() = runTest {
         server.enqueue(MockResponse().setBody("""{"content":[],"last":true,"number":0,"totalPages":0}"""))
         source().search(query = "luffy", page = 0)
         val req = server.takeRequest()
-        assertTrue(req.path!!.contains("search=luffy"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.contains("search=luffy"), "Path was: ${req.path}")
     }
 
     @Test
-    fun `books mappt Buchliste mit Format und Seitenzahl`() = runTest {
+    fun `books maps the book list with format and page count`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"content":[
               {"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":220},"metadata":{"title":"Vol. 1"}}
@@ -65,7 +65,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `pages liefert PageRefs auf den Seiten-Endpunkt`() = runTest {
+    fun `pages returns PageRefs to the page endpoint`() = runTest {
         server.enqueue(MockResponse().setBody("""
             [{"number":1,"fileName":"001.jpg","mediaType":"image/jpeg"},
              {"number":2,"fileName":"002.jpg","mediaType":"image/jpeg"}]
@@ -78,7 +78,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `openPage lädt die rohen Seiten-Bytes`() = runTest {
+    fun `openPage loads the raw page bytes`() = runTest {
         server.enqueue(MockResponse().setBody("BILDBYTES"))
         val ref = PageRef(index = 0, bookRemoteId = "B1", pageNumber = 1, url = server.url("/api/v1/books/B1/pages/1").toString())
         val bytes = source().openPage(ref)
@@ -86,7 +86,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `pushProgress sendet PATCH mit page und completed`() = runTest {
+    fun `pushProgress sends PATCH with page and completed`() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         val progress = ReadProgress(bookId = 9, page = 55, totalPages = 220, updatedAt = 1)
         source().pushProgress("B1", progress)
@@ -94,12 +94,12 @@ class KomgaSourceTest {
         assertEquals("PATCH", req.method)
         assertTrue(req.path!!.endsWith("/books/B1/read-progress"))
         val body = req.body.readUtf8()
-        assertTrue(body.contains("\"page\":55"), "Body war: $body")
+        assertTrue(body.contains("\"page\":55"), "Body was: $body")
         assertTrue(body.contains("\"completed\":false"))
     }
 
     @Test
-    fun `pullProgress liest readProgress aus dem Buch`() = runTest {
+    fun `pullProgress reads readProgress from the book`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":220},
              "readProgress":{"page":80,"completed":false}}
@@ -111,7 +111,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `seriesIdOf liest seriesId aus getBook`() = runTest {
+    fun `seriesIdOf reads seriesId from getBook`() = runTest {
         server.enqueue(MockResponse().setBody("""{"id":"B1","seriesId":"S42","name":"v01","media":{"mediaType":"application/zip","pagesCount":10}}"""))
         assertEquals("S42", source().seriesIdOf("B1"))
         val req = server.takeRequest()
@@ -119,7 +119,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `listContainers mappt die Komga-Libraries`() = runTest {
+    fun `listContainers maps the Komga libraries`() = runTest {
         server.enqueue(MockResponse().setBody("""
             [{"id":"L1","name":"Manga"},{"id":"L2","name":"Comics"}]
         """.trimIndent()).addHeader("Content-Type", "application/json"))
@@ -130,15 +130,15 @@ class KomgaSourceTest {
         assertEquals("L1", containers[0].id)
         assertEquals("Comics", containers[1].name)
         val req = server.takeRequest()
-        assertTrue(req.path!!.startsWith("/api/v1/libraries"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.startsWith("/api/v1/libraries"), "Path was: ${req.path}")
     }
 
     @Test
-    fun `browse mit containerIds setzt library_id-Filter`() = runTest {
+    fun `browse with containerIds sets the library_id filter`() = runTest {
         server.enqueue(MockResponse().setBody("""{"content":[],"last":true,"number":0,"totalPages":0}"""))
         source().browse(page = 0, filter = SourceFilter(containerIds = listOf("L1", "L2")))
         val req = server.takeRequest()
-        assertTrue(req.path!!.contains("library_id=L1"), "Pfad war: ${req.path}")
-        assertTrue(req.path!!.contains("library_id=L2"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.contains("library_id=L1"), "Path was: ${req.path}")
+        assertTrue(req.path!!.contains("library_id=L2"), "Path was: ${req.path}")
     }
 }

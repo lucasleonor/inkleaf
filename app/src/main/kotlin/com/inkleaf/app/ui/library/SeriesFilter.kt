@@ -4,16 +4,16 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Series
 
 /**
- * Reine Filterfunktion fürs Stöbern. Eine Serie bleibt erhalten, wenn **alle** aktiven
- * Achsen zutreffen:
- * - **Titel** enthält den (leeren oder gesetzten) Suchtext.
- * - **Werk-Typ**: Filter leer ODER der effektive Typ (via [typeOf]) gehört zu [types].
- *   Der effektive Typ wird hereingereicht — exakt der Wert, der auch als Typ-Tag erscheint
- *   (Bibliotheks-Default ⟶ sonst manuelle Zuweisung; siehe [LibraryViewModel]), DRY.
- * - **Heruntergeladen**: ist [downloadedOnly] aktiv, bleiben nur Werke mit mindestens einem
- *   lokal gespeicherten Kapitel ([isDownloaded]).
+ * Pure Filter for Browse. A Series remains receive, if **all** active
+ * Axes apply:
+ * - **Title** contains the (empty or set) Search.
+ * - **Work-Type**: Filter empty OR the effective Type (via [typeOf]) belongs to [types].
+ *   The effective Type becomes submitted  -  exact the Value, the also as Type-Tag appears
+ *   (Library-Default ⟶ otherwise manual Assignment; see [LibraryViewModel]), DRY.
+ * - **Downloaded**: is [downloadedOnly] active, stay only Works with at a
+ *   local saved Chapter ([isDownloaded]).
  *
- * Serien ohne erkennbaren Typ fallen bei aktivem Typ-Filter heraus.
+ * Series without recognizable Type fall at active Type-Filter out.
  */
 fun filterSeries(
     series: List<Series>,
@@ -29,17 +29,17 @@ fun filterSeries(
 }
 
 /**
- * Tippfehler-tolerante Titelsuche (rein, client-seitig über die bereits geladenen Serien). Eine Serie
- * passt, wenn **jedes** Such-Token den Titel trifft — entweder als Teilstring (schneller, exakter Pfad)
- * oder fuzzy gegen ein Titelwort innerhalb einer längen-abhängigen Levenshtein-Toleranz (kurze Tokens
- * tolerieren nichts, damit „ber" nicht halb die Bibliothek trifft). So findet „berserc"/„narto" weiterhin
- * „Berserk"/„Naruto", während exakte Tippeingaben unverändert greifen.
+ * Typo-tolerant Title (rein, client-sided over the already loaded Series). A Series
+ * fits, if **each** Such-Token the Title meets  -  either as Substring (faster, exact Path)
+ * or fuzzy against a Title within a lengths-dependent Levenshtein-Tolerance (short Tokens
+ * tolerate nothing, so "ber" not half the Library meets). So finds "berserk"/"narto" still
+ * "Berserk"/"Naruto", while exact Tap unchanged access.
  */
 fun fuzzyMatchesTitle(title: String, query: String): Boolean {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return true
     val t = title.lowercase()
-    if (t.contains(q)) return true // exact (sub)string — unchanged behaviour, fastest path
+    if (t.contains(q)) return true // exact (sub)string  -  unchanged behaviour, fastest path
     val titleWords = t.split(*WORD_SEPARATORS).filter { it.isNotEmpty() }
     return q.split(*WORD_SEPARATORS).filter { it.isNotEmpty() }.all { token ->
         t.contains(token) || titleWords.any { word -> fuzzyHit(word, token) }

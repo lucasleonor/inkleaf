@@ -8,10 +8,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `designTokensFor` ist die pure Abbildung Geräteklasse → Skin-Token. Die drei Klassen trennen
- * über die zwei orthogonalen Achsen: mono `(!motion,!accent)`, Kaleido `(!motion,accent)`,
- * LCD `(motion,accent)`. Geprüft wird das **Mapping** gegen die benannten Konstanten — nicht
- * konkrete Hex-Werte, damit die Marken-Akzent-Identität (P0.2) frei tunebar bleibt.
+ * `designTokensFor` is the pure mapping device class → skin tokens. The three classes differ
+ * along two orthogonal axes: mono `(!motion,!accent)`, Kaleido `(!motion,accent)`,
+ * LCD `(motion,accent)`. Tested is the **mapping** against the named constants — not
+ * concrete hex values, so the brand accent identity (P0.2) stays freely tunable.
  */
 class DesignTokensTest {
 
@@ -20,7 +20,7 @@ class DesignTokensTest {
     private val lcd = DisplayBehavior(allowsMotion = true, allowsAccentColor = true)
 
     @Test
-    fun `mono eink ist schwarz-weiß, flach, ohne elevation`() {
+    fun `mono eink is black-white, flat, without elevation`() {
         val light = designTokensFor(mono, dark = false)
         assertEquals(Color.Black, light.accent)
         assertEquals(Color.White, light.onAccent)
@@ -31,42 +31,42 @@ class DesignTokensTest {
     }
 
     @Test
-    fun `kaleido trägt gedämpften akzent, bleibt aber flach (e-ink)`() {
+    fun `kaleido carries a muted accent but stays flat (e-ink)`() {
         val k = designTokensFor(kaleido, dark = false)
         assertEquals(AccentMuted, k.accent)
         assertEquals(AccentMuted, designTokensFor(kaleido, dark = true).accent)
         assertEquals(false, k.usesShadows)
         assertEquals(0.dp, k.cardElevation)
-        // Kaleido setzt onAccent = Color.White für hell UND dunkel — der gedämpfte Akzent
-        // hat auf beiden Hintergründen ausreichend Kontrast; mono/LCD invertieren diesen Wert.
+        // Kaleido sets onAccent = Color.White for light AND dark — the muted accent
+        // has sufficient contrast on both backgrounds; mono/LCD invert this value.
         assertEquals(Color.White, k.onAccent)
         assertEquals(Color.White, designTokensFor(kaleido, dark = true).onAccent)
     }
 
     @Test
-    fun `lcd trägt vollen akzent, darf schatten und weichere kanten`() {
+    fun `lcd carries the full accent, may have shadows and softer corners`() {
         val light = designTokensFor(lcd, dark = false)
         assertEquals(AccentVividLight, light.accent)
         assertEquals(AccentVividDark, designTokensFor(lcd, dark = true).accent)
         assertEquals(true, light.usesShadows)
-        assertTrue(light.cardElevation > 0.dp) { "LCD soll Elevation haben" }
+        assertTrue(light.cardElevation > 0.dp) { "LCD should have elevation" }
         assertTrue(light.cornerRadius > designTokensFor(mono, dark = false).cornerRadius) {
-            "LCD-Kanten sollen weicher sein als E-Ink"
+            "LCD corners should be softer than E-Ink"
         }
     }
 
     @Test
-    fun `akzent-achse ist von der bewegungs-achse unabhängig`() {
-        // mono und kaleido teilen !motion, unterscheiden sich aber im Akzent → die Achsen sind getrennt.
+    fun `the accent axis is independent of the motion axis`() {
+        // mono and kaleido share !motion but differ in accent → the axes are separate.
         val monoAccent = designTokensFor(mono, dark = false).accent
         val kaleidoAccent = designTokensFor(kaleido, dark = false).accent
-        assertTrue(monoAccent != kaleidoAccent) { "Akzent-Achse darf nicht an Bewegung gekoppelt sein" }
+        assertTrue(monoAccent != kaleidoAccent) { "accent axis must not be coupled to motion" }
     }
 
     @Test
-    fun `sinnlose kombi (bewegung, kein akzent) fällt sicher auf mono`() {
-        // (motion, !accent) ist keine reale Geräteklasse; DesignTokens dokumentiert den sicheren
-        // Fallback auf den mono-Zweig. Schützt die Invariante gegen ein Umordnen der when-Arme.
+    fun `nonsensical combo (motion, no accent) safely falls back to mono`() {
+        // (motion, !accent) is not a real device class; DesignTokens documents the safe
+        // fallback to the mono branch. Protects the invariant against reordering the when arms.
         val nonsensical = DisplayBehavior(allowsMotion = true, allowsAccentColor = false)
         assertEquals(designTokensFor(mono, dark = false), designTokensFor(nonsensical, dark = false))
         assertEquals(designTokensFor(mono, dark = true), designTokensFor(nonsensical, dark = true))

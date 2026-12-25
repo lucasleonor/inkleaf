@@ -16,7 +16,7 @@ fun coverKindFor(viewerMode: ViewerMode): ScreenSaverCoverKind =
 /**
  * Whether the server cover is too low-resolution for the standby screen and a high-res upgrade
  * (full first page / whole-file extraction) is worth fetching. True when the cover's shorter edge is
- * **below** the screen's shorter edge — i.e. whenever the standby would have to upscale it. Any
+ * **below** the screen's shorter edge  -  i.e. whenever the standby would have to upscale it. Any
  * upscale softens on the E-Ink panel (the Onyx standby renderer dithers and downscales further), and
  * fill/crop mode scales the cover up to the full screen width, so even a "near-screen" 1067px Komga
  * thumbnail looks blurry; the full first page (native page resolution) downsamples crisply instead.

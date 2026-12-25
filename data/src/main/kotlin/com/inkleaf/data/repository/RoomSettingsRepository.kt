@@ -19,9 +19,9 @@ import kotlinx.coroutines.flow.map
 class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository {
     override val themeMode: Flow<String> = dao.observe(KEY_THEME).map { it ?: "SYSTEM" }
     override val language: Flow<String> = dao.observe(KEY_LANG).map { it ?: "auto" } // #30: follow system locale, EN fallback
-    // Default EINK: Ziel-Gerät ist ein Onyx-Boox.
+    // Default EINK: target device is an Onyx Boox.
     override val displayMode: Flow<String> = dao.observe(KEY_DISPLAY).map { it ?: "EINK" }
-    // Default AUTO: Form-Faktor aus der Bildschirmbreite ableiten (verhaltensgleich zu vorher).
+    // Default AUTO: derive the form factor from the screen width (behavior identical to before).
     override val shellLayoutMode: Flow<String> =
         dao.observe(KEY_SHELL_LAYOUT).map { it ?: ShellLayoutMode.AUTO.name }
     // This is now the default marker for *new* bookmarks (existing ones carry their own style).
@@ -32,7 +32,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override val downloadDir: Flow<String?> = dao.observe(KEY_DOWNLOAD_DIR)
     override val misdetectionDir: Flow<String?> = dao.observe(KEY_MISDETECTION_DIR)
     override val guidedPanelOverlay: Flow<Boolean> = dao.observe(KEY_PANEL_OVERLAY).map { it == "true" }
-    // Default true: abwesender Schlüssel oder jeder Wert außer "false" → ML-Erkennung aktiv.
+    // Default true: absent key or any value except "false" → ML detection active.
     override val useMlDetection: Flow<Boolean> = dao.observe(KEY_USE_ML).map { it != "false" }
     override val activeColorProfileId: Flow<Long?> = dao.observe(KEY_ACTIVE_COLOR_PROFILE)
         .map { it?.toLongOrNull() }
@@ -44,15 +44,15 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     // Default true: cover alone, pairing from page 1 (manga-typical).
     override val pagedSpreadOffset: Flow<Boolean> =
         dao.observe(KEY_PAGED_SPREAD_OFFSET).map { it?.toBooleanStrictOrNull() ?: true }
-    // Default GRID: Kapitel als Cover-Kacheln (nutzt die Buch-Covers).
+    // Default GRID: chapters as cover tiles (uses the book covers).
     override val chapterViewMode: Flow<String> =
         dao.observe(KEY_CHAPTER_VIEW_MODE).map { it ?: "GRID" }
-    // Default LIST für Bibliotheken, LARGE_TILE (3er-Gitter) für Sammlungen.
+    // Default LIST for libraries, LARGE_TILE (3-wide grid) for collections.
     override val librariesViewMode: Flow<String> =
         dao.observe(KEY_LIBRARIES_VIEW_MODE).map { it ?: "LIST" }
     override val collectionsViewMode: Flow<String> =
         dao.observe(KEY_COLLECTIONS_VIEW_MODE).map { it ?: "LARGE_TILE" }
-    // Roman-Typografie: Defaults = lesbare Startwerte (NovelSettings-Defaults).
+    // Novel typography: defaults = readable start values (NovelSettings defaults).
     override val novelFontSizeEm: Flow<Float> =
         dao.observe(KEY_NOVEL_FONT_SIZE).map { it?.toFloatOrNull() ?: 1.0f }
     override val novelLineHeight: Flow<Float> =
@@ -70,7 +70,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_NOVEL_FONT_WEIGHT).map { it?.toIntOrNull() ?: 400 }
     override val readerAutoAdvance: Flow<Boolean> =
         dao.observe(KEY_READER_AUTO_ADVANCE).map { it?.toBooleanStrictOrNull() ?: true }
-    // Default true: das offizielle Plugin-Repo wird im Browser standardmäßig geladen.
+    // Default true: the official plugin repo is loaded in the browser by default.
     override val officialRepoEnabled: Flow<Boolean> =
         dao.observe(KEY_OFFICIAL_REPO_ENABLED).map { it?.toBooleanStrictOrNull() ?: true }
     override val activeUiPack: Flow<String> = dao.observe(KEY_ACTIVE_UI_PACK).map { it ?: "" }

@@ -25,17 +25,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * E2E-Beweis für den bidirektionalen Collection-Sync gegen die lokale Test-Komga
- * (vom Emulator via 10.0.2.2:25600). Registriert EINE Komga-REST-Quelle (Admin-Key →
- * canWriteCollections()=true) und verdrahtet einen echten [CollectionSyncManager] über
- * [RoomCollectionRepository] + [ActiveSource] (agnostische Naht A).
+ * E2E proof for the bidirectional collection sync against the local test Komga
+ * (from the emulator via 10.0.2.2:25600). Registers ONE Komga REST source (admin key →
+ * canWriteCollections()=true) and wires a real [CollectionSyncManager] via
+ * [RoomCollectionRepository] + [ActiveSource] (agnostic seam A).
  *
- * Test 1 (Discovery, Server→App) ist das Kern-Szenario: eine direkt am Server angelegte
- * Sammlung wird durch [CollectionSyncManager.fullSync] in die leere App gezogen.
- * Test 2 (Push→Server-Änderung→Pull, LWW) beweist die andere Richtung + Last-Writer-Wins.
+ * Test 1 (discovery, server→app) is the core scenario: a collection created directly on the
+ * server is pulled into the empty app by [CollectionSyncManager.fullSync].
+ * Test 2 (push→server change→pull, LWW) proves the other direction + last-writer-wins.
  *
- * Jeder Test räumt seine Server-Sammlung in finally wieder ab, damit wiederholte Läufe
- * keine Sammlungen auf dem Server akkumulieren.
+ * Each test cleans up its server collection in finally again, so repeated runs
+ * do not accumulate collections on the server.
  */
 @RunWith(AndroidJUnit4::class)
 class CollectionSyncLiveTest {
@@ -54,7 +54,7 @@ class CollectionSyncLiveTest {
     @Before fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
-        // Eindeutiger Keystore-Name pro Lauf — umgeht den bekannten Prefs-Wipe-Isolations-Bug.
+        // Unique keystore name per run — works around the known prefs-wipe isolation bug.
         val store = KeystoreCredentialStore("collsync-live-${System.nanoTime()}")
         repo = RoomServerRepository(db.serverDao(), store)
         val sources = SourceManager()
@@ -81,48 +81,48 @@ class CollectionSyncLiveTest {
         repo.save(LocalTestServer.config(name = "Komga-REST"))
     }
 
-    @Test fun discovery_zieht_server_sammlung_in_die_leere_app() = runTest {
+    @Test fun discovery_pulls_server_collection_into_empty_app() = runTest {
         registerKomga()
 
-        // Live-Quelle auflösen (genau die eine registrierte Komga-Quelle).
+        // Resolve the live source (exactly the one registered Komga source).
         val src = activeSource.allCollectionSources().first().second
 
         val uniqueName = "E2E-Discovery-${System.nanoTime()}"
 
-        // SERVER-SEITIG SÄEN — unabhängig vom Pull-Pfad (direkter Quellen-Aufruf).
+        // SEED ON THE SERVER — independent of the pull path (direct source call).
         src.createCollection(CollectionKind.SERIES, uniqueName, listOf(BERSERK_SERIES_ID))
 
         try {
-            // Vorbedingung: die App kennt diese Sammlung noch nicht.
+            // Precondition: the app does not know this collection yet.
             assertTrue(
-                "Lokale DB darf '$uniqueName' vor dem Sync nicht kennen",
+                "Local DB must not know '$uniqueName' before the sync",
                 collectionRepo.collections.first().none { it.name == uniqueName },
             )
 
-            // AKT: voller bidirektionaler Sync → Discovery zieht die Server-Sammlung herein.
+            // ACT: full bidirectional sync → discovery pulls the server collection in.
             manager.fullSync()
 
-            // ASSERT: lokal entdeckt …
+            // ASSERT: discovered locally …
             val discovered = collectionRepo.collections.first().firstOrNull { it.name == uniqueName }
             assertTrue(
-                "Sammlung '$uniqueName' muss nach fullSync() lokal entdeckt sein",
+                "Collection '$uniqueName' must be discovered locally after fullSync()",
                 discovered != null,
             )
-            // … mit der Berserk-Serie als Mitglied.
+            // … with the Berserk series as a member.
             assertTrue(
-                "Entdeckte Sammlung muss Mitglied remoteId=$BERSERK_SERIES_ID tragen, " +
-                    "war: ${discovered!!.members.map { it.remoteId }}",
+                "Discovered collection must carry member remoteId=$BERSERK_SERIES_ID, " +
+                    "was: ${discovered!!.members.map { it.remoteId }}",
                 discovered.members.any { it.remoteId == BERSERK_SERIES_ID },
             )
         } finally {
-            // IMMER aufräumen — auch bei Fehlschlag.
+            // ALWAYS clean up — even on failure.
             src.listCollections(CollectionKind.SERIES)
                 .firstOrNull { it.name == uniqueName }
                 ?.let { src.deleteCollection(CollectionKind.SERIES, it.remoteId) }
         }
     }
 
-    @Test fun push_dann_server_aenderung_wird_gepullt() = runTest {
+    @Test fun push_then_server_change_is_pulled() = runTest {
         registerKomga()
 
         val resolved = activeSource.allCollectionSources().first()
@@ -131,7 +131,7 @@ class CollectionSyncLiveTest {
 
         val uniqueName = "E2E-PushPull-${System.nanoTime()}"
 
-        // LOKAL anlegen, mit Berserk als einzigem Mitglied.
+        // Create locally, with Berserk as the only member.
         val localId = collectionRepo.create(uniqueName, CollectionKind.SERIES)
         collectionRepo.setMembers(
             localId,
@@ -139,36 +139,36 @@ class CollectionSyncLiveTest {
         )
 
         try {
-            // PUSH: fullSync schiebt die lokale Sammlung zum Server (Link → SYNCED).
+            // PUSH: fullSync pushes the local collection to the server (link → SYNCED).
             manager.fullSync()
 
             val onServer = src.listCollections(CollectionKind.SERIES).firstOrNull { it.name == uniqueName }
-            assertTrue("Sammlung '$uniqueName' muss nach Push am Server existieren", onServer != null)
+            assertTrue("Collection '$uniqueName' must exist on the server after push", onServer != null)
             assertTrue(
-                "Server-Sammlung muss Berserk als Mitglied tragen",
+                "Server collection must carry Berserk as a member",
                 onServer!!.memberRemoteIds.contains(BERSERK_SERIES_ID),
             )
 
-            // OFFLINE-Server-Änderung simulieren: Server tauscht das Mitglied auf Saga aus und
-            // bumpt lastModifiedDate. (Eine LEERE Mitglieder-Liste lehnt Komga mit HTTP 400 ab —
-            // eine Collection braucht mindestens eine Serie; daher Tausch auf eine ANDERE Serie
-            // statt Leeren.) Da der Push den lokalen Link-updatedAt auf den Server-Stand zum
-            // Push-Zeitpunkt gesetzt hat und dieses Update DANACH passiert, gewinnt der Server per LWW.
+            // Simulate an offline server change: the server swaps the member to Saga and
+            // bumps lastModifiedDate. (Komga rejects an EMPTY member list with HTTP 400 —
+            // a collection needs at least one series; hence swap to a DIFFERENT series
+            // instead of emptying.) Since the push set the local link updatedAt to the server
+            // state at push time and this update happens AFTER that, the server wins per LWW.
             src.updateCollection(CollectionKind.SERIES, onServer.remoteId, uniqueName, listOf(SAGA_SERIES_ID))
 
-            // Lokalen Link künstlich „alt" stempeln, damit der Server-Stand eindeutig neuer ist
-            // (sonst entscheidet bei ~gleichem Zeitstempel der LWW-Tie zugunsten lokal → Pull übersprungen, Test-Flake).
+            // Artificially stamp the local link as "old" so the server state is unambiguously newer
+            // (otherwise, with ~equal timestamps, the LWW tie would favor local → pull skipped, test flake).
             val link = collectionRepo.syncLinks(localId).first().first()
             collectionRepo.updateSyncLink(link.copy(updatedAt = 1L))
 
-            // PULL: fullSync zieht die Server-Mitglieder-Liste (LWW, Server neuer).
+            // PULL: fullSync pulls the server member list (LWW, server newer).
             manager.fullSync()
 
             val afterPull = collectionRepo.collections.first().firstOrNull { it.name == uniqueName }
-            assertTrue("Lokale Sammlung '$uniqueName' muss nach Pull noch existieren", afterPull != null)
+            assertTrue("Local collection '$uniqueName' must still exist after pull", afterPull != null)
             assertEquals(
-                "Lokale Sammlung muss nach Pull (LWW Server neuer) genau das Server-Mitglied Saga tragen, " +
-                    "war: ${afterPull!!.members.map { it.remoteId }}",
+                "Local collection must carry exactly the server member Saga after pull (LWW server newer), " +
+                    "was: ${afterPull!!.members.map { it.remoteId }}",
                 listOf(SAGA_SERIES_ID),
                 afterPull.members.map { it.remoteId },
             )
@@ -180,11 +180,11 @@ class CollectionSyncLiveTest {
     }
 
     /**
-     * Trennen+Wiederverbinden darf am Server NICHTS löschen oder leeren: Trennen ist lokal-only,
-     * Wiederverbinden ist Pull-only. Beweist beide Nutzer-Sorgen: (1) Disconnect löscht nicht am
-     * Server, (2) der Reconnect-Pull pusht/löscht nicht, sondern entdeckt nur erneut.
+     * Disconnect+reconnect must NOT delete or empty anything on the server: disconnect is
+     * local-only, reconnect is pull-only. Proves both user concerns: (1) disconnect does not
+     * delete on the server, (2) the reconnect pull does not push/delete, it only rediscovers.
      */
-    @Test fun reconnect_pullt_nur_und_loescht_nichts_am_server() = runTest {
+    @Test fun reconnect_pulls_only_and_deletes_nothing_on_server() = runTest {
         registerKomga()
 
         val resolved = activeSource.allCollectionSources().first()
@@ -193,7 +193,7 @@ class CollectionSyncLiveTest {
 
         val uniqueName = "E2E-Reconnect-${System.nanoTime()}"
 
-        // LOKAL anlegen, mit Berserk als einzigem Mitglied, dann per fullSync zum Server pushen.
+        // Create locally with Berserk as the only member, then push to the server via fullSync.
         val localId = collectionRepo.create(uniqueName, CollectionKind.SERIES)
         collectionRepo.setMembers(
             localId,
@@ -203,39 +203,39 @@ class CollectionSyncLiveTest {
         try {
             manager.fullSync()
             assertTrue(
-                "Sammlung '$uniqueName' muss nach Push am Server existieren",
+                "Collection '$uniqueName' must exist on the server after push",
                 src.listCollections(CollectionKind.SERIES).any { it.name == uniqueName },
             )
 
-            // DISCONNECT: nur lokal aufräumen (genau das, was removeServer via removeSource macht).
+            // DISCONNECT: clean up locally only (exactly what removeServer does via removeSource).
             collectionRepo.removeSource(sourceId)
             assertTrue(
-                "Nach dem Trennen darf '$uniqueName' lokal NICHT mehr existieren",
+                "After disconnect, '$uniqueName' must NO longer exist locally",
                 collectionRepo.collections.first().none { it.name == uniqueName },
             )
             assertTrue(
-                "Trennen darf die Sammlung am Server NICHT löschen",
+                "Disconnect must NOT delete the collection on the server",
                 src.listCollections(CollectionKind.SERIES).any { it.name == uniqueName },
             )
 
-            // RECONNECT: Pull-only zieht die Server-Sammlung wieder herein.
+            // RECONNECT: pull-only pulls the server collection back in.
             manager.pullOnlySync()
             val rediscovered = collectionRepo.collections.first().firstOrNull { it.name == uniqueName }
             assertTrue(
-                "pullOnlySync muss '$uniqueName' wieder lokal entdecken",
+                "pullOnlySync must rediscover '$uniqueName' locally",
                 rediscovered != null,
             )
             assertTrue(
-                "Wiederentdeckte Sammlung muss Berserk als Mitglied tragen, " +
-                    "war: ${rediscovered!!.members.map { it.remoteId }}",
+                "Rediscovered collection must carry Berserk as a member, " +
+                    "was: ${rediscovered!!.members.map { it.remoteId }}",
                 rediscovered.members.any { it.remoteId == BERSERK_SERIES_ID },
             )
-            // Der Pull darf die Server-Sammlung NICHT geleert oder gelöscht haben.
+            // The pull must NOT have emptied or deleted the server collection.
             val onServerAfter = src.listCollections(CollectionKind.SERIES).firstOrNull { it.name == uniqueName }
-            assertTrue("Pull-only darf '$uniqueName' am Server NICHT löschen", onServerAfter != null)
+            assertTrue("Pull-only must NOT delete '$uniqueName' on the server", onServerAfter != null)
             assertTrue(
-                "Pull-only darf '$uniqueName' am Server NICHT leeren, " +
-                    "war: ${onServerAfter!!.memberRemoteIds}",
+                "Pull-only must NOT empty '$uniqueName' on the server, " +
+                    "was: ${onServerAfter!!.memberRemoteIds}",
                 onServerAfter.memberRemoteIds.contains(BERSERK_SERIES_ID),
             )
         } finally {

@@ -1,47 +1,47 @@
-# Phase 1 · Plan 4b/… — render-core (MuPDF) Implementation Plan
+# Phase 1 · Plan 4b/… — render-core (MuPDF) implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development / executing-plans. Checkbox steps.
 
-**Goal:** Ein `:render-core`-Android-Modul, das die Domain-Naht `Document`/`DocumentFactory` mit MuPDF implementiert: Bytes eines cbz/cbr/pdf/epub → gerenderte Seite (`RenderedPage`, ARGB-Pixel). Verifiziert durch einen **Instrumented-Test auf dem Emulator**, der echte Fixtures aller drei Formate rendert.
+**Goal:** A `:render-core` Android module that implements the domain seam `Document`/`DocumentFactory` with MuPDF: bytes of a cbz/cbr/pdf/epub → rendered page (`RenderedPage`, ARGB pixels). Verified by an **instrumented test on the emulator** that renders real fixtures of all three formats.
 
-**Architecture:** MuPDF kommt als offizieller Prebuilt-AAR `com.artifex.mupdf:fitz:1.27.1` (von `https://maven.ghostscript.com`, AGPL, alle ABIs, NDK-fertig — kein eigener NDK-Build). `MupdfDocument` implementiert das Android-freie `Document`-Interface aus `:domain`: rendert via `AndroidDrawDevice.drawPage(page, dpi) → android.graphics.Bitmap`, extrahiert die Pixel in ein `IntArray` und gibt sie als `RenderedPage` zurück — so bleibt das Domain-Modell frei von `Bitmap`. Die Engine-Eignung ist bereits durch den Host-Spike (Plan 1.2) bewiesen; hier geht es nur um die Android-Integration.
+**Architecture:** MuPDF comes as the official prebuilt AAR `com.artifex.mupdf:fitz:1.27.1` (from `https://maven.ghostscript.com`, AGPL, all ABIs, NDK-ready — no own NDK build). `MupdfDocument` implements the Android-free `Document` interface from `:domain`: renders via `AndroidDrawDevice.drawPage(page, dpi) → android.graphics.Bitmap`, extracts the pixels into an `IntArray` and returns them as `RenderedPage` — so the domain model stays free of `Bitmap`. Engine suitability is already proven by the host spike (plan 1.2); here it is only about the Android integration.
 
-**Tech Stack:** Android-Library (AGP 8.7.2) · MuPDF fitz 1.27.1 · `:domain` · androidx.test (Instrumented).
+**Tech stack:** Android library (AGP 8.7.2) · MuPDF fitz 1.27.1 · `:domain` · androidx.test (instrumented).
 
-## Render-API (MuPDF fitz, verifiziert)
-- `com.artifex.mupdf.fitz.Document.openDocument(bytes: ByteArray, magic: String)` — `magic` = Dateiendungs-Hint (`.cbz`/`.cbr`/`.pdf`/`.epub`).
+## Render API (MuPDF fitz, verified)
+- `com.artifex.mupdf.fitz.Document.openDocument(bytes: ByteArray, magic: String)` — `magic` = file-extension hint (`.cbz`/`.cbr`/`.pdf`/`.epub`).
 - `doc.countPages(): Int`, `doc.loadPage(i): Page`, `page.getBounds(): Rect`.
 - `com.artifex.mupdf.fitz.android.AndroidDrawDevice.drawPage(page, dpi: Float, rotate: Int): Bitmap` (ARGB_8888). `dpi = 72 * zoom` (72dpi = 1:1).
-- Alle nativen Objekte (`Document`, `Page`) brauchen explizites `destroy()`.
+- All native objects (`Document`, `Page`) need explicit `destroy()`.
 
 ## Emulator
-AVD `eink_test` (Android 14, x86_64) ist gebootet (`adb devices` → `emulator-5554 device`). Instrumented-Tests laufen via `./gradlew :render-core:connectedDebugAndroidTest`.
+AVD `eink_test` (Android 14, x86_64) is booted (`adb devices` → `emulator-5554 device`). Instrumented tests run via `./gradlew :render-core:connectedDebugAndroidTest`.
 
 ---
 
-### Task 0: Modul `:render-core` + MuPDF-Repo/Dependency
+### Task 0: Module `:render-core` + MuPDF repo/dependency
 
 **Files:** Modify `settings.gradle.kts`, `gradle/libs.versions.toml`; Create `render-core/build.gradle.kts`, `render-core/src/main/AndroidManifest.xml`.
 
-- [ ] **Step 1: MuPDF-Repo in settings.gradle.kts**
+- [ ] **Step 1: MuPDF repo in settings.gradle.kts**
 
-In `settings.gradle.kts`, im `dependencyResolutionManagement { repositories { ... } }`-Block ergänzen (vor `google()`):
+In `settings.gradle.kts`, in the `dependencyResolutionManagement { repositories { ... } }` block, add (before `google()`):
 ```kotlin
         maven { url = uri("https://maven.ghostscript.com") }
 ```
-Und `include(":render-core")` ergänzen.
+And add `include(":render-core")`.
 
-- [ ] **Step 2: Version-Catalog**
+- [ ] **Step 2: Version catalog**
 
-In `gradle/libs.versions.toml` unter `[versions]`: `mupdf = "1.27.1"`, `androidxTestRunner = "1.6.2"`, `androidxTestExt = "1.2.1"`.
-Unter `[libraries]`:
+In `gradle/libs.versions.toml` under `[versions]`: `mupdf = "1.27.1"`, `androidxTestRunner = "1.6.2"`, `androidxTestExt = "1.2.1"`.
+Under `[libraries]`:
 ```toml
 mupdf-fitz = { module = "com.artifex.mupdf:fitz", version.ref = "mupdf" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExt" }
 ```
 
-- [ ] **Step 3: Modul-Build**
+- [ ] **Step 3: Module build**
 
 Create `render-core/build.gradle.kts`:
 ```kotlin
@@ -83,29 +83,29 @@ Create `render-core/src/main/AndroidManifest.xml`:
 <manifest />
 ```
 
-- [ ] **Step 4: Build verifizieren** — `./gradlew :render-core:assembleDebug` → BUILD SUCCESSFUL (lädt den 20 MB AAR).
+- [ ] **Step 4: Verify build** — `./gradlew :render-core:assembleDebug` → BUILD SUCCESSFUL (downloads the 20 MB AAR).
 
-- [ ] **Step 5: Commit** — `git add settings.gradle.kts gradle/libs.versions.toml render-core/build.gradle.kts render-core/src/main/AndroidManifest.xml && git commit -m "build: :render-core mit MuPDF fitz 1.27.1 (Prebuilt-AAR)"`
+- [ ] **Step 5: Commit** — `git add settings.gradle.kts gradle/libs.versions.toml render-core/build.gradle.kts render-core/src/main/AndroidManifest.xml && git commit -m "build: :render-core with MuPDF fitz 1.27.1 (prebuilt AAR)"`
 
 ---
 
-### Task 1: Domain — `DocumentFactory.open` um Format-Hint erweitern
+### Task 1: Domain — extend `DocumentFactory.open` with a format hint
 
-Das Domain-Interface braucht den Format-Hint, damit der Renderer cbz vs. epub (beide ZIP) unterscheiden kann.
+The domain interface needs the format hint so the renderer can distinguish cbz vs. epub (both ZIP).
 
 **Files:** Modify `domain/src/main/kotlin/com/komgareader/domain/render/Document.kt`.
 
-- [ ] **Step 1: Signatur ändern**
+- [ ] **Step 1: Change signature**
 
-In `Document.kt` die `DocumentFactory` ersetzen:
+In `Document.kt`, replace the `DocumentFactory`:
 ```kotlin
-/** Öffnet ein Dokument aus rohen Bytes. [formatHint] = Dateiendung (z.B. ".cbz"). */
+/** Opens a document from raw bytes. [formatHint] = file extension (e.g. ".cbz"). */
 interface DocumentFactory {
     fun open(bytes: ByteArray, formatHint: String): Document
 }
 ```
 
-- [ ] **Step 2: Domain-Tests grün halten** — `./gradlew :domain:test` → 17 grün (keine Implementierung betroffen). Commit: `git add domain/src/main/kotlin/com/komgareader/domain/render/Document.kt && git commit -m "refactor(domain): DocumentFactory.open mit Format-Hint"`
+- [ ] **Step 2: Keep domain tests green** — `./gradlew :domain:test` → 17 green (no implementation affected). Commit: `git add domain/src/main/kotlin/com/komgareader/domain/render/Document.kt && git commit -m "refactor(domain): DocumentFactory.open with format hint"`
 
 ---
 
@@ -113,7 +113,7 @@ interface DocumentFactory {
 
 **Files:** Create `render-core/src/main/kotlin/com/komgareader/render/mupdf/MupdfDocument.kt`.
 
-- [ ] **Step 1: Implementieren**
+- [ ] **Step 1: Implement**
 
 Create `MupdfDocument.kt`:
 ```kotlin
@@ -127,10 +127,10 @@ import com.komgareader.domain.render.RenderedPage
 import com.artifex.mupdf.fitz.Document as FitzDocument
 
 /**
- * MuPDF-Implementierung der Render-Naht. Hält ein natives Fitz-Dokument; rendert
- * Seiten in eine Android-Bitmap und extrahiert die Pixel in ein [RenderedPage],
- * damit das Domain-Modell Android-frei bleibt. Nicht thread-sicher — pro Lesefluss
- * eine Instanz; [close] gibt die nativen Ressourcen frei.
+ * MuPDF implementation of the render seam. Holds a native Fitz document; renders
+ * pages into an Android bitmap and extracts the pixels into a [RenderedPage],
+ * so the domain model stays Android-free. Not thread-safe — one instance per
+ * reading flow; [close] releases the native resources.
  */
 class MupdfDocument(bytes: ByteArray, formatHint: String) : Document {
 
@@ -169,30 +169,30 @@ class MupdfDocument(bytes: ByteArray, formatHint: String) : Document {
     override fun close() = doc.destroy()
 }
 
-/** Öffnet MuPDF-Dokumente aus Bytes. */
+/** Opens MuPDF documents from bytes. */
 class MupdfDocumentFactory : DocumentFactory {
     override fun open(bytes: ByteArray, formatHint: String): Document =
         MupdfDocument(bytes, formatHint)
 }
 ```
 
-- [ ] **Step 2: Kompilieren** — `./gradlew :render-core:compileDebugKotlin` → SUCCESSFUL. Commit: `git add render-core/src/main/kotlin/ && git commit -m "feat(render): MupdfDocument + Factory (Document-Naht)"`
+- [ ] **Step 2: Compile** — `./gradlew :render-core:compileDebugKotlin` → SUCCESSFUL. Commit: `git add render-core/src/main/kotlin/ && git commit -m "feat(render): MupdfDocument + Factory (Document seam)"`
 
 ---
 
-### Task 3: Instrumented-E2E auf dem Emulator (rendert alle 3 Formate)
+### Task 3: Instrumented E2E on the emulator (renders all 3 formats)
 
 **Files:**
 - Create: `tools/spikes/mupdf/make_fixtures.py`
-- Create (generiert): `render-core/src/androidTest/assets/sample.cbz`, `sample.pdf`, `sample.epub`
+- Create (generated): `render-core/src/androidTest/assets/sample.cbz`, `sample.pdf`, `sample.epub`
 - Create: `render-core/src/androidTest/kotlin/com/komgareader/render/mupdf/MupdfRenderInstrumentedTest.kt`
 
-- [ ] **Step 1: Fixture-Generator**
+- [ ] **Step 1: Fixture generator**
 
-Create `tools/spikes/mupdf/make_fixtures.py` — schreibt die drei Test-Dateien in ein Zielverzeichnis. Wiederverwende die Bild-/CBZ-/PDF-/EPUB-Erzeugung aus `render_spike.py` (gleiche Logik), aber ohne Rendern/Löschen. Signatur: `python3 make_fixtures.py <zielordner>` erzeugt `sample.cbz`, `sample.pdf`, `sample.epub`.
+Create `tools/spikes/mupdf/make_fixtures.py` — writes the three test files into a target directory. Reuse the image/CBZ/PDF/EPUB generation from `render_spike.py` (same logic), but without rendering/deleting. Signature: `python3 make_fixtures.py <target-dir>` generates `sample.cbz`, `sample.pdf`, `sample.epub`.
 ```python
 #!/usr/bin/env python3
-"""Erzeugt CBZ/PDF/EPUB-Test-Fixtures in <zielordner> (für Instrumented-Tests)."""
+"""Generates CBZ/PDF/EPUB test fixtures in <target-dir> (for instrumented tests)."""
 import io, sys, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -208,7 +208,7 @@ def _page(label: str, n: int) -> Image.Image:
     for i in range(6):
         y = 220 + i * 150
         d.rectangle([60, y, PAGE_W - 60, y + 90], fill=(20, 20, 20))
-    d.text((60, 90), f"{label} Seite {n}", fill="white", font=ImageFont.load_default())
+    d.text((60, 90), f"{label} page {n}", fill="white", font=ImageFont.load_default())
     return img
 
 
@@ -226,8 +226,8 @@ def make_epub(p: Path):
     container = '<?xml version="1.0"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
     opf = '<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="b"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="b">urn:uuid:fx</dc:identifier><dc:title>FX</dc:title><dc:language>de</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>'
     nav = '<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>n</title></head><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">K1</a></li></ol></nav></body></html>'
-    para = ("Die Sonne ging über dem zerfallenen Turm auf. " * 14)
-    c1 = f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>K1</title></head><body><h1>Kapitel 1</h1><p>{para}</p><p>{para}</p></body></html>'
+    para = ("The sun rose over the crumbling tower. " * 14)
+    c1 = f'<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>K1</title></head><body><h1>Chapter 1</h1><p>{para}</p><p>{para}</p></body></html>'
     with zipfile.ZipFile(p, "w") as z:
         zi = zipfile.ZipInfo("mimetype"); zi.compress_type = zipfile.ZIP_STORED
         z.writestr(zi, "application/epub+zip")
@@ -248,11 +248,11 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-- [ ] **Step 2: Fixtures generieren**
+- [ ] **Step 2: Generate fixtures**
 Run: `python3 tools/spikes/mupdf/make_fixtures.py render-core/src/androidTest/assets`
-Expected: erzeugt `sample.cbz`, `sample.pdf`, `sample.epub` im Asset-Ordner. (Diese Binärdateien werden mit eingecheckt.)
+Expected: generates `sample.cbz`, `sample.pdf`, `sample.epub` in the assets folder. (These binary files are checked in.)
 
-- [ ] **Step 3: Instrumented-Test**
+- [ ] **Step 3: Instrumented test**
 
 Create `render-core/src/androidTest/kotlin/com/komgareader/render/mupdf/MupdfRenderInstrumentedTest.kt`:
 ```kotlin
@@ -265,8 +265,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * E2E auf dem Gerät: rendert je eine echte Fixture pro Format mit MuPDF und prüft,
- * dass Seite 0 plausible Maße hat und nicht leer ist (dunkle Pixel vorhanden).
+ * E2E on the device: renders one real fixture per format with MuPDF and checks
+ * that page 0 has plausible dimensions and is not empty (dark pixels present).
  */
 @RunWith(AndroidJUnit4::class)
 class MupdfRenderInstrumentedTest {
@@ -278,38 +278,38 @@ class MupdfRenderInstrumentedTest {
 
     private fun renderFirstPage(asset: String, hint: String) {
         factory.open(assetBytes(asset), hint).use { doc ->
-            assertTrue("Seitenzahl > 0 für $asset", doc.pageCount() > 0)
+            assertTrue("page count > 0 for $asset", doc.pageCount() > 0)
             val page = doc.renderPage(index = 0, zoom = 2f, rotation = 0)
-            assertTrue("Breite > 100 für $asset", page.width > 100)
-            assertTrue("Höhe > 100 für $asset", page.height > 100)
+            assertTrue("width > 100 for $asset", page.width > 100)
+            assertTrue("height > 100 for $asset", page.height > 100)
             val darkPixels = page.pixels.count { argb ->
                 val r = (argb shr 16) and 0xff; val g = (argb shr 8) and 0xff; val b = argb and 0xff
                 (r + g + b) / 3 < 80
             }
-            assertTrue("nicht leer (dunkle Pixel) für $asset, war $darkPixels", darkPixels > 300)
+            assertTrue("not empty (dark pixels) for $asset, was $darkPixels", darkPixels > 300)
         }
     }
 
-    @Test fun rendert_cbz() = renderFirstPage("sample.cbz", ".cbz")
-    @Test fun rendert_pdf() = renderFirstPage("sample.pdf", ".pdf")
-    @Test fun rendert_epub() = renderFirstPage("sample.epub", ".epub")
+    @Test fun renders_cbz() = renderFirstPage("sample.cbz", ".cbz")
+    @Test fun renders_pdf() = renderFirstPage("sample.pdf", ".pdf")
+    @Test fun renders_epub() = renderFirstPage("sample.epub", ".epub")
 }
 ```
 
-- [ ] **Step 4: Instrumented-Test auf dem Emulator ausführen**
+- [ ] **Step 4: Run the instrumented test on the emulator**
 Run: `./gradlew :render-core:connectedDebugAndroidTest`
-Expected: BUILD SUCCESSFUL, 3 Tests grün (cbz/pdf/epub gerendert). Ergebnis-HTML unter `render-core/build/reports/androidTests/connected/`.
-Falls ein Test fehlschlägt: Logcat/Stacktrace prüfen — häufige Ursachen: falscher `formatHint`, fehlendes `libc++_shared` (sollte der AAR mitbringen), Asset nicht gefunden.
+Expected: BUILD SUCCESSFUL, 3 tests green (cbz/pdf/epub rendered). Result HTML under `render-core/build/reports/androidTests/connected/`.
+If a test fails: check logcat/stacktrace — common causes: wrong `formatHint`, missing `libc++_shared` (the AAR should bring it), asset not found.
 
 - [ ] **Step 5: Commit**
 ```bash
 git add tools/spikes/mupdf/make_fixtures.py render-core/src/androidTest/
-git commit -m "test(render): Instrumented-E2E rendert CBZ/PDF/EPUB auf Emulator"
+git commit -m "test(render): instrumented E2E renders CBZ/PDF/EPUB on emulator"
 ```
 
 ---
 
-## Self-Review-Notiz (Autor)
-- **Spec-Abdeckung:** §6 Naht B (MuPDF→Bitmap, `Document`-Impl) → Tasks 0,2; Format-Hint für cbz/epub-Disambiguierung → Task 1; reale Geräte-Verifikation → Task 3.
-- **Bewusst verschoben:** Thread-Sicherheit/Locking des nativen Kontexts (Reader nutzt eine Instanz pro Lesefluss; echtes Prefetch-Threading kommt mit dem PageCache in 1.4e), Reflow-Feintuning EPUB, RefreshScheduler-Anbindung (1.4e). `pageSize` liefert Punkt-Bounds gerundet — für Layout grob ausreichend, Feinheiten später.
-- **Risiko/abgesichert:** MuPDF-Engine-Eignung bereits in 1.2 bewiesen; hier nur Android-Integration. AAR bringt `.so` für x86_64 (Emulator) und arm64-v8a (Boox) mit → läuft auf beidem.
+## Self-Review note (author)
+- **Spec coverage:** §6 Seam B (MuPDF→Bitmap, `Document` impl) → tasks 0,2; format hint for cbz/epub disambiguation → task 1; real device verification → task 3.
+- **Deliberately deferred:** thread safety/locking of the native context (the reader uses one instance per reading flow; real prefetch threading comes with the page cache in 1.4e), EPUB reflow fine-tuning, RefreshScheduler wiring (1.4e). `pageSize` returns point bounds rounded — good enough for layout, fine details later.
+- **Risk/mitigated:** MuPDF engine suitability already proven in 1.2; here only Android integration. The AAR ships `.so` for x86_64 (emulator) and arm64-v8a (Boox) → runs on both.

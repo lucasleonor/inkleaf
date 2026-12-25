@@ -1,41 +1,41 @@
-# Bidirektionaler Collections-Sync — Implementation Plan
+# Bidirectional collections sync — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Sammlungen werden bidirektional synchronisiert — Server-Sammlungen werden lokal entdeckt (Erstverbindung), Member-Änderungen per Last-Write-Wins (UTC) abgeglichen, am Server gelöschte Sammlungen mit Nutzer-Bestätigung lokal nachgezogen.
+**Goal:** Collections are synchronized bidirectionally — server collections are discovered locally (first connection), member changes reconciled last-write-wins (UTC), and collections deleted on the server are pulled locally with user confirmation.
 
-**Architecture:** Reine Domain-Funktion `planCollectionSync` entscheidet (anlegen/pushen/pull-überschreiben/verschwunden); `CollectionSyncManager.fullSync()` ist die dünne I/O-Shell, die Quellen agnostisch über `ActiveSource` listet und den Plan ausführt; `CollectionsViewModel` triggert geräteklassen-gegated und zeigt ein `EinkModal` für Löschungen.
+**Architecture:** A pure domain function `planCollectionSync` decides (create/push/pull-overwrite/vanished); `CollectionSyncManager.fullSync()` is the thin I/O shell that lists sources agnostically via `ActiveSource` and executes the plan; `CollectionsViewModel` triggers device-class-gated and shows an `EinkModal` for deletions.
 
-**Tech Stack:** Kotlin, Jetpack Compose, Room, Hilt, Retrofit/kotlinx.serialization, JUnit. `java.time` für UTC-Parsing.
+**Tech Stack:** Kotlin, Jetpack Compose, Room, Hilt, Retrofit/kotlinx.serialization, JUnit. `java.time` for UTC parsing.
 
 **Spec:** `docs/superpowers/specs/2026-06-10-collections-bidirectional-sync-design.md`
 
 ---
 
-## Dateien-Übersicht
+## File overview
 
-| Datei | Verantwortung | Aktion |
+| File | Responsibility | Action |
 |---|---|---|
 | `source-api/.../source/CollectionSyncSource.kt` | `RemoteCollection` + `updatedAt` | Modify |
 | `source-komga/.../dto/CollectionDtos.kt` | `lastModifiedDate` in DTOs | Modify |
 | `source-komga/.../KomgaMapper.kt` | `parseIsoUtcMillis` + Mapping | Modify |
 | `source-komga/src/test/.../KomgaMapperCollectionTest.kt` | Mapper-/Parse-Tests | Create |
 | `domain/.../repository/CollectionRepository.kt` | `CollectionSyncLink.updatedAt` | Modify |
-| `data/.../repository/RoomCollectionRepository.kt` | `toLink`/`updateSyncLink` durchziehen | Modify |
-| `domain/.../usecase/CollectionSyncPlan.kt` | Reiner Planner + Plan-Typen | Create |
-| `domain/src/test/.../CollectionSyncPlanTest.kt` | Planner-Tests (TDD-Kern) | Create |
+| `data/.../repository/RoomCollectionRepository.kt` | `toLink`/`updateSyncLink` pull through | Modify |
+| `domain/.../usecase/CollectionSyncPlan.kt` | Reiner Planner + Plan-types | Create |
+| `domain/src/test/.../CollectionSyncPlanTest.kt` | Planner-Tests (test-driven-Kern) | Create |
 | `app/.../data/ActiveSource.kt` | `allCollectionSources()` | Modify |
-| `app/.../data/CollectionSyncManager.kt` | `fullSync()`, `refresh()` raus | Modify |
-| `app/src/test/.../CollectionSyncManagerTest.kt` | `fullSync`-Tests, `refresh`-Test raus | Modify |
-| `app/.../ui/collections/SyncGating.kt` | reine Gating-Funktion | Create |
+| `app/.../data/CollectionSyncManager.kt` | `fullSync()`, `refresh()` out | Modify |
+| `app/src/test/.../CollectionSyncManagerTest.kt` | `fullSync` tests, `refresh` test out | Modify |
+| `app/.../ui/collections/SyncGating.kt` | pure gating function | Create |
 | `app/src/test/.../SyncGatingTest.kt` | Gating-Test | Create |
-| `app/.../ui/collections/CollectionsViewModel.kt` | `fullSync`, vanished-Flow, `syncNow` umstellen | Modify |
-| `app/.../ui/collections/CollectionsScreen.kt` | Vanished-`EinkModal`, Auto-Sync-Trigger | Modify |
-| `app/.../i18n/Strings.kt` | neue Strings (de+en) | Modify |
+| `app/.../ui/collections/CollectionsViewModel.kt` | `fullSync`, vanished-Flow, `syncNow` switch over | Modify |
+| `app/.../ui/collections/CollectionsScreen.kt` | Vanished-`EinkModal`, Auto-sync trigger | Modify |
+| `app/.../i18n/Strings.kt` | new strings (de+en) | Modify |
 
 ---
 
-## Task 1: `RemoteCollection.updatedAt` + UTC-Parsing im Komga-Mapper
+## Task 1: `RemoteCollection.updatedAt` + UTC-Parsing in the Komga-Mapper
 
 **Files:**
 - Modify: `source-api/src/main/kotlin/com/komgareader/domain/source/CollectionSyncSource.kt:5-10`
@@ -43,7 +43,7 @@
 - Modify: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt:103-107`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperCollectionTest.kt`
 
-- [ ] **Step 1: Test schreiben — UTC-Parsing mit/ohne Offset**
+- [ ] **Step 1: Write test — UTC parsing with/without offset**
 
 Create `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperCollectionTest.kt`:
 
@@ -58,26 +58,26 @@ import org.junit.Test
 class KomgaMapperCollectionTest {
     private val mapper = KomgaMapper()
 
-    @Test fun `parseIsoUtcMillis liest Zulu-Zeit als UTC`() {
+    @Test fun `parseIsoUtcMillis reads Zulu time as UTC`() {
         // 2024-01-15T10:30:00Z = 1705314600000
         assertEquals(1705314600000L, mapper.parseIsoUtcMillis("2024-01-15T10:30:00Z"))
     }
 
-    @Test fun `parseIsoUtcMillis ohne Offset wird als UTC interpretiert`() {
-        // Komga liefert oft ohne Zone — muss GMT/UTC sein, nicht lokale Zone.
+    @Test fun `parseIsoUtcMillis without offset is interpreted as UTC`() {
+        // Komga often delivers without a zone — must be GMT/UTC, not the local zone.
         assertEquals(1705314600000L, mapper.parseIsoUtcMillis("2024-01-15T10:30:00"))
     }
 
-    @Test fun `parseIsoUtcMillis mit Offset rechnet auf UTC zurueck`() {
+    @Test fun `parseIsoUtcMillis with offset converts back to UTC`() {
         // 12:30 +02:00 == 10:30 UTC == 1705314600000
         assertEquals(1705314600000L, mapper.parseIsoUtcMillis("2024-01-15T12:30:00+02:00"))
     }
 
-    @Test fun `parseIsoUtcMillis bei leer gibt 0`() {
+    @Test fun `parseIsoUtcMillis with empty input returns 0`() {
         assertEquals(0L, mapper.parseIsoUtcMillis(""))
     }
 
-    @Test fun `toRemoteCollection mappt lastModifiedDate als updatedAt`() {
+    @Test fun `toRemoteCollection maps lastModifiedDate as updatedAt`() {
         val dto = CollectionDto(id = "c1", name = "X", seriesIds = listOf("s1"), lastModifiedDate = "2024-01-15T10:30:00Z")
         val rc = mapper.toRemoteCollection(dto)
         assertEquals("c1", rc.remoteId)
@@ -85,7 +85,7 @@ class KomgaMapperCollectionTest {
         assertEquals(1705314600000L, rc.updatedAt)
     }
 
-    @Test fun `toRemoteCollection fuer ReadList mappt updatedAt`() {
+    @Test fun `toRemoteCollection for ReadList maps updatedAt`() {
         val dto = ReadListDto(id = "r1", name = "Y", bookIds = listOf("b1"), lastModifiedDate = "2024-01-15T10:30:00Z")
         val rc = mapper.toRemoteCollection(dto)
         assertEquals(1705314600000L, rc.updatedAt)
@@ -93,12 +93,12 @@ class KomgaMapperCollectionTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen — kompiliert nicht (Felder fehlen)**
+- [ ] **Step 2: Run test — does not compile (fields missing)**
 
 Run: `./gradlew :source-komga:testDebugUnitTest --tests "*KomgaMapperCollectionTest*"`
-Expected: Compile-Fehler — `lastModifiedDate`, `parseIsoUtcMillis`, `RemoteCollection.updatedAt` existieren nicht.
+Expected: compile error — `lastModifiedDate`, `parseIsoUtcMillis`, `RemoteCollection.updatedAt` do not exist.
 
-- [ ] **Step 3: `RemoteCollection` um `updatedAt` erweitern**
+- [ ] **Step 3: Extend `RemoteCollection` with `updatedAt`**
 
 In `source-api/.../source/CollectionSyncSource.kt`:
 
@@ -107,13 +107,13 @@ data class RemoteCollection(
     val remoteId: String,
     val name: String,
     val memberRemoteIds: List<String>,
-    val updatedAt: Long,   // UTC epoch millis (GMT), niemals zonenbehaftet
+    val updatedAt: Long,   // UTC epoch millis (GMT), never zone-dependent
 )
 ```
 
-- [ ] **Step 4: DTOs um `lastModifiedDate` ergänzen**
+- [ ] **Step 4: Extend DTOs with `lastModifiedDate`**
 
-In `source-komga/.../dto/CollectionDtos.kt`, `CollectionDto` und `ReadListDto` je ergänzen:
+In `source-komga/.../dto/CollectionDtos.kt`, add to both `CollectionDto` and `ReadListDto`:
 
 ```kotlin
 @Serializable
@@ -139,14 +139,14 @@ data class ReadListDto(
 
 - [ ] **Step 5: Mapper — `parseIsoUtcMillis` + Mapping**
 
-In `source-komga/.../KomgaMapper.kt`: oben die Imports ergänzen
+In `source-komga/.../KomgaMapper.kt`: add the imports at the top
 ```kotlin
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 ```
-und die `toRemoteCollection`-Funktionen ersetzen + Helper hinzufügen:
+and replace the `toRemoteCollection` functions + add a helper:
 
 ```kotlin
 fun toRemoteCollection(dto: CollectionDto) =
@@ -156,8 +156,8 @@ fun toRemoteCollection(dto: ReadListDto) =
     RemoteCollection(dto.id, dto.name, dto.bookIds, parseIsoUtcMillis(dto.lastModifiedDate))
 
 /**
- * Komga-Zeitstempel → UTC epoch millis. Komga liefert `lastModifiedDate` mal mit Offset/`Z`,
- * mal OHNE Zone (dann ist UTC gemeint, NICHT die lokale Zone) — daher der UTC-Fallback.
+ * Komga timestamp → UTC epoch millis. Komga delivers `lastModifiedDate` sometimes with offset/`Z`,
+ * sometimes WITHOUT a zone (then UTC is meant, NOT the local zone) — hence the UTC fallback.
  */
 fun parseIsoUtcMillis(s: String): Long {
     if (s.isBlank()) return 0L
@@ -168,7 +168,7 @@ fun parseIsoUtcMillis(s: String): Long {
 }
 ```
 
-- [ ] **Step 6: Test laufen lassen — grün**
+- [ ] **Step 6: Run test — green**
 
 Run: `./gradlew :source-komga:testDebugUnitTest --tests "*KomgaMapperCollectionTest*"`
 Expected: PASS (6 Tests).
@@ -182,16 +182,16 @@ git commit -m "feat(source-api): RemoteCollection.updatedAt (UTC) + Komga lastMo
 
 ---
 
-## Task 2: `CollectionSyncLink.updatedAt` durch Domain + Room ziehen
+## Task 2: Pull `CollectionSyncLink.updatedAt` through domain + Room
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/repository/CollectionRepository.kt:10-16`
 - Modify: `data/src/main/kotlin/com/komgareader/data/repository/RoomCollectionRepository.kt:86-118`
-- Modify: `app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt:86-88` (writeLink-Signatur)
+- Modify: `app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt:86-88` (writeLink-signature)
 
-> Kontext: Die Entity `collection_sync_links` hat `updatedAt` bereits; nur das Domain-Modell und die Mapper ignorieren es. `updateSyncLink` überschreibt es heute fix mit `nowMillis()` — das muss den übergebenen Wert respektieren, damit ein Pull den Server-Zeitstempel persistieren kann.
+> Context: the entity `collection_sync_links` already has `updatedAt`; only the domain model and the mappers ignore it. `updateSyncLink` currently overwrites it fixed with `nowMillis()` — it must respect the passed value so a pull can persist the server timestamp.
 
-- [ ] **Step 1: Domain-Modell erweitern**
+- [ ] **Step 1: Extend the domain model**
 
 In `domain/.../repository/CollectionRepository.kt`:
 
@@ -202,15 +202,15 @@ data class CollectionSyncLink(
     val remoteCollectionId: String?,
     val status: SyncStatus,
     val dirty: Boolean,
-    val updatedAt: Long,   // UTC epoch millis: lokale Änderungszeit bzw. zuletzt abgeglichener Server-Stand
+    val updatedAt: Long,   // UTC epoch millis: local modification time resp. last synced server state
 )
 ```
 
-- [ ] **Step 2: Room-Mapping durchziehen**
+- [ ] **Step 2: Room mapping pull through**
 
 In `data/.../RoomCollectionRepository.kt`:
 
-`toLink` (Zeile ~112) ergänzen:
+Extend `toLink` (line ~112):
 ```kotlin
 private fun toLink(e: CollectionSyncLinkEntity) = CollectionSyncLink(
     collectionId = e.collectionId,
@@ -222,7 +222,7 @@ private fun toLink(e: CollectionSyncLinkEntity) = CollectionSyncLink(
 )
 ```
 
-`updateSyncLink` (Zeile ~86) — `updatedAt` aus dem Link persistieren statt `nowMillis()`:
+`updateSyncLink` (line ~86) — persist `updatedAt` from the link instead of `nowMillis()`:
 ```kotlin
 override suspend fun updateSyncLink(link: CollectionSyncLink) {
     dao.upsertLink(
@@ -238,9 +238,9 @@ override suspend fun updateSyncLink(link: CollectionSyncLink) {
 }
 ```
 
-- [ ] **Step 3: `writeLink` im Manager an die neue Signatur anpassen (Build grün halten)**
+- [ ] **Step 3: Adapt `writeLink` in the manager to the new signature (keep the build green)**
 
-In `app/.../data/CollectionSyncManager.kt` die private `writeLink` um `updatedAt` (Default = jetzt) erweitern, damit die bestehenden `push()`-Aufrufer unverändert kompilieren:
+In `app/.../data/CollectionSyncManager.kt` extend the private `writeLink` with `updatedAt` (default = now) so the existing `push()` callers still compile unchanged:
 
 ```kotlin
 private suspend fun writeLink(
@@ -255,27 +255,27 @@ private suspend fun writeLink(
 }
 ```
 
-- [ ] **Step 4: Build + bestehende Tests**
+- [ ] **Step 4: Build + existing tests**
 
 Run: `./gradlew :domain:test :data:testDebugUnitTest :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL (bestehende `CollectionSyncManagerTest` kompiliert noch — `refresh` bleibt vorerst).
+Expected: BUILD SUCCESSFUL (existing `CollectionSyncManagerTest` still compiles — `refresh` stays for now).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/repository/CollectionRepository.kt data/src/main/kotlin/com/komgareader/data/repository/RoomCollectionRepository.kt app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt
-git commit -m "feat(domain): CollectionSyncLink.updatedAt exponieren + in Room durchziehen"
+git commit -m "feat(domain): CollectionSyncLink.updatedAt expose + in Room pull through"
 ```
 
 ---
 
-## Task 3: Reiner Planner `planCollectionSync` (TDD-Kern)
+## Task 3: Reiner Planner `planCollectionSync` (test-driven-Kern)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/usecase/CollectionSyncPlan.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/CollectionSyncPlanTest.kt`
 
-- [ ] **Step 1: Tests schreiben (alle Pfade)**
+- [ ] **Step 1: write tests (all paths)**
 
 Create `domain/src/test/kotlin/com/komgareader/domain/usecase/CollectionSyncPlanTest.kt`:
 
@@ -302,7 +302,7 @@ class CollectionSyncPlanTest {
 
     private fun member(srcId: Long, remoteId: String) = CollectionMember(srcId, remoteId, remoteId)
 
-    @Test fun `Server hat Sammlung lokal fehlt - createLocal (Erstverbindung)`() {
+    @Test fun `server has collection locally missing - createLocal (first connection)`() {
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1", "s2"), updatedAt = 100)
         val plan = planCollectionSync(
             local = emptyList(),
@@ -317,7 +317,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.vanished.isEmpty())
     }
 
-    @Test fun `beide vorhanden Server neuer - pullOverwrite`() {
+    @Test fun `both present, server newer - pullOverwrite`() {
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 50)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1", "s2"), updatedAt = 100)
@@ -328,7 +328,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.pushLocal.isEmpty())
     }
 
-    @Test fun `beide vorhanden lokal neuer - pushLocal`() {
+    @Test fun `both present, local newer - pushLocal`() {
         val local = col(1, "Marvel", listOf(member(7, "s1"), member(7, "s9")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = true, updatedAt = 200)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
@@ -337,7 +337,7 @@ class CollectionSyncPlanTest {
         assertTrue(plan.pullOverwrite.isEmpty())
     }
 
-    @Test fun `gleicher Zeitstempel - pushLocal (Tie-Break lokal)`() {
+    @Test fun `same timestamp - pushLocal (tie-break local)`() {
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 100)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
@@ -345,7 +345,7 @@ class CollectionSyncPlanTest {
         assertEquals(listOf(1L), plan.pushLocal)
     }
 
-    @Test fun `nur lokal nie synced - pushLocal (anlegen)`() {
+    @Test fun `only local never synced - pushLocal (create)`() {
         val local = col(1, "Privat", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, remoteId = null, dirty = true, updatedAt = 200)))
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to emptyList()))
@@ -353,31 +353,31 @@ class CollectionSyncPlanTest {
         assertTrue(plan.vanished.isEmpty())
     }
 
-    @Test fun `war synced am Server weg - vanished`() {
-        val local = col(1, "Weg", listOf(member(7, "s1")))
+    @Test fun `was synced on the server but gone - vanished`() {
+        val local = col(1, "way", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, "rc1", dirty = false, updatedAt = 50)))
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to emptyList()))
         assertEquals(1, plan.vanished.size)
         assertEquals(1L, plan.vanished.first().collectionId)
-        assertEquals("Weg", plan.vanished.first().name)
+        assertEquals("way", plan.vanished.first().name)
     }
 
-    @Test fun `Match per Name wenn remoteId noch unbekannt`() {
-        // Lokal nie gepusht (remoteId null), aber Server hat gleichnamige Sammlung -> adopt = pushLocal, kein Duplikat-create.
+    @Test fun `match by name when remoteId is not yet known`() {
+        // Never pushed locally (remoteId null), but the server has a same-named collection -> adopt = pushLocal, no duplicate create.
         val local = col(1, "Marvel", listOf(member(7, "s1")))
         val links = mapOf(1L to listOf(link(1, 7, remoteId = null, dirty = true, updatedAt = 200)))
         val remote = RemoteCollection("rc1", "Marvel", listOf("s1"), updatedAt = 100)
         val plan = planCollectionSync(listOf(local), links, mapOf(7L to listOf(remote)))
         assertEquals(listOf(1L), plan.pushLocal)
-        assertTrue("kein Duplikat anlegen", plan.createLocal.isEmpty())
+        assertTrue("no duplicate create", plan.createLocal.isEmpty())
     }
 
-    @Test fun `Multi-Source - eine Quelle pullt andere pusht`() {
+    @Test fun `multi-source - one source pulls, the other pushes`() {
         val local = col(1, "Misch", listOf(member(7, "a1"), member(8, "b1")))
         val links = mapOf(
             1L to listOf(
-                link(1, 7, "rc7", dirty = false, updatedAt = 50),   // Server 7 neuer -> pull
-                link(1, 8, "rc8", dirty = true, updatedAt = 300),   // lokal 8 neuer -> push
+                link(1, 7, "rc7", dirty = false, updatedAt = 50),   // server 7 newer -> pull
+                link(1, 8, "rc8", dirty = true, updatedAt = 300),   // local 8 newer -> push
             ),
         )
         val remotePerSource = mapOf(
@@ -392,12 +392,12 @@ class CollectionSyncPlanTest {
 }
 ```
 
-- [ ] **Step 2: Tests laufen — fehlschlagen (Funktion fehlt)**
+- [ ] **Step 2: tests run — fail (function missing)**
 
 Run: `./gradlew :domain:test --tests "*CollectionSyncPlanTest*"`
-Expected: Compile-Fehler — `planCollectionSync`, `SyncPlan` etc. existieren nicht.
+Expected: compile error — `planCollectionSync`, `SyncPlan` etc. do not exist.
 
-- [ ] **Step 3: Planner implementieren**
+- [ ] **Step 3: Planner implement**
 
 Create `domain/src/main/kotlin/com/komgareader/domain/usecase/CollectionSyncPlan.kt`:
 
@@ -409,23 +409,23 @@ import com.komgareader.domain.model.UserCollection
 import com.komgareader.domain.repository.CollectionSyncLink
 import com.komgareader.domain.source.RemoteCollection
 
-/** Eine am Server entdeckte, lokal noch fehlende Sammlung (Discovery / Pull). */
+/** A collection discovered on the server, still missing locally (discovery / pull). */
 data class DiscoveredCollection(
     val sourceId: Long,
     val kind: CollectionKind,
     val remote: RemoteCollection,
 )
 
-/** Server gewinnt für genau diese (Sammlung, Quelle): deren Subset überschreibt lokal. */
+/** Server wins for exactly this (collection, source): its subset overwrites locally. */
 data class PullOverwrite(
     val collectionId: Long,
     val sourceId: Long,
     val serverMemberRemoteIds: List<String>,
-    val remoteId: String,        // gematchte Server-remoteId → in den Link zurückschreiben
-    val serverUpdatedAt: Long,   // Server-lastModified (UTC) → nach dem Pull in den Link schreiben
+    val remoteId: String,        // matched server remoteId → write back into the link
+    val serverUpdatedAt: Long,   // server lastModified (UTC) → write into the link after the pull
 )
 
-/** Lokal vorhanden, war schon synced, am Server jetzt weg → Nutzer-Bestätigung nötig. */
+/** Present locally, was synced before, now gone on the server → user confirmation needed. */
 data class VanishedCollection(
     val collectionId: Long,
     val name: String,
@@ -439,14 +439,14 @@ data class SyncPlan(
 )
 
 /**
- * Reiner Sync-Planer (Last-Write-Wins per UTC-Zeitstempel). Pro (Sammlung, Quelle)-Link:
- *  - beide vorhanden: Server `updatedAt` > lokaler `link.updatedAt` → pull, sonst push.
- *  - nur Server (kein lokaler Match per remoteId/Name): createLocal (Discovery).
- *  - nur lokal, nie synced: push (am Server anlegen).
- *  - nur lokal, war synced, am Server weg: vanished.
+ * Pure sync planner (last-write-wins per UTC timestamp). Per (collection, source) link:
+ *  - both present: server `updatedAt` > local `link.updatedAt` → pull, else push.
+ *  - only on server (no local match per remoteId/name): createLocal (discovery).
+ *  - only local, never synced: push (create on the server).
+ *  - only local, was synced, gone on the server: vanished.
  *
- * @param remotePerSource pro Quelle die zusammengeführte Server-Liste (SERIES + BOOK). Match über
- *  remoteId/Name, die je Quelle eindeutig sind.
+ * @param remotePerSource per source the merged server list (SERIES + BOOK). Match via
+ *  remoteId/name, unique per source.
  */
 fun planCollectionSync(
     local: List<UserCollection>,
@@ -458,15 +458,15 @@ fun planCollectionSync(
     val pullOverwrite = mutableListOf<PullOverwrite>()
     val vanished = mutableListOf<VanishedCollection>()
 
-    // remoteIds + Namen, die durch lokale Sammlungen „belegt" sind — pro Quelle.
+    // remoteIds + names that are "taken" by local collections — per source.
     val matchedRemoteIds = mutableMapOf<Long, MutableSet<String>>()
 
     for (collection in local) {
         val colLinks = links[collection.id].orEmpty()
-        // Quellen dieser Sammlung = Quellen mit Mitgliedern ODER mit existierendem Link.
+        // Sources of this collection = sources with members OR with an existing link.
         val sourceIds = (collection.members.map { it.sourceId } + colLinks.map { it.sourceId }).toSet()
         for (sourceId in sourceIds) {
-            val remotes = remotePerSource[sourceId] ?: continue   // Quelle nicht sync-fähig/offline → unangetastet
+            val remotes = remotePerSource[sourceId] ?: continue   // source not sync-capable/offline → untouched
             val link = colLinks.firstOrNull { it.sourceId == sourceId }
             val match = remotes.firstOrNull { it.remoteId == link?.remoteCollectionId }
                 ?: remotes.firstOrNull { it.name == collection.name }
@@ -480,17 +480,17 @@ fun planCollectionSync(
                     pushLocal += collection.id
                 }
             } else {
-                // kein Server-Gegenstück
+                // no server counterpart
                 if (link?.remoteCollectionId != null) {
                     vanished += VanishedCollection(collection.id, collection.name)
                 } else {
-                    pushLocal += collection.id   // nur lokal, nie synced → anlegen
+                    pushLocal += collection.id   // only local, never synced → create
                 }
             }
         }
     }
 
-    // Server-Sammlungen ohne lokalen Match → discovern.
+    // Server collections without a local match → discover.
     for ((sourceId, remotes) in remotePerSource) {
         val matched = matchedRemoteIds[sourceId].orEmpty()
         for (remote in remotes) {
@@ -509,15 +509,15 @@ fun planCollectionSync(
 }
 ```
 
-> Hinweis zur `kind`-Zuordnung beim Discovery: `RemoteCollection` trägt kein `kind`. Die Shell
-> (Task 4) ruft `planCollectionSync` **getrennt je kind** auf (einmal mit den SERIES-Listen, einmal
-> mit den BOOK-Listen) und überschreibt das hier gesetzte Default-`SERIES` beim Ausführen mit dem
-> tatsächlichen kind des Aufrufs. So bleibt der Planner ohne kind-Wissen pur.
+> Note on `kind` assignment during discovery: `RemoteCollection` carries no `kind`. The shell
+> (Task 4) calls `planCollectionSync` **separately per kind** (once with the SERIES lists, once
+> with the BOOK lists) and overwrites the default `SERIES` set here with the
+> actual kind of the call when executing. This keeps the planner pure without kind knowledge.
 
-- [ ] **Step 4: Tests laufen — grün**
+- [ ] **Step 4: Tests run — green**
 
 Run: `./gradlew :domain:test --tests "*CollectionSyncPlanTest*"`
-Expected: PASS (8 Tests). Die Multi-Source- und Tie-Break-Tests laufen mit kind=SERIES; das ist für den Planer korrekt.
+Expected: PASS (8 tests). The multi-source and tie-break tests run with kind=SERIES; that is correct for the planner.
 
 - [ ] **Step 5: Commit**
 
@@ -535,55 +535,55 @@ git commit -m "feat(domain): reiner planCollectionSync (LWW UTC, Discovery, Vani
 - Modify: `app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt`
 - Modify: `app/src/test/kotlin/com/komgareader/app/data/CollectionSyncManagerTest.kt`
 
-- [ ] **Step 1: `ActiveSource` — alle Collection-Quellen agnostisch aufzählen**
+- [ ] **Step 1: `ActiveSource` — list all collection sources agnostically**
 
-In `app/.../data/ActiveSource.kt` nach `collectionSource(...)` hinzufügen:
+In `app/.../data/ActiveSource.kt` after `collectionSource(...)` add:
 
 ```kotlin
-/** Alle aktiven, schreibfähigen Collection-Quellen mit ihrer sourceId (für den Voll-Sync). */
+/** All active, writable collection sources with their sourceId (for the full sync). */
 open suspend fun allCollectionSources(): List<Pair<Long, CollectionSyncSource>> {
     val ids = syncAll()
     return ids.mapNotNull { id -> (sources.get(id) as? CollectionSyncSource)?.let { id to it } }
 }
 ```
 
-- [ ] **Step 2: Test schreiben — `fullSync` führt gemischten Plan aus**
+- [ ] **Step 2: Write test — `fullSync` executes a mixed plan**
 
-In `app/src/test/.../CollectionSyncManagerTest.kt` einen Fake erweitern/ergänzen. Test (an bestehenden Stil/Fakes der Datei anlehnen — `FakeCollectionRepository` + `FakeCollectionSyncSource` existieren dort bereits aus den push-Tests):
+In `app/src/test/.../CollectionSyncManagerTest.kt` extend/add a fake. Test (follow the existing style/fakes of the file — `FakeCollectionRepository` + `FakeCollectionSyncSource` already exist there from the push tests):
 
 ```kotlin
-@Test fun `fullSync entdeckt Server-Sammlung lokal und gibt vanished zurueck`() = runTest {
-    // Server-Quelle 7: hat "Neu" (lokal unbekannt) -> createLocal.
+@Test fun `fullSync discovers server collection locally and returns vanished`() = runTest {
+    // server source 7: has "New" (unknown locally) -> createLocal.
     val source = FakeCollectionSyncSource(
         canWrite = true,
-        series = listOf(RemoteCollection("rc-neu", "Neu", listOf("s1"), updatedAt = 100)),
+        series = listOf(RemoteCollection("rc-new", "New", listOf("s1"), updatedAt = 100)),
     )
     val repo = FakeCollectionRepository()
-    // lokal: "Weg" war mit rc-weg synced, Server hat sie nicht mehr -> vanished.
-    val wegId = repo.seed(UserCollection(1, "Weg", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "x"))))
-    repo.seedLink(CollectionSyncLink(wegId, 7, "rc-weg", SyncStatus.SYNCED, dirty = false, updatedAt = 50))
+    // local: "Gone" was synced with rc-gone, the server no longer has it -> vanished.
+    val wegId = repo.seed(UserCollection(1, "way", CollectionKind.SERIES, listOf(CollectionMember(7, "x", "x"))))
+    repo.seedLink(CollectionSyncLink(goneId, 7, "rc-gone", SyncStatus.SYNCED, dirty = false, updatedAt = 50))
 
     val manager = CollectionSyncManager(repo, resolver = { source }, allSources = { listOf(7L to source) })
     val vanished = manager.fullSync()
 
-    assertTrue("Neu lokal angelegt", repo.collectionsNow().any { it.name == "Neu" })
+    assertTrue("New created locally", repo.collectionsNow().any { it.name == "New" })
     assertEquals(1, vanished.size)
-    assertEquals("Weg", vanished.first().name)
+    assertEquals("way", vanished.first().name)
 }
 ```
 
-> Falls die vorhandenen Fakes die Methoden `seed`/`seedLink`/`collectionsNow` nicht haben, im Test-File minimal ergänzen (sie sind Test-Doubles, keine Prod-API). `FakeCollectionSyncSource.listCollections(kind)` muss `series` für SERIES und eine `books`-Liste (Default leer) für BOOK liefern, `updatedAt` aus den RemoteCollection-Objekten.
+> If the existing fakes lack the methods `seed`/`seedLink`/`collectionsNow`, minimally add them in the test file (they are test doubles, not prod API). `FakeCollectionSyncSource.listCollections(kind)` must return `series` for SERIES and a `books` list (default empty) for BOOK, with `updatedAt` from the RemoteCollection objects.
 
-- [ ] **Step 3: Test laufen — fehlschlägt**
+- [ ] **Step 3: Run test — fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*CollectionSyncManagerTest*"`
-Expected: Compile-Fehler — `fullSync` und der `allSources`-Konstruktorparameter fehlen.
+Expected: compile error — `fullSync` and the `allSources` constructor parameter are missing.
 
-- [ ] **Step 4: `CollectionSyncManager` — Konstruktor + `fullSync`, `refresh` entfernen**
+- [ ] **Step 4: `CollectionSyncManager` — constructor + `fullSync`, remove `refresh`**
 
 In `app/.../data/CollectionSyncManager.kt`:
 
-Konstruktor um `allSources` erweitern; Hilt-Konstruktor anpassen:
+Extend the constructor with `allSources`; adapt the Hilt constructor:
 ```kotlin
 @Singleton
 class CollectionSyncManager(
@@ -595,12 +595,12 @@ class CollectionSyncManager(
         this(repo, { id -> active.collectionSource(id) }, { active.allCollectionSources() })
 ```
 
-`refresh(...)` löschen. `fullSync()` hinzufügen (nutzt `push`, `planCollectionSync`, `mergeSubsets`):
+Delete `refresh(...)`. Add `fullSync()` (uses `push`, `planCollectionSync`, `mergeSubsets`):
 ```kotlin
 /**
- * Voller bidirektionaler Sync: Server-Sammlungen je Quelle listen, Plan rechnen, ausführen.
- * Gibt am Server verschwundene (früher synchrone) Sammlungen zurück — die UI bestätigt deren
- * lokale Löschung. Discovery + Pull laufen stumm.
+ * Full bidirectional sync: list server collections per source, compute the plan, execute it.
+ * Returns collections that vanished on the server (previously synced) — the UI confirms their
+ * local deletion. Discovery + pull run silently.
  */
 suspend fun fullSync(): List<VanishedCollection> {
     val collections = repo.collections.first()
@@ -625,73 +625,73 @@ suspend fun fullSync(): List<VanishedCollection> {
 }
 
 private suspend fun executePlan(plan: SyncPlan, kind: CollectionKind) {
-    // 1) Discovery: Server-Sammlung lokal anlegen.
+    // 1) Discovery: create the server collection locally.
     for (d in plan.createLocal) {
         val newId = repo.create(d.remote.name, kind)
         val members = d.remote.memberRemoteIds.map { CollectionMember(d.sourceId, it, it) }
-        repo.setMembers(newId, members)   // markiert Link DIRTY/remoteId=null …
+        repo.setMembers(newId, members)   // marks link DIRTY/remoteId=null …
         writeLink(newId, d.sourceId, d.remote.remoteId, SyncStatus.SYNCED, dirty = false, updatedAt = d.remote.updatedAt)
     }
-    // 2) Pull-Overwrite: Server-Subset gewinnt für diese Quelle.
+    // 2) Pull-overwrite: the server subset wins for this source.
     for (p in plan.pullOverwrite) {
         val current = repo.get(p.collectionId) ?: continue
         val merged = mergeSubsets(current.members, mapOf(p.sourceId to p.serverMemberRemoteIds)) { _, rid ->
             current.members.firstOrNull { it.sourceId == p.sourceId && it.remoteId == rid }?.title ?: rid
         }
-        repo.setMembers(p.collectionId, merged)   // … nullt den Link → danach mit Server-Stand korrigieren:
+        repo.setMembers(p.collectionId, merged)   // … nulls the link → then correct with the server state:
         val remoteId = repo.syncLinks(p.collectionId).first()
             .firstOrNull { it.sourceId == p.sourceId }?.remoteCollectionId
         writeLink(p.collectionId, p.sourceId, remoteId, SyncStatus.SYNCED, dirty = false, updatedAt = p.serverUpdatedAt)
     }
-    // 3) Push: lokaler Stand zum Server (best-effort, unverändert).
+    // 3) Push: local state to the server (best-effort, unchanged).
     for (id in plan.pushLocal) {
         repo.get(id)?.let { push(it) }
     }
-    // vanished: NICHT automatisch löschen — die UI bestätigt.
+    // vanished: NOT deleted automatically — the UI confirms.
 }
 ```
 
-> Hinweis: `repo.setMembers` setzt den Link auf `remoteCollectionId = null`. Im Pull-Pfad lesen wir
-> den ursprünglichen `remoteCollectionId` vor dem Überschreiben **nicht** verloren, weil `writeLink`
-> ihn direkt danach wieder schreibt — der Zwischenschritt liest ihn aus dem frischen `syncLinks`-Flow,
-> der nach `setMembers` zwar `null` enthielte; daher den `remoteCollectionId` **vor** `setMembers`
-> aus dem Plan-Kontext halten. **Sauberere Variante (verbindlich umsetzen):** `PullOverwrite` trägt
-> zusätzlich `remoteId: String` (der gematchte Server-`remoteId`); im Planner `match.remoteId`
-> mitgeben, hier `p.remoteId` statt des Re-Reads verwenden. Dann entfällt der `syncLinks`-Re-Read komplett.
+> Note: `repo.setMembers` sets the link to `remoteCollectionId = null`. In the pull path we do
+> not lose the original `remoteCollectionId` before overwriting, because `writeLink`
+> writes it again right after — the intermediate step reads it from the fresh `syncLinks` flow,
+> which would contain `null` after `setMembers`; therefore keep the `remoteCollectionId` **before** `setMembers`
+> from the plan context. **Cleaner variant (implement bindingly):** `PullOverwrite` additionally carries
+> `remoteId: String` (the matched server `remoteId`); in the planner pass `match.remoteId`,
+> here use `p.remoteId` instead of the re-read. Then the `syncLinks` re-read is eliminated entirely.
 
-> **Umsetzungs-Entscheidung (verbindlich):** `PullOverwrite` trägt **zwei** zusätzliche Felder
-> `serverUpdatedAt: Long` **und** `remoteId: String`. Der Planner füllt beide aus `match`. `executePlan`
-> nutzt `p.remoteId` + `p.serverUpdatedAt` direkt — **kein** `syncLinks`-Re-Read. Der `pullOverwrite`-Test
-> in Task 3 prüft `serverUpdatedAt` (und optional `remoteId`) mit.
+> **Implementation decision (binding):** `PullOverwrite` carries **two** additional fields
+> `serverUpdatedAt: Long` **and** `remoteId: String`. The planner fills both from `match`. `executePlan`
+> uses `p.remoteId` + `p.serverUpdatedAt` directly — **no** `syncLinks` re-read. The `pullOverwrite` test
+> in Task 3 checks `serverUpdatedAt` (and optionally `remoteId`) as well.
 
-Nötige Imports ergänzen: `CollectionKind`, `CollectionMember`, `planCollectionSync`, `SyncPlan`, `VanishedCollection`, `kotlinx.coroutines.flow.first`.
+Add the needed imports: `CollectionKind`, `CollectionMember`, `planCollectionSync`, `SyncPlan`, `VanishedCollection`, `kotlinx.coroutines.flow.first`.
 
-- [ ] **Step 5: `refresh`-Test entfernen**
+- [ ] **Step 5: Remove the `refresh` test**
 
-In `CollectionSyncManagerTest.kt` den/die `refresh`-Test(s) löschen (Szenarien sind in `CollectionSyncPlanTest` abgedeckt).
+In `CollectionSyncManagerTest.kt` delete the `refresh` test(s) (the scenarios are covered in `CollectionSyncPlanTest`).
 
-- [ ] **Step 6: Tests laufen — grün**
+- [ ] **Step 6: Tests run — green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*CollectionSyncManagerTest*"`
-Expected: PASS (inkl. neuem `fullSync`-Test; keine `refresh`-Referenz mehr).
+Expected: PASS (incl. the new `fullSync` test; no more `refresh` references).
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/data/ActiveSource.kt app/src/main/kotlin/com/komgareader/app/data/CollectionSyncManager.kt app/src/test/kotlin/com/komgareader/app/data/CollectionSyncManagerTest.kt domain/src/main/kotlin/com/komgareader/domain/usecase/CollectionSyncPlan.kt domain/src/test/kotlin/com/komgareader/domain/usecase/CollectionSyncPlanTest.kt
-git commit -m "feat(app): CollectionSyncManager.fullSync (bidirektional) + ActiveSource.allCollectionSources; refresh entfernt"
+git commit -m "feat(app): CollectionSyncManager.fullSync (bidirectional) + ActiveSource.allCollectionSources; refresh removed"
 ```
 
 ---
 
-## Task 5: Gating-Funktion + `CollectionsViewModel` verdrahten
+## Task 5: wire the gating function + `CollectionsViewModel`
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/collections/SyncGating.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/collections/SyncGatingTest.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt`
 
-- [ ] **Step 1: Test für die reine Gating-Funktion**
+- [ ] **Step 1: Test for the pure gating function**
 
 Create `app/src/test/kotlin/com/komgareader/app/ui/collections/SyncGatingTest.kt`:
 
@@ -703,21 +703,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SyncGatingTest {
-    @Test fun `EINK erlaubt keinen aggressiven Sync`() {
+    @Test fun `EINK disallows aggressive sync`() {
         assertFalse(aggressiveSyncAllowed("EINK"))
     }
-    @Test fun `SMARTPHONE erlaubt aggressiven Sync`() {
+    @Test fun `SMARTPHONE allows aggressive sync`() {
         assertTrue(aggressiveSyncAllowed("SMARTPHONE"))
     }
 }
 ```
 
-- [ ] **Step 2: Test laufen — fehlschlägt**
+- [ ] **Step 2: Run test — fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*SyncGatingTest*"`
-Expected: Compile-Fehler — `aggressiveSyncAllowed` fehlt.
+Expected: compile error — `aggressiveSyncAllowed` missing.
 
-- [ ] **Step 3: Gating-Funktion**
+- [ ] **Step 3: gating function**
 
 Create `app/src/main/kotlin/com/komgareader/app/ui/collections/SyncGating.kt`:
 
@@ -725,24 +725,24 @@ Create `app/src/main/kotlin/com/komgareader/app/ui/collections/SyncGating.kt`:
 package com.komgareader.app.ui.collections
 
 /**
- * Darf bei jedem Tab-Öffnen voll gesynct werden? Nur auf bewegungs-/akku-unkritischen Geräten
- * (LCD/Smartphone). Auf E-Ink läuft der Voll-Sync nur an Server-Connect/App-Start und manuell.
- * Bewusst keine binäre `isEink`-Zementierung: leitet aus dem Display-Mode ab, künftig aus
+ * May a full sync happen on every tab open? Only on motion/battery-un critical devices
+ * (LCD/smartphone). On E-ink the full sync runs only on server connect/app start and manually.
+ * Deliberately no binary `isEink` cementing: derives from the display mode, later from
  * DisplayBehavior.allowsMotion.
  */
 fun aggressiveSyncAllowed(displayMode: String): Boolean = displayMode != "EINK"
 ```
 
-- [ ] **Step 4: Test laufen — grün**
+- [ ] **Step 4: Run test — green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "*SyncGatingTest*"`
 Expected: PASS (2 Tests).
 
-- [ ] **Step 5: `CollectionsViewModel` — fullSync, vanished-Flow, Trigger, syncNow umstellen**
+- [ ] **Step 5: `CollectionsViewModel` — fullSync, vanished-Flow, Trigger, syncNow switch over**
 
 In `app/.../ui/collections/CollectionsViewModel.kt`:
 
-Imports ergänzen:
+Add imports:
 ```kotlin
 import com.komgareader.domain.usecase.VanishedCollection
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -750,7 +750,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 ```
 
-Felder + Init (nach `viewMode`):
+Fields + init (after `viewMode`):
 ```kotlin
 private val _vanished = MutableStateFlow<List<VanishedCollection>>(emptyList())
 val vanished: StateFlow<List<VanishedCollection>> = _vanished.asStateFlow()
@@ -758,18 +758,18 @@ val vanished: StateFlow<List<VanishedCollection>> = _vanished.asStateFlow()
 private var autoSyncedOnce = false
 
 init {
-    // App-Start / Server-Connect: einmal pro VM-Leben voll synchronisieren (push + pull).
+    // App start / server connect: fully synchronize once per VM lifetime (push + pull).
     syncOnceOnEnter()
 }
 
-/** Einmaliger Auto-Sync beim ersten Sichtbarwerden (Recompositions lösen keinen Sturm aus). */
+/** One-time auto-sync on first becoming visible (recompositions do not cause a storm). */
 fun syncOnceOnEnter() {
     if (autoSyncedOnce) return
     autoSyncedOnce = true
     fullSync()
 }
 
-/** Tab-Öffnen: nur auf Nicht-E-Ink zusätzlich voll synchronisieren (Akku-Schonung auf E-Ink). */
+/** Tab open: on non-E-ink additionally fully synchronize (battery saving on E-ink). */
 fun syncOnTabOpen() = viewModelScope.launch {
     if (aggressiveSyncAllowed(settings.displayMode.first())) fullSync()
 }
@@ -778,25 +778,25 @@ private fun fullSync() = viewModelScope.launch {
     _vanished.value = sync.fullSync()
 }
 
-/** „Hier auch löschen": lokal entfernen (Server-Stand bleibt wie er ist — Sammlung ist dort weg). */
+/** "Delete here too": remove locally (server state stays as is — the collection is gone there). */
 fun confirmVanishedDelete(ids: List<Long>) = viewModelScope.launch {
     ids.forEach { repo.delete(it) }
     _vanished.value = emptyList()
 }
 
-/** „Hier behalten": Modal schließen; Sammlung bleibt, nächster Push legt sie am Server neu an. */
+/** "Keep here": close the modal; the collection stays, the next push re-creates it on the server. */
 fun dismissVanished() { _vanished.value = emptyList() }
 ```
 
-`syncNow` auf bidirektional umstellen (Kommentar ersetzen):
+Switch `syncNow` to bidirectional (replace the comment):
 ```kotlin
-// Nutzer-initiiertes „jetzt synchronisieren" = voller bidirektionaler Sync (push + pull).
+// User-initiated "sync now" = full bidirectional sync (push + pull).
 fun syncNow(id: Long) = viewModelScope.launch {
     _vanished.value = sync.fullSync()
 }
 ```
 
-> `id` bleibt in der Signatur (Call-Sites unverändert), wird aber nicht mehr gebraucht — der Voll-Sync deckt alle Sammlungen ab. Falls der Compiler über den ungenutzten Parameter warnt: `@Suppress("UNUSED_PARAMETER")` ist hier **nicht** nötig (Kotlin warnt bei Funktionsparametern nicht als Fehler); Signatur bewusst stabil halten.
+> `id` stays in the signature (call sites unchanged) but is no longer needed — the full sync covers all collections. If the compiler warns about the unused parameter: `@Suppress("UNUSED_PARAMETER")` is **not** needed here (Kotlin does not error on function parameters); keep the signature deliberately stable.
 
 - [ ] **Step 6: Build + Tests**
 
@@ -807,40 +807,40 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/collections/SyncGating.kt app/src/test/kotlin/com/komgareader/app/ui/collections/SyncGatingTest.kt app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsViewModel.kt
-git commit -m "feat(collections): VM bidirektionaler fullSync + geräteklassen-gegateter Trigger + vanished-Flow"
+git commit -m "feat(collections): VM bidirectional fullSync + device-class-gated trigger + vanished flow"
 ```
 
 ---
 
-## Task 6: Vanished-`EinkModal` + Auto-Sync-Trigger im Screen + i18n
+## Task 6: Vanished-`EinkModal` + Auto-sync trigger in the Screen + i18n
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsScreen.kt`
 
-- [ ] **Step 1: i18n-Strings ergänzen (de + en)**
+- [ ] **Step 1: Add i18n strings (de + en)**
 
-In `app/.../i18n/Strings.kt` im Strings-Interface/-Datenklasse die Keys ergänzen und in **beiden** Sprach-Implementierungen füllen (dem bestehenden Muster der Datei folgen — echte Umlaute):
+In `app/.../i18n/Strings.kt` add the keys in the Strings interface/data class and fill them in **both** language implementations (follow the file's existing pattern — real umlaut characters):
 
 Keys:
 ```kotlin
-val collectionVanishedTitle: String        // DE: "Am Server gelöscht"            EN: "Deleted on server"
-val collectionVanishedBody: String         // DE: "Diese Sammlungen sind am Server nicht mehr vorhanden. Hier auch löschen?"  EN: "These collections no longer exist on the server. Delete them here too?"
-val collectionVanishedDeleteHere: String   // DE: "Hier auch löschen"             EN: "Delete here too"
-val collectionVanishedKeepHere: String     // DE: "Hier behalten"                 EN: "Keep here"
+val collectionVanishedTitle: String        // DE: "Deleted on server"            EN: "Deleted on server"
+val collectionVanishedBody: String         // DE: "These collections no longer exist on the server. Delete them here too?"  EN: "These collections no longer exist on the server. Delete them here too?"
+val collectionVanishedDeleteHere: String   // DE: "Delete here too"             EN: "Delete here too"
+val collectionVanishedKeepHere: String     // DE: "Keep here"                 EN: "Keep here"
 ```
 
-- [ ] **Step 2: Auto-Sync beim Betreten + Vanished-Modal im Screen**
+- [ ] **Step 2: Auto-sync on entry + vanished modal in the screen**
 
 In `app/.../ui/collections/CollectionsScreen.kt`:
 
-Auto-Sync beim Sichtbarwerden — am Anfang des Screen-Composables (nach VM-Bezug):
+Auto-sync on becoming visible — at the start of the screen composable (after obtaining the VM):
 ```kotlin
 LaunchedEffect(Unit) { viewModel.syncOnceOnEnter() }
 ```
-(`syncOnceOnEnter` ist idempotent; zusätzlich kann `viewModel.syncOnTabOpen()` an die Tab-Auswahl in `HomeScreen` gehängt werden — optionaler Schritt, siehe Task 6a.)
+(`syncOnceOnEnter` is idempotent; additionally `viewModel.syncOnTabOpen()` can be hooked to the tab selection in `HomeScreen` — optional step, see Task 6a.)
 
-Vanished-Modal — neben die bestehenden Dialoge (z. B. nach dem `deleting`-Block, vor `syncInfoFor`):
+Vanished modal — next to the existing dialogs (e.g. after the `deleting` block, before `syncInfoFor`):
 ```kotlin
 val vanished by viewModel.vanished.collectAsState()
 if (vanished.isNotEmpty()) {
@@ -859,69 +859,69 @@ if (vanished.isNotEmpty()) {
 }
 ```
 
-Imports sicherstellen: `androidx.compose.runtime.collectAsState`, `androidx.compose.runtime.getValue`, `androidx.compose.runtime.LaunchedEffect`, `com.komgareader.app.ui.components.EinkModal` (bereits genutzt).
+ensure the imports: `androidx.compose.runtime.collectAsState`, `androidx.compose.runtime.getValue`, `androidx.compose.runtime.LaunchedEffect`, `com.komgareader.app.ui.components.EinkModal` (already in use).
 
 - [ ] **Step 3: Build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. (i18n hat Compile-Zeit-Parität — fehlt ein Key in einer Sprache, bricht der Build hier.)
+Expected: BUILD SUCCESSFUL. (i18n has compile-time parity — a key missing in one language breaks the build here.)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt app/src/main/kotlin/com/komgareader/app/ui/collections/CollectionsScreen.kt
-git commit -m "feat(collections): Vanished-Bestätigungs-Modal (EinkModal) + Auto-Sync beim Öffnen + i18n"
+git commit -m "feat(collections): vanished confirmation modal (EinkModal) + auto-sync on open + i18n"
 ```
 
-### Task 6a (optional, nur LCD-Politur): Tab-Open-Sync verdrahten
+### Task 6a (optional, LCD polish only): wire tab-open sync
 
 **Files:** Modify `app/src/main/kotlin/com/komgareader/app/ui/home/HomeScreen.kt:~261`
 
-- [ ] An der Stelle, wo der Collections-Tab ausgewählt wird, zusätzlich `collectionsVm.syncOnTabOpen()` aufrufen (in einem `LaunchedEffect(selectedTab)`-Block, der nur beim Wechsel **auf** den Collections-Tab feuert). Auf E-Ink ist das durch `aggressiveSyncAllowed` ein No-Op. Build: `./gradlew :app:compileDebugKotlin`. Commit: `feat(collections): Tab-Open-Sync auf LCD verdrahtet`.
+- [ ] At the spot where the Collections tab is selected, additionally call `collectionsVm.syncOnTabOpen()` (in a `LaunchedEffect(selectedTab)` block that only fires when switching **to** the Collections tab). On E-ink this is a no-op via `aggressiveSyncAllowed`. Build: `./gradlew :app:compileDebugKotlin`. Commit: `feat(collections): tab-open sync wired on LCD`.
 
 ---
 
-## Task 7: Verifikation (Build, Lint, E2E gegen lokale Test-Komga)
+## Task 7: Verification (build, lint, E2E against local test Komga)
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
-- [ ] **Step 1: Voller Build + alle Unit-Tests**
+- [ ] **Step 1: Full build + all unit tests**
 
 Run: `./gradlew :domain:test :source-komga:testDebugUnitTest :data:testDebugUnitTest :app:testDebugUnitTest`
-Expected: BUILD SUCCESSFUL, alle grün.
+Expected: BUILD SUCCESSFUL, all green.
 
-- [ ] **Step 2: Pre-commit/Lint (falls konfiguriert)**
+- [ ] **Step 2: Pre-commit/Lint (if configured)**
 
-Run: `./gradlew ktlintCheck detekt` (oder die im Projekt etablierten Tasks; sonst überspringen).
-Expected: keine Verstöße.
+Run: `./gradlew ktlintCheck detekt` (or the project's established tasks; otherwise skip).
+Expected: no violations.
 
-- [ ] **Step 3: E2E gegen lokale Test-Komga (siehe `local-test-komga` Memory)**
+- [ ] **Step 3: E2E against the local test Komga (see `local-test-komga` memory)**
 
-Manuell/Skript gegen die Docker-Komga:
-1. **Discovery:** Am Server `POST /api/v1/collections` eine Sammlung anlegen, die lokal nicht existiert. App (frisch) öffnen → Collections-Tab → Sammlung erscheint lokal. **Beweis:** Screenshot.
-2. **Push:** Lokal ein Werk zu einer Sammlung adden → `GET /api/v1/collections/{id}` zeigt das neue `seriesIds`-Mitglied.
-3. **Pull/LWW:** Am Server die Sammlung ändern (Mitglied entfernen/hinzufügen), `lastModifiedDate` wird neuer → in der App „Sync" → lokale Mitgliederliste übernimmt den Server-Stand.
-4. **Vanish:** Am Server die Sammlung löschen → in der App „Sync" → `EinkModal` listet sie → „Hier behalten" lässt sie lokal, „Hier auch löschen" entfernt sie.
+Manually/scripted against the Docker Komga:
+1. **Discovery:** on the server, create a collection via `POST /api/v1/collections` that does not exist locally. Open the app (fresh) → Collections tab → the collection appears locally. **Proof:** screenshot.
+2. **Push:** locally add a work to a collection → `GET /api/v1/collections/{id}` shows the new `seriesIds` member.
+3. **Pull/LWW:** change the collection on the server (remove/add a member), `lastModifiedDate` becomes newer → in the app "Sync" → the local member list takes over the server state.
+4. **Vanish:** delete the collection on the server → in the app "Sync" → `EinkModal` lists it → "Keep here" leaves it local, "Delete here too" removes it.
 
-- [ ] **Step 4: Emulator-Verifikation `eink_test` (1264×1680@300)**
+- [ ] **Step 4: Emulator verification `eink_test` (1264×1680@300)**
 
-App auf dem AVD starten, Schritte 1 + 4 visuell prüfen (Modal entspricht E-Ink-Designsprache: flach, Border, `AppIcons`, keine Animation).
+Start the app on the AVD, visually check steps 1 + 4 (modal matches the E-ink design language: flat, border, `AppIcons`, no animation).
 
-- [ ] **Step 5: Doku nachziehen (docs-match-code)**
+- [ ] **Step 5: Update docs (docs-match-code)**
 
-`.claude/rules/architecture-seams.md` (Naht A): vermerken, dass `RemoteCollection` jetzt `updatedAt` (UTC) trägt und Collections **bidirektional** (push+pull, LWW, Discovery, Vanish-Modal) synchronisieren. Im selben Commit wie der Feature-Abschluss.
+.claude/rules/architecture-seams.md` (seam A): note that `RemoteCollection` now carries `updatedAt` (UTC) and collections **synchronize bidirectionally** (push+pull, LWW, discovery, vanish modal). In the same commit as the feature completion.
 
 ```bash
 git add .claude/rules/architecture-seams.md
-git commit -m "docs(rules): Naht A — RemoteCollection.updatedAt + bidirektionaler Collections-Sync"
+git commit -m "docs(rules): seam A — RemoteCollection.updatedAt + bidirectional collections sync"
 ```
 
 ---
 
-## Self-Review-Notizen (Plan ↔ Spec)
+## Self-review notes (plan ↔ spec)
 
-- **Spec-Abdeckung:** Naht-Erweiterung (T1), Domain-Link (T2), Planner inkl. aller fünf Pfade (T3), `fullSync`-Shell + Discovery/Pull/Push-Ausführung (T4), Geräteklassen-Gating + Trigger + vanished-Flow (T5), Modal + i18n (T6), E2E (T7). Alle Spec-Abschnitte haben einen Task.
-- **`serverUpdatedAt`:** Verbindliche Entscheidung in T4-Step4 — `PullOverwrite` trägt `serverUpdatedAt`; T3 ist entsprechend zu implementieren (Feld + Planer gibt `match.updatedAt` mit). Der `pullOverwrite`-Test in T3 prüft das Feld mit.
-- **Bekannte Grenze (Uhr-Drift):** dokumentiert in der Spec; LWW-Code vergleicht UTC-Millis — keine Zonen-Arithmetik. Kein offener Task.
-- **Titel beim Discovery:** Mitglieder einer entdeckten Sammlung tragen vorerst `remoteId` als Titel (RemoteCollection liefert keine Titel). Bewusst, YAGNI — Cover/Titel werden beim Browsen über `sourceId`+`remoteId` aufgelöst.
+- **Spec coverage:** seam extension (T1), domain link (T2), planner incl. all five paths (T3), `fullSync` shell + discovery/pull/push execution (T4), device-class gating + triggers + vanished flow (T5), modal + i18n (T6), E2E (T7). Every spec section has a task.
+- **`serverUpdatedAt`:** binding decision in T4 step 4 — `PullOverwrite` carries `serverUpdatedAt`; T3 is to be implemented accordingly (field + planner passes `match.updatedAt`). The `pullOverwrite` test in T3 checks the field as well.
+- **Known limitation (clock drift):** documented in the spec; the LWW code compares UTC millis — no zone arithmetic. No open task.
+- **Title on discovery:** members of a discovered collection temporarily carry `remoteId` as the title (RemoteCollection provides no titles). Deliberate, YAGNI — cover/title are resolved via `sourceId`+`remoteId` when browsing.
 </content>

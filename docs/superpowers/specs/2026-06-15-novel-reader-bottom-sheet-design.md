@@ -1,4 +1,4 @@
-# Novel Reader Bottom-Sheet for Typography + TOC — Design
+# Novel Reader bottom sheet for Typography + TOC — Design
 
 **Date:** 2026-06-15
 **Status:** Design approved, ready for implementation plan
@@ -23,7 +23,7 @@ by a bottom gesture and a bottom bar instead of a top-bar icon + centered modal.
 
 - **Scope:** only Typography + TOC move into the sheet. Search + Bookmarks (+ bookmark-mode toggle)
   keep their top-bar icons and current modals.
-- **Structure:** the sheet has two tabs `[Typografie | TOC]`. Swipe-from-bottom opens the
+- **Structure:** the sheet has two tabs `[typography | TOC]`. Swipe-from-bottom opens the
   **last-used** tab.
 - **Top icons:** the TOC + Typography icons are **removed** from the top chrome bar (the bottom
   entry replaces them). Search + bookmark-mode + bookmark-list icons remain.
@@ -89,9 +89,9 @@ E-Ink. New file `ReaderBottomSheet.kt` holds the host renderer composables
 New `NovelSettingsSheet.kt`: a stateless composable taking the current `ReflowConfig`, the
 typography callbacks, the chapter list, `onChapterSelected`, fonts/files, and a
 `selectedTab: NovelSheetTab` + `onTabChange`. Renders a flat two-segment tab row
-(`[Typografie | TOC]`, E-Ink flat selectable, host-enforced look) and below it the active tab:
+(`[typography | TOC]`, E-Ink flat selectable, host-enforced look) and below it the active tab:
 
-- **Typografie** → the existing shared `NovelTypographyControls(...)` (unchanged; same callbacks
+- **typography** → the existing shared `NovelTypographyControls(...)` (unchanged; same callbacks
   as `NovelTypoPanel` passes today).
 - **TOC** → a new extracted `NovelTocList(chapters, onChapterSelected)` composable. The current
   TOC body (group/parent/child rows + `groupChapters`, `NovelTocPanel.kt:77-162`) is extracted from
@@ -125,7 +125,7 @@ typography callbacks, the chapter list, `onChapterSelected`, fonts/files, and a
 - **Modify** `app/.../ui/reader/NovelTocPanel.kt` — extract `NovelTocList` (+ make the row composables reachable); delete the `NovelTocPanel` modal (no longer used).
 - **Delete** `app/.../ui/reader/NovelTypoPanel.kt` — replaced by the sheet's Typography tab (its body was just `EinkInfoDialog` + `NovelTypographyControls`, which the sheet uses directly).
 - **Modify** `app/.../ui/reader/NovelReaderScreen.kt` — flags/actions/wiring per above.
-- **Add** i18n key `novelSettings` (peek-bar label) — DE „Einstellungen" / EN "Settings". Add it in all four places: the `Strings` interface, `GermanStrings`, `EnglishStrings`, **and** `MapBackedStrings` (get-with-fallback, like the other novel keys). Reuse existing `novelTypography`/`novelToc` for the tab labels.
+- **Add** i18n key `novelSettings` (peek-bar label) — DE "settings" / EN "Settings". Add it in all four places: the `Strings` interface, `GermanStrings`, `EnglishStrings`, **and** `MapBackedStrings` (get-with-fallback, like the other novel keys). Reuse existing `novelTypography`/`novelToc` for the tab labels.
 - **Create** `app/src/debug/.../ui/reader/ReaderBottomSheetPreview.kt` — swap/preview proof (collapsed peek + expanded), debug-only.
 
 ## E-Ink design compliance
@@ -147,7 +147,7 @@ typography callbacks, the chapter list, `onChapterSelected`, fonts/files, and a
   value and see live re-layout; jump to a TOC chapter; close via scrim tap / back / down-drag;
   verify full width and E-Ink instant (no slide) vs phone slide. Verify search/bookmark modals
   unaffected and that page taps still work while the swipe strip is present.
-- **Boox:** the real bottom-edge swipe + E-Ink instant behavior is device-bound (note as Soll if
+- **Boox:** the real bottom-edge swipe + E-Ink instant behavior is device-bound (note as target if
   only emulator-verified).
 
 ## Docs to update (same commit as code, per `docs-match-code`)

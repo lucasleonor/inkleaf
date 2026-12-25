@@ -1,41 +1,41 @@
-# Region-Slot R4: `overlay` (Reader-Chrome-Menüleiste) — Design-Spec
+# Region slot R4: `overlay` (reader chrome menu bar) — Design spec
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Sub-Projekt R4** der
-Roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
+**As of:** 2026-06-12 · **Status:** Design (not yet built) · **Sub-project R4** of the
+roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
 
-> **Self-contained:** Frische Session ohne Gesprächskontext kann das umsetzen. Vor dem Bauen lesen:
-> `komga-plugins`-Skill (Capability-Rezept, Säule 3), `architecture-seams.md` (UI-Slot-Naht **+** Naht B/
-> `Viewer`-Vertrag), `animation-gating.md` + `eink-design-language.md` (Overlay ist E-Ink-kritisch).
-> **Direktes Vorbild:** die schon gebauten Regionen **tiles** (R3, `git show 93f631a`) + **settings** (R2)
-> in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. R4 ist dasselbe Muster für die
-> sechste und **letzte** Region-Slot — mit **einem Compose-Knackpunkt** (BoxScope-Receiver, §5.2).
+> **Self-contained:** a fresh session without conversation context can implement this. Before building, read:
+> `komga-plugins` skill (capability recipe, pillar 3), `architecture-seams.md` (UI slot seam **+** seam B/
+> `Viewer` contract), `animation-gating.md` + `eink-design-language.md` (overlay is E-Ink-critical).
+> **Direct model:** the already-built regions **tiles** (R3, `git show 93f631a`) + **settings** (R2)
+> in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. R4 is the same pattern for the
+> sixth and **last** region slot — with **one Compose gotcha** (BoxScope receiver, §5.2).
 
-## 1. Ziel
+## 1. Goal
 
-Die **togglebare Reader-Chrome-Menüleiste** (`ReaderChromeOverlay` — die oben schwebende Leiste mit
-Zurück · Titel · reader-spezifische Aktionen · Home · Einstellungen) hinter eine benannte, adressierbare
-**`overlay`-Region** legen. Ein UI-Pack kann diese Leiste anders rendern (anderes Layout, Burger-Menü,
-andere Anordnung der Shortcuts), ohne dass die Reader oder das `ReaderScaffold`-Gerüst sich ändern.
-Sechste Region nach **header · homeHeader · dialog · settings · tiles** — die letzte der Region-Slot-Reihe.
+Put the **toggleable reader chrome menu bar** (`ReaderChromeOverlay` — the floating bar at the top with
+back · title · reader-specific actions · home · settings) behind a named, addressable
+**`overlay` region**. A UI pack can render this bar differently (different layout, burger menu,
+different shortcut arrangement) without the readers or the `ReaderScaffold` skeleton changing.
+Sixth region after **header · homeHeader · dialog · settings · tiles** — the last of the region-slot series.
 
-## 2. Der Schnitt — die Chrome-Menüleiste, nicht das ganze Scaffold
+## 2. The cut — the chrome menu bar, not the whole scaffold
 
-**R4 slot-ifiziert genau die Top-Chrome-Menüleiste (`ReaderChromeOverlay`).** Bewusst die **schmale
-Variante** — konsistent mit den Vorgänger-Regionen (je *eine* Komponente) und als erster, isolierter
-Schritt Richtung C1 (》Reader-Chrome modular《), das später das **ganze** Gerüst + Tap-Zonen + Footer
-deklarativ macht.
+**R4 slot-ifies exactly the top chrome menu bar (`ReaderChromeOverlay`).** Deliberately the **narrow
+variant** — consistent with the predecessor regions (one component each) and as a first, isolated
+step toward C1 (》modular reader chrome《), which later makes the **whole** skeleton + tap zones + footer
+declarative.
 
-- **R4 (jetzt):** die togglebare Top-Menüleiste = `overlay`-Region.
-- **NICHT in R4 (→ C1):** die Tap-Zonen (`tapModifier`, Drittel-Navigation), der Status-Fuß
-  (`ReaderStatusBar`/`footer`-Lambda, reader-spezifisch), die `persistentBars` (Roman-Leisten), die
-  Tap-Zonen-Hints, der Start-Hinweis. Diese bleiben im `ReaderScaffold` host-kontrolliert.
-- **Reader-Engines + `Viewer`-Naht unberührt:** `chrome.chromeVisible`/`toggleChrome`/`navigateTo`/
-  `refreshScheduler` (Naht B) bleiben exakt wie sie sind. Der Slot betrifft nur das *Aussehen* der Leiste.
+- **R4 (now):** the toggleable top menu bar = `overlay` region.
+- **NOT in R4 (→ C1):** the tap zones (`tapModifier`, third-based navigation), the status footer
+  (`ReaderStatusBar`/`footer` lambda, reader-specific), the `persistentBars` (novel bars), the
+  tap-zone hints, the start hint. These stay host-controlled in the `ReaderScaffold`.
+- **Reader engines + `Viewer` seam untouched:** `chrome.chromeVisible`/`toggleChrome`/`navigateTo`/
+  `refreshScheduler` (seam B) stay exactly as they are. The slot only affects the *appearance* of the bar.
 
-## 3. Ausgangslage (Ist, verifiziert)
+## 3. Starting point (current, verified)
 
-- **`app/.../ui/reader/ReaderChrome.kt`** — `ReaderChromeOverlay` (Z. 64-113) ist eine
-  **`BoxScope`-Extension-Composable**:
+- **`app/.../ui/reader/ReaderChrome.kt`** — `ReaderChromeOverlay` (lines 64-113) is a
+  **`BoxScope` extension composable**:
   ```kotlin
   @Composable
   fun BoxScope.ReaderChromeOverlay(
@@ -48,36 +48,36 @@ deklarativ macht.
   ) {
       if (!visible) return
       // Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(readerOverlayScrim(Black,0.45f))
-      //     .displayCutoutPadding().padding(12,10)) { Back · Titel(weight 1f) · actions() · Home · Settings }
+      //     .displayCutoutPadding().padding(12,10)) { Back · Title(weight 1f) · actions() · Home · Settings }
   }
   ```
-  Sie richtet sich per `Modifier.align(Alignment.TopCenter)` **im Eltern-`Box`** aus → daher die
-  `BoxScope`-Bindung. Hintergrund über `readerOverlayScrim(Color.Black, 0.45f)` (E-Ink deckend,
-  Smartphone halbtransparent — **host-erzwungene E-Ink-Invariante, bleibt**). Die Shortcuts Home+Settings
-  liegen hier an *einer* Stelle (kein Reader baut sie selbst).
-  - **`readerOverlayScrim`** (Z. 50-52), **`ReaderStatusBar`** (Z. 122-135) und die übrigen Helfer in der
-    Datei bleiben **unangetastet**.
-- **`app/.../ui/reader/ReaderScaffold.kt`** — `ReaderScaffold(...)` (Z. 39-113) ruft im äußeren
-  `Box(modifier.fillMaxSize().background(...))` (BoxScope) u. a.:
+  It positions itself via `Modifier.align(Alignment.TopCenter)` **in the parent `Box`** → hence the
+  `BoxScope` binding. Background via `readerOverlayScrim(Color.Black, 0.45f)` (opaque on E-Ink,
+  half-transparent on smartphone — **host-enforced E-Ink invariant, stays**). The Home+Settings
+  shortcuts live here in *one* place (no reader builds its own).
+  - **`readerOverlayScrim`** (lines 50-52), **`ReaderStatusBar`** (lines 122-135) and the other helpers in the
+    file stay **untouched**.
+- **`app/.../ui/reader/ReaderScaffold.kt`** — `ReaderScaffold(...)` (lines 39-113) calls, inside the outer
+  `Box(modifier.fillMaxSize().background(...))` (BoxScope), among others:
   ```kotlin
   ReaderChromeOverlay(visible = chromeVisible, title = title, onBack = onBack, onHome = onHome,
                       onSettings = onSettings, actions = actions)
   ```
-  `chromeVisible` kommt aus `chrome.chromeVisible.collectAsState()`. Alle 5 Reader-Screens bauen auf
-  `ReaderScaffold` (zentralisiert, keine Parallel-Linien). **Dies ist die einzige Call-Site von
-  `ReaderChromeOverlay`** (per `grep` verifizieren).
-- **`UiSlots.kt`** — trägt header+homeHeader+dialog+settings+tiles; importiert bereits aus `ui.home`,
-  `ui.settings`, `ui.components` → Import aus `ui.reader` ist regulär.
-- **`SlotFallbackTest.kt`** — pure Resolver-Tests (`assertSame`), je 2 pro Region, **echte Umlaute**.
+  `chromeVisible` comes from `chrome.chromeVisible.collectAsState()`. All 5 reader screens build on
+  `ReaderScaffold` (centralized, no parallel lines). **This is the only call site of
+  `ReaderChromeOverlay`** (verify via `grep`).
+- **`UiSlots.kt`** — carries header+homeHeader+dialog+settings+tiles; already imports from `ui.home`,
+  `ui.settings`, `ui.components` → import from `ui.reader` is regular.
+- **`SlotFallbackTest.kt`** — pure resolver tests (`assertSame`), 2 per region, **real umlauts**.
 
 ## 4. Design
 
-### 4.1 Capability-Surface `ReaderOverlayState` (in `ReaderChrome.kt`)
+### 4.1 Capability surface `ReaderOverlayState` (in `ReaderChrome.kt`)
 
 ```kotlin
-/** Capability-Surface der Reader-Chrome-Menüleiste: Titel + Navigations-/Shortcut-Callbacks + die
- *  reader-spezifischen Aktionen. Ein [OverlaySlot]-Pack arrangiert daraus die Leiste. Sichtbarkeit
- *  (chromeVisible) + E-Ink-Scrim sind host-erzwungen, nicht Teil hiervon. */
+/** Capability surface of the reader chrome menu bar: title + navigation/shortcut callbacks + the
+ *  reader-specific actions. An [OverlaySlot] pack arranges the bar from this. Visibility
+ *  (chromeVisible) + the E-Ink scrim are host-enforced, not part of this. */
 data class ReaderOverlayState(
     val title: String,
     val onBack: () -> Unit,
@@ -87,55 +87,55 @@ data class ReaderOverlayState(
 )
 ```
 
-> **Kein `visible` in der Surface:** die Sichtbarkeit gehört dem Host (`ReaderScaffold` rendert die Leiste
-> nur bei `chromeVisible` — s. §5.3), genau wie der Footer schon heute host-gegated ist. Das hält die
-> Surface sauber und konsistent mit settings/tiles (kein Layout-/Zustands-Flag in der Surface).
+> **No `visible` in the surface:** visibility belongs to the host (`ReaderScaffold` renders the bar
+> only when `chromeVisible` — see §5.3), just like the footer is already host-gated today. That keeps the
+> surface clean and consistent with settings/tiles (no layout/state flag in the surface).
 
-### 4.2 `DefaultReaderOverlay` — der verbatim extrahierte Onyx-Renderer (in `ReaderChrome.kt`)
+### 4.2 `DefaultReaderOverlay` — the verbatim-extracted Onyx renderer (in `ReaderChrome.kt`)
 
 ```kotlin
 @Composable
 fun BoxScope.DefaultReaderOverlay(state: ReaderOverlayState) { … }
 ```
-Body = der **verbatim** aus dem heutigen `ReaderChromeOverlay` extrahierte `Row`-Block (liest `state.title`/
-`state.onBack`/…/`state.actions`), **ohne** den `visible`-Parameter und **ohne** das `if (!visible) return`
-(die Sichtbarkeit gatet jetzt der Host). Bleibt eine **`BoxScope`-Extension** (wegen
-`Modifier.align(Alignment.TopCenter)`). `readerOverlayScrim`/`displayCutoutPadding`/Padding/Shortcuts
-unverändert.
+Body = the **verbatim** `Row` block extracted from today's `ReaderChromeOverlay` (reads `state.title`/
+`state.onBack`/…/`state.actions`), **without** the `visible` parameter and **without** the `if (!visible) return`
+(visibility is now gated by the host). Stays a **`BoxScope` extension** (because of
+`Modifier.align(Alignment.TopCenter)`). `readerOverlayScrim`/`displayCutoutPadding`/padding/shortcuts
+unchanged.
 
-> **`ReaderChromeOverlay` entfällt** und wird durch `DefaultReaderOverlay` ersetzt — es gibt nur die eine
-> Call-Site (Scaffold), die auf den Slot umgestellt wird.
+> **`ReaderChromeOverlay` is dropped** and replaced by `DefaultReaderOverlay` — there is only the one
+> call site (scaffold), which is switched to the slot.
 
-### 4.3 Slot-Vertrag in `UiSlots.kt` (additiv)
+### 4.3 Slot contract in `UiSlots.kt` (additive)
 
 ```kotlin
-/** Vertrag der Reader-Chrome-Menüleiste. BoxScope-Extension, weil die Leiste sich im Reader-Box per
- *  align(TopCenter) positioniert. Ein Pack rendert die Leiste aus [ReaderOverlayState]. */
+/** Contract of the reader chrome menu bar. BoxScope extension, because the bar positions itself
+ *  via align(TopCenter) in the reader Box. A pack renders the bar from [ReaderOverlayState]. */
 typealias OverlaySlot = @Composable BoxScope.(state: ReaderOverlayState) -> Unit
 ```
 - `UiSlotPack(header, homeHeader, dialog, settings, tiles, overlay: OverlaySlot? = null)`
 - `ResolvedSlots(header, homeHeader, dialog, settings, tiles, overlay: OverlaySlot)`
 - `UiSlots.resolve`: `overlay = pack.overlay ?: DefaultSlots.overlay`
-- `DefaultSlots.overlay: OverlaySlot = { state -> DefaultReaderOverlay(state) }` — der Lambda-Receiver ist
-  `BoxScope`, daher ruft `DefaultReaderOverlay(state)` die BoxScope-Extension mit implizitem Receiver auf
-  (Imports: `androidx.compose.foundation.layout.BoxScope`, `ReaderOverlayState`, `DefaultReaderOverlay`).
-- Klassen-KDoc oben auf „header + homeHeader + dialog + settings + tiles + overlay = **alle sechs**
-  Region-Slots gebaut" nachziehen (die konzeptionelle Liste war header·overlay·tiles·nav·settings·dialog;
-  `nav` blieb außen vor / ist Teil des Shell-Packs — das im KDoc klarstellen, nicht als offen behaupten,
-  was woanders gelöst ist).
+- `DefaultSlots.overlay: OverlaySlot = { state -> DefaultReaderOverlay(state) }` — the lambda receiver is
+  `BoxScope`, so `DefaultReaderOverlay(state)` calls the BoxScope extension with the implicit receiver
+  (imports: `androidx.compose.foundation.layout.BoxScope`, `ReaderOverlayState`, `DefaultReaderOverlay`).
+- Update the class KDoc at the top to "header + homeHeader + dialog + settings + tiles + overlay = **all six**
+  region slots built" (the conceptual list was header·overlay·tiles·nav·settings·dialog;
+  `nav` stayed out / is part of the shell pack — state that clearly in the KDoc, do not claim as open
+  what is solved elsewhere).
 
-### 4.4 E-Ink-Invarianten (host-erzwungen)
+### 4.4 E-Ink invariants (host-enforced)
 
-`readerOverlayScrim` (E-Ink deckend / Smartphone halbtransparent) + die Tatsache, dass die Leiste **keine
-eigene Animation** trägt (sie erscheint/verschwindet instant mit `chromeVisible` — Animation-Gating liegt
-im Scaffold/`AnimatedVisibility`-Pfaden, nicht in der Leiste) bleiben **im Default + host-erzwungen**. Der
-Slot liefert nur Struktur/Anordnung. Ein Pack kann die Bewegungs-/Scrim-Policy nicht umgehen.
+`readerOverlayScrim` (opaque on E-Ink / half-transparent on smartphone) + the fact that the bar carries **no
+own animation** (it appears/disappears instantly with `chromeVisible` — animation gating lives
+in the scaffold/`AnimatedVisibility` paths, not in the bar) stay **in the default + host-enforced**. The
+slot only provides structure/arrangement. A pack cannot bypass the motion/scrim policy.
 
-## 5. Umbau `ReaderScaffold`
+## 5. Rework `ReaderScaffold`
 
-### 5.1 Call-Site umstellen
-Den `ReaderChromeOverlay(visible = chromeVisible, …)`-Aufruf (Z. 95-102) ersetzen durch eine
-**host-gegatete** Slot-Auflösung im selben `Box` (BoxScope):
+### 5.1 Switch the call site
+Replace the `ReaderChromeOverlay(visible = chromeVisible, …)` call (lines 95-102) with a
+**host-gated** slot resolution in the same `Box` (BoxScope):
 ```kotlin
 if (chromeVisible) {
     LocalResolvedSlots.current.overlay(
@@ -144,64 +144,63 @@ if (chromeVisible) {
     )
 }
 ```
-Import `com.komgareader.app.ui.slots.LocalResolvedSlots` + `ReaderOverlayState` ergänzen.
+Add imports `com.komgareader.app.ui.slots.LocalResolvedSlots` + `ReaderOverlayState`.
 
-### 5.2 ⚠️ BoxScope-Receiver-Knackpunkt
-`overlay` ist `BoxScope.(ReaderOverlayState) -> Unit`. Der Aufruf steht **innerhalb** des Scaffold-`Box {}`
-(dessen Content-Lambda `this: BoxScope` hat), daher ist der nötige `BoxScope`-Receiver als implizites
-`this` vorhanden — `LocalResolvedSlots.current.overlay(state)` sollte direkt kompilieren. **Falls der
-Kotlin-Compiler den impliziten Receiver für den Funktionswert nicht zieht**, explizit machen:
+### 5.2 ⚠️ BoxScope receiver gotcha
+`overlay` is `BoxScope.(ReaderOverlayState) -> Unit`. The call sits **inside** the scaffold `Box {}`
+(whose content lambda has `this: BoxScope`), so the needed `BoxScope` receiver is available as implicit
+`this` — `LocalResolvedSlots.current.overlay(state)` should compile directly. **If the
+Kotlin compiler does not pick up the implicit receiver for the function value**, make it explicit:
 ```kotlin
 val slots = LocalResolvedSlots.current
-with(slots) { this@<BoxLabel>.overlay(state) }   // oder: Box-Content-Receiver via run { }
+with(slots) { this@<BoxLabel>.overlay(state) }   // or: Box content receiver via run { }
 ```
-Per `./gradlew :app:compileDebugKotlin` verifizieren — der Bau ist der Schiedsrichter. **Nicht** das Design
-ändern (Surface/Typealias bleiben), nur die Aufruf-Syntax anpassen, bis es kompiliert.
+Verify via `./gradlew :app:compileDebugKotlin` — the build is the arbiter. **Do not** change the design
+(surface/typealias stay), only adjust the call syntax until it compiles.
 
-### 5.3 Verhalten bleibt gleich
-Vorher: `ReaderChromeOverlay(visible=chromeVisible)` → intern `if(!visible) return`. Nachher:
-`if (chromeVisible) overlay(state)`. **Identisch** — Leiste sichtbar gdw. `chromeVisible`. Footer/Hints/
-Tap-Zonen unverändert host-gegated.
+### 5.3 Behavior stays the same
+Before: `ReaderChromeOverlay(visible=chromeVisible)` → internally `if(!visible) return`. After:
+`if (chromeVisible) overlay(state)`. **Identical** — bar visible iff `chromeVisible`. Footer/hints/
+tap zones unchanged, host-gated.
 
-## 6. Swap-Beweis (Debug-Preview, keine Nutzer-Einstellung)
+## 6. Swap proof (debug preview, no user setting)
 
-`app/src/debug/kotlin/com/komgareader/app/ui/reader/OverlaySlotPreview.kt`: ein `AlternativeReaderOverlay`
-(`OverlaySlot`, BoxScope-Extension) mit **anderer Anordnung** — z. B. Titel zentriert, Shortcuts links —
-plus `@Preview`, das `LocalResolvedSlots provides UiSlots.resolve(UiSlotPack(overlay = AlternativeReaderOverlay))`
-in einem `Box { … }` zeigt (BoxScope für die Extension). Fake-`ReaderOverlayState`. Analog
-`TileSlotPreview.kt`/`SettingsSlotPreview.kt` (eine davon als Vorlage lesen). Weggelassene Fähigkeiten im
-KDoc dokumentieren (R1-R3-Lehre).
+`app/src/debug/kotlin/com/komgareader/app/ui/reader/OverlaySlotPreview.kt`: an `AlternativeReaderOverlay`
+(`OverlaySlot`, BoxScope extension) with a **different arrangement** — e.g. title centered, shortcuts on the left —
+plus `@Preview` showing `LocalResolvedSlots provides UiSlots.resolve(UiSlotPack(overlay = AlternativeReaderOverlay))`
+inside a `Box { … }` (BoxScope for the extension). Fake `ReaderOverlayState`. Analogous to
+`TileSlotPreview.kt`/`SettingsSlotPreview.kt` (read one of them as a template). Document omitted capabilities in the
+KDoc (R1-R3 lesson).
 
 ## 7. Tests
 
-- **Pure (`SlotFallbackTest.kt` erweitern):** zwei Tests analog tiles — fehlender `overlay`-Slot fällt auf
-  `DefaultSlots.overlay` zurück (`assertSame`); gelieferter überschreibt. **Echte Umlaute** (`fällt`/
-  `zurück`/`überschreibt`). KDoc-Kopf nachziehen (alle sechs Regionen).
-  > Hinweis: `OverlaySlot`/`DefaultSlots.overlay` sind `BoxScope`-Extension-Funktionswerte — `assertSame`
-  > auf die Referenz funktioniert wie bei den anderen Slots (kein Compose-Aufruf nötig).
-- **E2E (Emulator `eink_test`, 1264×1680, Test-Komga verbunden):** einen Reader öffnen (Serie → Lesen),
-  Mitte tippen → die Chrome-Menüleiste erscheint **unverändert** (schwarze Leiste oben: Zurück · Titel ·
-  Home · Einstellungen). Erneut Mitte tippen → verschwindet. Verhaltens-/pixelgleich zu vorher.
+- **Pure (extend `SlotFallbackTest.kt`):** two tests analogous to tiles — a missing `overlay` slot falls back
+  to `DefaultSlots.overlay` (`assertSame`); a supplied one overrides. Update the KDoc header (all six regions).
+  > Note: `OverlaySlot`/`DefaultSlots.overlay` are `BoxScope` extension function values — `assertSame`
+  > on the reference works like for the other slots (no Compose call needed).
+- **E2E (emulator `eink_test`, 1264×1680, test Komga connected):** open a reader (series → Read),
+  tap center → the chrome menu bar appears **unchanged** (black bar at top: back · title ·
+  home · settings). Tap center again → it disappears. Behavior/pixel-identical to before.
 
-## 8. Akzeptanz
+## 8. Acceptance
 
-- `ReaderChromeOverlay` → `DefaultReaderOverlay(state)` (verbatim, ohne `visible`); `ReaderScaffold` rendert
-  die Leiste über `LocalResolvedSlots.current.overlay(...)`, host-gegated mit `chromeVisible`.
-- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` tragen `overlay` additiv; die fünf
-  bestehenden Regionen unberührt. **Alle sechs Region-Slots damit gebaut.**
-- `readerOverlayScrim`/`ReaderStatusBar`/Tap-Zonen/`persistentBars`/Hints unangetastet. Reader-Engines +
-  `Viewer`-Naht unberührt. Pure Fallback-Tests grün. Swap-Preview kompiliert. E2E pixelgleich.
-- `architecture-seams.md` (UI-Slot-Naht: „sechs/alle Regionen gebaut") + `big-picture-and-goals.md` Roadmap
-  (Region-Slots abgeschlossen, nächstes Sub-Projekt = D1/C1) + Memory-Roadmap im selben Commit nachgezogen.
+- `ReaderChromeOverlay` → `DefaultReaderOverlay(state)` (verbatim, without `visible`); `ReaderScaffold` renders
+  the bar via `LocalResolvedSlots.current.overlay(...)`, host-gated with `chromeVisible`.
+- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` carry `overlay` additively; the five
+  existing regions untouched. **All six region slots built.**
+- `readerOverlayScrim`/`ReaderStatusBar`/tap zones/`persistentBars`/hints untouched. Reader engines +
+  `Viewer` seam untouched. Pure fallback tests green. Swap preview compiles. E2E pixel-identical.
+- `architecture-seams.md` (UI slot seam: "six/all regions built") + `big-picture-and-goals.md` roadmap
+  (region slots complete, next sub-project = D1/C1) + memory roadmap updated in the same commit.
 
-## 9. Nicht in R4 (YAGNI)
+## 9. Not in R4 (YAGNI)
 
-Kein User-Overlay-Override, kein `ui-api`-Modul. **Keine** Slot-ifizierung von Tap-Zonen, Footer
-(`ReaderStatusBar`), `persistentBars`, Hints — das ist C1 (Reader-Chrome komplett modular, deklarative
-UI-Plugin-Form). Keine Änderung an den Reader-Screens, am `Viewer`-Vertrag oder am `RefreshScheduler`.
+No user overlay override, no `ui-api` module. **No** slot-ification of tap zones, footer
+(`ReaderStatusBar`), `persistentBars`, hints — that is C1 (reader chrome fully modular, declarative
+UI-plugin form). No change to the reader screens, the `Viewer` contract or the `RefreshScheduler`.
 
-## Bezug
+## References
 
-Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI-Slot-Naht + Naht B/
-`Viewer`) · `komga-plugins`-Skill (Capability-Rezept) · `animation-gating.md`/`eink-design-language.md` ·
-Vorbild-Bauten R3 `tiles` (93f631a) + R2 `settings`. Nachfolger: **C1** (Reader-Chrome komplett modular).
+Roadmap `2026-06-12-complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI slot seam + seam B/
+`Viewer`) · `komga-plugins` skill (capability recipe) · `animation-gating.md`/`eink-design-language.md` ·
+model builds R3 `tiles` (93f631a) + R2 `settings`. Successor: **C1** (reader chrome fully modular).

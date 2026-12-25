@@ -18,20 +18,20 @@ class OpdsFeedParserTest {
 </feed>"""
 
     @Test
-    fun `parse liefert zwei Einträge`() {
+    fun `parse returns two entries`() {
         val entries = parser.parse(exampleFeed)
         assertEquals(2, entries.size)
     }
 
     @Test
-    fun `erster Eintrag hat Titel und ID`() {
+    fun `first entry has title and ID`() {
         val entries = parser.parse(exampleFeed)
         assertEquals("Vinland Saga 01", entries[0].title)
         assertEquals("urn:vs:1", entries[0].id)
     }
 
     @Test
-    fun `erster Eintrag hat Cover und Acquisition-Link`() {
+    fun `first entry has cover and acquisition link`() {
         val entries = parser.parse(exampleFeed)
         assertEquals("/cover/1.jpg", entries[0].coverHref)
         assertEquals("/dl/1.cbz", entries[0].acquisitionHref)
@@ -39,7 +39,7 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `zweiter Eintrag hat kein Cover`() {
+    fun `second entry has no cover`() {
         val entries = parser.parse(exampleFeed)
         assertNull(entries[1].coverHref)
         assertEquals("/dl/mb.epub", entries[1].acquisitionHref)
@@ -47,14 +47,14 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `leerer Feed liefert leere Liste`() {
+    fun `empty feed returns an empty list`() {
         val emptyFeed = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>"""
         val entries = parser.parse(emptyFeed)
         assertEquals(0, entries.size)
     }
 
     @Test
-    fun `image-Link als Fallback wenn kein Thumbnail vorhanden`() {
+    fun `image link as fallback when no thumbnail present`() {
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Test</title><id>urn:t:1</id>
@@ -67,7 +67,7 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `parst PSE-Stream-Link mit count und Vorlage`() {
+    fun `parses PSE stream link with count and template`() {
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:pse="http://vaemendis.net/opds-pse/ns">
   <entry><title>Berserk 01</title><id>urn:bk:1</id>
@@ -81,14 +81,14 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `Eintrag ohne PSE hat pseCount und Vorlage null`() {
+    fun `entry without PSE has pseCount and template null`() {
         val entries = parser.parse(exampleFeed)
         assertNull(entries[0].pseCount)
         assertNull(entries[0].pseTemplateHref)
     }
 
     @Test
-    fun `parst Navigations-Subsection-Link der Serie`() {
+    fun `parses the navigation subsection link of the series`() {
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Attack on Titan</title><id>s-aot</id>
@@ -96,11 +96,11 @@ class OpdsFeedParserTest {
 </feed>"""
         val entries = parser.parse(feed)
         assertEquals("/opds/v1.2/series/s-aot", entries[0].navigationHref)
-        assertNull(entries[0].acquisitionHref) // Serien-Eintrag, kein Buch
+        assertNull(entries[0].acquisitionHref) // series entry, not a book
     }
 
     @Test
-    fun `parseFeed liest den next-Cursor der Feed-Wurzel`() {
+    fun `parseFeed reads the next cursor of the feed root`() {
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <link rel="next" href="/opds/v1.2/series?page=1"/>
@@ -110,13 +110,13 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `parseFeed ohne next-Link hat nextHref null`() {
+    fun `parseFeed without next link has nextHref null`() {
         assertNull(parser.parseFeed(exampleFeed).nextHref)
     }
 
     @Test
-    fun `erkennt acquisition-open-access-rel als Acquisition`() {
-        // Kavita nutzt `…/acquisition/open-access` statt des blanken `…/acquisition` (Komga).
+    fun `recognizes acquisition-open-access rel as acquisition`() {
+        // Kavita uses `…/acquisition/open-access` instead of the bare `…/acquisition` (Komga).
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Chapter 0</title><id>b-c0</id>
@@ -128,7 +128,7 @@ class OpdsFeedParserTest {
     }
 
     @Test
-    fun `Thumbnail hat Vorrang vor image-Link`() {
+    fun `thumbnail takes precedence over image link`() {
         val feed = """<?xml version="1.0"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry><title>Test</title><id>urn:t:1</id>

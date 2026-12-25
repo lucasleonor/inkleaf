@@ -19,6 +19,6 @@ class InkLeafApp : Application(), Configuration.Provider {
         super.onCreate()
         val manufacturer = Build.MANUFACTURER
         val isOnyx = manufacturer.equals("ONYX", ignoreCase = true)
-        Log.i("InkLeafApp", "Gerät-Hersteller=$manufacturer | Onyx-E-Ink-Modus=${if (isOnyx) "AKTIV" else "INAKTIV (No-Op)"}")
+        Log.i("InkLeafApp", "Device-Manufacturer=$manufacturer | Onyx-E-Ink-Mode=${if (isOnyx) "ACTIVE" else "INACTIVE (No-Op)"}")
     }
 }

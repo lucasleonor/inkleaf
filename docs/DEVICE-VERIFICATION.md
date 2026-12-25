@@ -1,7 +1,7 @@
 # Device Verification Ledger
 
 Single source of truth for **"built but not yet verified on real hardware"**. Many features ship as
-"built, runtime verification device-bound (Soll)" because the crengine/MuPDF `.so` is arm64-only and
+"built, runtime verification device-bound (target)" because the crengine/MuPDF `.so` is arm64-only and
 Onyx behaviour (E-Ink refresh, screensaver, hardware buttons, proprietary gestures) only exists on a
 real Boox. Each such claim is individually legitimate — this ledger keeps the **sum** visible so
 "built ≠ works" cannot accumulate invisibly, and so a device session has a checklist.
@@ -13,8 +13,8 @@ That covers JNI *loading/round-trips*, not real E-Ink refresh, gestures, or the 
 
 ## Rule (`docs-match-code`)
 
-Whenever a rule/commit adds a "device-bound open / gerätegebunden offen / noch nicht auf echter Boox
-verifiziert" claim, **add or update a row here in the same change**. When a device session verifies a
+Whenever a rule/commit adds a "device-bound open / device-bound open / not yet verified on a real
+Boox" claim, **add or update a row here in the same change**. When a device session verifies a
 row, move it to *Verified* with the date and the evidence (adb command / screenshot / logcat tag).
 
 ## Open — unverified on device
@@ -42,5 +42,5 @@ row, move it to *Verified* with the date and the evidence (adb command / screens
 
 ---
 
-_Last full revision: 2026-07-03 (R6). Maintain per the rule above; history in git log / the dated "Ist"
+_Last full revision: 2026-07-03 (R6). Maintain per the rule above; history in git log / the dated "actual"
 entries in `.claude/rules/architecture-seams.md` + `roadmap-and-invariants.md`._

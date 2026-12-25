@@ -1,43 +1,43 @@
-# Robuster Panel-Detektor — Implementation Plan
+# Robuster panel detector — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Den XY-Cut-`PanelDetector` durch einen robusten Flood-Fill+Connected-Components-Detektor (Otsu) ersetzen, der echte Comicseiten zuverlässig segmentiert; plus Degenerate-Guard (nie auf ~Vollseite zoomen) und Letterbox-Tap/Zoom-Fix.
+**Goal:** Replace the XY-cut `PanelDetector` with a robust flood-fill + connected-components detector (Otsu) that reliably segments real comic pages; plus a degenerate guard (never zoom to ~full page) and a letterbox tap/zoom fix.
 
-**Architecture:** Reine-Kotlin-Pipeline in `guided-view` aus kleinen, einzeln host-testbaren Einheiten: Binarisierung (Otsu) → Edge-Seed-Gutter-Flood-Fill → Connected-Component-Bounding-Boxes → Filter/Merge → Lesereihenfolge. Interface `PanelDetector.detect(page, dir): List<PanelRect>` bleibt stabil. Schlüsselidee: das weiße Gutter-Netz ist vom Seitenrand zusammenhängend; Flutung vom Rand trennt Panels auch dann, wenn Art eine Gasse ausbeult (XY-Cut brauchte volle saubere Gutter). Integrations-Fixes im `app`-Modul (VM-Guard, Screen-Letterbox).
+**Architecture:** Pure-Kotlin pipeline in `guided-view` of small, individually host-testable units: binarization (Otsu) → edge-seed gutter flood-fill → connected-component bounding boxes → filter/merge → reading order. The interface `PanelDetector.detect(page, dir): List<PanelRect>` stays stable. Key idea: the white gutter network is connected to the page border; flooding from the border separates panels even when art bulges into a gutter (XY-cut needed fully clean gutters). Integration fixes in the `app` module (VM guard, screen letterbox).
 
 **Tech Stack:** Kotlin (pure JVM in `guided-view`, JUnit5 + kotlin.test), Jetpack Compose (app), `domain.render.RenderedPage`.
 
-**Maßgeblich:** `docs/superpowers/specs/2026-06-07-robust-panel-detector-design.md`, Skill `komga-guided-comic-reader`. Arbeitsverzeichnis: dieser Worktree (`feat/guided-comic-reader`). Alle `git`-Befehle von hier.
+**Authoritative:** `docs/superpowers/specs/2026-06-07-robust-panel-detector-design.md`, skill `komga-guided-comic-reader`. Working directory: this worktree (`feat/guided-comic-reader`). All `git` commands from here.
 
-**Bestehende, unveränderte Typen** (`guided-view/.../Panel.kt`): `data class PanelRect(val x:Int, val y:Int, val width:Int, val height:Int)` mit `centerX`/`centerY`; `enum class ReadingDirection { LEFT_TO_RIGHT, RIGHT_TO_LEFT }`. `RenderedPage(width:Int, height:Int, pixels:IntArray)` (ARGB) aus `domain`.
+**Existing, unchanged types** (`guided-view/.../Panel.kt`): `data class PanelRect(val x:Int, val y:Int, val width:Int, val height:Int)` with `centerX`/`centerY`; `enum class ReadingDirection { LEFT_TO_RIGHT, RIGHT_TO_LEFT }`. `RenderedPage(width:Int, height:Int, pixels:IntArray)` (ARGB) from `domain`.
 
 ---
 
-## Dateienübersicht
+## File overview
 
-**Neu (`guided-view/src/main/kotlin/com/komgareader/guidedview/`):**
-- `ImageBinarization.kt` — Luminanz + Otsu-Schwelle + Hintergrund-Maske.
-- `GutterFill.kt` — Edge-Seed-Flood-Fill des Hintergrund-/Gutter-Netzes.
-- `RegionLabeling.kt` — Connected-Components der Nicht-gefluteten → Bounding-Boxes.
-- `ReadingOrder.kt` — Boxen → Lesereihenfolge (Zeilen-Bänder, LTR/RTL).
+**New (`guided-view/src/main/kotlin/com/komgareader/guidedview/`):**
+- `ImageBinarization.kt` — luminance + Otsu threshold + background mask.
+- `GutterFill.kt` — edge-seed flood fill of the background/gutter network.
+- `RegionLabeling.kt` — Connected components over the non-flooded → bounding boxes.
+ - `ReadingOrder.kt` — boxes → reading order (row bands, LTR/RTL).
 
-**Neu (Test):**
-- `guided-view/src/test/.../SyntheticPage.kt` — Test-Helper: baut `RenderedPage` aus Panel-Specs.
-- `guided-view/src/test/.../ImageBinarizationTest.kt`, `GutterFillTest.kt`, `RegionLabelingTest.kt`, `ReadingOrderTest.kt`, neue `PanelDetectorTest.kt`.
-- `guided-view/src/test/.../RealPageHarness.kt` — gitignored Harness gegen echte Seiten (manuell).
+**New (Test):**
+- `guided-view/src/test/.../SyntheticPage.kt` — test helper: builds `RenderedPage` from panel specs.
+- `guided-view/src/test/.../ImageBinarizationTest.kt`, `GutterFillTest.kt`, `RegionLabelingTest.kt`, `ReadingOrderTest.kt`, new `PanelDetectorTest.kt`.
+- `guided-view/src/test/.../RealPageHarness.kt` — gitignored harness against real pages (manual).
 
-**Ersetzen/Ändern:**
-- `guided-view/.../PanelDetector.kt` — XY-Cut-Interna komplett ersetzen, Interface gleich.
-- `guided-view/.../PanelGeometry.kt` — `maxAreaFraction` + `fitScale` ergänzen.
-- `app/.../ui/reader/ComicReaderViewModel.kt` — Degenerate-Guard.
-- `app/.../ui/reader/ComicReaderScreen.kt` — Letterbox-Tap + transformOrigin + fitScale.
+**Replace/modify:**
+- `guided-view/.../PanelDetector.kt` — replace XY-cut internals completely, interface unchanged.
+ - `guided-view/.../PanelGeometry.kt` — add `maxAreaFraction` + `fitScale`.
+- `app/.../ui/reader/ComicReaderViewModel.kt` — degenerate guard.
+- `app/.../ui/reader/ComicReaderScreen.kt` — letterbox tap + transformOrigin + fitScale.
 - `.gitignore` (Repo-Root) — `guided-view/realpages/`.
-- `.claude/skills/komga-guided-comic-reader/SKILL.md` — Detektion + Guard + Letterbox aktualisieren.
+- `.claude/skills/komga-guided-comic-reader/SKILL.md` — Detektion + Guard + Letterbox update.
 
 ---
 
-## Task 1: ImageBinarization (Otsu) — pure, TDD
+## Task 1: ImageBinarization (Otsu) — pure, test-driven
 
 **Files:**
 - Create: `guided-view/src/main/kotlin/com/komgareader/guidedview/ImageBinarization.kt`
@@ -60,25 +60,25 @@ class ImageBinarizationTest {
     }
 
     @Test
-    fun `Luminanz aus ARGB`() {
+    fun `luminance from ARGB`() {
         assertEquals(0, ImageBinarization.luminance(0xFF000000.toInt()))
         assertEquals(255, ImageBinarization.luminance(0xFFFFFFFF.toInt()))
     }
 
     @Test
-    fun `Otsu trennt zwei klar getrennte Populationen`() {
-        // Hälfte dunkel (10), Hälfte hell (240) -> Schwelle dazwischen
+    fun `Otsu separates zwei clear separate Populationen`() {
+         // half dark (10), half bright (240) -> threshold in between
         val p = page(10, 10, 10, 10, 240, 240, 240, 240)
         val t = ImageBinarization.otsuThreshold(p)
-        assertTrue(t in 11..239, "Schwelle war $t")
+        assertTrue(t in 11..239, "threshold was $t")
     }
 
     @Test
-    fun `backgroundMask markiert helle Pixel als Hintergrund`() {
+    fun `backgroundMask marks bright pixels as background`() {
         val p = page(10, 240)
         val mask = ImageBinarization.backgroundMask(p, threshold = 128)
-        assertEquals(false, mask[0]) // dunkel = Vordergrund
-        assertEquals(true, mask[1])  // hell = Hintergrund
+        assertEquals(false, mask[0]) // dark = foreground
+        assertEquals(true, mask[1])  // light = background
     }
 }
 ```
@@ -86,7 +86,7 @@ class ImageBinarizationTest {
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.ImageBinarizationTest"`
-Expected: FAIL — `ImageBinarization` ungelöst.
+Expected: FAIL — `ImageBinarization` unresolved.
 
 - [ ] **Step 3: Implement**
 
@@ -95,10 +95,10 @@ package com.komgareader.guidedview
 
 import com.komgareader.domain.render.RenderedPage
 
-/** Binarisierung einer Seite: Luminanz + adaptive Otsu-Schwelle → Hintergrund-Maske. Reines Kotlin. */
+/** Binarization of a page: luminance + adaptive Otsu threshold → background mask. Pure Kotlin. */
 object ImageBinarization {
 
-    /** Wahrgenommene Helligkeit 0..255 aus einem ARGB-Pixel (Rec. 601). */
+    /** Perceived brightness 0..255 from an ARGB pixel (Rec. 601). */
     fun luminance(argb: Int): Int {
         val r = (argb shr 16) and 0xFF
         val g = (argb shr 8) and 0xFF
@@ -106,7 +106,7 @@ object ImageBinarization {
         return (r * 299 + g * 587 + b * 114) / 1000
     }
 
-    /** Otsu-Schwelle: maximiert die Inter-Klassen-Varianz über das Luminanz-Histogramm. */
+    /** Otsu threshold: maximizes inter-class variance over the luminance histogram. */
     fun otsuThreshold(page: RenderedPage): Int {
         val hist = IntArray(256)
         for (p in page.pixels) hist[luminance(p)]++
@@ -132,7 +132,7 @@ object ImageBinarization {
         return threshold
     }
 
-    /** true = Hintergrund (Luminanz > [threshold]). */
+    /** true = background (luminance > [threshold]). */
     fun backgroundMask(page: RenderedPage, threshold: Int): BooleanArray =
         BooleanArray(page.pixels.size) { luminance(page.pixels[it]) > threshold }
 }
@@ -147,12 +147,12 @@ Expected: PASS (3 Tests).
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/ImageBinarization.kt guided-view/src/test/kotlin/com/komgareader/guidedview/ImageBinarizationTest.kt
-git commit -m "feat(guided-view): ImageBinarization (Luminanz + Otsu + Hintergrund-Maske)"
+git commit -m "feat(guided-view): ImageBinarization (luminance + Otsu + background mask)"
 ```
 
 ---
 
-## Task 2: GutterFill (Edge-Seed-Flood) — pure, TDD
+## Task 2: GutterFill (edge seed flood) — pure, test-driven
 
 **Files:**
 - Create: `guided-view/src/main/kotlin/com/komgareader/guidedview/GutterFill.kt`
@@ -169,7 +169,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class GutterFillTest {
-    // Hilfsbau einer Maske: true=Hintergrund. 'b'=bg, '#'=Vordergrund.
+    // helper construction of a mask: true=background. 'b'=bg, '#'=foreground.
     private fun mask(vararg rows: String): Triple<BooleanArray, Int, Int> {
         val h = rows.size; val w = rows[0].length
         val m = BooleanArray(w * h)
@@ -178,8 +178,8 @@ class GutterFillTest {
     }
 
     @Test
-    fun `Rand-Hintergrund wird geflutet, eingeschlossene Insel nicht`() {
-        // 5x5: außen bg, in der Mitte ein Vordergrund-Ring mit bg-Insel innen
+    fun `edge background is flooded, enclosed island is not`() {
+         // 5x5: outside bg, in the middle a foreground ring with a bg island inside
         val (m, w, h) = mask(
             "bbbbb",
             "b###b",
@@ -188,21 +188,21 @@ class GutterFillTest {
             "bbbbb",
         )
         val flooded = GutterFill.floodFromEdges(m, w, h)
-        assertTrue(flooded[0])                 // Ecke (Rand) geflutet
-        assertFalse(flooded[2 * w + 2])        // bg-Insel (2,2) NICHT geflutet (eingeschlossen)
-        assertFalse(flooded[1 * w + 1])        // Vordergrund nie geflutet
+        assertTrue(flooded[0])                 // corner (edge) flooded
+        assertFalse(flooded[2 * w + 2])        // bg island (2,2) NOT flooded (enclosed)
+        assertFalse(flooded[1 * w + 1])        // foreground never flooded
     }
 
     @Test
-    fun `Full-Bleed an der Kante wird nicht geflutet`() {
-        // linke Spalte ist Vordergrund (Panel bleedet bis Rand) -> kein Seed dort
+    fun `full-bleed at the edge is not flooded`() {
+        // left column is foreground (panel bleeds to the edge) -> no seed there
         val (m, w, h) = mask(
             "#bbb",
             "#bbb",
         )
         val flooded = GutterFill.floodFromEdges(m, w, h)
-        assertFalse(flooded[0])      // (0,0) Vordergrund, kein Seed
-        assertTrue(flooded[1])       // (1,0) bg vom rechten/oberen Rand erreichbar
+        assertFalse(flooded[0])      // (0,0) foreground, no seed
+        assertTrue(flooded[1])       // (1,0) bg reachable from the right/top edge
     }
 }
 ```
@@ -210,7 +210,7 @@ class GutterFillTest {
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.GutterFillTest"`
-Expected: FAIL — `GutterFill` ungelöst.
+Expected: FAIL — `GutterFill` unresolved.
 
 - [ ] **Step 3: Implement**
 
@@ -218,9 +218,9 @@ Expected: FAIL — `GutterFill` ungelöst.
 package com.komgareader.guidedview
 
 /**
- * Flutet das vom Seitenrand erreichbare Hintergrund-(Gutter-/Margin-)Netz.
- * Geseedet werden NUR helle Randpixel — dunkle Kanten (Full-Bleed-Panels) bleiben ungeflutet.
- * 4-Konnektivität. Reines Kotlin.
+ * Floods the background (gutter/margin) grid reachable from the page edge.
+ * ONLY light edge pixels are seeded — dark edges (full-bleed panels) stay unflooded.
+ * 4-connectivity. Pure Kotlin.
  */
 object GutterFill {
 
@@ -233,12 +233,12 @@ object GutterFill {
         }
 
         for (x in 0 until width) {
-            push(x)                          // obere Kante
-            push((height - 1) * width + x)   // untere Kante
+            push(x)                          // top edge
+            push((height - 1) * width + x)   // bottom edge
         }
         for (y in 0 until height) {
-            push(y * width)                  // linke Kante
-            push(y * width + (width - 1))    // rechte Kante
+            push(y * width)                  // left edge
+            push(y * width + (width - 1))    // right edge
         }
 
         while (stack.isNotEmpty()) {
@@ -264,12 +264,12 @@ Expected: PASS (2 Tests).
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/GutterFill.kt guided-view/src/test/kotlin/com/komgareader/guidedview/GutterFillTest.kt
-git commit -m "feat(guided-view): GutterFill (Edge-Seed-Flood des Gutter-Netzes)"
+git commit -m "feat(guided-view): GutterFill (edge-seed flood of the gutter network)"
 ```
 
 ---
 
-## Task 3: RegionLabeling (Connected-Components) — pure, TDD
+## Task 3: RegionLabeling (Connected-Components) — pure, test-driven
 
 **Files:**
 - Create: `guided-view/src/main/kotlin/com/komgareader/guidedview/RegionLabeling.kt`
@@ -292,8 +292,8 @@ class RegionLabelingTest {
     }
 
     @Test
-    fun `zwei nicht-geflutete Regionen ergeben zwei Boxen`() {
-        // geflutet='b'; zwei #-Blöcke links/rechts, durch bg-Spalte getrennt
+    fun `two non-flooded regions yield two boxes`() {
+         // flooded='b'; two # blocks left/right, separated by a bg column
         val (flooded, w, h) = mask(
             "##b##",
             "##b##",
@@ -306,7 +306,7 @@ class RegionLabelingTest {
     }
 
     @Test
-    fun `vollständig geflutet ergibt keine Box`() {
+    fun `fully flooded yields no box`() {
         val (flooded, w, h) = mask("bbb", "bbb")
         assertEquals(0, RegionLabeling.labelRegions(flooded, w, h).size)
     }
@@ -316,7 +316,7 @@ class RegionLabelingTest {
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.RegionLabelingTest"`
-Expected: FAIL — `RegionLabeling` ungelöst.
+Expected: FAIL — `RegionLabeling` unresolved.
 
 - [ ] **Step 3: Implement**
 
@@ -324,8 +324,8 @@ Expected: FAIL — `RegionLabeling` ungelöst.
 package com.komgareader.guidedview
 
 /**
- * Labelt zusammenhängende NICHT-geflutete Regionen (= von Guttern umschlossene Panels)
- * per 8-Konnektivitäts-BFS und liefert deren Bounding-Boxes. Reines Kotlin.
+ * Labels connected NOT-flooded regions (= panels enclosed by gutters)
+ * via 8-connectivity BFS and returns their bounding boxes. Pure Kotlin.
  */
 object RegionLabeling {
 
@@ -377,12 +377,12 @@ Expected: PASS (2 Tests).
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/RegionLabeling.kt guided-view/src/test/kotlin/com/komgareader/guidedview/RegionLabelingTest.kt
-git commit -m "feat(guided-view): RegionLabeling (Connected-Component-Bounding-Boxes)"
+git commit -m "feat(guided-view): RegionLabeling (connected-component bounding boxes)"
 ```
 
 ---
 
-## Task 4: ReadingOrder (Zeilen-Bänder, LTR/RTL) — pure, TDD
+## Task 4: ReadingOrder (row bands, LTR/RTL) — pure, test-driven
 
 **Files:**
 - Create: `guided-view/src/main/kotlin/com/komgareader/guidedview/ReadingOrder.kt`
@@ -397,26 +397,26 @@ import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
 class ReadingOrderTest {
-    // 2x2-Raster: TL, TR (obere Reihe y=0), BL, BR (untere Reihe y=100)
+    // 2x2-Raster: TL, TR (top row y=0), BL, BR (bottom row y=100)
     private val tl = PanelRect(0, 0, 40, 40)
     private val tr = PanelRect(60, 0, 40, 40)
     private val bl = PanelRect(0, 100, 40, 40)
     private val br = PanelRect(60, 100, 40, 40)
 
     @Test
-    fun `LTR liest zeilenweise links nach rechts, oben nach unten`() {
+    fun `LTR reads line by line left to right, top to bottom`() {
         val out = ReadingOrder.sort(listOf(br, tr, bl, tl), ReadingDirection.LEFT_TO_RIGHT)
         assertEquals(listOf(tl, tr, bl, br), out)
     }
 
     @Test
-    fun `RTL liest je Zeile rechts nach links`() {
+    fun `RTL reads each line right to left`() {
         val out = ReadingOrder.sort(listOf(tl, tr, bl, br), ReadingDirection.RIGHT_TO_LEFT)
         assertEquals(listOf(tr, tl, br, bl), out)
     }
 
     @Test
-    fun `leere Liste bleibt leer`() {
+    fun `empty list stays empty`() {
         assertEquals(emptyList(), ReadingOrder.sort(emptyList(), ReadingDirection.LEFT_TO_RIGHT))
     }
 }
@@ -425,7 +425,7 @@ class ReadingOrderTest {
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.ReadingOrderTest"`
-Expected: FAIL — `ReadingOrder` ungelöst.
+Expected: FAIL — `ReadingOrder` unresolved.
 
 - [ ] **Step 3: Implement**
 
@@ -433,8 +433,8 @@ Expected: FAIL — `ReadingOrder` ungelöst.
 package com.komgareader.guidedview
 
 /**
- * Sortiert Panel-Boxen in Lesereihenfolge: in Zeilen-Bänder gruppieren (vertikale Überlappung
- * mit dem aktuellen Band), Bänder oben→unten, je Band links→rechts (LTR) bzw. rechts→links (RTL).
+ * Sorts panel boxes into reading order: group into row bands (vertical overlap
+ * with the current band), bands top→bottom, per band left→right (LTR) resp. right→left (RTL).
  */
 object ReadingOrder {
 
@@ -452,7 +452,7 @@ object ReadingOrder {
         }
     }
 
-    /** true, wenn [b] vertikal hinreichend mit dem bisherigen Band überlappt (gleiche Zeile). */
+     /** true if [b] overlaps the previous band vertically enough (same row). */
     private fun overlapsRow(row: List<PanelRect>, b: PanelRect): Boolean {
         val top = row.minOf { it.y }
         val bottom = row.maxOf { it.y + it.height }
@@ -471,21 +471,21 @@ Expected: PASS (3 Tests).
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/ReadingOrder.kt guided-view/src/test/kotlin/com/komgareader/guidedview/ReadingOrderTest.kt
-git commit -m "feat(guided-view): ReadingOrder (Zeilen-Bänder, LTR/RTL)"
+git commit -m "feat(guided-view): ReadingOrder (row bands, LTR/RTL)"
 ```
 
 ---
 
-## Task 5: PanelDetector neu + synthetischer Seiten-Generator — TDD
+## Task 5: New PanelDetector + synthetic page generator — test-driven
 
-Ersetzt die XY-Cut-Interna. Orchestriert die Pipeline + CC-Verfeinerung (Min-Fläche-Filter, enthaltene Boxen mergen).
+Replaces the XY-cut internals. Orchestrates the pipeline + CC refinement (min-area filter, merge contained boxes).
 
 **Files:**
-- Modify (komplett ersetzen): `guided-view/src/main/kotlin/com/komgareader/guidedview/PanelDetector.kt`
+- Modify (completely replace): `guided-view/src/main/kotlin/com/komgareader/guidedview/PanelDetector.kt`
 - Create: `guided-view/src/test/kotlin/com/komgareader/guidedview/SyntheticPage.kt`
 - Replace: `guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorTest.kt`
 
-- [ ] **Step 1: Test-Helper (synthetischer Seiten-Generator)**
+- [ ] **Step 1: Test helper (synthetic page generator)**
 
 `SyntheticPage.kt`:
 
@@ -494,14 +494,14 @@ package com.komgareader.guidedview
 
 import com.komgareader.domain.render.RenderedPage
 
-/** Baut synthetische Comicseiten als RenderedPage für Detektor-Tests. */
+/** Builds synthetic comic pages as RenderedPage for detector tests. */
 object SyntheticPage {
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val BLACK = 0xFF101010.toInt()
 
     /**
-     * Weiße Seite [w]x[h]; jedes Rechteck in [panels] wird dunkel gefüllt (Panel-Inhalt).
-     * [holes] werden danach wieder weiß gefüllt (z. B. Sprechblasen-Inseln).
+      * White page [w]x[h]; every rect in [panels] is filled dark (panel content).
+      * [holes] are filled white again afterwards (e.g. speech-bubble islands).
      */
     fun of(w: Int, h: Int, panels: List<PanelRect>, holes: List<PanelRect> = emptyList()): RenderedPage {
         val px = IntArray(w * h) { WHITE }
@@ -517,7 +517,7 @@ object SyntheticPage {
 }
 ```
 
-- [ ] **Step 2: Failing tests** — `PanelDetectorTest.kt` (ersetzt die alte Datei vollständig)
+- [ ] **Step 2: Failing tests** — `PanelDetectorTest.kt` (replaces the old file completely)
 
 ```kotlin
 package com.komgareader.guidedview
@@ -530,8 +530,8 @@ class PanelDetectorTest {
     private val det = PanelDetector()
 
     @Test
-    fun `sauberes 3x2-Raster ergibt 6 Panels in LTR-Reihenfolge`() {
-        // 1000x800, 20px Gutter, 6 Panels (3 Spalten x 2 Reihen)
+    fun `clean 3x2 grid yields 6 panels in LTR order`() {
+        // 1000x800, 20px Gutter, 6 Panels (3 columns x 2 Reihen)
         val panels = mutableListOf<PanelRect>()
         val pw = 300; val ph = 370; val gx = 20; val gy = 20; val m = 20
         for (row in 0..1) for (col in 0..2) {
@@ -539,24 +539,24 @@ class PanelDetectorTest {
         }
         val page = SyntheticPage.of(1000, 800, panels)
         val out = det.detect(page, ReadingDirection.LEFT_TO_RIGHT)
-        assertEquals(6, out.size, "Erwarte 6 Panels, war ${out.size}")
-        // Reihenfolge: oben-links zuerst, dann nach rechts
+        assertEquals(6, out.size, "expected 6 panels, was ${out.size}")
+        // order: top-left first, then to the right
         assertTrue(out[0].x < out[1].x && out[1].x < out[2].x)
-        assertTrue(out[0].y < out[3].y) // erste Reihe vor zweiter
+        assertTrue(out[0].y < out[3].y) // first row before second
     }
 
     @Test
-    fun `Sprechblase im Panel bleibt ein Panel`() {
+    fun `speech bubble in a panel stays one panel`() {
         val panel = PanelRect(50, 50, 900, 700)
-        val bubble = PanelRect(400, 300, 200, 150) // weiße Insel
+         val bubble = PanelRect(400, 300, 200, 150) // white island
         val page = SyntheticPage.of(1000, 800, listOf(panel), holes = listOf(bubble))
         val out = det.detect(page, ReadingDirection.LEFT_TO_RIGHT)
         assertEquals(1, out.size)
     }
 
     @Test
-    fun `Full-Bleed bis zur Kante bleibt erhalten`() {
-        // Panel bleedet bis zur linken/oberen/unteren Kante (x=0), rechts daneben ein zweites Panel
+    fun `full-bleed up to the edge is preserved`() {
+        // panel bleeds to the left/top/bottom edge (x=0), a second panel to its right
         val left = PanelRect(0, 0, 460, 800)
         val right = PanelRect(500, 20, 480, 760)
         val page = SyntheticPage.of(1000, 800, listOf(left, right))
@@ -565,33 +565,33 @@ class PanelDetectorTest {
     }
 
     @Test
-    fun `Blank-Seite ergibt keine Panels`() {
+    fun `blank page yields no panels`() {
         val page = SyntheticPage.of(1000, 800, emptyList())
         assertEquals(0, det.detect(page, ReadingDirection.LEFT_TO_RIGHT).size)
     }
 
     @Test
-    fun `Einzelnes Vollseiten-Panel ergibt genau ein Panel`() {
+    fun `single full-page panel yields exactly one panel`() {
         val page = SyntheticPage.of(1000, 800, listOf(PanelRect(20, 20, 960, 760)))
         assertEquals(1, det.detect(page, ReadingDirection.LEFT_TO_RIGHT).size)
     }
 
     @Test
-    fun `Mini-Fleck unter Min-Fläche wird verworfen`() {
+    fun `mini blob below min area is discarded`() {
         val panel = PanelRect(40, 40, 900, 700)
-        val speck = PanelRect(10, 10, 8, 8) // ~0.0001 Fläche
+         val speck = PanelRect(10, 10, 8, 8) // ~0.0001 area
         val page = SyntheticPage.of(1000, 800, listOf(panel, speck))
         assertEquals(1, det.detect(page, ReadingDirection.LEFT_TO_RIGHT).size)
     }
 }
 ```
 
-- [ ] **Step 3: Run, expect FAIL** (altes XY-Cut-Verhalten/Signatur)
+- [ ] **Step 3: Run, expect FAIL** (old XY-cut behavior/signature)
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.PanelDetectorTest"`
-Expected: FAIL/Compile-Fehler (alte `PanelDetector`-Konstruktorparameter, anderes Verhalten).
+Expected: FAIL/compile error (old `PanelDetector` constructor parameters, different behavior).
 
-- [ ] **Step 4: PanelDetector komplett ersetzen**
+- [ ] **Step 4: PanelDetector completely replace**
 
 `PanelDetector.kt` (gesamter Dateiinhalt):
 
@@ -601,13 +601,13 @@ package com.komgareader.guidedview
 import com.komgareader.domain.render.RenderedPage
 
 /**
- * Erkennt Panels via Hybrid Flood-Fill + Connected-Components (reines Kotlin, host-testbar):
- * Otsu-Binarisierung → Edge-Seed-Gutter-Flood → Component-Bounding-Boxes → Filter/Merge →
- * Lesereihenfolge. Das weiße Gutter-Netz ist vom Seitenrand zusammenhängend, daher trennt die
- * Flutung Panels auch bei in die Gasse ragender Art (anders als der frühere XY-Cut).
+ * Erkennt Panels via Hybrid flood fill + Connected-Components (pure Kotlin, host-testable):
+ * Otsu binarization → edge seed gutter flood → Component-bounding boxes → Filter/Merge →
+ * reading order. The white gutter network is connected to the page border, so the
+ * flooding separates panels even when art protrudes into the gutter (unlike the earlier XY-cut).
  *
- * @param minPanelAreaFraction  Boxen kleiner als dieser Seitenflächen-Anteil werden verworfen.
- * @param containmentFraction   Box gilt als „enthalten" wenn dieser Anteil ihrer Fläche in einer größeren liegt.
+ * @param minPanelAreaFraction  boxes smaller than this share of the page area are discarded.
+ * @param containmentFraction   a box counts as "contained" when this fraction of its area lies inside a larger one.
  */
 class PanelDetector(
     private val minPanelAreaFraction: Double = 0.01,
@@ -627,7 +627,7 @@ class PanelDetector(
         return ReadingOrder.sort(merged, direction)
     }
 
-    /** Entfernt Boxen, die zu [containmentFraction] in einer anderen (größeren) liegen. */
+     /** Removes boxes that lie [containmentFraction] inside another (larger) one. */
     private fun dropContained(boxes: List<PanelRect>): List<PanelRect> {
         val bySize = boxes.sortedByDescending { it.width.toLong() * it.height }
         val kept = mutableListOf<PanelRect>()
@@ -650,35 +650,35 @@ class PanelDetector(
 - [ ] **Step 5: Run, expect PASS**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.PanelDetectorTest"`
-Expected: PASS (6 Tests). Falls das 3×2-Raster nicht exakt 6 liefert: prüfen, dass der Generator-Gutter (20px) > 0 und reinweiß ist — der Flood muss durchlaufen. Min-Fläche 0.01 nicht zu hoch.
+Expected: PASS (6 tests). If the 3×2 grid does not yield exactly 6: check that the generator gutter (20px) is > 0 and pure white — the flood must get through. Min-area 0.01 not too high.
 
-- [ ] **Step 6: Alt-Test `PanelDetectorE2ETest` anpassen**
+- [ ] **Step 6: Old-Test `PanelDetectorE2ETest` adapt**
 
-`guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorE2ETest.kt` existiert noch und nutzt die alte API/Erwartungen (XY-Cut, alte Konstruktorparameter wie `darkThreshold`). Datei lesen: nutzt sie nur synthetische Klar-Fälle (saubere Gutter), die Tests auf den neuen `SyntheticPage`-Generator + neue API umschreiben (Verhalten: gleiche Panel-Zahl/Reihenfolge auf sauberen Seiten). Referenziert sie nur entferntes XY-Cut-Verhalten ohne Mehrwert (Confidence/Communication), Datei löschen. Danach:
+`guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetectorE2ETest.kt` still exists and uses the old API/expectations (XY-cut, old constructor params like `darkThreshold`). Read the file: if it only uses synthetic clear-cut cases (clean gutters), rewrite the tests to the new `SyntheticPage` generator + new API (behavior: same panel count/order on clean pages). If it only references removed XY-cut behavior without added value (confidence/communication), delete the file. Afterwards:
 
 Run: `./gradlew :guided-view:test`
-Expected: BUILD SUCCESSFUL (GuidedNavigator/PanelGeometry/neue Units + angepasster E2E-Test grün).
+Expected: BUILD SUCCESSFUL (GuidedNavigator/PanelGeometry/new units + adjusted E2E test green).
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/PanelDetector.kt guided-view/src/test/kotlin/com/komgareader/guidedview/PanelDetector*.kt guided-view/src/test/kotlin/com/komgareader/guidedview/SyntheticPage.kt
-git commit -m "feat(guided-view): PanelDetector neu (Flood-Fill + CC), XY-Cut ersetzt"
+git commit -m "feat(guided-view): PanelDetector new (flood-fill + CC), XY-cut replaced"
 ```
 
 ---
 
-## Task 6: PanelGeometry erweitern (maxAreaFraction + fitScale) — pure, TDD
+## Task 6: PanelGeometry extend (maxAreaFraction + fitScale) — pure, test-driven
 
 **Files:**
 - Modify: `guided-view/src/main/kotlin/com/komgareader/guidedview/PanelGeometry.kt`
-- Test: `guided-view/src/test/kotlin/com/komgareader/guidedview/PanelGeometryTest.kt` (ergänzen)
+- Test: `guided-view/src/test/kotlin/com/komgareader/guidedview/PanelGeometryTest.kt` (extend)
 
-- [ ] **Step 1: Failing tests anhängen** (an die bestehende `PanelGeometryTest`-Klasse)
+- [ ] **Step 1: Append failing tests** (to the existing `PanelGeometryTest` class)
 
 ```kotlin
     @Test
-    fun `maxAreaFraction liefert den größten Flächenanteil`() {
+    fun `maxAreaFraction returns the largest area share`() {
         val a = NormRect(0f, 0f, 0.3f, 0.4f)      // 0.12
         val b = NormRect(0.5f, 0.5f, 0.4f, 0.5f)  // 0.20
         assertTrue(kotlin.math.abs(PanelGeometry.maxAreaFraction(listOf(a, b)) - 0.20f) < 1e-4f)
@@ -686,40 +686,40 @@ git commit -m "feat(guided-view): PanelDetector neu (Flood-Fill + CC), XY-Cut er
     }
 
     @Test
-    fun `fitScale füllt das Panel im Viewport mit Rand`() {
-        // Bild content 1000x1500 in Viewport 1000x1500 (kein Letterbox), Panel halbe Höhe
+    fun `fitScale fills the panel in the viewport with margin`() {
+         // image content 1000x1500 in viewport 1000x1500 (no letterbox), panel half the height
         val panel = NormRect(0f, 0f, 0.5f, 0.5f)
         val s = PanelGeometry.fitScale(panel, contentW = 1000f, contentH = 1500f, viewportW = 1000f, viewportH = 1500f, marginFraction = 0.05f)
-        // begrenzend ist die Höhe: (1-0.1)/0.5 = 1.8
-        assertTrue(kotlin.math.abs(s - 1.8f) < 1e-3f, "war $s")
+         // height is limiting: (1-0.1)/0.5 = 1.8
+        assertTrue(kotlin.math.abs(s - 1.8f) < 1e-3f, "was $s")
     }
 
     @Test
-    fun `fitScale berücksichtigt Letterbox (schmaleres Content-Rechteck)`() {
-        // Content nur 800 breit in 1000-Viewport (Letterbox), Panel volle Breite
+    fun `fitScale accounts for letterbox (narrower content rect)`() {
+        // content only 800 wide in a 1000 viewport (letterbox), panel full width
         val panel = NormRect(0f, 0f, 1.0f, 0.25f)
         val s = PanelGeometry.fitScale(panel, contentW = 800f, contentH = 1500f, viewportW = 1000f, viewportH = 1500f, marginFraction = 0f)
-        // Breite begrenzt: viewportW/(wN*contentW)=1000/800=1.25; Höhe: 1500/(0.25*1500)=4 -> min=1.25
-        assertTrue(kotlin.math.abs(s - 1.25f) < 1e-3f, "war $s")
+         // width is limiting: viewportW/(wN*contentW)=1000/800=1.25; height: 1500/(0.25*1500)=4 -> min=1.25
+        assertTrue(kotlin.math.abs(s - 1.25f) < 1e-3f, "was $s")
     }
 ```
 
 - [ ] **Step 2: Run, expect FAIL**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.PanelGeometryTest"`
-Expected: FAIL — `maxAreaFraction`/`fitScale` ungelöst.
+Expected: FAIL — `maxAreaFraction`/`fitScale` unresolved.
 
-- [ ] **Step 3: In `PanelGeometry` (object) ergänzen**
+- [ ] **Step 3: Add to `PanelGeometry` (object)**
 
 ```kotlin
-    /** Größter normalisierter Flächenanteil (w*h) unter den Panels; 0 wenn leer. */
+     /** Largest normalized area share (w*h) among the panels; 0 when empty. */
     fun maxAreaFraction(panels: List<NormRect>): Float =
         panels.maxOfOrNull { it.width * it.height } ?: 0f
 
     /**
-     * Skalierungsfaktor, mit dem [panel] (bild-normalisiert) im Viewport bildschirmfüllend wird,
-     * unter Berücksichtigung des bei ContentScale.Fit dargestellten Content-Rechtecks
-     * ([contentW]x[contentH]) innerhalb des Viewports ([viewportW]x[viewportH]). Pivot = Panel-Mitte.
+      * Scale factor by which [panel] (image-normalized) fills the screen in the viewport,
+      * taking into account the content rect shown with ContentScale.Fit
+     * ([contentW]x[contentH]) within the viewport ([viewportW]x[viewportH]). Pivot = panel center.
      */
     fun fitScale(
         panel: NormRect,
@@ -738,27 +738,27 @@ Expected: FAIL — `maxAreaFraction`/`fitScale` ungelöst.
 - [ ] **Step 4: Run, expect PASS**
 
 Run: `./gradlew :guided-view:test --tests "com.komgareader.guidedview.PanelGeometryTest"`
-Expected: PASS (bestehende 4 + 3 neue).
+Expected: PASS (existing 4 + 3 new).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add guided-view/src/main/kotlin/com/komgareader/guidedview/PanelGeometry.kt guided-view/src/test/kotlin/com/komgareader/guidedview/PanelGeometryTest.kt
-git commit -m "feat(guided-view): PanelGeometry.maxAreaFraction + fitScale (Letterbox-bewusst)"
+git commit -m "feat(guided-view): PanelGeometry.maxAreaFraction + fitScale (letterbox-aware)"
 ```
 
 ---
 
-## Task 7: Degenerate-Guard im ComicReaderViewModel
+## Task 7: degenerate guard in the ComicReaderViewModel
 
-Eine Seite mit <2 Panels ODER einem Panel >85 % Fläche wird als Vollseiten-Fallback behandelt (keine Zoom-Einheiten → Tap blättert/öffnet Chrome statt „auf ganze Seite zu zoomen").
+A page with <2 panels OR one panel >85 % area is treated as a full-page fallback (no zoom units → tap pages/opens chrome instead of "zooming to the whole page").
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (Methode `loadPanels`/`ensurePanels`)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (method `loadPanels`/`ensurePanels`)
 
-- [ ] **Step 1: `loadPanels` anpassen**
+- [ ] **Step 1: `loadPanels` adapt**
 
-Den Block, der `panelCache`/`unitsPerPage` setzt, so ändern, dass degenerierte Panel-Mengen verworfen werden. In `loadPanels` (nach `val norms = det.panels.map { ... }`):
+Change the block that sets `panelCache`/`unitsPerPage` so that degenerate panel sets are discarded. In `loadPanels` (after `val norms = det.panels.map { ... }`):
 
 ```kotlin
 val usable = if (norms.size < 2 || PanelGeometry.maxAreaFraction(norms) > 0.85f) emptyList() else norms
@@ -767,9 +767,9 @@ unitsPerPage[page] = if (usable.isEmpty()) 1 else usable.size
 return usable
 ```
 
-(Import sicherstellen: `import com.komgareader.guidedview.PanelGeometry` — sollte vorhanden sein.)
+(Ensure the import: `import com.komgareader.guidedview.PanelGeometry` — should be present.)
 
-Dadurch ist `currentPanels` bei degenerierten Seiten leer → `onPageTap` greift in den Fallback-Zweig (Drittel-Tap-Zonen / Chrome), und `step()` zoomt nie auf ein ~ganzseitiges Panel.
+Thus `currentPanels` is empty on degenerate pages → `onPageTap` if into the fallback branch (thirds tap zones / chrome), and `step()` never zooms into a ~full-page panel.
 
 - [ ] **Step 2: Build**
 
@@ -780,22 +780,22 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt
-git commit -m "fix(app): Degenerate-Guard — nie auf ~ganzseitiges Panel zoomen"
+git commit -m "fix(app): degenerate guard — never zoom to a ~full-page panel"
 ```
 
 ---
 
-## Task 8: Letterbox-Fix im ComicReaderScreen
+## Task 8: letterbox fix in the ComicReaderScreen
 
-Tap-Normalisierung + `transformOrigin` + Zoom-Scale gegen das real dargestellte Bild-Rechteck (Fit-Letterbox) rechnen. Bild-Aspekt aus der aktuellen Seite (`pageWidth/pageHeight` der Detektion); solange unbekannt, Viewport-Aspekt als Näherung.
+Compute tap normalization + `transformOrigin` + zoom scale against the actually displayed image rect (Fit letterbox). Image aspect from the current page (`pageWidth/pageHeight` of the detection); while unknown, use the viewport aspect as an approximation.
 
 **Files:**
-- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (Aspekt in State exponieren)
+- Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt` (Aspekt in State expose)
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt`
 
-- [ ] **Step 1: Aspekt im VM-State exponieren**
+- [ ] **Step 1: Aspekt in the VM-State expose**
 
-In `ComicUiState` ein Feld ergänzen:
+Add a field to `ComicUiState`:
 
 ```kotlin
 data class ComicUiState(
@@ -804,14 +804,14 @@ data class ComicUiState(
     val position: GuidedPosition = GuidedPosition(0, 0),
     val currentPanels: List<NormRect> = emptyList(),
     val chromeVisible: Boolean = false,
-    /** Seitenverhältnis (Breite/Höhe) der aktuellen Seite; 0 = unbekannt. */
+     /** Aspect ratio (width/height) of the current page; 0 = unknown. */
     val pageAspect: Float = 0f,
 )
 ```
 
-In `loadPanels` das Aspekt-Verhältnis mitführen: nach Detektion, wenn `det.pageWidth>0 && det.pageHeight>0` und die Seite die aktuelle ist, `_uiState` zusätzlich mit `pageAspect = det.pageWidth.toFloat()/det.pageHeight` aktualisieren. Konkret beim State-Update in `loadPanels` (und im `ensurePanels`-Update) `pageAspect` mitsetzen, wenn `position.page == page`.
+Carry the aspect ratio in `loadPanels`: after detection, if `det.pageWidth>0 && det.pageHeight>0` and the page is the current one, additionally update `_uiState` with `pageAspect = det.pageWidth.toFloat()/det.pageHeight`. Concretely, when updating the state in `loadPanels` (and in the `ensurePanels` update), also set `pageAspect` when `position.page == page`.
 
-Beispiel (im `ensurePanels`-Callback und überall, wo `currentPanels` für die aktuelle Seite gesetzt wird):
+Example (in the `ensurePanels` callback and everywhere `currentPanels` is set for the current page):
 
 ```kotlin
 if (_uiState.value.position.page == page) {
@@ -821,30 +821,30 @@ if (_uiState.value.position.page == page) {
     )
 }
 ```
-(Damit `det` hier verfügbar ist, das Aspekt-Verhältnis innerhalb `loadPanels` berechnen und zurückgeben oder dort direkt setzen. Einfachste Variante: `loadPanels` setzt `pageAspect` selbst, da es `det` hat.)
+(To make `det` available here, compute the aspect ratio inside `loadPanels` and return it, or set it directly there. Simplest variant: `loadPanels` sets `pageAspect` itself, since it has `det`.)
 
-- [ ] **Step 2: Screen — Content-Rechteck + korrekte Tap/Zoom**
+- [ ] **Step 2: Screen — content rect + correct tap/zoom**
 
-In `ComicReaderScreen` die `graphicsLayer`- und Tap-Logik ersetzen. Hilfsrechnung im Composable (mit `BoxWithConstraints` für Viewport-Maße):
+In `ComicReaderScreen`, replace the `graphicsLayer` and tap logic. Helper computation in the composable (with `BoxWithConstraints` for viewport dimensions):
 
-Ersetze das äußere `Box(...)` durch `BoxWithConstraints(...)`, hole `val vw = constraints.maxWidth.toFloat(); val vh = constraints.maxHeight.toFloat()`, und berechne das Content-Rechteck:
+Replace the outer `Box(...)` with `BoxWithConstraints(...)`, get `val vw = constraints.maxWidth.toFloat(); val vh = constraints.maxHeight.toFloat()`, and compute the content rect:
 
 ```kotlin
 val aspect = if (state.pageAspect > 0f) state.pageAspect else vw / vh
-// ContentScale.Fit: Content füllt die begrenzende Dimension, zentriert
+// ContentScale.Fit: content fills the limiting dimension, centered
 val contentW: Float; val contentH: Float
 if (aspect < vw / vh) { contentH = vh; contentW = vh * aspect } else { contentW = vw; contentH = vw / aspect }
 val offX = (vw - contentW) / 2f
 val offY = (vh - contentH) / 2f
 ```
 
-Zoom-Modifier des aktuellen Bildes:
+zoom modifier of the current image:
 
 ```kotlin
 val panel = if (isCurrent && state.zoomed) state.currentPanels.getOrNull(state.position.unit) else null
 val mod = if (panel != null) {
     val scale = PanelGeometry.fitScale(panel, contentW, contentH, vw, vh, marginFraction = 0.05f)
-    // Pivot = Panel-Mitte, ausgedrückt als Viewport-Fraktion (inkl. Letterbox-Offset)
+     // pivot = panel center, expressed as a viewport fraction (incl. letterbox offset)
     val pivotX = (offX + panel.centerX * contentW) / vw
     val pivotY = (offY + panel.centerY * contentH) / vh
     Modifier.fillMaxSize().graphicsLayer(
@@ -854,7 +854,7 @@ val mod = if (panel != null) {
 } else Modifier.fillMaxSize()
 ```
 
-Tap-Normalisierung gegen das Content-Rechteck:
+Tap normalization against the content rect:
 
 ```kotlin
 detectTapGestures { offset ->
@@ -872,39 +872,39 @@ detectTapGestures { offset ->
 }
 ```
 
-Imports ergänzen: `androidx.compose.foundation.layout.BoxWithConstraints`. `PanelGeometry` und `TransformOrigin` sind schon importiert (Task 7a).
+Add imports: `androidx.compose.foundation.layout.BoxWithConstraints`. `PanelGeometry` and `TransformOrigin` are already imported (Task 7a).
 
 - [ ] **Step 3: Build**
 
 Run: `./gradlew :app:compileDebugKotlin`
-Expected: BUILD SUCCESSFUL. (Falls `BoxWithConstraints`-Scope `constraints` nicht auflöst: sicherstellen, dass der gesamte Inhalt im `BoxWithConstraints { }`-Lambda steht.)
+Expected: BUILD SUCCESSFUL. (If the `BoxWithConstraints` scope `constraints` does not resolve: make sure the entire content is inside the `BoxWithConstraints { }` lambda.)
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderViewModel.kt app/src/main/kotlin/com/komgareader/app/ui/reader/ComicReaderScreen.kt
-git commit -m "fix(app): Letterbox-bewusste Tap-Normalisierung + Panel-Zoom (fitScale, Pivot)"
+git commit -m "fix(app): letterbox-aware tap normalization + panel zoom (fitScale, pivot)"
 ```
 
 ---
 
-## Task 9: Real-Harness (gitignored) + .gitignore + Skill-Update + Verifikation
+## Task 9: real harness (gitignored) + .gitignore + skill update + verification
 
 **Files:**
 - Create: `guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt`
 - Modify: `.gitignore` (Repo-Root)
 - Modify: `.claude/skills/komga-guided-comic-reader/SKILL.md`
 
-- [ ] **Step 1: .gitignore ergänzen**
+- [ ] **Step 1: Extend .gitignore**
 
-An `.gitignore` (Repo-Root) anhängen:
+Append to `.gitignore` (repo root):
 
 ```
-# Lokaler Real-Page-Korpus für PanelDetector-Harness (urheberrechtlich, nie committen)
+# Local real-page corpus for the PanelDetector harness (copyrighted, never commit)
 guided-view/realpages/
 ```
 
-- [ ] **Step 2: Real-Page-Korpus lokal befüllen**
+- [ ] **Step 2: Fill the real-page corpus locally**
 
 ```bash
 mkdir -p guided-view/realpages
@@ -912,9 +912,9 @@ cd guided-view/realpages
 unzip -o "/mnt/nas/Manga/Comics/Marvel/The Amazing Spider-Man/Amazing Spider-Man 001 (2025) (Digital) (Shan-Empire).cbz" >/dev/null
 cd -
 ```
-(Liegt unter dem gitignorten Pfad — wird nicht eingecheckt.)
+(Lives under the gitignored path — not checked in.)
 
-- [ ] **Step 3: Harness schreiben** (`@Disabled` by default, manuell aktivierbar)
+- [ ] **Step 3: Write the harness** (`@Disabled` by default, manually enable-able)
 
 `RealPageHarness.kt`:
 
@@ -930,25 +930,25 @@ import java.io.File
 import javax.imageio.ImageIO
 
 /**
- * MANUELLER Harness (nicht committed laufend): läuft PanelDetector gegen echte Seiten in
- * guided-view/realpages/** (gitignored), skaliert wie ComicPageLoader auf ~1000px und schreibt
- * Overlay-PNGs mit Panel-Boxen + Reihenfolge nach guided-view/realpages/_out/.
- * Aktivieren: @Disabled entfernen und `./gradlew :guided-view:test --tests "*RealPageHarness*"`.
+ * MANUAL harness (not committed, not run continuously): runs PanelDetector against real pages in
+ * guided-view/realpages/** (gitignored), scaled like ComicPageLoader to ~1000px and writes
+* overlay PNGs with panel boxes + order to guided-view/realpages/_out/.
+* Enable: remove @Disabled and `./gradlew :guided-view:test --tests "*RealPageHarness*"`.
  */
-@Disabled("Manueller Harness — lokal aktivieren")
+@Disabled("Manual harness — enable locally")
 class RealPageHarness {
 
     private val detector = PanelDetector()
     private val detectionWidth = 1000
 
     @Test
-    fun `Panels auf echten Seiten visualisieren`() {
+    fun `panels visualized on real pages`() {
         val root = File("realpages")
         val out = File(root, "_out").apply { mkdirs() }
         val files = root.walkTopDown().filter {
             it.isFile && it.extension.lowercase() in setOf("jpg", "jpeg", "png")
         }.sorted().toList()
-        println("Harness: ${files.size} Seiten")
+        println("Harness: ${files.size} pages")
         for (f in files) {
             val src = ImageIO.read(f) ?: continue
             val scaled = downscale(src)
@@ -991,35 +991,35 @@ class RealPageHarness {
 }
 ```
 
-- [ ] **Step 4: Harness manuell laufen lassen (Beweis)**
+- [ ] **Step 4: Run the harness manually (proof)**
 
 ```bash
-# @Disabled temporär entfernen ODER mit Property überschreiben:
-sed -i 's/@Disabled("Manueller Harness — lokal aktivieren")//' guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt
-./gradlew :guided-view:test --tests "com.komgareader.guidedview.RealPageHarness" -i 2>&1 | grep -E "Seiten|Panels"
-git checkout guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt  # @Disabled zurück
+# remove @Disabled temporarily OR override with a property:
+sed -i 's/@Disabled("Manual harness — enable locally")//' guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt
+./gradlew :guided-view:test --tests "com.komgareader.guidedview.RealPageHarness" -i 2>&1 | grep -E "Pages|Panels"
+git checkout guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt  # restore @Disabled
 ```
-Erwartung: die meisten Seiten ergeben mehrere (>1, <85%) Panels; die Doppelseite und Splash-Seiten ggf. 1 (→ Fallback). Overlay-PNGs in `guided-view/realpages/_out/` per Read-Tool sichten: Boxen liegen plausibel auf den Panels, Reihenfolge stimmt. Bei systematischer Unter-/Über-Segmentierung: `minPanelAreaFraction`/Otsu nachziehen und Task 5 erneut.
+Expectation: most pages yield several (>1, <85%) panels; the double-page and splash pages possibly 1 (→ fallback). Inspect the overlay PNGs in `guided-view/realpages/_out/` with the Read tool: boxes plausibly lie on the panels, order is correct. On systematic under-/over-segmentation: adjust `minPanelAreaFraction`/Otsu and repeat Task 5.
 
-- [ ] **Step 5: Skill aktualisieren**
+- [ ] **Step 5: Skill update**
 
-In `.claude/skills/komga-guided-comic-reader/SKILL.md` den Detektions-Absatz ersetzen: nicht mehr XY-Cut, sondern „Flood-Fill + Connected-Components (Otsu-Binarisierung, Edge-Seed-Gutter-Flood, Component-Boxes, Lesereihenfolge)". Anti-Pattern „eigene Richtungserkennung" bleibt. Ergänzen: Degenerate-Guard (Panel >85 % oder <2 → Vollseite-Fallback) und Letterbox-bewusste Tap/Zoom (`fitScale`, Content-Rechteck). Pipeline-Units (`ImageBinarization`/`GutterFill`/`RegionLabeling`/`ReadingOrder`) nennen.
+In `.claude/skills/komga-guided-comic-reader/SKILL.md`, replace the detection paragraph: no longer XY-cut, but "flood-fill + connected components (Otsu binarization, edge-seed gutter flood, component boxes, reading order)". The anti-pattern "own direction detection" stays. Add: degenerate guard (panel >85 % or <2 → full-page fallback) and letterbox-aware tap/zoom (`fitScale`, content rect). Name the pipeline units (`ImageBinarization`/`GutterFill`/`RegionLabeling`/`ReadingOrder`).
 
-- [ ] **Step 6: Volle Verifikation**
+- [ ] **Step 6: full Verifikation**
 
 Run: `./gradlew :guided-view:test :domain:test :app:assembleDebug`
-Expected: BUILD SUCCESSFUL, alle Unit-Tests grün.
+Expected: BUILD SUCCESSFUL, all unit tests green.
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add .gitignore guided-view/src/test/kotlin/com/komgareader/guidedview/RealPageHarness.kt .claude/skills/komga-guided-comic-reader/SKILL.md
-git commit -m "test(guided-view): Real-Page-Harness (gitignored) + Skill-Update Detektor"
+git commit -m "test(guided-view): real-page harness (gitignored) + skill update detector"
 ```
 
 ---
 
-## Offen / nicht in diesem Plan (YAGNI)
+## Open / not in this plan (YAGNI)
 
-- Optionaler interner Projektions-Split sehr großer Komponenten: Flood-Fill trennt interne Gutter bereits (sie sind mit dem Margin verbunden). Erst nachrüsten, wenn der Real-Harness eine konkrete Unter-Segmentierung zeigt.
-- On-Device-E2E (Boox/Emulator) des sichtbaren Zoom-Verhaltens: separat, sobald NAS/Server stabil verbunden.
+- Optional internal projection split of very large components: flood-fill already separates internal gutters (they are connected to the margin). Only retrofit if the real harness shows a concrete under-segmentation.
+- On-device E2E (Boox/emulator) of the visible zoom behavior: separately, once NAS/server is stably connected.

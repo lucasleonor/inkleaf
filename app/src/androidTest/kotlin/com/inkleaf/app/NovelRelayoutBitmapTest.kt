@@ -10,45 +10,44 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Regressionsschutz für BUG 1 (App-Crash beim Ändern der Schriftgröße):
+ * Regression guard for BUG 1 (app crash when changing the font size):
  * `java.lang.RuntimeException: Canvas: trying to use a recycled bitmap`.
  *
- * Ursache war, dass [NovelReaderViewModel.relayout] beim Re-Layout den Render-Cache
- * mit `renderCache.values.forEach { it.recycle() }` leerte — und damit genau die
- * Bitmap recycelte, die der Compose-`Image` im laufenden Frame noch zeichnete.
+ * The cause was that [NovelReaderViewModel.relayout] cleared the render cache during
+ * re-layout with `renderCache.values.forEach { it.recycle() }` — and thereby recycled
+ * exactly the bitmap that the Compose `Image` was still drawing in the running frame.
  *
- * Die Korrektur leert den Cache OHNE zu recyceln (`renderCache.clear()`): die noch
- * angezeigte Bitmap überlebt den Tausch, ihre nativen Pixel (Android O+: Native-Heap)
- * gibt die GC frei, sobald keine Composition sie mehr hält.
+ * The fix clears the cache WITHOUT recycling (`renderCache.clear()`): the still-displayed
+ * bitmap survives the swap, its native pixels (Android O+: native heap) are released by
+ * the GC as soon as no composition holds it anymore.
  *
- * Dieser fokussierte Test bildet exakt die Cache-Leer-Operation von `relayout` nach
- * (ein voller VM-Instrumented-Test ist unpraktikabel, weil `EpubBytesLoader` eine
- * finale Klasse mit fünf injizierten Konkretionen ist und `SettingsRepository`
- * 28 Mitglieder hat). Er beweist: Eine zuvor herausgegebene, noch angezeigte Bitmap
- * wird durch das Re-Layout NICHT recycelt.
+ * This focused test replicates exactly the cache-clearing operation of `relayout`
+ * (a full VM instrumented test is impractical because `EpubBytesLoader` is a final class
+ * with five injected concretes and `SettingsRepository` has 28 members). It proves:
+ * A previously handed-out, still-displayed bitmap is NOT recycled by the re-layout.
  *
- * Rot vor dem Fix: mit `forEach { it.recycle() }` ist `isRecycled == true` -> Assert schlägt fehl.
- * Grün nach dem Fix: mit `clear()` bleibt `isRecycled == false`.
+ * Red before the fix: with `forEach { it.recycle() }`, `isRecycled == true` -> assert fails.
+ * Green after the fix: with `clear()`, `isRecycled` stays `false`.
  */
 @RunWith(AndroidJUnit4::class)
 class NovelRelayoutBitmapTest {
 
     @Test
-    fun relayout_recycelt_die_angezeigte_bitmap_nicht() = runTest {
+    fun relayout_does_not_recycle_the_displayed_bitmap() = runTest {
         val renderMutex = Mutex()
         val renderCache = mutableMapOf<Int, Bitmap>()
 
-        // Eine echte Bitmap rendern und herausgeben (entspricht renderPage(0)).
+        // Render a real bitmap and hand it out (corresponds to renderPage(0)).
         val displayed = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
         renderMutex.withLock { renderCache[0] = displayed }
         val handedOut = renderMutex.withLock { renderCache[0] }!!
 
-        // Cache-Leerung exakt wie im korrigierten relayout: leeren, NICHT recyceln.
+        // Cache clearing exactly as in the fixed relayout: clear, do NOT recycle.
         renderMutex.withLock { renderCache.clear() }
 
         assertFalse(
-            "Re-Layout darf die noch angezeigte Bitmap nicht recyceln " +
-                "(sonst zeichnet Compose eine recycelte Bitmap -> Crash)",
+            "Re-layout must not recycle the still-displayed bitmap " +
+                "(otherwise Compose draws a recycled bitmap -> crash)",
             handedOut.isRecycled,
         )
     }

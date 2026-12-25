@@ -14,17 +14,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * On-device E2E gegen die echten lokalen Test-Server (Komga + Kavita auf `10.0.2.2`), das den
- * **App-Cover-/Lese-Pfad** ausübt: `coverBytes` (was Coils `SourceCoverFetcher` aufruft) wird zu
- * einem echten `Bitmap` **dekodiert** — beweist „Cover funktionieren" in der App-Maschinerie, nicht
- * nur Bytes —, plus OPDS-Navigation, Pagination und PSE-Seiten-Streaming.
+ * On-device E2E against the real local test servers (Komga + Kavita on `10.0.2.2`) exercising the
+ * **app cover/reading path**: `coverBytes` (what Coil's `SourceCoverFetcher` calls) is **decoded**
+ * into a real `Bitmap` — proves "covers work" in the app machinery, not just bytes —, plus OPDS
+ * navigation, pagination and PSE page streaming.
  *
- * **Nur on-demand:** über `-e opdsLive 1` (+ `-e kavitaKey <key>` für den Kavita-Teil) freigeschaltet,
- * sonst geskippt — die Suite braucht weder Netz noch laufende Server.
+ * **On-demand only:** unlocked via `-e opdsLive 1` (+ `-e kavitaKey <key>` for the Kavita part),
+ * otherwise skipped — the suite needs neither network nor running servers.
  *
- * Bekannte, hier festgeschriebene Asymmetrie: **Komga**s `/opds/v1.2/series`-Nav-Feed liefert **keine**
- * Serien-Thumbnails → Serien-Cover leer (Buch-Cover funktionieren). **Kavita**s Library-Feed liefert
- * Serien-Cover → funktionieren.
+ * Known asymmetry documented here: **Komga**'s `/opds/v1.2/series` nav feed delivers **no**
+ * series thumbnails → series covers empty (book covers work). **Kavita**'s library feed delivers
+ * series covers → they work.
  */
 @RunWith(AndroidJUnit4::class)
 class OpdsLiveCoversInstrumentedTest {
@@ -46,34 +46,34 @@ class OpdsLiveCoversInstrumentedTest {
                 password = "testpass123",
             )
 
-            // Navigation + Pagination: alle Serien über den next-Cursor.
+            // Navigation + pagination: all series via the next cursor.
             val all = browseAllSeries(src)
-            assertTrue("Komga: keine Serien", all.isNotEmpty())
+            assertTrue("Komga: no series", all.isNotEmpty())
             assertTrue(
-                "Pagination: Berserk (Seite 1+) nicht erreicht",
+                "Pagination: Berserk (page 1+) not reached",
                 all.any { it.title.contains("Berserk", ignoreCase = true) },
             )
 
             val aot = all.first { it.title.contains("Attack on Titan", ignoreCase = true) }
 
-            // Serien-Cover: Komga-Nav-Feed liefert keinen → leer (dokumentierte Grenze).
+            // Series cover: Komga nav feed delivers none → empty (documented limit).
             val seriesCover = src.coverBytes(aot.remoteId, isSeriesCover = true)
-            assertTrue("Komga-Serien-Cover sollte leer sein (Nav-Feed ohne Thumbnail)", seriesCover.isEmpty())
+            assertTrue("Komga series cover should be empty (nav feed without thumbnail)", seriesCover.isEmpty())
 
-            // Buch über die Naht-Navigation.
+            // Book via the seam navigation.
             val book = src.books(aot.remoteId).first { it.pageCount > 0 }
 
-            // Buch-Cover: echtes dekodierbares Bild (App-Cover-Pfad).
+            // Book cover: real decodable image (app cover path).
             val bookCover = src.coverBytes(book.remoteId, isSeriesCover = false)
-            assertTrue("Komga-Buch-Cover muss als Bitmap dekodieren", decodes(bookCover))
+            assertTrue("Komga book cover must decode as a bitmap", decodes(bookCover))
 
-            // PSE-Seite: echtes dekodierbares Bild.
+            // PSE page: real decodable image.
             val refs = src.pages(book.remoteId)
-            assertTrue("Komga: keine PSE-Seiten", refs.isNotEmpty())
+            assertTrue("Komga: no PSE pages", refs.isNotEmpty())
             val page = src.openPage(refs.first())
-            assertTrue("Komga-PSE-Seite muss als Bitmap dekodieren", decodes(page))
+            assertTrue("Komga PSE page must decode as a bitmap", decodes(page))
 
-            Log.i(TAG, "KOMGA: ${all.size} Serien, seriesCover=${seriesCover.size}B, bookCover=${bookCover.size}B, page0=${page.size}B")
+            Log.i(TAG, "KOMGA: ${all.size} series, seriesCover=${seriesCover.size}B, bookCover=${bookCover.size}B, page0=${page.size}B")
         }
     }
 
@@ -89,20 +89,20 @@ class OpdsLiveCoversInstrumentedTest {
             )
 
             val all = browseAllSeries(src)
-            assertTrue("Kavita: keine Serien", all.isNotEmpty())
+            assertTrue("Kavita: no series", all.isNotEmpty())
             val series = all.first()
 
-            // Serien-Cover: Kavita liefert es → echtes dekodierbares Bild.
+            // Series cover: Kavita delivers it → real decodable image.
             val seriesCover = src.coverBytes(series.remoteId, isSeriesCover = true)
-            assertTrue("Kavita-Serien-Cover muss als Bitmap dekodieren", decodes(seriesCover))
+            assertTrue("Kavita series cover must decode as a bitmap", decodes(seriesCover))
 
             val book = src.books(series.remoteId).first { it.pageCount > 0 }
             val refs = src.pages(book.remoteId)
-            assertTrue("Kavita: keine PSE-Seiten", refs.isNotEmpty())
+            assertTrue("Kavita: no PSE pages", refs.isNotEmpty())
             val page = src.openPage(refs.first())
-            assertTrue("Kavita-PSE-Seite muss als Bitmap dekodieren", decodes(page))
+            assertTrue("Kavita PSE page must decode as a bitmap", decodes(page))
 
-            Log.i(TAG, "KAVITA: ${all.size} Serien, seriesCover=${seriesCover.size}B, page0=${page.size}B")
+            Log.i(TAG, "KAVITA: ${all.size} series, seriesCover=${seriesCover.size}B, page0=${page.size}B")
         }
     }
 

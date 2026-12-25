@@ -4,12 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// UI-Vertrags-Modul (A1): die In-Tree-UI-Verträge (Region-Slots, Shell-Pack, Theme-Pack, Icon-Pack)
-// als eigenes Modul — das UI-Gegenstück zu :source-api. Enthält die Capability-Surfaces, Slot-/Pack-
-// Verträge, reine Wert-/Resolve-Typen, CompositionLocal-Deklarationen UND die entkoppelten Built-ins
-// (Theme-Packs, Icon-Stack). Die gekoppelten Default-Renderer (Onyx-Look an app-i18n/-Komponenten)
-// bleiben in :app — das KomgaSource-Äquivalent. DAG: domain → ui-api → app, zyklenfrei.
-// Noch NICHT eingefroren (kein ABI-Gate) — das kommt mit dem Pack-Lader (L1/L2).
+// UI contract module (A1): the in-tree UI contracts (region slots, shell pack, theme pack, icon pack)
+// as their own module — the UI counterpart to :source-api. Contains the capability surfaces, slot/pack
+// contracts, pure value/resolve types, CompositionLocal declarations AND the decoupled built-ins
+// (theme packs, icon stack). The coupled default renderers (Onyx look tied to app-i18n/-components)
+// stay in :app — the KomgaSource equivalent. DAG: domain → ui-api → app, cycle-free.
+// NOT yet frozen (no ABI gate) — that comes with the pack loader (L1/L2).
 android {
     namespace = "com.inkleaf.ui"
     compileSdk = 34
@@ -33,5 +33,5 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-// JUnit5 für die reinen Vertrags-Tests (SlotFallback/ShellSelection/IconPack).
+// JUnit5 for the pure contract tests (SlotFallback/ShellSelection/IconPack).
 tasks.withType<Test> { useJUnitPlatform() }

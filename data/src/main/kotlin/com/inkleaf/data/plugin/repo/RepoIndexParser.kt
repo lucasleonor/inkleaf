@@ -5,8 +5,8 @@ import java.net.URI
 
 private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
-/** Parst einen `repo.json`-Index. Gibt null zurück, wenn das JSON kein Index-Objekt ist/kaputt ist.
- *  Einzelne Einträge ohne Pflichtfeld (packageName/apkUrl/fingerprint/versionCode>0) werden verworfen. */
+/** Parses a `repo.json` index. Returns null when the JSON is not an index object/is broken.
+ *  Individual entries missing a mandatory field (packageName/apkUrl/fingerprint/versionCode>0) are discarded. */
 fun parseRepoIndex(text: String): RepoIndex? {
     val idx = runCatching { json.decodeFromString(RepoIndex.serializer(), text) }.getOrNull() ?: return null
     val valid = idx.plugins.filter {
@@ -22,7 +22,7 @@ fun resolveRepoUrl(repoUrl: String, urlOrPath: String): String {
     return URI(repoUrl).resolve(urlOrPath).toString()
 }
 
-/** Mappt den Index-`type` auf [PluginKind]; Unbekanntes → SOURCE (konservativ). */
+/** Maps the index `type` to [PluginKind]; unknown → SOURCE (conservative). */
 fun pluginKindOf(type: String): PluginKind = when {
     type.equals("preset", ignoreCase = true) -> PluginKind.PRESET
     type.equals("language", ignoreCase = true) -> PluginKind.LANGUAGE
@@ -33,22 +33,22 @@ fun pluginKindOf(type: String): PluginKind = when {
     else -> PluginKind.SOURCE
 }
 
-/** Dedupt nach packageName, behält den Eintrag mit der höchsten versionCode (inkl. Repo-Herkunft). */
+/** Dedup by packageName, keeps the entry with the highest versionCode (incl. repo origin). */
 fun mergeRepoEntries(all: List<BrowsableEntry>): List<BrowsableEntry> =
     all.groupBy { it.entry.packageName }
         .map { (_, group) -> group.maxBy { it.entry.versionCode } }
 
-/** Zustand eines Eintrags relativ zum installierten Paket (null = nicht installiert). */
+/** State of an entry relative to the installed package (null = not installed). */
 fun installState(entryVersionCode: Long, installedVersionCode: Long?): InstallState = when {
     installedVersionCode == null -> InstallState.NOT_INSTALLED
     installedVersionCode >= entryVersionCode -> InstallState.INSTALLED
     else -> InstallState.UPDATE_AVAILABLE
 }
 
-/** SHA-256-Hex ohne Doppelpunkte/Whitespace, lowercase. */
+/** SHA-256 hex without colons/whitespace, lowercase. */
 fun normalizeFingerprint(s: String): String =
     s.filterNot { it == ':' || it.isWhitespace() }.lowercase()
 
-/** True, wenn Index-Fingerprint und APK-Cert-SHA nach Normalisierung gleich sind. */
+/** True when the index fingerprint and APK cert SHA are equal after normalization. */
 fun fingerprintMatches(indexFingerprint: String, apkCertSha256: String): Boolean =
     normalizeFingerprint(indexFingerprint) == normalizeFingerprint(apkCertSha256)

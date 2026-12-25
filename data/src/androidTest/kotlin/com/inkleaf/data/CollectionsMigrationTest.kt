@@ -17,13 +17,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist, dass MIGRATION_13_14 nicht-destruktiv ist: Eine v13-Datenbank mit einer
- * bestehenden Zeile in `read_progress` wird über die echte Migration geöffnet. Danach
- * muss (a) die alte Zeile UNVERSEHRT vorhanden sein (kein Wipe) und (b) die drei neuen
- * Collections-Tabellen nutzbar sein. `exportSchema = false` → kein MigrationTestHelper;
- * stattdessen wird die v13-DB roh erzeugt und dann via Room mit der Migration geöffnet.
+ * Proves that MIGRATION_13_14 is non-destructive: a v13 database with an
+ * existing row in `read_progress` is opened via the real migration. Afterwards
+ * (a) the old row must be UNCHANGED (no wipe) and (b) the three new
+ * collection tables must be usable. `exportSchema = false` → no MigrationTestHelper;
+ * instead the v13 DB is created raw and then opened via Room with the migration.
  *
- * Läuft als Instrumented-Test (connectedAndroidTest) — echtes SQLite, kein In-Memory-Fake.
+ * Runs as an instrumented test (connectedAndroidTest) — real SQLite, no in-memory fake.
  */
 @RunWith(AndroidJUnit4::class)
 class CollectionsMigrationTest {
@@ -42,37 +42,37 @@ class CollectionsMigrationTest {
     }
 
     @Test
-    fun migration13to14_legtCollectionsAn_ohneBestandsdatenZuLoeschen() = runBlocking {
-        // 1. v13-DB roh erzeugen: vollständiges v13-Schema + eine Bestandszeile.
+    fun migration13to14_createsCollectionsWithoutDeletingExistingData() = runBlocking {
+        // 1. Create v13 DB raw: complete v13 schema + one existing row.
         createV13DatabaseWithReadProgressRow()
 
-        // 2. Über Room mit der echten Migration öffnen (Ziel-Version = 14).
+        // 2. Open via Room with the real migration (target version = 14).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_13_14)
             .allowMainThreadQueries()
             .build()
 
-        // 3a. Bestandsdaten überlebten die Migration (kein destruktiver Wipe).
+        // 3a. Existing data survived the migration (no destructive wipe).
         val survivor = db.readProgressDao().get("survivor-book")
         assertEquals("survivor-book", survivor?.bookRemoteId)
         assertEquals(7, survivor?.page)
 
-        // 3b. Die neue collections-Tabelle ist nutzbar.
+        // 3b. The new collections table is usable.
         val id = db.collectionDao().insertCollection(
-            CollectionEntity(name = "Meine Sammlung", kind = "MANUAL"),
+            CollectionEntity(name = "My collection", kind = "MANUAL"),
         )
         val loaded = db.collectionDao().getCollection(id)!!
-        assertEquals("Meine Sammlung", loaded.name)
+        assertEquals("My collection", loaded.name)
         assertEquals("MANUAL", loaded.kind)
 
         db.close()
     }
 
     /**
-     * Erzeugt eine vollständige v13-Datenbank (alle Tabellen im v13-Schema, exakt wie Room sie
-     * nach den Migrationen 1→13 hätte) und eine Bestandszeile in `read_progress`. Das volle
-     * Schema ist nötig, weil Room beim Öffnen ALLE Tabellen validiert — eine Teil-DB würde an
-     * einer fehlenden Tabelle scheitern (Harness-Fehler, nicht Migration).
+     * Creates a complete v13 database (all tables in the v13 schema, exactly as Room
+     * would have them after migrations 1→13) and one existing row in `read_progress`. The full
+     * schema is needed because Room validates ALL tables when opening — a partial DB would fail on
+     * a missing table (harness error, not migration).
      */
     private fun createV13DatabaseWithReadProgressRow() {
         val callback = object : SupportSQLiteOpenHelper.Callback(13) {
@@ -137,7 +137,7 @@ class CollectionsMigrationTest {
             .callback(callback)
             .build()
         val helper = FrameworkSQLiteOpenHelperFactory().create(config)
-        // Schreibender Zugriff löst onCreate aus und committet das v13-Schema.
+        // Write access triggers onCreate and commits the v13 schema.
         helper.writableDatabase.close()
         helper.close()
     }

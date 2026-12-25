@@ -20,7 +20,7 @@ import com.inkleaf.ui.theme.EinkTokens
 
 /**
  * Read-only statistics section: total reading time, per-reader-kind breakdown,
- * started and finished works. No interaction — purely observes [SettingsViewModel.statsState].
+ * started and finished works. No interaction  -  purely observes [SettingsViewModel.statsState].
  */
 @Composable
 fun StatisticsSettingsContent(viewModel: SettingsViewModel) {
@@ -43,7 +43,7 @@ fun StatisticsSettingsContent(viewModel: SettingsViewModel) {
                 StatRow(label = s.statsTotalTime, value = s.statsDuration(totalMin / 60, totalMin % 60))
             }
 
-            // Per-reader breakdown — only shown when at least one kind has recorded time
+            // Per-reader breakdown  -  only shown when at least one kind has recorded time
             if (ReaderKind.entries.any { (stats.perKindMs[it] ?: 0L) > 0L }) {
                 SettingsGroup(s.statsPerReader, query = "") {
                     val kindLabels = mapOf(
@@ -65,7 +65,7 @@ fun StatisticsSettingsContent(viewModel: SettingsViewModel) {
                 }
             }
 
-            // Work counts — plain rows, no group title that would duplicate a row label
+            // Work counts  -  plain rows, no group title that would duplicate a row label
             Column {
                 StatRow(label = s.statsStarted, value = stats.startedWorks.toString())
                 StatRow(label = s.statsFinished, value = stats.finishedWorks.toString())
@@ -74,7 +74,7 @@ fun StatisticsSettingsContent(viewModel: SettingsViewModel) {
     }
 }
 
-/** Label left (muted) · value right — matches the read-only AboutRow style. */
+/** Label left (muted) · value right  -  matches the read-only AboutRow style. */
 @Composable
 private fun StatRow(label: String, value: String) {
     Row(

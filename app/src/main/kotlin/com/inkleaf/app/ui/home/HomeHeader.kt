@@ -31,21 +31,21 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.HomeHeaderState
 
 /**
- * Im **Drawer-Shell-Modus** gesetzt (sonst `null`): öffnet die Navigations-Schublade. Ist er gesetzt,
- * zeigt [DefaultHomeHeader] einen **Burger links** (statt StatusCluster) + eine **rechtsbündige Lupe**,
- * die zur zentrierten Suche aufklappt — sonst (BottomBar-Modus) den gewohnten Status + Inline-Suche.
- * App-intern (kein ui-api-Vertrag): der `DrawerShell` stellt ihn bereit, der Header liest ihn. So bleibt
- * **eine** Topbar (der Drawer baut keine zweite mehr), und Uhrzeit/Akku weichen dem Burger.
+ * In **Drawer-Shell-Mode** set (otherwise `null`): opens the Navigations-Drawer. Sind it set,
+ * shows [DefaultHomeHeader] a **Burger links** (instead StatusCluster) + a **right-aligned Lupe**,
+ * the to centered Search collapses  -  otherwise (BottomBar-Mode) the accustomed Status + Inline-Search.
+ * App-intern (no ui-api-Contract): the `DrawerShell` places him ready, the Header liest him. So remains
+ * **a** Top (the Drawer builds no second more), and Time/Battery soft the Burger.
  */
 val LocalDrawerToggle = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /**
- * Mitgeliefertes Default-Layout (Onyx-Look) — zwei Anordnungen, je nach Shell:
- * - **BottomBar-Modus** (Default, `LocalDrawerToggle == null`): StatusCluster links · zentrierte
- *   Inline-Suche (max 408 dp) · Filter · Rechts-Aktionen · Menü-Overlay. Verhaltensgleich wie bisher.
- * - **Drawer-Modus** (`LocalDrawerToggle != null`): **Burger links** (öffnet die Schublade, ersetzt
- *   Uhrzeit/Akku) · rechts **Aktionen + Filter + Lupe**; die Lupe klappt zur **zentrierten** Suche auf
- *   (wie die Sammlungen-Suche). Eine Topbar statt zwei — der Drawer baut keine eigene mehr.
+ * Bundled Default-Layout (Onyx-Look)  -  two Arrangements, je after Shell:
+ * - **BottomBar-Mode** (Default, `LocalDrawerToggle == null`): StatusCluster links · centered
+ *   Inline-Search (max 408 dp) · Filter · Right-Actions · Menu-Overlay. Consistent how so.
+ * - **Drawer-Mode** (`LocalDrawerToggle != null`): **Burger links** (opens the Drawer, replaces
+ *   Time/Battery) · right **Actions + Filter + Lupe**; the Lupe works to **centered** Search on
+ *   (how the Collections-Search). A Top instead two  -  the Drawer builds no own more.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,9 +76,9 @@ private fun BottomBarHeader(state: HomeHeaderState) {
 }
 
 /**
- * Drawer-Modus: Burger links statt Status; rechts Aktionen + Filter + Lupe. Tap auf die Lupe öffnet die
- * **zentrierte** Suche (lokaler [searchOpen]-State, analog zur Sammlungen-Suche); Schließen → zurück zur
- * Lupe (und Such-Query geleert).
+ * Drawer-Mode: Burger links instead Status; right Actions + Filter + Lupe. Tap on the Lupe opens the
+ * **centered** Search (local [searchOpen]-State, analog to Collections-Search); Close → back to
+ * Lupe (and Such-Query cleared).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +92,7 @@ private fun DrawerModeHeader(state: HomeHeaderState, onMenu: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HeaderSearchField(state, Modifier.weight(1f))
-                    // Filter gehört zur aktiven Suche — zwischen Suchfeld und Schließen-X (statt verdeckt).
+                    // Filter belongs to active Search  -  between Search and Close-X (instead concealed).
                     FilterSlot(state)
                     IconButton(onClick = {
                         state.search.onClear?.invoke()
@@ -102,9 +102,9 @@ private fun DrawerModeHeader(state: HomeHeaderState, onMenu: () -> Unit) {
                     }
                 }
             } else {
-                // EINE Row über die ganze Breite: Burger + Titel (mit `weight` → der Titel truncatet,
-                // statt von den rechten Aktionen/der Suche überdeckt zu werden), rechts Aktionen + Lupe.
-                // Ohne aktive Suche KEIN Filter (der erscheint erst mit der Suche, s. o.).
+                // A Row over the whole Wide: Burger + Title (with `weight` → the Title truncates,
+                // instead from the right Actions/the Search covered to are), right Actions + Lupe.
+                // Without active Search NO Filter (the appears only with the Search, s. o.).
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -132,7 +132,7 @@ private fun DrawerModeHeader(state: HomeHeaderState, onMenu: () -> Unit) {
     })
 }
 
-/** Die geteilte Suchzeile beider Modi (zieht alle Felder aus [HomeHeaderState.search]). */
+/** The shared Search both modes (pulls all fields out [HomeHeaderState.search]). */
 @Composable
 private fun HeaderSearchField(state: HomeHeaderState, modifier: Modifier) {
     EinkSearchBar(
@@ -148,7 +148,7 @@ private fun HeaderSearchField(state: HomeHeaderState, modifier: Modifier) {
     )
 }
 
-/** Filter-Icon-Slot mit fester Breite (40 dp) + Anker-Messung fürs Filter-Overlay; leer ohne Filter-Capability. */
+/** Filter-Icon-Slot with fester Wide (40 dp) + Anker-Measurement for Filter-Overlay; empty without Filter-Capability. */
 @Composable
 private fun FilterSlot(state: HomeHeaderState) {
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {

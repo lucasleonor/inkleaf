@@ -2,46 +2,46 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Schlage den Inhaltstyp (MANGA/COMIC/WEBTOON) einer Serie automatisch aus echten Bild-Signalen vor und fülle damit die manga-vs-comic-Lücke in der Viewer-Auflösung, ohne deren Determinismus aufzuweichen.
+**Goal:** Automatically suggest the content type (MANGA/COMIC/WEBTOON) of a series from real image signals, closing the manga-vs-comic gap in viewer resolution without weakening its determinism.
 
-**Architecture:** Reine Entscheidungslogik + reine Mess-Helfer in `domain` (quellen-agnostisch, JVM-unit-getestet). Imperative Bild-Extraktion (Android `BitmapFactory`) als dünne Shell in `app`. Vorschlag persistiert in eigener Room-Tabelle (parallel zum manuellen Override) und fließt als neue, niedrig-priorisierte Stufe in `ResolveViewerType` — manueller Override + Server-`readingDirection` + Bibliotheks-Default schlagen ihn weiter.
+**Architecture:** Pure decision logic + pure measurement helpers in `domain` (source-agnostic, JVM-unit-tested). Imperative image extraction (Android `BitmapFactory`) as a thin shell in `app`. The suggestion is persisted in its own Room table (parallel to the manual override) and flows into `ResolveViewerType` as a new, low-priority stage — manual override + server `readingDirection` + library default still outrank it.
 
-**Tech Stack:** Kotlin, Room, Hilt, Jetpack Compose, JUnit/kotlin.test. Kein neues Dependency.
+**Tech Stack:** Kotlin, Room, Hilt, Jetpack Compose, JUnit/kotlin.test. No new dependency.
 
 ## Global Constraints
 
-- Code-facing Artefakte (Kommentare/KDoc/Doku/Commits) **immer Englisch**; UI-Text via i18n **de+en**.
-- Echte Umlaute/ß überall wo Deutsch.
-- `domain` hängt **nicht** an Android/Netz/Quelle. Reine Logik dort, pure Unit-Tests.
-- Naht A bleibt unverletzt: kein konkreter Quellen-Typ in `domain`/ViewModel-Konstruktor; Bild-Bytes über `BrowsableSource.openPage`/`downloadFile`.
-- Room-Migration **additiv** mit `@ColumnInfo`-Paritаt — destruktiven Wipe vermeiden (`room-migration-destructive-pitfall`).
-- E-Ink-Designsprache + Animation-Gating bei jeder UI-Arbeit.
-- Invariante 4 (deterministische Viewer-Auflösung) bleibt: Auto-Erkennung ist nur ein **vorab-persistierter Vorschlag** in eigener Stufe.
+- Code-facing artifacts (comments/KDoc/docs/commits) **always English**; UI text via i18n **de+en**.
+- Real umlauts/ss wherever the text is German.
+- `domain` does **not** depend on Android/network/source. Pure logic there, pure unit tests.
+- Seam A stays intact: no concrete source type in `domain`/ViewModel constructor; image bytes via `BrowsableSource.openPage`/`downloadFile`.
+- Room migration **additive** with `@ColumnInfo` parity — avoid destructive wipes (`room-migration-destructive-pitfall`).
+- E-Ink design language + animation gating in all UI work.
+- Invariant 4 (deterministic viewer resolution) holds: auto-detection is only a **pre-persisted suggestion** in its own stage.
 
 ---
 
 ## File Structure
 
 **domain (pure):**
-- Create `domain/.../model/ContentSignals.kt` — `PageSample`, `ContentSignals` Wertobjekte.
-- Create `domain/.../usecase/MeasureGrayFraction.kt` — reine Pixel-Graufraktion über `IntArray`.
-- Create `domain/.../usecase/SuggestContentType.kt` — reine Kaskade `ContentSignals → ContentType?`.
-- Modify `domain/.../usecase/ResolveViewerType.kt` — neuer Param `auto`, neue Stufe 5.
-- Create `domain/.../repository/SeriesAutoTypeRepository.kt` — Persistenz-Interface.
+- Create `domain/.../model/ContentSignals.kt` — `PageSample`, `ContentSignals` value objects.
+- Create `domain/.../usecase/MeasureGrayFraction.kt` — pure pixel gray fraction over `IntArray`.
+- Create `domain/.../usecase/SuggestContentType.kt` — pure cascade `ContentSignals → ContentType?`.
+- Modify `domain/.../usecase/ResolveViewerType.kt` — new param `auto`, new stage 5.
+- Create `domain/.../repository/SeriesAutoTypeRepository.kt` — persistence interface.
 
 **data:**
 - Modify `data/.../db/Entities.kt` — `SeriesAutoTypeEntity`.
 - Create `data/.../db/SeriesAutoTypeDao.kt`.
 - Modify `data/.../db/AppDatabase.kt` — Entity+DAO, v20→21, `MIGRATION_20_21`.
 - Create `data/.../repository/RoomSeriesAutoTypeRepository.kt`.
-- Modify `data/.../di/DataModule.kt` — DAO+Repo bereitstellen, Migration registrieren.
+- Modify `data/.../di/DataModule.kt` — DAO+Repo provide, Register the migration.
 
 **app (shell):**
-- Create `app/.../data/ContentTypeDetector.kt` — @Singleton: sampelt Seiten, decode, misst, schlägt vor, persistiert.
-- Modify `app/.../ui/series/SeriesDetailViewModel.kt` — Auto-Typ lesen + an `resolveViewerType` reichen + Detektion lazy triggern.
+- Create `app/.../data/ContentTypeDetector.kt` — @Singleton: samples pages, decodes, measures, suggests, persists.
+- Modify `app/.../ui/series/SeriesDetailViewModel.kt` — read auto type + pass it to `resolveViewerType` + trigger detection lazily.
 
 **docs:**
-- Modify `docs/domain/viewer-type-resolution.md`, `.claude/skills/komga-viewer-type-resolution/SKILL.md`, `CLAUDE.md` (Invariante 4).
+- Modify `docs/domain/viewer-type-resolution.md`, `.claude/skills/komga-viewer-type-resolution/SKILL.md`, `CLAUDE.md` (invariant 4).
 
 ---
 
@@ -52,7 +52,7 @@
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/MeasureGrayFractionTest.kt`
 
 **Interfaces:**
-- Produces: `fun measureGrayFraction(pixels: IntArray, satEps: Int = 16): Float` — Anteil (0f..1f) der ARGB-Pixel, deren Sättigung (`max(r,g,b) - min(r,g,b)`) `< satEps`. Leeres Array → `0f`.
+- Produces: `fun measureGrayFraction(pixels: IntArray, satEps: Int = 16): Float` — fraction (0f..1f) of ARGB pixels whose saturation (`max(r,g,b) - min(r,g,b)`) `< satEps`. Empty array → `0f`.
 
 - [ ] **Step 1: Failing test**
 
@@ -128,7 +128,7 @@ git commit -m "feat(domain): pure grayscale-fraction pixel measure"
 
 ---
 
-## Task 2: Signal-Wertobjekte + reine Vorschlags-Kaskade (domain)
+## Task 2: signal value objects + pure suggestion cascade (domain)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ContentSignals.kt`
@@ -136,12 +136,12 @@ git commit -m "feat(domain): pure grayscale-fraction pixel measure"
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/SuggestContentTypeTest.kt`
 
 **Interfaces:**
-- Consumes: nichts aus früheren Tasks (rein über Wertobjekte).
+- Consumes: nothing from earlier tasks (pure via value objects).
 - Produces:
   - `data class PageSample(val widthPx: Int, val heightPx: Int, val grayFraction: Float)`
   - `data class ContentSignals(val samples: List<PageSample>)`
   - `class SuggestContentType { operator fun invoke(signals: ContentSignals): ContentType? }`
-  - Konstanten: `WEBTOON_MIN_ASPECT = 3.0f`, `MANGA_MIN_GRAY = 0.92f`, `COMIC_MAX_GRAY = 0.60f`.
+  - Constants: `WEBTOON_MIN_ASPECT = 3.0f`, `MANGA_MIN_GRAY = 0.92f`, `COMIC_MAX_GRAY = 0.60f`.
 
 - [ ] **Step 1: Failing test**
 
@@ -204,7 +204,7 @@ package com.komgareader.domain.model
 data class PageSample(val widthPx: Int, val heightPx: Int, val grayFraction: Float)
 
 /**
- * Pixel-derived signals for content-type detection. Source-agnostic: any source's
+ * pixels-derived signals for content-type detection. Source-agnostic: any source's
  * sampled interior pages feed this; the decision is pure (see [com.komgareader.domain.usecase.SuggestContentType]).
  */
 data class ContentSignals(val samples: List<PageSample>)
@@ -268,49 +268,49 @@ git commit -m "feat(domain): pure content-type suggestion cascade from page samp
 
 ---
 
-## Task 3: `ResolveViewerType` neue Auto-Stufe (domain)
+## Task 3: `ResolveViewerType` new auto stage (domain)
 
 **Files:**
 - Modify: `domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt`
 
 **Interfaces:**
-- Produces: `operator fun invoke(series, book, fallback: ContentType?, auto: ContentType? = null): ViewerType`. Neue Stufe **5** (auto) zwischen Bibliotheks-Default (4) und Format-Default (jetzt 6). Default `auto = null` → bestehende Call-Sites/Tests kompilieren unverändert.
+- Produces: `operator fun invoke(series, book, fallback: ContentType?, auto: ContentType? = null): ViewerType`. New stage **5** (auto) between library default (4) and format default (now 6). Default `auto = null` → existing call sites/tests compile unchanged.
 
-- [ ] **Step 1: Failing tests** — anhängen an `ResolveViewerTypeTest.kt`:
+- [ ] **Step 1: Failing tests** — append to `ResolveViewerTypeTest.kt`:
 
 ```kotlin
-    @Test fun `Stufe 5 — Auto-Vorschlag greift wenn kein Override Richtung oder Bibliothek`() {
+    @Test fun `step 5 — auto suggestion applies without override, direction or library`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null, auto = ContentType.MANGA)
         assertEquals(ViewerType.PAGED, result) // MANGA -> PAGED
     }
 
-    @Test fun `Stufe 5 — Auto-Vorschlag WEBTOON ergibt WEBTOON bei CBZ`() {
+    @Test fun `step 5 — auto suggestion WEBTOON yields WEBTOON for CBZ`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = null, auto = ContentType.WEBTOON)
         assertEquals(ViewerType.WEBTOON, result)
     }
 
-    @Test fun `Bibliotheks-Default schlaegt Auto-Vorschlag`() {
+    @Test fun `library default beats auto suggestion`() {
         val result = resolve(series(), book(BookFormat.CBZ), fallback = ContentType.COMIC, auto = ContentType.MANGA)
         assertEquals(ViewerType.COMIC, result)
     }
 
-    @Test fun `manueller Override schlaegt Auto-Vorschlag`() {
+    @Test fun `manual override beats auto suggestion`() {
         val result = resolve(series(override = ContentType.COMIC), book(BookFormat.CBZ), fallback = null, auto = ContentType.WEBTOON)
         assertEquals(ViewerType.COMIC, result)
     }
 
-    @Test fun `Server-Leserichtung schlaegt Auto-Vorschlag`() {
+    @Test fun `server reading direction beats auto suggestion`() {
         val result = resolve(series(direction = ReadingDirection.WEBTOON), book(BookFormat.CBZ), fallback = null, auto = ContentType.MANGA)
         assertEquals(ViewerType.WEBTOON, result)
     }
 ```
 
-Helper `resolve` ist `private val resolve = ResolveViewerType()` und wird `operator`-aufgerufen → die neuen Aufrufe mit `auto =` nutzen den Default-Param. Falls der bestehende Test-Helper eine eigene Wrapper-Funktion hätte: hier wird `resolve(...)` direkt als `ResolveViewerType.invoke` aufgerufen, kein Wrapper nötig.
+Helper `resolve` is `private val resolve = ResolveViewerType()` and is invoked via `operator` → the new calls with `auto =` use the default param. If the existing test helper had its own wrapper function: here `resolve(...)` is called directly as `ResolveViewerType.invoke`, no wrapper needed.
 
-- [ ] **Step 2: Run, verify FAIL** — `./gradlew :domain:test --tests "*ResolveViewerTypeTest"` → no value passed for `auto` is fine (default), tests fail because logic ignores `auto` (z. B. `Stufe 5 WEBTOON` liefert PAGED).
+- [ ] **Step 2: Run, verify FAIL** — `./gradlew :domain:test --tests "*ResolveViewerTypeTest"` → no value passed for `auto` is fine (default), tests fail because the logic ignores `auto` (e.g. `step 5 WEBTOON` yields PAGED).
 
-- [ ] **Step 3: Implement** — `ResolveViewerType.invoke` ändern:
+- [ ] **Step 3: Implement** — modify `ResolveViewerType.invoke`:
 
 ```kotlin
     operator fun invoke(
@@ -338,7 +338,7 @@ Helper `resolve` ist `private val resolve = ResolveViewerType()` und wird `opera
     }
 ```
 
-KDoc oben (Stufen-Liste) auf 7 Stufen aktualisieren (auto = Stufe 5, Renummerierung).
+Update the KDoc above (stage list) to 7 stages (auto = stage 5, renumbering).
 
 - [ ] **Step 4: Run, verify PASS** — `./gradlew :domain:test --tests "*ResolveViewerTypeTest"`.
 
@@ -351,7 +351,7 @@ git commit -m "feat(domain): add auto-suggestion stage to ResolveViewerType"
 
 ---
 
-## Task 4: Persistenz-Interface (domain)
+## Task 4: persistence interface (domain)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/repository/SeriesAutoTypeRepository.kt`
@@ -366,7 +366,7 @@ interface SeriesAutoTypeRepository {
 }
 ```
 
-- [ ] **Step 1: Create file** (kein eigener Unit-Test — reines Interface; Verhalten wird in Room-Task gebaut)
+- [ ] **Step 1: Create file** (no own unit test — pure interface; behavior is built in the Room task)
 
 ```kotlin
 package com.komgareader.domain.repository
@@ -403,7 +403,7 @@ git commit -m "feat(domain): SeriesAutoTypeRepository interface"
 
 ---
 
-## Task 5: Room-Persistenz — Entity, DAO, Migration, Repo, DI (data)
+## Task 5: Room persistence — entity, DAO, migration, repo, DI (data)
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/db/Entities.kt`
@@ -415,9 +415,9 @@ git commit -m "feat(domain): SeriesAutoTypeRepository interface"
 
 **Interfaces:**
 - Consumes: `SeriesAutoTypeRepository` (Task 4).
-- Produces: Tabelle `series_auto_types(sourceId, seriesRemoteId, contentType, detectorVersion)`, PK `(sourceId, seriesRemoteId)`; `RoomSeriesAutoTypeRepository`; `MIGRATION_20_21`; DB-Version **21**.
+- Produces: table `series_auto_types(sourceId, seriesRemoteId, contentType, detectorVersion)`, PK `(sourceId, seriesRemoteId)`; `RoomSeriesAutoTypeRepository`; `MIGRATION_20_21`; DB version **21**.
 
-- [ ] **Step 1: Entity** — an `Entities.kt` anhängen (neben `SeriesOverrideEntity`):
+- [ ] **Step 1: Entity** — append to `Entities.kt` (next to `SeriesOverrideEntity`):
 
 ```kotlin
 @Entity(tableName = "series_auto_types", primaryKeys = ["sourceId", "seriesRemoteId"])
@@ -453,7 +453,7 @@ interface SeriesAutoTypeDao {
 }
 ```
 
-- [ ] **Step 3: AppDatabase** — Entity in `entities = [...]` ergänzen, `version = 21`, `abstract fun seriesAutoTypeDao(): SeriesAutoTypeDao`, und `MIGRATION_20_21` neben `MIGRATION_19_20`:
+- [ ] **Step 3: AppDatabase** — add the entity to `entities = [...]`, `version = 21`, `abstract fun seriesAutoTypeDao(): SeriesAutoTypeDao`, and `MIGRATION_20_21` next to `MIGRATION_19_20`:
 
 ```kotlin
 /** v20 -> v21: series_auto_types (detected content-type suggestion per series). */
@@ -496,9 +496,9 @@ class RoomSeriesAutoTypeRepository(private val dao: SeriesAutoTypeDao) : SeriesA
 }
 ```
 
-- [ ] **Step 5: DI** — in `DataModule.kt`: Migration `MIGRATION_20_21` in `addMigrations(...)` aufnehmen; DAO + Repo bereitstellen (gleiches Muster wie `seriesOverrideDao`/`RoomSeriesOverrideRepository` — exakt nachschlagen und spiegeln).
+- [ ] **Step 5: DI** — in `DataModule.kt`: register migration `MIGRATION_20_21` in `addMigrations(...)`; provide DAO + repo (same pattern as `seriesOverrideDao`/`RoomSeriesOverrideRepository` — look it up exactly and mirror it).
 
-- [ ] **Step 6: DAO androidTest** (spiegelt vorhandene DAO-Tests, z. B. `DownloadDaoSourceIdTest`):
+- [ ] **Step 6: DAO androidTest** (mirrors existing DAO tests, e.g. `DownloadDaoSourceIdTest`):
 
 ```kotlin
 package com.komgareader.data.db
@@ -540,7 +540,7 @@ class SeriesAutoTypeDaoTest {
 }
 ```
 
-- [ ] **Step 7: Build + test** — `./gradlew :data:compileDebugKotlin` (compile) + `:data:test`. androidTest braucht Emulator; falls keiner läuft, mit Build-Erfolg als Beleg notieren und androidTest als geräte-gebunden markieren.
+- [ ] **Step 7: Build + test** — `./gradlew :data:compileDebugKotlin` (compile) + `:data:test`. androidTest needs an emulator; if none is running, note the build success as evidence and mark androidTest as device-bound.
 
 - [ ] **Step 8: Commit**
 
@@ -551,17 +551,17 @@ git commit -m "feat(data): persist detected content-type in series_auto_types (v
 
 ---
 
-## Task 6: Bild-Sampler-Shell (app)
+## Task 6: image sampler shell (app)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/data/ContentTypeDetector.kt`
 
 **Interfaces:**
-- Consumes: `SuggestContentType`, `ContentSignals`, `PageSample`, `measureGrayFraction`, `SeriesAutoTypeRepository`, `BrowsableSource` (über `ActiveSource.get`).
-- Produces: `class ContentTypeDetector { suspend fun detectIfNeeded(source: BrowsableSource, seriesRemoteId: String, books: List<Book>) }` — idempotent über `detectorVersion`; schreibt Vorschlag (oder löscht bei `null`).
-- Konstante `DETECTOR_VERSION = 1`.
+- Consumes: `SuggestContentType`, `ContentSignals`, `PageSample`, `measureGrayFraction`, `SeriesAutoTypeRepository`, `BrowsableSource` (via `ActiveSource.get`).
+- Produces: `class ContentTypeDetector { suspend fun detectIfNeeded(source: BrowsableSource, seriesRemoteId: String, books: List<Book>) }` — idempotent via `detectorVersion`; writes the suggestion (or deletes it on `null`).
+- Constant `DETECTOR_VERSION = 1`.
 
-- [ ] **Step 1: Implement** (kein Unit-Test — `BitmapFactory` ist Android-Framework; die reine Logik ist in Task 1/2 getestet. Build-verifiziert.)
+- [ ] **Step 1: Implement** (no unit test — `BitmapFactory` is Android framework; the pure logic is tested in Tasks 1/2. Build-verified.)
 
 ```kotlin
 package com.komgareader.app.data
@@ -658,18 +658,18 @@ git commit -m "feat(app): ContentTypeDetector samples interior pages off the rea
 
 ---
 
-## Task 7: Verdrahtung in SeriesDetailViewModel (app)
+## Task 7: wiring in SeriesDetailViewModel (app)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/series/SeriesDetailViewModel.kt`
 
 **Interfaces:**
 - Consumes: `ContentTypeDetector` (Task 6), `SeriesAutoTypeRepository` (Task 4).
-- Produces: Auto-Typ fließt als `auto`-Arg in `resolveViewerType`; Detektion lazy getriggert.
+- Produces: the auto type flows as `auto` arg into `resolveViewerType`; detection triggered lazily.
 
-- [ ] **Step 1: Konstruktor** — `SeriesAutoTypeRepository` + `ContentTypeDetector` injizieren (neben `overrideRepository`). Beide sind Hilt-bereitstellbar (Repo aus DataModule, Detector @Inject @Singleton).
+- [ ] **Step 1: Constructor** — inject `SeriesAutoTypeRepository` + `ContentTypeDetector` (next to `overrideRepository`). Both are Hilt-provided (repo from DataModule, detector @Inject @Singleton).
 
-- [ ] **Step 2: Auflösung** — im `baseState`-Flow nach `val manualType = ...`:
+- [ ] **Step 2: Resolution** — in the `baseState` flow after `val manualType = ...`:
 
 ```kotlin
                             val autoType: ContentType? = autoTypeRepository.get(source.id, seriesId)
@@ -680,7 +680,7 @@ git commit -m "feat(app): ContentTypeDetector samples interior pages off the rea
                             }
 ```
 
-- [ ] **Step 3: Lazy-Trigger** — nach dem Bauen des `Content`-State (oder am Flow-Rand) im `viewModelScope` ohne den State zu blockieren:
+- [ ] **Step 3: Lazy trigger** — after building the `Content` state (or at the flow edge) in `viewModelScope` without blocking the state:
 
 ```kotlin
                             // Detect off the read path; result lands on next open via autoTypeRepository.
@@ -691,11 +691,11 @@ git commit -m "feat(app): ContentTypeDetector samples interior pages off the rea
                             }
 ```
 
-(Platzierung: innerhalb des `fold`-Erfolgszweigs, vor dem `SeriesDetailUiState.Content(...)`-Return — `books`/`source`/`seriesId` sind dort im Scope. `viewModelScope.launch` + `import kotlinx.coroutines.launch` falls nötig.)
+(Placement: inside the `fold` success branch, before the `SeriesDetailUiState.Content(...)` return — `books`/`source`/`seriesId` are in scope there. `viewModelScope.launch` + `import kotlinx.coroutines.launch` if needed.)
 
 - [ ] **Step 4: Build** — `./gradlew :app:compileDebugKotlin` → success.
 
-- [ ] **Step 5: Full build + domain tests** — `./gradlew :domain:test :app:assembleDebug` → grün.
+- [ ] **Step 5: Full build + domain tests** — `./gradlew :domain:test :app:assembleDebug` → green.
 
 - [ ] **Step 6: Commit**
 
@@ -706,16 +706,16 @@ git commit -m "feat(app): wire auto content-type suggestion into series resoluti
 
 ---
 
-## Task 8: Doku-Pflege (komga-doc-sync)
+## Task 8: doc maintenance (komga-doc-sync)
 
 **Files:**
 - Modify: `docs/domain/viewer-type-resolution.md`
 - Modify: `.claude/skills/komga-viewer-type-resolution/SKILL.md`
-- Modify: `CLAUDE.md` (Invariante 4)
+- Modify: `CLAUDE.md` (invariant 4)
 
-- [ ] **Step 1:** In `viewer-type-resolution.md` + SKILL.md die neue **Stufe 5 (auto)** dokumentieren, Stufen 5/6 → 6/7 renummerieren, `auto`-Param + `series_auto_types`-Tabelle + Detektor-Quelle (Pixel-Sampler) erklären. Klarstellen: Auto schlägt nur den Format-Default, NICHT manuell/Server/Bibliothek; Grau ⇒ S/W-vs-Farbe, nie Leserichtung.
+- [ ] **Step 1:** In `viewer-type-resolution.md` + SKILL.md document the new **stage 5 (auto)**, renumber stages 5/6 → 6/7, explain the `auto` param + `series_auto_types` table + detector source (pixel sampler). Clarify: auto only beats the format default, NOT manual/server/library; gray ⇒ B/W-vs-colour, never reading direction.
 
-- [ ] **Step 2:** CLAUDE.md Invariante 4 ergänzen: „deterministisch; Auto-Erkennung nur als vorab-persistierter Vorschlag (eigene Stufe 5), manueller Override + Server-`readingDirection` + Bibliotheks-Default schlagen ihn".
+- [ ] **Step 2:** Extend CLAUDE.md invariant 4: "deterministic; auto-detection only as a pre-persisted suggestion (own stage 5); manual override + server `readingDirection` + library default outrank it".
 
 - [ ] **Step 3: Commit**
 
@@ -728,13 +728,13 @@ git commit -m "docs: document auto content-type suggestion stage"
 
 ## Verification Summary
 
-- `./gradlew :domain:test` — alle reinen Tests grün (Tasks 1–3).
-- `./gradlew :app:assembleDebug` — voller App-Build grün (Tasks 6–7).
-- `:data` androidTest (`SeriesAutoTypeDaoTest`) — Emulator-gebunden; bei fehlendem Gerät als geräte-gebunden notiert.
-- **Echtes E2E** (Manga-S/W → MANGA, Farb-Comic → COMIC, Strip → WEBTOON gegen lokale Test-Komga/Emulator) ist **geräte-/bild-gebunden** und in diesem Lauf ggf. offen — analog zu anderen Features im Repo, die so markiert sind. Pixel-Mathe + Kaskade sind über die reinen Unit-Tests verifiziert.
+- `./gradlew :domain:test` — all pure tests green (Tasks 1–3).
+- `./gradlew :app:assembleDebug` — full app build green (Tasks 6–7).
+- `:data` androidTest (`SeriesAutoTypeDaoTest`) — emulator-bound; if no device, noted as device-bound.
+- **Real E2E** (B/W manga → MANGA, colour comic → COMIC, strip → WEBTOON against a local test Komga/emulator) is **device-/image-bound** and possibly open in this run — like other features in the repo marked that way. pixels math + cascade are verified via the pure unit tests.
 
-## Self-Review-Notizen
+## Self-review notes
 
-- Spec-Abdeckung: webtoon (Aspect), manga vs comic (Graustufe), Determinismus (eigene niedrige Stufe), Persistenz/Idempotenz (detectorVersion) — alle in Tasks.
-- ComicInfo-Parsing + Sprach-Tiebreaker bewusst **out of scope** (v1) — Komga-`readingDirection` deckt den manga-RTL-Server-Fall, Graustufe deckt manga-vs-comic. Additive Folge-Erweiterung.
-- Typkonsistenz: `SuggestContentType`/`ContentSignals`/`PageSample`/`measureGrayFraction`/`SeriesAutoTypeRepository`/`ContentTypeDetector.DETECTOR_VERSION` über Tasks hinweg gleich benannt.
+- Spec coverage: webtoon (aspect), manga vs comic (gray level), determinism (own low stage), persistence/idempotence (detectorVersion) — all in tasks.
+- ComicInfo parsing + language tiebreaker deliberately **out of scope** (v1) — Komga `readingDirection` covers the manga-RTL server case, gray level covers manga-vs-comic. Additive follow-up extension.
+- Type consistency: `SuggestContentType`/`ContentSignals`/`PageSample`/`measureGrayFraction`/`SeriesAutoTypeRepository`/`ContentTypeDetector.DETECTOR_VERSION` named identically across tasks.

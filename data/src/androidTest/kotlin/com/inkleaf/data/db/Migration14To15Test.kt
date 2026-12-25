@@ -14,14 +14,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Beweist, dass MIGRATION_14_15 nicht-destruktiv ist: Eine v14-Datenbank mit einer
- * bestehenden Zeile in `server` wird über die echte Migration geöffnet. Danach muss
- * (a) die alte Server-Zeile UNVERSEHRT vorhanden sein (kein Wipe) und (b) die neuen
- * Spalten `extrasCiphertext` und `extrasIv` mit NULL für Altbestand vorhanden sein.
+ * Proves that MIGRATION_14_15 is non-destructive: a v14 database with an
+ * existing row in `server` is opened via the real migration. Afterwards
+ * (a) the old server row must be UNCHANGED (no wipe) and (b) the new
+ * columns `extrasCiphertext` and `extrasIv` must exist with NULL for legacy data.
  *
- * Läuft als Instrumented-Test (connectedAndroidTest) — echtes SQLite, kein In-Memory-Fake.
- * `exportSchema = false` → kein MigrationTestHelper; stattdessen wird die v14-DB roh
- * erzeugt und dann via Room mit der Migration geöffnet (wie CollectionsMigrationTest).
+ * Runs as an instrumented test (connectedAndroidTest) — real SQLite, no in-memory fake.
+ * `exportSchema = false` → no MigrationTestHelper; instead the v14 DB is created raw
+ * and then opened via Room with the migration (like CollectionsMigrationTest).
  */
 @RunWith(AndroidJUnit4::class)
 class Migration14To15Test {
@@ -41,44 +41,44 @@ class Migration14To15Test {
 
     @Test
     fun migrate14To15_behaeltServerZeile_undFuegtExtrasSpaltenHinzu() {
-        // 1. v14-DB roh erzeugen: vollständiges v14-Schema + eine Bestandszeile in `server`.
+        // 1. Create v14 DB raw: complete v14 schema + one existing row in `server`.
         createV14DatabaseWithServerRow()
 
-        // 2. Über Room mit der echten Migration öffnen (Ziel-Version = 15).
+        // 2. Open via Room with the real migration (target version = 15).
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, dbName)
             .addMigrations(MIGRATION_14_15)
             .allowMainThreadQueries()
             .build()
 
-        // 3a. Bestandsdaten überlebten die Migration (kein destruktiver Wipe).
+        // 3a. Existing data survived the migration (no destructive wipe).
         val cursor = db.openHelper.readableDatabase.query(
             "SELECT `name`, `baseUrl`, `extrasCiphertext`, `extrasIv` FROM `server` WHERE `id` = 1",
         )
-        assertTrue("Server-Zeile muss nach der Migration noch vorhanden sein", cursor.moveToFirst())
+        assertTrue("server row must still exist after the migration", cursor.moveToFirst())
         assertEquals("TestServer", cursor.getString(0))
         assertEquals("https://komga.example.com", cursor.getString(1))
 
-        // 3b. Neue Spalten sind NULL für Altbestand (kein Default).
-        assertTrue("extrasCiphertext muss NULL für Altbestand sein", cursor.isNull(2))
-        assertTrue("extrasIv muss NULL für Altbestand sein", cursor.isNull(3))
+        // 3b. New columns are NULL for legacy data (no default).
+        assertTrue("extrasCiphertext must be NULL for legacy data", cursor.isNull(2))
+        assertTrue("extrasIv must be NULL for legacy data", cursor.isNull(3))
         cursor.close()
 
         db.close()
     }
 
     /**
-     * Erzeugt eine vollständige v14-Datenbank (alle Tabellen im v14-Schema, exakt wie Room sie
-     * nach den Migrationen 1→14 hätte) und eine Bestandszeile in `server`. Das volle Schema
-     * ist nötig, weil Room beim Öffnen ALLE Tabellen validiert — eine Teil-DB würde an einer
-     * fehlenden Tabelle scheitern.
+     * Creates a complete v14 database (all tables in the v14 schema, exactly as Room
+     * would have them after migrations 1→14) and one existing row in `server`. The full schema
+     * is needed because Room validates ALL tables when opening — a partial DB would fail on a
+     * missing table.
      *
-     * NOT-NULL-Spalten der `server`-Tabelle in v14:
+     * NOT NULL columns of the `server` table in v14:
      * - `id` INTEGER NOT NULL
      * - `name` TEXT NOT NULL
      * - `baseUrl` TEXT NOT NULL
      * - `kind` TEXT NOT NULL DEFAULT 'KOMGA'
-     * Alle anderen Spalten (`username`, `apiKeyCiphertext`, `apiKeyIv`, `passwordCiphertext`,
-     * `passwordIv`) sind nullable.
+     * All other columns (`username`, `apiKeyCiphertext`, `apiKeyIv`, `passwordCiphertext`,
+     * `passwordIv`) are nullable.
      */
     private fun createV14DatabaseWithServerRow() {
         val callback = object : SupportSQLiteOpenHelper.Callback(14) {
@@ -150,7 +150,7 @@ class Migration14To15Test {
                         "`remoteCollectionId` TEXT, `status` TEXT NOT NULL, `dirty` INTEGER NOT NULL, " +
                         "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`collectionId`, `sourceId`))",
                 )
-                // Bestandszeile: simuliert einen vor der Migration konfigurierten Server.
+                // Existing row: simulates a server configured before the migration.
                 db.execSQL(
                     "INSERT INTO `server` (`id`,`name`,`baseUrl`,`kind`) VALUES (1,'TestServer','https://komga.example.com','KOMGA')",
                 )
@@ -163,7 +163,7 @@ class Migration14To15Test {
             .callback(callback)
             .build()
         val helper = FrameworkSQLiteOpenHelperFactory().create(config)
-        // Schreibender Zugriff löst onCreate aus und committet das v14-Schema.
+        // Write access triggers onCreate and commits the v14 schema.
         helper.writableDatabase.close()
         helper.close()
     }

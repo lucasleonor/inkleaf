@@ -3,16 +3,16 @@ package com.inkleaf.domain.usecase
 import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.SyncStatus
 
-/** Mitglieder nach Quelle gruppieren, Reihenfolge je Quelle erhalten. */
+/** Group members by source, preserving order per source. */
 fun groupBySource(members: List<CollectionMember>): Map<Long, List<CollectionMember>> =
     members.groupBy { it.sourceId }
 
 /**
- * Merge: kanonische App-Liste mit den von sync-fähigen Quellen gemeldeten Subsets abgleichen.
- * - Mitglieder einer Quelle, die im Map vorkommt, werden auf deren gemeldete remoteIds gefiltert
+ * Merge: reconcile the canonical app list with the subsets reported by sync-capable sources.
+ * - Members of a source that appears in the map are filtered to its reported remoteIds
  *   (entfernte verschwinden), in kanonischer Reihenfolge.
- * - Neue remoteIds einer Quelle (im Map, aber nicht kanonisch) werden hinten angehängt.
- * - Mitglieder von Quellen, die NICHT im Map stehen (nicht sync-fähig), bleiben unangetastet.
+ * - New remoteIds of a source (in the map, but not canonical) are appended at the end.
+ * - Members of sources that are NOT in the map (not sync-capable) remain untouched.
  */
 fun mergeSubsets(
     canonical: List<CollectionMember>,
@@ -42,7 +42,7 @@ fun mergeSubsets(
     return result
 }
 
-/** Status pro Quelle aus Capability + dirty ableiten. */
+/** Derive the status per source from capability + dirty. */
 fun deriveStatus(syncable: Boolean, canWrite: Boolean, dirty: Boolean): SyncStatus = when {
     !syncable -> SyncStatus.UNSUPPORTED
     !canWrite -> SyncStatus.FORBIDDEN

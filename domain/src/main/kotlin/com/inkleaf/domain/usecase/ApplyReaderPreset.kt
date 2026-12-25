@@ -3,8 +3,8 @@ package com.inkleaf.domain.usecase
 import com.inkleaf.domain.model.ReaderPresetOverrides
 
 /**
- * Senke für [applyReaderPreset] — entkoppelt die reine Apply-Reihenfolge von der konkreten
- * SettingsRepository-Verdrahtung (testbar ohne Android). Die Shell (ViewModel) reicht die echten
+ * Sink for [applyReaderPreset] — decouples the pure apply order from the concrete
+ * SettingsRepository wiring (testable without Android). The shell (ViewModel) passes the real
  * Setter herein.
  */
 class ReaderPresetSink(
@@ -20,7 +20,7 @@ class ReaderPresetSink(
     val setGuidedPanelOverlay: (Boolean) -> Unit,
 )
 
-/** Wendet nur die gesetzten (nicht-null) Felder eines Presets über die [sink] an. */
+/** Applies only the set (non-null) fields of a preset via the [sink]. */
 fun applyReaderPreset(o: ReaderPresetOverrides, sink: ReaderPresetSink) {
     o.displayMode?.let(sink.setDisplayMode)
     o.webtoonOverlapPercent?.let(sink.setWebtoonOverlapPercent)

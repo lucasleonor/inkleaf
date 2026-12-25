@@ -34,7 +34,7 @@ fun iconAnimationPlan(einkMode: Boolean, animation: IconAnimation): IconAnimatio
 
 /**
  * Icon with an [animation] that runs while [running] is true. All motion is gated here by
- * [LocalEinkMode] — callers never decide motion. On LCD the animation loops; on E-Ink it plays a
+ * [LocalEinkMode]  -  callers never decide motion. On LCD the animation loops; on E-Ink it plays a
  * single bounded cycle (one turn / one bob) then holds static. Nothing animates when [running] is
  * false. Flat (no elevation), per eink-design-language.
  */
@@ -49,7 +49,7 @@ fun AnimatedAppIcon(
     val eink = LocalEinkMode.current
     val plan = remember(eink, animation) { iconAnimationPlan(eink, animation) }
 
-    // One unconditional Animatable driven by one unconditional LaunchedEffect — no conditional
+    // One unconditional Animatable driven by one unconditional LaunchedEffect  -  no conditional
     // composable calls (Rules of Hooks), and nothing animates while idle (the effect only runs the
     // animation when `running`). LCD loops the cycle; E-Ink plays a single bounded cycle then holds.
     val anim = remember { Animatable(0f) }

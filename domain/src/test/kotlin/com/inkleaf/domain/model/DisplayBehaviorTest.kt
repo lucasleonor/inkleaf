@@ -5,9 +5,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Beweist die **zwei orthogonalen Achsen** der Geräteklasse (Bewegung ⟂ Akzentfarbe).
- * Ein einzelnes `isEink`-Boolean kann mono-E-Ink, Farb-E-Ink (Kaleido) und LCD nicht
- * unterscheiden — [displayBehaviorFor] leitet beide Flags getrennt ab.
+ * Proves the **two orthogonal axes** of the device class (motion ⟂ accent color).
+ * A single `isEink` boolean cannot distinguish mono E-Ink, color E-Ink (Kaleido) and LCD
+ * distinguish — [displayBehaviorFor] derives both flags separately.
  */
 class DisplayBehaviorTest {
 
@@ -15,23 +15,23 @@ class DisplayBehaviorTest {
     private val kaleido = EinkCapabilities(hasEink = true, canColor = true, canInvert = true)
     private val lcd = EinkCapabilities(hasEink = false, canColor = true, canInvert = true)
 
-    @Test fun `mono e-ink - keine Bewegung, keine Akzentfarbe`() {
+    @Test fun `mono e-ink - no motion, no accent color`() {
         assertEquals(
             DisplayBehavior(allowsMotion = false, allowsAccentColor = false),
             displayBehaviorFor(DisplayMode.EINK, mono),
         )
     }
 
-    @Test fun `e-ink-modus ist monochrom - auch auf Kaleido kein Akzent (User-Entscheidung)`() {
-        // E-Ink-Modus = Schwarz/Weiß-Akzent, unabhängig von der Farbfähigkeit der Hardware.
-        // Akzentfarbe nur im Smartphone-Modus. (Cover-Farbe regelt der Farbfilter separat.)
+    @Test fun `e-ink mode is monochrome - no accent even on Kaleido (user decision)`() {
+        // E-Ink mode = black/white accent, independent of the hardware's color capability.
+        // Accent color only in smartphone mode. (Cover color is controlled separately by the color filter.)
         assertEquals(
             DisplayBehavior(allowsMotion = false, allowsAccentColor = false),
             displayBehaviorFor(DisplayMode.EINK, kaleido),
         )
     }
 
-    @Test fun `smartphone - Bewegung und Akzentfarbe, unabhaengig von den caps`() {
+    @Test fun `smartphone - motion and accent color, independent of the caps`() {
         assertEquals(
             DisplayBehavior(allowsMotion = true, allowsAccentColor = true),
             displayBehaviorFor(DisplayMode.SMARTPHONE, mono),

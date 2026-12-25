@@ -1,16 +1,16 @@
 package com.inkleaf.domain.color
 
 /**
- * Baut eine row-major 4x5-ColorMatrix (FloatArray, länge 20) im 0..255-Wertebereich,
- * kompatibel mit androidx.compose.ui.graphics.ColorMatrix.
+ * Builds a row-major 4x5 ColorMatrix (FloatArray, length 20) in the 0..255 value range,
+ * compatible with androidx.compose.ui.graphics.ColorMatrix.
  *
- * Reihenfolge der Wirkung: Sättigung (Rec.709-Luminanz) → Kontrast (Pivot 127.5) →
- * lineare Helligkeit. Da Kontrast/Helligkeit reine Skalierung+Offset sind, lässt sich
- * die Verkettung analytisch zusammenfassen: out = c * (Sat·in) + ((1-c)*127.5 + b*255).
+ * Order of effect: saturation (Rec.709 luma) → contrast (pivot 127.5) →
+ * linear brightness. Since contrast/brightness are pure scale+offset, the
+ * chain can be summarized analytically: out = c * (Sat·in) + ((1-c)*127.5 + b*255).
  *
- * @param saturation 1.0 = neutral, 0.0 = Graustufen.
+ * @param saturation 1.0 = neutral, 0.0 = grayscale.
  * @param contrast   1.0 = neutral.
- * @param brightness 0.0 = neutral; 1.0 entspricht +255.
+ * @param brightness 0.0 = neutral; 1.0 corresponds to +255.
  */
 fun buildColorMatrix(saturation: Float, contrast: Float, brightness: Float): FloatArray {
     val lr = 0.213f

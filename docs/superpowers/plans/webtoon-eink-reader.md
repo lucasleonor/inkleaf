@@ -1,53 +1,53 @@
-# Plan: Webtoon-Reader — E-Ink-Frame-Scroll + nahtlose Multi-Kapitel-Verkettung
+# Plan: Webtoon reader — E-Ink frame scroll + seamless multi-chapter chaining
 
-Branch `feat/webtoon-eink-reader` (Worktree, abgezweigt von master @ dc85daa).
-Anderer Agent arbeitet parallel auf master.
+Branch `feat/webtoon-eink-reader` (worktree, branched from master @ dc85daa).
+Another agent is working on master in parallel.
 
-## Ziel (aus User-Vorgaben)
+## Goal (from user requirements)
 
-1. **Nahtlose Multi-Kapitel-Verkettung (WICHTIGSTES)** — Webtoons haben keine
-   Seiten, nur unendliches Scrollen. Alle Kapitel einer Serie werden ohne Naht
-   untereinander gehängt, sodass beim Scrollen ein durchgehender Fluss entsteht.
-   Der User merkt nicht, wann ein Kapitel endet. Gilt für beide Modi.
-2. **Breiten-Zoom fix** — Bild füllt immer 100% Breite (kurze Seite), nie die
-   lange Höhe (FillWidth). Wie das Original-Handy-Verhalten.
-3. **Zwei Modi hinter globaler App-Einstellung `DisplayMode` (Default EINK):**
-   - **SMARTPHONE:** smooth, frei scrollbar, animierter Kapitelübergang.
-   - **EINK:** kein Free-Scroll, keine Animation. „Blättern“ = Frame-Sprung
-     (≈1 Bildschirmhöhe, kleine Überlappung) über **Tap-Zonen links/rechts**
-     und Hardware-/Lautstärke-Tasten. Pro Frame ein GC-Full-Refresh.
-   - `DisplayMode` ist bewusst **app-weit** modelliert (später auch für
-     Animationen, Farbfilter/-korrektur etc. — Funktionen, die auf dem
-     Smartphone keinen Sinn ergeben).
+1. **Seamless multi-chapter chaining (MOST IMPORTANT)** — webtoons have no
+   pages, only endless scrolling. All chapters of a series are hung below each
+   other without a seam, so that while scrolling one continuous flow emerges.
+   The user does not notice when a chapter ends. Applies to both modes.
+2. **Width-zoom fix** — image always fills 100% width (short side), never the
+   long height (FillWidth). Like the original phone behavior.
+3. **Two modes behind the global app setting `DisplayMode` (default EINK):**
+   - **SMARTPHONE:** smooth, freely scrollable, animated chapter transition.
+   - **EINK:** no free scroll, no animation. "Paging" = frame jump
+     (≈1 screen height, small overlap) via **tap zones left/right**
+     and hardware/volume buttons. One GC full refresh per frame.
+   - `DisplayMode` is deliberately modeled **app-wide** (later also for
+     animations, color filter/correction etc. — functions that make no sense
+     on a smartphone).
 
-## Bausteine
+## Components
 
-### domain (rein, TDD)
+### domain (pure, test-driven)
 - `model/DisplayMode.kt` — enum EINK | SMARTPHONE.
-- `reader/WebtoonStrip.kt` — bildet globalen (kapitelübergreifenden) Seitenindex
-  auf (Kapitel, Seite-im-Kapitel) ab. Reine Funktion → für Fortschritts-Push.
+- `reader/WebtoonStrip.kt` — maps a global (cross-chapter) page index
+  to (chapter, page-in-chapter). Pure function → for progress push.
 - `repository/SettingsRepository.kt` — `displayMode` Flow + `setDisplayMode`.
 
 ### data
-- `RoomSettingsRepository` — `display_mode`-Key, Default „EINK“.
+- `RoomSettingsRepository` — `display_mode` key, default "EINK".
 
 ### source-komga
-- `KomgaSource.seriesIdOf(bookRemoteId)` — Serie zu einem Buch auflösen
-  (für Kapitel-Liste ohne Nav-Arg).
+- `KomgaSource.seriesIdOf(bookRemoteId)` — resolve the series for a book
+  (for the chapter list without nav arg).
 
 ### eink-onyx
-- `OnyxRefresher.fullRefreshNow(view)` — sofortiger GC-Refresh pro Frame.
+- `OnyxRefresher.fullRefreshNow(view)` — immediate GC refresh per frame.
 
 ### app
-- `ReaderContent.Webtoon` — flache PageRef-Liste über alle Kapitel + Strip.
-- `ReaderViewModel` — im WEBTOON-Modus alle Kapitel laden (parallel),
-  Strip bauen, Fortschritt kapitel-genau pushen, `frameStep`-Flow für Tasten,
-  `displayMode` exponieren.
-- `ReaderRoute` — Webtoon-Content + displayMode durchreichen.
-- `WebtoonReaderScreen` — zwei Modi (siehe oben), FillWidth fix.
-- `SettingsViewModel`/`SettingsScreen`/`Strings` — DisplayMode-Auswahl.
+- `ReaderContent.Webtoon` — flat PageRef list over all chapters + strip.
+- `ReaderViewModel` — in WEBTOON mode load all chapters (in parallel),
+  build strip, push chapter-accurate progress, `frameStep` flow for buttons,
+  expose `displayMode`.
+- `ReaderRoute` — pass webtoon content + displayMode through.
+- `WebtoonReaderScreen` — two modes (see above), FillWidth fix.
+- `SettingsViewModel`/`SettingsScreen`/`Strings` — DisplayMode selection.
 
-## Verifikation
-- domain Host-Tests für `WebtoonStrip` (TDD) + DisplayMode-Default.
-- `./gradlew :app:compileDebugKotlin` grün.
-- Wenn Emulator/Komga verfügbar: manueller Smoke gegen echte Webtoon-Serie.
+## Verification
+- domain host tests for `WebtoonStrip` (test-driven) + DisplayMode default.
+- `./gradlew :app:compileDebugKotlin` green.
+- If emulator/Komga available: manual smoke against a real webtoon series.

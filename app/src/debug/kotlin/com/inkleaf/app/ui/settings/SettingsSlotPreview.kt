@@ -24,11 +24,11 @@ import com.inkleaf.ui.slots.UiSlotPack
 import com.inkleaf.ui.theme.EinkTokens
 
 /**
- * Swap-Beweis: ein alternatives Settings-Skelett — eine **flache Einzel-Scroll-Liste** aller
- * Sektionen (Titel-Header + `section.content(query)` untereinander, ohne Sidebar/Accordion), das
- * dieselbe [SettingsState]-Surface anders anordnet, ohne eine Aufrufstelle anzufassen. Belegt, dass
- * ein UI-Pack das Settings-Layout über die `settings`-Region ersetzen kann, während die Call-Sites
- * unverändert `SettingsScreen(...)` rufen. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative settings skeleton — a **flat single-scroll list** of all
+ * sections (title header + `section.content(query)` one below another, without sidebar/accordion),
+ * which arranges the same [SettingsState] surface differently without touching a single call site.
+ * Demonstrates that a UI pack can replace the settings layout via the `settings` region while the
+ * call sites still call `SettingsScreen(...)` unchanged. ONLY debug/preview, not a user setting.
  */
 @Composable
 fun AlternativeSettings(state: SettingsState) {
@@ -46,18 +46,18 @@ fun AlternativeSettings(state: SettingsState) {
     ) {
         visible.forEach { section ->
             Text(section.title, style = MaterialTheme.typography.titleLarge)
-            // section.scrollable wird in diesem Swap-Beweis bewusst ignoriert (kein scrollable=false-
-            // Abschnitt im Fake-State). Produktive Packs müssen scrollable auswerten (vgl. DefaultSettings).
+            // section.scrollable is deliberately ignored in this swap proof (no scrollable=false
+            // section in the fake state). Production packs must evaluate scrollable (cf. DefaultSettings).
             section.content(state.query)
         }
     }
 }
 
 /**
- * Zeigt, dass dieselbe [SettingsState]-Surface über ein Pack mit alternativem `settings`-Slot das
- * [AlternativeSettings]-Skelett rendert — gleiche Surface, anderes Layout, Call-Site unverändert.
- * Gespeist mit einer kleinen Fake-[SettingsState] (Dummy-Sektionen), da `hiltViewModel()` im Preview
- * nicht verfügbar ist.
+ * Shows that the same [SettingsState] surface, via a pack with an alternative `settings` slot,
+ * renders the [AlternativeSettings] skeleton — same surface, different layout, call site
+ * unchanged. Fed with a small fake [SettingsState] (dummy sections), since `hiltViewModel()` is
+ * not available in previews.
  */
 @Preview(widthDp = 1264, heightDp = 600)
 @Composable
@@ -68,16 +68,16 @@ private fun AlternativeSettingsPreview() {
             SettingsSection(
                 id = SettingsSectionId.APPEARANCE,
                 icon = AppIcons.Contrast,
-                title = "Darstellung",
-                searchTerms = listOf("Darstellung"),
-                content = { Text("Inhalt der Sektion Darstellung.") },
+                title = "Appearance",
+                searchTerms = listOf("Appearance"),
+                content = { Text("Content of the Appearance section.") },
             ),
             SettingsSection(
                 id = SettingsSectionId.ABOUT,
                 icon = AppIcons.Info,
-                title = "Über",
-                searchTerms = listOf("Über"),
-                content = { Text("Inhalt der Sektion Über.") },
+                title = "About",
+                searchTerms = listOf("About"),
+                content = { Text("Content of the About section.") },
             ),
         ),
         query = "",

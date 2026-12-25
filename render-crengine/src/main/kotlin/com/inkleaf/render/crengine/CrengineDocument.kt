@@ -11,20 +11,20 @@ import com.inkleaf.domain.render.SearchHit
 import com.inkleaf.domain.render.WordHit
 
 /**
- * crengine-ng-Implementierung der reflowbaren Render-Naht (Naht B, nur EPUB).
+ * crengine-ng implementation of the reflowable render seam (seam B, EPUB only).
  *
- * Hält einen nativen `LVDocView`-Handle und den aktuellen Viewport. Anders als
- * beim paginierten MuPDF-Pfad hängt das Layout (und damit die Seitenzahl) vom
- * Viewport und der Typografie ab: [applyLayout] schichtet bei der aktuellen
- * Viewport-Größe neu um. [setViewport] meldet eine Größenänderung und schichtet
- * mit der zuletzt angewandten Konfiguration erneut um.
+ * Holds a native `LVDocView` handle and the current viewport. Unlike the
+ * paginated MuPDF path, the layout (and thus the page count) depends on the
+ * viewport and the typography: [applyLayout] re-reflows at the current
+ * viewport size. [setViewport] reports a size change and re-reflows with the
+ * last applied configuration.
  *
- * Nicht thread-sicher — pro Lesefluss eine Instanz; [close] gibt den nativen
- * Handle frei. Vor dem ersten [applyLayout] muss [CrengineNative.nativeInit]
- * (Font-Manager + mindestens eine registrierte Schrift) gelaufen sein.
+ * Not thread-safe — one instance per reading flow; [close] releases the native
+ * handle. Before the first [applyLayout], [CrengineNative.nativeInit]
+ * (font manager + at least one registered font) must have run.
  *
- * Serialisierungsformat der nativen TOC-/Such-Rückgaben: Datensätze durch
- * 0x1E getrennt, Felder innerhalb eines Datensatzes durch 0x1F.
+ * Serialization format of the native TOC/search results: records separated
+ * by 0x1E, fields within a record by 0x1F.
  */
 class CrengineDocument(
     bytes: ByteArray,
@@ -39,10 +39,10 @@ class CrengineDocument(
     private var lastConfig: ReflowConfig = ReflowConfig.DEFAULT
 
     init {
-        require(handle != 0L) { "crengine konnte das Dokument nicht öffnen" }
+        require(handle != 0L) { "crengine could not open the document" }
     }
 
-    /** Meldet eine neue Viewport-Größe und schichtet mit der letzten Konfig um. */
+    /** Reports a new viewport size and re-reflows with the last config. */
     fun setViewport(viewportWidth: Int, viewportHeight: Int) {
         width = viewportWidth
         height = viewportHeight
@@ -70,9 +70,9 @@ class CrengineDocument(
     override fun pageSize(index: Int): PageSize = PageSize(width, height)
 
     /**
-     * Rendert die umgeschichtete Seite [index] in den Viewport. [zoom] und
-     * [rotation] werden im Reflow-Modus ignoriert: die Schriftgröße steuert die
-     * "Vergrößerung", die Geometrie ist durch den Viewport festgelegt.
+     * Renders the re-flowed page [index] into the viewport. [zoom] and
+     * [rotation] are ignored in reflow mode: the font size controls the
+     * "magnification", the geometry is fixed by the viewport.
      */
     override fun renderPage(index: Int, zoom: Float, rotation: Int): RenderedPage {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -151,7 +151,7 @@ class CrengineDocument(
         CrengineNative.nativeClose(handle)
     }
 
-    /** Wandelt em-Schriftgröße in eine Basis-Pixelgröße für `setFontSize`. */
+    /** Converts em font size into a base pixel size for `setFontSize`. */
     private fun fontSizePx(fontSizeEm: Float): Int =
         (fontSizeEm * BASE_FONT_PX).toInt().coerceAtLeast(1)
 

@@ -69,7 +69,7 @@ git commit -m "feat(source-api): reserved SourceId.EXTERNAL for transient extern
 
 ---
 
-## Task 2: Pure format detection + behaviour enum (TDD)
+## Task 2: Pure format detection + behaviour enum (test-driven)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ExternalOpenBehavior.kt`
@@ -211,7 +211,7 @@ git commit -m "feat(settings): externalOpenBehavior (ASK/IMPORT/READ_ONLY) setti
 
 ---
 
-## Task 4: deleteBySourceId on the download table (TDD)
+## Task 4: deleteBySourceId on the download table (test-driven)
 
 **Files:**
 - Modify: `data/.../db/DownloadDao.kt`, `domain/.../repository/DownloadRepository.kt`, `data/.../repository/RoomDownloadRepository.kt`
@@ -354,7 +354,7 @@ class ExternalBookOpener @Inject constructor(
                 bookRemoteId = bookId,
                 sourceId = SourceId.EXTERNAL,
                 seriesRemoteId = bookId,
-                title = name ?: "Buch",
+                title = name ?: "Book",
                 format = format.name.lowercase(),
                 localPath = uri.toString(),
                 totalPages = 0,
@@ -362,7 +362,7 @@ class ExternalBookOpener @Inject constructor(
         )
         // Viewer mode: format drives it; EPUB → Novel reader (route format), else PAGED.
         val route = "reader/$bookId/${SourceId.EXTERNAL}/0/${format.name}/false/PAGED"
-        return ExternalOpenTarget(route, name ?: "Buch")
+        return ExternalOpenTarget(route, name ?: "Book")
     }
 
     /** Copy the URI bytes into the [treeUri] SAF folder. Returns true on success. */
@@ -525,9 +525,9 @@ imports, or shows the prompt:
                     tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                         android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
-                settingsViewModel.setBothFolders(tree.lastPathSegment?.substringAfterLast('/') ?: "Ordner", tree.toString())
+                settingsViewModel.setBothFolders(tree.lastPathSegment?.substringAfterLast('/') ?: "Folder", tree.toString())
                 scope.launch {
-                    externalOpener.importToFolder(uri, tree, promptTarget?.fileName ?: "buch")
+                    externalOpener.importToFolder(uri, tree, promptTarget?.fileName ?: "book")
                     syncCoordinator.onManualReload()
                 }
             }
@@ -628,13 +628,13 @@ Interface:
 ```
 StringsDe:
 ```kotlin
-    override val externalOpenTitle = "Datei in Bibliothek übernehmen?"
-    override val externalOpenImport = "Importieren"
-    override val externalOpenReadOnly = "Nur lesen"
-    override val externalOpenRemember = "Auswahl merken"
-    override val externalOpenSetting = "Externe Dateien öffnen"
-    override val externalOpenAsk = "Fragen"
-    override val externalOpenUnsupported = "Dateiformat nicht unterstützt"
+    override val externalOpenTitle = "Add file to your library?"
+    override val externalOpenImport = "Import"
+    override val externalOpenReadOnly = "Read only"
+    override val externalOpenRemember = "Remember choice"
+    override val externalOpenSetting = "Open external files"
+    override val externalOpenAsk = "Ask"
+    override val externalOpenUnsupported = "File format not supported"
 ```
 StringsEn:
 ```kotlin
@@ -728,13 +728,13 @@ Expected: BUILD SUCCESSFUL, all unit tests green.
 Run: `./gradlew :data:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.komgareader.data.DownloadDaoSourceIdTest`
 Expected: PASS. Then `./gradlew :app:installDebug`, and via adb send a VIEW intent for a CBZ
 to confirm the ephemeral open + prompt path:
-`adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/zip -n com.komgareader.app/.MainActivity` (use a content:// URI from a SAF provider; a CBZ in the emulator's Downloads exposed via DocumentsUI works). Verify the reader opens and the import prompt appears.
+`adb shell at the start -a android.intent.action.VIEW -d <content-uri> -t application/zip -n com.komgareader.app/.MainActivity` (use a content:// URI from a SAF provider; a CBZ in the emulator's Downloads exposed via DocumentsUI works). Verify the reader opens and the import prompt appears.
 
 - [ ] **Step 3: Real Boox**
 
 `installDebug` on an arm64 Boox; from the Boox file manager, long-press a book → "open with" → confirm our app is listed (screenshot); open a CBZ + an EPUB; tap Import → confirm the file lands in the folder and shows as a local work after the next scan; flip the Settings → Downloads behaviour and re-open to confirm ASK/IMPORT/READ_ONLY.
 
-- [ ] **Step 4: Doc sync** — invoke the `komga-doc-sync` skill. At minimum: note the external-file handler + `SourceId.EXTERNAL` + the transient-download mechanism in `.claude/rules/architecture-seams.md` (Naht A / source-agnostic note) and `source-extensibility.md` if relevant; document the folder-default coupling; flip the spec `Status:` to implemented (device-pending for EPUB/handler-listing); update README/ARCHITECTURE/PROJECT-STATUS (new "open external files" capability).
+- [ ] **Step 4: Doc sync** — invoke the `komga-doc-sync` skill. At minimum: note the external-file handler + `SourceId.EXTERNAL` + the transient-download mechanism in `.claude/rules/architecture-seams.md` (seam A / source-agnostic note) and `source-extensibility.md` if relevant; document the folder-default coupling; flip the spec `Status:` to implemented (device-pending for EPUB/handler-listing); update README/ARCHITECTURE/PROJECT-STATUS (new "open external files" capability).
 
 - [ ] **Step 5: Commit**
 

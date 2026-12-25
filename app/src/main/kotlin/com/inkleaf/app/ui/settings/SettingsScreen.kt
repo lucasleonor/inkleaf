@@ -61,7 +61,7 @@ import com.inkleaf.ui.slots.SettingsSectionId
 import com.inkleaf.ui.slots.SettingsState
 import com.inkleaf.ui.theme.LocalDesignTokens
 
-/** Größenklasse abhängig von der verfügbaren Breite — keine Magic-dp verstreut. */
+/** Size dependent from the available Wide  -  no Magic-dp scattered. */
 private data class SettingsSizing(
     val sidebarWidth: Dp,
     val iconSize: Dp,
@@ -77,7 +77,7 @@ private val SizingMediumEink = SizingMedium.copy(labelSize = 18.sp)
 private val SizingExpandedEink = SizingExpanded.copy(labelSize = 22.sp)
 
 /**
- * On E-Ink the whole settings subtree reads at a larger, heavier scale — the Material/LCD sizes
+ * On E-Ink the whole settings subtree reads at a larger, heavier scale  -  the Material/LCD sizes
  * look faint and small on the slow grey panel. Scoped to settings only (a local [MaterialTheme]),
  * so the rest of the app is untouched. Weights stay at or above the global [EinkTypography] floor.
  */
@@ -96,10 +96,10 @@ private fun einkSettingsTypography(): androidx.compose.material3.Typography {
 }
 
 /**
- * Adaptiver Settings-Host — dünner Wrapper: baut die [SettingsState]-Surface und delegiert an die
- * `settings`-Region der Slot-Naht. [query] (live) filtert im Default-Pack auf Treffer-Sektionen,
- * springt automatisch zur ersten und markiert Treffer (siehe HighlightText). Der [modifier] ist
- * Host-Layout (Route-Padding), **nicht** Teil der Surface → als Box-Wrapper um den Slot-Call.
+ * Adaptive Settings-Host  -  thinner Wrapper: builds the [SettingsState]-Surface and delegated to the
+ * `settings`-Region the Slot-Seam. [query] (live) filters in Default-Pack on Hit-Sections,
+ * jumps automatically to the first and highlighted hit (see HighlightText). The [modifier] is
+ * host layout (route padding), **not** part of the surface → as a Box wrapper for the slot call.
  */
 @Composable
 fun SettingsScreen(
@@ -120,8 +120,8 @@ fun SettingsScreen(
 }
 
 /**
- * Das mitgelieferte Onyx-Settings-Skelett. < 600 dp → Accordion (Phone), sonst Master-Detail
- * (Tablet/E-Ink), ab 900 dp größer. Verhaltens-/pixelgleich zum bisherigen `SettingsScreen`-Rumpf.
+ * The bundled Onyx-Settings-Skeleton. < 600 dp → Accordion (Phone), otherwise Master-Detail
+ * (Tablet/E-Ink), from 900 dp larger. Behavioral-/pixel-perfect to previous `SettingsScreen`-Rumpf.
  */
 @Composable
 fun DefaultSettings(state: SettingsState) {
@@ -176,8 +176,8 @@ private fun SettingsMasterDetail(
     initialSectionId: SettingsSectionId? = null,
 ) {
     var selectedId by rememberSaveable { mutableStateOf(initialSectionId ?: visible.first().id) }
-    // Auto-Sprung: wenn die Auswahl ausgefiltert ist, auf die erste sichtbare wechseln.
-    // Key auf query (stabil), nicht auf die bei jeder Recomposition neue visible-Liste.
+    // Auto-jump: if the selection is filtered out, switch to the first visible one.
+    // Key on query (stable), not on the at every Recomposition new visible-List.
     LaunchedEffect(query) {
         if (visible.none { it.id == selectedId }) selectedId = visible.first().id
     }
@@ -196,15 +196,15 @@ private fun SettingsMasterDetail(
             onSelect = { selectedId = it },
             modifier = Modifier.width(sizing.sidebarWidth).fillMaxHeight(),
         )
-        // Trennung Sidebar ⇄ Content: nur eine (etwas dickere) vertikale Linie, keine Box um die Tabs.
-        // Äußerer Slot: Höhe inklusive Freiraum. Innerer Box: zeichnet die Linie nur bis zur Bar.
-        // (background() zeichnet auf die gemessene Größe — padding() muss außen stehen, damit die
-        // sichtbare Farbe im verbleibenden Innen-Slot landet, nicht auf der vollen fillMaxHeight-Höhe.)
+        // Separation Sidebar ⇄ Content: only a (something thicker) vertical Linie, no Box to the Tabs.
+        // Outer Slot: Height including Free. Inner Box: draws the Linie only until to Bar.
+        // (background() draws on the measured Size  -  padding() must outside stand, so the
+        // visible Color in remaining Inside-Slot lands, not on the full fillMaxHeight-Height.)
         Box(
             Modifier
                 .width(2.dp)
                 .fillMaxHeight()
-                // Etwas kürzer als die volle Höhe: Luft oben (zur Suche) und unten — gibt dem Layout Ruhe.
+                // Something shorter as the full Height: Air top (to Search) and bottom  -  there the Layout Calm.
                 .padding(vertical = EinkTokens.sectionGap)
                 .padding(bottom = LocalContentBottomInset.current),
         ) {
@@ -214,11 +214,11 @@ private fun SettingsMasterDetail(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                // Sektionen, die ihr eigenes Scrollen verwalten (z. B. Farbfilter mit gepinntem
-                // Cover), bekommen eine gebundene Höhe statt des Host-Scrolls.
+                // Sections, the her own Scroll manage (e.g. Color with pinned
+                // Cover), get a bound Height instead the Host-Scrolls.
                 .then(if (selected.scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(sizing.contentPadding)
-                // Freiraum für die überlagernde Bottom-Menubar, damit die letzte Zeile frei steht.
+                // Free for the overlaying Bottom-Menubar, so the last Row free stands.
                 .padding(bottom = LocalContentBottomInset.current),
         ) {
             selected.content(query)
@@ -248,7 +248,7 @@ private fun SettingsSidebar(
                     .padding(horizontal = 12.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Aktiv: Akzent-Balken links (E-Ink: Schwarz, Kaleido/LCD: Akzentfarbe).
+                // Active: Accent-Bar links (E-Ink: Schwarz, Kaleido/LCD: Accent).
                 Box(
                     Modifier
                         .size(width = 3.dp, height = sizing.iconSize)
@@ -278,7 +278,7 @@ private fun SettingsAccordion(
     sizing: SettingsSizing,
     initialSectionId: SettingsSectionId? = null,
 ) {
-    // Bei aktiver Suche alle Treffer-Sektionen aufgeklappt; sonst nur die manuell geöffnete (null = alle zu).
+    // At active Search all Hit-Sections collapsed; otherwise only the manual opened (null = all to).
     var openId by rememberSaveable { mutableStateOf<SettingsSectionId?>(initialSectionId ?: visible.first().id) }
     // Deep-link hint (e.g. update banner → "About"): expand it when the host requests a section.
     LaunchedEffect(initialSectionId) {

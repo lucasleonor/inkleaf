@@ -269,7 +269,7 @@ Expected: FAIL — `PATTERN_DICTS` is private / `hyphPatternFiles` does not exis
 - [ ] **Step 4: Derive the extraction list.** In `CrengineDocumentFactory.kt`, replace the hard-coded `HYPH_PATTERNS` companion val:
 
 ```kotlin
-        /** Gebündelte Silbentrennungs-Muster (Assets unter `hyph/`). */
+        /** Bundled hyphenation patterns (assets under `hyph/`). */
         val HYPH_PATTERNS = listOf("hyph-de-1996.pattern", "hyph-en-us.pattern")
 ```
 
@@ -316,8 +316,8 @@ git commit -m "feat(render): bundle full crengine hyphenation pattern set"
 `StringsDe`:
 
 ```kotlin
-    override val novelHyphenationLanguage = "Sprache"
-    override val hyphenationLanguageTitle = "Trennsprache"
+    override val novelHyphenationLanguage = "Language"
+    override val hyphenationLanguageTitle = "Hyphenation language"
 ```
 
 `StringsEn`:
@@ -331,8 +331,8 @@ git commit -m "feat(render): bundle full crengine hyphenation pattern set"
 
 - [ ] **Step 2: Find the existing close/cancel string.** Grep for an existing dismiss label to reuse in the modal's `closeLabel`:
 
-Run: `grep -rn "val close\|val cancel\|= \"Schließen\"\|= \"Close\"\|= \"Abbrechen\"" app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
-Use the existing one (e.g. `strings.close` or `strings.cancel`). If none exists, add `close` ("Schließen"/"Close") the same way as Step 1. Note which you used.
+Run: `grep -rn "val close\|val cancel\|= \"Close\"\|= \"Close\"\|= \"Cancel\"" app/src/main/kotlin/com/komgareader/app/i18n/Strings.kt`
+Use the existing one (e.g. `strings.close` or `strings.cancel`). If none exists, add `close` ("Close"/"Close") the same way as Step 1. Note which you used.
 
 - [ ] **Step 3: Create `HyphenationPicker.kt`:**
 
@@ -479,7 +479,7 @@ git commit -m "feat(novel): use shared hyphenation picker in settings + reader p
 **Files:**
 - Modify: `.claude/rules/architecture-seams.md` (the 2026-06-15 hyphenation note)
 
-- [ ] **Step 1: Update the seam doc.** Extend the existing "Dokumentsprache + Auto-Silbentrennung (Ist, 2026-06-15)" bullet (added by the prior feature) with: the supported-language list is now domain-owned (`HyphenationLanguages.SUPPORTED`, 24 codes) with a render parity guard (`PATTERN_DICTS.keys == SUPPORTED`); the full crengine pattern set is bundled as assets (`HYPH_PATTERNS` derived from `PATTERN_DICTS`); the default is now `"auto"`; the UI uses a shared `HyphenationPicker` (Auto/Off chips + Language modal `EinkInfoDialog`) in settings and the reader panel.
+- [ ] **Step 1: Update the seam doc.** Extend the existing "Document language + auto hyphenation (actual, 2026-06-15)" bullet (added by the prior feature) with: the supported-language list is now domain-owned (`HyphenationLanguages.SUPPORTED`, 24 codes) with a render parity guard (`PATTERN_DICTS.keys == SUPPORTED`); the full crengine pattern set is bundled as assets (`HYPH_PATTERNS` derived from `PATTERN_DICTS`); the default is now `"auto"`; the UI uses a shared `HyphenationPicker` (Auto/Off chips + Language modal `EinkInfoDialog`) in settings and the reader panel.
 
 - [ ] **Step 2: Full unit suite + native build**
 
@@ -490,14 +490,14 @@ Expected: BUILD SUCCESSFUL, all green (incl. the parity test).
 
 ```bash
 git add .claude/rules/architecture-seams.md
-git commit -m "docs: sync hyphenation language selection (Naht B)"
+git commit -m "docs: sync hyphenation language selection (seam B)"
 ```
 
 - [ ] **Step 4: Emulator E2E (manual verification).**
 
 Install (`./gradlew :app:installDebug`) and on the `eink_test` emulator:
-1. Settings → Comic/Novel hyphenation: the control shows **Automatisch** selected by default.
-2. Tap the **Sprache** chip → a modal lists many languages (Arabisch … Ukrainisch), localized + sorted.
+1. Settings → Comic/Novel hyphenation: the control shows **Automatic** selected by default.
+2. Tap the **Language** chip → a modal lists many languages (Arabic … Ukrainian), localized + sorted.
 3. Pick **Italienisch** → modal closes, the Language chip shows "Italienisch" selected.
 4. Open a German EPUB with Automatic → German hyphenation applies (crengine `.so` per the project's x86_64 note — if the emulator lacks the reflow `.so`, verify hyphenation on the arm64 Boox instead; the picker/modal UI is still fully verifiable on the emulator).
 

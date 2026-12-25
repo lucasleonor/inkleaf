@@ -7,12 +7,12 @@ import okhttp3.Request
 import java.io.File
 
 /**
- * Lädt Repo-Indizes + APKs über HTTPS. Reines I/O (kein Parsen, keine Install-Logik) — die
- * Verifikation/Installation macht der PluginInstaller. Alle Calls auf IO.
+ * Loads repo indices + APKs over HTTPS. Pure I/O (no parsing, no install logic) —
+ * verification/installation is done by the PluginInstaller. All calls on IO.
  */
 class PluginRepoClient(private val http: OkHttpClient) {
 
-    /** Lädt den Index-Text; null bei Netz-/HTTP-Fehler (Aufrufer überspringt das Repo). */
+    /** Loads the index text; null on network/HTTP error (caller skips the repo). */
     suspend fun fetchIndex(url: String): String? = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
@@ -32,7 +32,7 @@ class PluginRepoClient(private val http: OkHttpClient) {
         }.getOrNull()
     }
 
-    /** Lädt [url] nach [dest]; true bei Erfolg. Bei Fehler wird [dest] gelöscht. */
+    /** Downloads [url] to [dest]; true on success. On error [dest] is deleted. */
     suspend fun download(url: String, dest: File): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             http.newCall(Request.Builder().url(url).build()).execute().use { resp ->

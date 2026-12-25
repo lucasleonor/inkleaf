@@ -1,23 +1,23 @@
-# Phase 1 · Plan 1/4 — Foundation Implementation Plan
+# Phase 1 · Plan 1/4 — Foundation implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Multimodul-Gradle-Gerüst + reines Domain-Modell + beide Interface-Nähte (`MediaSource`, `Document`, `EinkController`), voll Test-getrieben, ohne Android-Abhängigkeit.
+**Goal:** Multi-module Gradle scaffold + pure domain model + both interface seams (`MediaSource`, `Document`, `EinkController`), fully test-driven, without Android dependencies.
 
-**Architecture:** Clean Architecture. Das `:domain`-Modul ist ein reines Kotlin/JVM-Modul ohne Android-/Netz-Abhängigkeiten — die testbare, framework-freie Mitte. Es definiert die Modelle, die Use-Cases und die zwei tragenden Interface-Nähte, gegen die alle späteren Pläne (MuPDF-Render, KomgaSource, Reader/UI) implementieren.
+**Architecture:** Clean Architecture. The `:domain` module is a pure Kotlin/JVM module without Android/network dependencies — the testable, framework-free core. It defines the models, the use cases and the two load-bearing interface seams that all later plans (MuPDF render, KomgaSource, reader/UI) implement against.
 
 **Tech Stack:** Kotlin/JVM · Gradle KTS + Version-Catalog · JUnit5 · kotlin.test · MockK · Turbine (Flow-Tests) · kotlinx.coroutines.
 
 ---
 
-## Referenz-Spec
-`docs/superpowers/specs/2026-06-06-komga-eink-reader-design.md` — §3 Module, §4 Domain-Modell, §5 Naht A, §6 Naht B, §7 Sync-Konfliktregel.
+## reference spec
+`docs/superpowers/specs/2026-06-06-komga-eink-reader-design.md` — §3 Module, §4 Domain-model, §5 seam A, §6 seam B, §7 sync conflict rule.
 
-## File Structure (in diesem Plan erstellt)
+## File structure (created in this plan)
 
 ```
-settings.gradle.kts                  # Modul-Includes
-build.gradle.kts                     # Root, Plugin-Versionen
+settings.gradle.kts                  # module-Includes
+build.gradle.kts                     # Root, plugin versions
 gradle/libs.versions.toml            # Version-Catalog
 domain/build.gradle.kts              # kotlin("jvm"), JUnit5
 domain/src/main/kotlin/com/komgareader/domain/
@@ -26,18 +26,18 @@ domain/src/main/kotlin/com/komgareader/domain/
   model/SourceKind.kt                # KOMGA | LOCAL | OPDS | PLUGIN
   model/BookFormat.kt                # CBZ | CBR | PDF | EPUB
   model/DownloadState.kt             # REMOTE | DOWNLOADING | LOCAL
-  model/Shelf.kt                     # Regal: Quellen-Bündel + Typ-Tag
-  model/Series.kt                    # mit contentTypeOverride
+  model/Shelf.kt                     # shelf: source bundle + type tag
+  model/Series.kt                    # with contentTypeOverride
   model/Book.kt
   model/ReadProgress.kt
-  source/MediaSource.kt              # Naht A: MediaSource/Browsable/Syncing + DTOs
-  source/SourceId.kt                 # deterministische 64-bit-ID
-  source/StubSource.kt               # Fallback für fehlende Quelle
-  source/SourceManager.kt            # reaktive id→Source-Map
-  render/Document.kt                 # Naht B: Render-Interface
-  eink/EinkController.kt             # Naht B: E-Ink-Geräte-Interface
+  source/MediaSource.kt              # Seam A: MediaSource/Browsable/Syncing + DTOs
+  source/SourceId.kt                 # deterministic 64-bit-ID
+  source/StubSource.kt               # fallback for a missing source
+  source/SourceManager.kt            # reactive id→Source-Map
+  render/Document.kt                 # Seam B: render interface
+  eink/EinkController.kt             # Seam B: E-Ink device interface
   usecase/ResolveViewerType.kt       # Series+Shelf → ViewerType
-  usecase/ResolveProgressConflict.kt # Offline-first Konfliktregel
+  usecase/ResolveProgressConflict.kt # Offline-first conflict rule
 domain/src/test/kotlin/com/komgareader/domain/
   source/SourceIdTest.kt
   source/SourceManagerTest.kt
@@ -47,7 +47,7 @@ domain/src/test/kotlin/com/komgareader/domain/
 
 ---
 
-### Task 0: Gradle-Multimodul-Gerüst mit `:domain`
+### Task 0: Gradle multi-module scaffold with `:domain`
 
 **Files:**
 - Create: `settings.gradle.kts`
@@ -55,7 +55,7 @@ domain/src/test/kotlin/com/komgareader/domain/
 - Create: `gradle/libs.versions.toml`
 - Create: `domain/build.gradle.kts`
 
-- [ ] **Step 1: Version-Catalog anlegen**
+- [ ] **Step 1: Create the version catalog**
 
 Create `gradle/libs.versions.toml`:
 
@@ -78,7 +78,7 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ```
 
-- [ ] **Step 2: Root-Build + Settings anlegen**
+- [ ] **Step 2: Create root build + settings**
 
 Create `settings.gradle.kts`:
 
@@ -101,7 +101,7 @@ plugins {
 }
 ```
 
-- [ ] **Step 3: `:domain`-Modul-Build anlegen**
+- [ ] **Step 3: Create the `:domain` module build**
 
 Create `domain/build.gradle.kts`:
 
@@ -120,23 +120,23 @@ tasks.test { useJUnitPlatform() }
 kotlin { jvmToolchain(21) }
 ```
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify the build**
 
-Der Gradle-Wrapper (8.10.2) ist im Repo bereits vorhanden (`./gradlew`, `gradle/wrapper/`). System-JDK ist 21 → `jvmToolchain(21)` braucht keinen Toolchain-Download.
+The Gradle wrapper (8.10.2) is already in the repo (`./gradlew`, `gradle/wrapper/`). System JDK is 21 → `jvmToolchain(21)` needs no toolchain download.
 
 Run: `./gradlew :domain:build`
-Expected: BUILD SUCCESSFUL (leeres Modul kompiliert, keine Tests).
+Expected: BUILD SUCCESSFUL (empty module compiles, no tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add settings.gradle.kts build.gradle.kts gradle/libs.versions.toml domain/build.gradle.kts gradlew gradlew.bat gradle/wrapper
-git commit -m "build: Gradle-Multimodul-Geruest mit :domain-Modul"
+git commit -m "build: Gradle multi-module scaffold with :domain module"
 ```
 
 ---
 
-### Task 1: Domain-Enums (Wert-Typen ohne Logik)
+### Task 1: Domain enums (value types without logic)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ContentType.kt`
@@ -145,14 +145,14 @@ git commit -m "build: Gradle-Multimodul-Geruest mit :domain-Modul"
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/BookFormat.kt`
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/DownloadState.kt`
 
-- [ ] **Step 1: Enums anlegen**
+- [ ] **Step 1: Create the enums**
 
 Create `ContentType.kt`:
 
 ```kotlin
 package com.komgareader.domain.model
 
-/** Inhalts-Typ eines Regals/einer Serie. Bestimmt den Default-Viewer. */
+/** Content type of a shelf/series. Determines the default viewer. */
 enum class ContentType { COMIC, NOVEL, WEBTOON }
 ```
 
@@ -161,7 +161,7 @@ Create `ViewerType.kt`:
 ```kotlin
 package com.komgareader.domain.model
 
-/** Konkreter Lese-Modus, den der Reader lädt. */
+/** Concrete reading mode that the reader loads. */
 enum class ViewerType { PAGED, WEBTOON, EPUB }
 ```
 
@@ -170,7 +170,7 @@ Create `SourceKind.kt`:
 ```kotlin
 package com.komgareader.domain.model
 
-/** Art der Backend-Quelle. */
+/** Kind of backend source. */
 enum class SourceKind { KOMGA, LOCAL, OPDS, PLUGIN }
 ```
 
@@ -190,7 +190,7 @@ package com.komgareader.domain.model
 enum class DownloadState { REMOTE, DOWNLOADING, LOCAL }
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -199,12 +199,12 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/
-git commit -m "feat(domain): Inhalts-/Viewer-/Quellen-Enums"
+git commit -m "feat(domain): content/viewer/source enums"
 ```
 
 ---
 
-### Task 2: Datenmodelle Shelf, Series, Book, ReadProgress
+### Task 2: Data models Shelf, Series, Book, ReadProgress
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/Shelf.kt`
@@ -212,7 +212,7 @@ git commit -m "feat(domain): Inhalts-/Viewer-/Quellen-Enums"
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/Book.kt`
 - Create: `domain/src/main/kotlin/com/komgareader/domain/model/ReadProgress.kt`
 
-- [ ] **Step 1: Modelle anlegen**
+- [ ] **Step 1: Create the models**
 
 Create `Shelf.kt`:
 
@@ -220,8 +220,8 @@ Create `Shelf.kt`:
 package com.komgareader.domain.model
 
 /**
- * Nutzer-definiertes Regal. Bündelt eine oder mehrere Quellen und deklariert
- * über [contentType] den Default-Viewer für alle enthaltenen Serien.
+ * User-defined shelf. Bundles one or more sources and declares via
+ * [contentType] the default viewer for all contained series.
  */
 data class Shelf(
     val id: Long,
@@ -237,8 +237,8 @@ Create `Series.kt`:
 package com.komgareader.domain.model
 
 /**
- * Eine Serie aus einer Quelle. [contentTypeOverride] erlaubt, den vom Regal
- * vorgegebenen Typ pro Serie zu überschreiben.
+ * A series from a source. [contentTypeOverride] allows overriding the type
+ * given by the shelf per series.
  */
 data class Series(
     val id: Long,
@@ -273,8 +273,8 @@ Create `ReadProgress.kt`:
 package com.komgareader.domain.model
 
 /**
- * Lese-Fortschritt eines Buchs. [dirty] markiert lokal geänderten, noch nicht
- * zum Server gepushten Stand. [locator] hält EPUB-Position bzw. Comic-Seitenindex.
+ * Reading progress of a book. [dirty] marks a locally changed state not yet
+ * pushed to the server. [locator] holds the EPUB position resp. comic page index.
  */
 data class ReadProgress(
     val bookId: Long,
@@ -287,7 +287,7 @@ data class ReadProgress(
 )
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -296,18 +296,18 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/
-git commit -m "feat(domain): Modelle Shelf, Series, Book, ReadProgress"
+git commit -m "feat(domain): models Shelf, Series, Book, ReadProgress"
 ```
 
 ---
 
-### Task 3: Deterministische Quellen-ID (`SourceId`)
+### Task 3: Deterministic source ID (`SourceId`)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/source/SourceId.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/source/SourceIdTest.kt`
 
-- [ ] **Step 1: Failing-Test schreiben**
+- [ ] **Step 1: Write the failing test**
 
 Create `SourceIdTest.kt`:
 
@@ -323,38 +323,38 @@ import kotlin.test.assertTrue
 class SourceIdTest {
 
     @Test
-    fun `gleiche Eingabe ergibt stabil dieselbe ID`() {
-        val a = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
-        val b = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
+    fun `same input yields the same stable ID`() {
+        val a = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
+        val b = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
         assertEquals(a, b)
     }
 
     @Test
-    fun `unterschiedliche Eingabe ergibt unterschiedliche ID`() {
-        val a = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://nas.local:25600")
-        val b = SourceId.of("Mein Komga", SourceKind.KOMGA, "https://other.local:25600")
+    fun `different input yields a different ID`() {
+        val a = SourceId.of("My Komga", SourceKind.KOMGA, "https://nas.local:25600")
+        val b = SourceId.of("My Komga", SourceKind.KOMGA, "https://other.local:25600")
         assertNotEquals(a, b)
     }
 
     @Test
-    fun `ID ist nie negativ (Sign-Bit geloescht)`() {
+    fun `ID is never negative (sign bit cleared)`() {
         val id = SourceId.of("x", SourceKind.PLUGIN, "y")
         assertTrue(id >= 0L)
     }
 
     @Test
-    fun `lokale Quelle hat reservierte ID 0`() {
+    fun `local source has reserved ID 0`() {
         assertEquals(0L, SourceId.LOCAL)
     }
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run the test, check the failure**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.source.SourceIdTest"`
-Expected: FAIL (Compile-Fehler: `SourceId` unbekannt).
+Expected: FAIL (compile error: `SourceId` unknown).
 
-- [ ] **Step 3: Minimale Implementierung**
+- [ ] **Step 3: Minimal implementation**
 
 Create `SourceId.kt`:
 
@@ -365,9 +365,9 @@ import com.komgareader.domain.model.SourceKind
 import java.security.MessageDigest
 
 /**
- * Erzeugt global eindeutige, deterministische 64-bit-Quellen-IDs ohne zentrale
- * Registry — analog zu Mihons Source-ID. So koexistieren mehrere Server/Quellen
- * stabil. ID 0 ist für die lokale Quelle reserviert.
+ * Generates globally unique, deterministic 64-bit source IDs without a central
+ * registry — analogous to Mihon's source ID. This way multiple servers/sources
+ * coexist stably. ID 0 is reserved for the local source.
  */
 object SourceId {
 
@@ -380,32 +380,32 @@ object SourceId {
         for (i in 0 until 8) {
             id = (id shl 8) or (digest[i].toLong() and 0xff)
         }
-        return id and Long.MAX_VALUE // Sign-Bit löschen → immer >= 0
+        return id and Long.MAX_VALUE // clear sign bit → always >= 0
     }
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen, Erfolg prüfen**
+- [ ] **Step 4: Run the test, check success**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.source.SourceIdTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/source/SourceId.kt domain/src/test/kotlin/com/komgareader/domain/source/SourceIdTest.kt
-git commit -m "feat(domain): deterministische SourceId mit reservierter LOCAL-ID"
+git commit -m "feat(domain): deterministic SourceId with reserved LOCAL id"
 ```
 
 ---
 
-### Task 4: Viewer-Auflösung (`ResolveViewerType`)
+### Task 4: Viewer resolution (`ResolveViewerType`)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt`
 
-- [ ] **Step 1: Failing-Test schreiben**
+- [ ] **Step 1: Write the failing test**
 
 Create `ResolveViewerTypeTest.kt`:
 
@@ -427,36 +427,36 @@ class ResolveViewerTypeTest {
         Series(id = 9, sourceId = 5, remoteId = "r", title = "T", contentTypeOverride = override)
 
     @Test
-    fun `Comic-Regal ohne Override ergibt PAGED`() {
+    fun `comic shelf without override yields PAGED`() {
         assertEquals(ViewerType.PAGED, resolve(series(), shelf))
     }
 
     @Test
-    fun `Webtoon-Regal ergibt WEBTOON`() {
+    fun `webtoon shelf yields WEBTOON`() {
         val webtoonShelf = shelf.copy(contentType = ContentType.WEBTOON)
         assertEquals(ViewerType.WEBTOON, resolve(series(), webtoonShelf))
     }
 
     @Test
-    fun `Novel-Regal ergibt EPUB`() {
+    fun `novel shelf yields EPUB`() {
         val novelShelf = shelf.copy(contentType = ContentType.NOVEL)
         assertEquals(ViewerType.EPUB, resolve(series(), novelShelf))
     }
 
     @Test
-    fun `Serien-Override schlaegt den Regal-Typ`() {
-        // Comic-Regal, aber diese Serie ist als Webtoon markiert
+    fun `series override beats the shelf type`() {
+        // comic shelf, but this series is marked as webtoon
         assertEquals(ViewerType.WEBTOON, resolve(series(ContentType.WEBTOON), shelf))
     }
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run the test, check the failure**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveViewerTypeTest"`
-Expected: FAIL (`ResolveViewerType` unbekannt).
+Expected: FAIL (`ResolveViewerType` unknown).
 
-- [ ] **Step 3: Minimale Implementierung**
+- [ ] **Step 3: Minimal implementation**
 
 Create `ResolveViewerType.kt`:
 
@@ -469,8 +469,8 @@ import com.komgareader.domain.model.Shelf
 import com.komgareader.domain.model.ViewerType
 
 /**
- * Bestimmt deterministisch den Lese-Modus: Serien-Override hat Vorrang vor dem
- * Regal-Typ. Kein Auto-Erkennen — der Typ ist immer explizit deklariert.
+ * Deterministically determines the reading mode: the series override takes precedence
+ * over the shelf type. No auto-detection — the type is always declared explicitly.
  */
 class ResolveViewerType {
 
@@ -483,27 +483,27 @@ class ResolveViewerType {
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen, Erfolg prüfen**
+- [ ] **Step 4: Run the test, check success**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveViewerTypeTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveViewerType.kt domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveViewerTypeTest.kt
-git commit -m "feat(domain): ResolveViewerType (Override schlaegt Regal-Typ)"
+git commit -m "feat(domain): ResolveViewerType (override beats shelf type)"
 ```
 
 ---
 
-### Task 5: Sync-Konfliktregel (`ResolveProgressConflict`)
+### Task 5: Sync conflict rule (`ResolveProgressConflict`)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveProgressConflict.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveProgressConflictTest.kt`
 
-- [ ] **Step 1: Failing-Test schreiben**
+- [ ] **Step 1: Write the failing test**
 
 Create `ResolveProgressConflictTest.kt`:
 
@@ -522,27 +522,27 @@ class ResolveProgressConflictTest {
         ReadProgress(bookId = 1, page = page, totalPages = 100, dirty = dirty, updatedAt = updatedAt)
 
     @Test
-    fun `juengster Stand gewinnt — lokal neuer`() {
+    fun `newest state wins — local newer`() {
         val local = progress(page = 50, updatedAt = 2000)
         val remote = progress(page = 30, updatedAt = 1000)
         assertSame(local, resolve(local, remote))
     }
 
     @Test
-    fun `juengster Stand gewinnt — remote neuer`() {
+    fun `newest state wins — remote newer`() {
         val local = progress(page = 50, updatedAt = 1000)
         val remote = progress(page = 70, updatedAt = 3000)
         assertSame(remote, resolve(local, remote))
     }
 
     @Test
-    fun `fehlender Remote-Stand — lokal gewinnt`() {
+    fun `missing remote state — local wins`() {
         val local = progress(page = 50, updatedAt = 1000)
         assertSame(local, resolve(local, null))
     }
 
     @Test
-    fun `gleicher Zeitstempel — lokaler Stand gewinnt`() {
+    fun `same timestamp — local state wins`() {
         val local = progress(page = 50, updatedAt = 1000, dirty = true)
         val remote = progress(page = 40, updatedAt = 1000)
         assertSame(local, resolve(local, remote))
@@ -550,12 +550,12 @@ class ResolveProgressConflictTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run the test, check the failure**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveProgressConflictTest"`
-Expected: FAIL (`ResolveProgressConflict` unbekannt).
+Expected: FAIL (`ResolveProgressConflict` unknown).
 
-- [ ] **Step 3: Minimale Implementierung**
+- [ ] **Step 3: Minimal implementation**
 
 Create `ResolveProgressConflict.kt`:
 
@@ -565,9 +565,9 @@ package com.komgareader.domain.usecase
 import com.komgareader.domain.model.ReadProgress
 
 /**
- * Offline-first-Konfliktregel beim Sync: der jüngste Stand (höchstes updatedAt)
- * gewinnt. Bei Gleichstand gewinnt der lokale Stand. Fehlt der Remote-Stand,
- * bleibt der lokale erhalten.
+ * Offline-first conflict rule on sync: the newest state (highest updatedAt)
+ * wins. On a tie the local state wins. If the remote state is missing,
+ * the local one is kept.
  */
 class ResolveProgressConflict {
 
@@ -578,26 +578,26 @@ class ResolveProgressConflict {
 }
 ```
 
-- [ ] **Step 4: Test laufen lassen, Erfolg prüfen**
+- [ ] **Step 4: Run the test, check success**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.usecase.ResolveProgressConflictTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/usecase/ResolveProgressConflict.kt domain/src/test/kotlin/com/komgareader/domain/usecase/ResolveProgressConflictTest.kt
-git commit -m "feat(domain): ResolveProgressConflict (juengster Stand gewinnt)"
+git commit -m "feat(domain): ResolveProgressConflict (newest state wins)"
 ```
 
 ---
 
-### Task 6: Naht A — `MediaSource`-Interfaces + DTOs
+### Task 6: Seam A — `MediaSource` interfaces + DTOs
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/source/MediaSource.kt`
 
-- [ ] **Step 1: Interfaces + Transport-Typen anlegen**
+- [ ] **Step 1: Create interfaces + transport types**
 
 Create `MediaSource.kt`:
 
@@ -609,40 +609,40 @@ import com.komgareader.domain.model.ReadProgress
 import com.komgareader.domain.model.Series
 import com.komgareader.domain.model.SourceKind
 
-/** Naht A: jede Backend-Quelle (Komga, lokal, Online-Plugin) implementiert dies. */
+/** Seam A: every backend source (Komga, local, online plugin) implements this. */
 interface MediaSource {
     val id: Long
     val name: String
     val kind: SourceKind
 }
 
-/** Eine Seite Ergebnisse mit Cursor-Flag. */
+/** One page of results with a cursor flag. */
 data class PagedResult<T>(val items: List<T>, val hasNextPage: Boolean)
 
-/** Filter für [BrowsableSource.browse]. Wächst in späteren Plänen. */
+/** Filter for [BrowsableSource.browse]. Grows in later plans. */
 data class SourceFilter(val seriesId: String? = null)
 
-/** Verweis auf eine einzelne Seite (Bild) eines Buchs. */
+/** Reference to a single page (image) of a book. */
 data class PageRef(val index: Int, val url: String)
 
-/** Quelle, die durchsucht und gelesen werden kann. */
+/** Source that can be browsed and read. */
 interface BrowsableSource : MediaSource {
     suspend fun browse(page: Int, filter: SourceFilter): PagedResult<Series>
     suspend fun search(query: String, page: Int): PagedResult<Series>
     suspend fun books(seriesRemoteId: String): List<Book>
     suspend fun pages(bookRemoteId: String): List<PageRef>
-    /** Liefert die rohen Bytes einer Seite (Stream) oder des Buchs (Download). */
+    /** Returns the raw bytes of a page (stream) or of the book (download). */
     suspend fun openPage(ref: PageRef): ByteArray
 }
 
-/** Quelle, die Lese-Fortschritt server-seitig synchronisieren kann (z.B. Komga). */
+/** Source that can sync reading progress server-side (e.g. Komga). */
 interface SyncingSource : MediaSource {
     suspend fun pushProgress(bookRemoteId: String, progress: ReadProgress)
     suspend fun pullProgress(bookRemoteId: String): ReadProgress?
 }
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -651,19 +651,19 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/source/MediaSource.kt
-git commit -m "feat(domain): Naht A — MediaSource/Browsable/Syncing + DTOs"
+git commit -m "feat(domain): Seam A — MediaSource/Browsable/Syncing + DTOs"
 ```
 
 ---
 
-### Task 7: `StubSource` + `SourceManager` (reaktive Registry)
+### Task 7: `StubSource` + `SourceManager` (reactive registry)
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/source/StubSource.kt`
 - Create: `domain/src/main/kotlin/com/komgareader/domain/source/SourceManager.kt`
 - Test: `domain/src/test/kotlin/com/komgareader/domain/source/SourceManagerTest.kt`
 
-- [ ] **Step 1: Failing-Test schreiben**
+- [ ] **Step 1: Write the failing test**
 
 Create `SourceManagerTest.kt`:
 
@@ -687,7 +687,7 @@ private class FakeSource(
 class SourceManagerTest {
 
     @Test
-    fun `get liefert registrierte Quelle`() {
+    fun `get returns the registered source`() {
         val manager = SourceManager()
         val source = FakeSource(id = 42, name = "Komga")
         manager.register(source)
@@ -695,22 +695,22 @@ class SourceManagerTest {
     }
 
     @Test
-    fun `get liefert null fuer unbekannte Quelle`() {
+    fun `get returns null for an unknown source`() {
         val manager = SourceManager()
         assertNull(manager.get(99))
     }
 
     @Test
-    fun `getOrStub liefert Stub fuer fehlende Quelle statt null`() {
+    fun `getOrStub returns a stub for a missing source instead of null`() {
         val manager = SourceManager()
-        val stub = manager.getOrStub(id = 7, name = "Verschwunden")
+        val stub = manager.getOrStub(id = 7, name = "Gone")
         assertTrue(stub is StubSource)
         assertEquals(7, stub.id)
-        assertEquals("Verschwunden", stub.name)
+        assertEquals("Gone", stub.name)
     }
 
     @Test
-    fun `sources-Flow emittiert nach Registrierung`() = runTest {
+    fun `sources flow emits after registration`() = runTest {
         val manager = SourceManager()
         manager.sources.test {
             assertEquals(emptyList(), awaitItem())
@@ -722,12 +722,12 @@ class SourceManagerTest {
 }
 ```
 
-- [ ] **Step 2: Test laufen lassen, Fehlschlag prüfen**
+- [ ] **Step 2: Run the test, check the failure**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.source.SourceManagerTest"`
-Expected: FAIL (`StubSource`/`SourceManager` unbekannt).
+Expected: FAIL (`StubSource`/`SourceManager` unknown).
 
-- [ ] **Step 3: `StubSource` implementieren**
+- [ ] **Step 3: Implement `StubSource`**
 
 Create `StubSource.kt`:
 
@@ -737,9 +737,9 @@ package com.komgareader.domain.source
 import com.komgareader.domain.model.SourceKind
 
 /**
- * Platzhalter-Quelle für Bibliotheks-Einträge, deren echte Quelle (noch) nicht
- * verfügbar ist (entfernter Server, deinstalliertes Plugin). Hält Titel/ID, damit
- * die Bibliothek nie bricht. Browsing/Sync schlagen bewusst fehl.
+ * Placeholder source for library entries whose real source is (no longer)
+ * available (removed server, uninstalled plugin). Keeps title/ID so the
+ * library never breaks. Browsing/sync deliberately fail.
  */
 data class StubSource(
     override val id: Long,
@@ -749,7 +749,7 @@ data class StubSource(
 }
 ```
 
-- [ ] **Step 4: `SourceManager` implementieren**
+- [ ] **Step 4: Implement `SourceManager`**
 
 Create `SourceManager.kt`:
 
@@ -766,15 +766,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /**
- * Reaktive Registry aller aktiven Quellen (id → Source). Bibliothek, Reader und
- * Sync greifen ausschließlich hierüber zu und bleiben damit quellen-agnostisch.
- * [getOrStub] garantiert, dass ein fehlendes Backend die Bibliothek nicht bricht.
+ * Reactive registry of all active sources (id → source). Library, reader and
+ * sync access sources exclusively through this and stay source-agnostic.
+ * [getOrStub] guarantees that a missing backend does not break the library.
  */
 class SourceManager {
 
     private val registry = MutableStateFlow<Map<Long, MediaSource>>(emptyMap())
 
-    /** Beobachtbare Liste aller registrierten Quellen. */
+    /** Observable list of all registered sources. */
     val sources: StateFlow<List<MediaSource>> =
         registry
             .map { it.values.toList() }
@@ -799,39 +799,39 @@ class SourceManager {
 }
 ```
 
-- [ ] **Step 5: Test laufen lassen, Erfolg prüfen**
+- [ ] **Step 5: Run the test, check success**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.source.SourceManagerTest"`
-Expected: PASS (4 Tests grün).
+Expected: PASS (4 tests green).
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/source/StubSource.kt domain/src/main/kotlin/com/komgareader/domain/source/SourceManager.kt domain/src/test/kotlin/com/komgareader/domain/source/SourceManagerTest.kt
-git commit -m "feat(domain): SourceManager (reaktive Registry) + StubSource-Fallback"
+git commit -m "feat(domain): SourceManager (reactive registry) + StubSource fallback"
 ```
 
 ---
 
-### Task 8: Naht B — `Document`-Render-Interface
+### Task 8: Seam B — `Document` render interface
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/render/Document.kt`
 
-- [ ] **Step 1: Interface + Wert-Typen anlegen**
+- [ ] **Step 1: Create interface + value types**
 
 Create `Document.kt`:
 
 ```kotlin
 package com.komgareader.domain.render
 
-/** Pixelmaße einer Seite in nativer Auflösung. */
+/** pixels dimensions of a page at native resolution. */
 data class PageSize(val width: Int, val height: Int)
 
 /**
- * Ein gerendertes Seitenbild: rohe ARGB_8888-Pixel + Maße. Bewusst Android-frei
- * (kein android.graphics.Bitmap), damit das Domain-Modul rein bleibt. Der
- * MuPDF-Wrapper in :render-core (Plan 2) füllt dies und konvertiert zu Bitmap.
+ * A rendered page image: raw ARGB_8888 pixels + dimensions. Deliberately Android-free
+ * (no android.graphics.Bitmap), so the domain module stays pure. The
+ * MuPDF wrapper in :render-core (plan 2) fills this and converts to Bitmap.
  */
 data class RenderedPage(val width: Int, val height: Int, val pixels: IntArray) {
     override fun equals(other: Any?): Boolean =
@@ -843,24 +843,24 @@ data class RenderedPage(val width: Int, val height: Int, val pixels: IntArray) {
 }
 
 /**
- * Naht B: gemeinsame Render-Abstraktion über alle Formate. MuPDF deckt
- * cbz/cbr/pdf und EPUB-Reflow ab; eine alternative Engine (z.B. crengine für
- * EPUB) kann später dahinter treten, ohne Reader/UI zu berühren.
+ * Seam B: common render abstraction across all formats. MuPDF covers
+ * cbz/cbr/pdf and EPUB reflow; an alternative engine (e.g. crengine for
+ * EPUB) can later sit behind it without touching reader/UI.
  */
 interface Document : AutoCloseable {
     fun pageCount(): Int
     fun pageSize(index: Int): PageSize
-    /** Rendert Seite [index] skaliert um [zoom], rotiert um [rotation]° (0/90/180/270). */
+    /** Renders page [index] scaled by [zoom], rotated by [rotation]° (0/90/180/270). */
     fun renderPage(index: Int, zoom: Float, rotation: Int): RenderedPage
 }
 
-/** Öffnet ein Dokument aus rohen Bytes. Implementierung in :render-core (Plan 2). */
+/** Opens a document from raw bytes. Implementation in :render-core (plan 2). */
 interface DocumentFactory {
     fun open(bytes: ByteArray): Document
 }
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -869,17 +869,17 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/render/Document.kt
-git commit -m "feat(domain): Naht B — Document-Render-Interface (Android-frei)"
+git commit -m "feat(domain): Seam B — Document render interface (Android-free)"
 ```
 
 ---
 
-### Task 9: Naht B — `EinkController`-Geräte-Interface
+### Task 9: Seam B — `EinkController` device interface
 
 **Files:**
 - Create: `domain/src/main/kotlin/com/komgareader/domain/eink/EinkController.kt`
 
-- [ ] **Step 1: Interface + Typen anlegen**
+- [ ] **Step 1: Interface + types create**
 
 Create `EinkController.kt`:
 
@@ -888,18 +888,18 @@ package com.komgareader.domain.eink
 
 import kotlinx.coroutines.flow.Flow
 
-/** E-Ink-Refresh-Modus, nach steigender Qualität / sinkender Geschwindigkeit. */
+/** E-Ink refresh mode, by increasing quality / decreasing speed. */
 enum class RefreshMode { A2, FAST, PARTIAL, FULL }
 
-/** Rechteck-Region eines Refreshs (Pixel). */
+/** Rectangle region of a refresh (pixels). */
 data class Region(val x: Int, val y: Int, val width: Int, val height: Int)
 
-/** Physische Geräte-Taste. */
+/** Physical device button. */
 enum class HardwareButton { PAGE_NEXT, PAGE_PREV, VOLUME_UP, VOLUME_DOWN }
 
 data class ButtonEvent(val button: HardwareButton)
 
-/** Geräte-Fähigkeiten zur Laufzeit (Boox vs. generisches Tablet). */
+/** Device capabilities at runtime (Boox vs. generic tablet). */
 data class EinkCapabilities(
     val hasEink: Boolean,
     val canColor: Boolean,
@@ -907,9 +907,9 @@ data class EinkCapabilities(
 )
 
 /**
- * Naht B (Geräteseite): kapselt E-Ink-Spezifika. Boox-Implementierung nutzt das
- * Onyx-SDK; auf Nicht-Boox greift eine No-Op-Implementierung (Standard-Invalidate,
- * Buttons als normale KeyEvents), damit Entwicklung/Tests überall laufen.
+ * Seam B (device side): encapsulates E-Ink specifics. The Boox implementation uses
+ * the Onyx SDK; on non-Boox a no-op implementation kicks in (standard invalidate,
+ * buttons as normal key events), so development/tests run everywhere.
  */
 interface EinkController {
     val capabilities: EinkCapabilities
@@ -920,7 +920,7 @@ interface EinkController {
 }
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 
 Run: `./gradlew :domain:compileKotlin`
 Expected: BUILD SUCCESSFUL.
@@ -929,33 +929,33 @@ Expected: BUILD SUCCESSFUL.
 
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/eink/EinkController.kt
-git commit -m "feat(domain): Naht B — EinkController-Geraete-Interface"
+git commit -m "feat(domain): Seam B — EinkController device interface"
 ```
 
 ---
 
-### Task 10: Gesamt-Testlauf + Plan-Abschluss
+### Task 10: Full test run + plan completion
 
-- [ ] **Step 1: Voller Modul-Test**
+- [ ] **Step 1: Full module test**
 
 Run: `./gradlew :domain:test`
-Expected: BUILD SUCCESSFUL, alle Tests grün (SourceId 4 · ResolveViewerType 4 · ResolveProgressConflict 4 · SourceManager 4 = 16 Tests).
+Expected: BUILD SUCCESSFUL, all tests green (SourceId 4 · ResolveViewerType 4 · ResolveProgressConflict 4 · SourceManager 4 = 16 tests).
 
-- [ ] **Step 2: Voller Build**
+- [ ] **Step 2: Full build**
 
 Run: `./gradlew :domain:build`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 3: Abschluss-Commit (falls offene Änderungen)**
+- [ ] **Step 3: Completion commit (if open changes)**
 
 ```bash
 git add -A
-git commit -m "chore(domain): Foundation-Plan abgeschlossen — Modell + beide Naht-Interfaces"
+git commit -m "chore(domain): foundation plan completed — model + both seam interfaces"
 ```
 
 ---
 
-## Self-Review-Notiz (Autor)
-- **Spec-Abdeckung:** §4 Domain-Modell → Tasks 1–2; §5 Naht A (MediaSource, deterministische ID, SourceManager+Stub) → Tasks 3, 6, 7; §6 Naht B (Document, EinkController) → Tasks 8, 9; §6 Viewer-Auflösung → Task 4; §7 Sync-Konfliktregel → Task 5. i18n/Theme/UI/MuPDF/KomgaSource sind **bewusst** in Plan 2–4 (siehe Roadmap), nicht in diesem Plan.
-- **Bewusst verschoben:** `BrowsableSource.openPage` liefert hier `ByteArray` (einfachste testbare Form); Streaming/Range-Optimierung kommt mit KomgaSource (Plan 3). Reader-`Viewer`-Interface lebt im `:app`-Modul (Plan 4), nicht im Domain.
-- **Typen-Konsistenz:** `ContentType`/`ViewerType`/`SourceKind`/`BookFormat`/`DownloadState` einheitlich genutzt; `MediaSource.id: Long` deckt sich mit `SourceId`/`SourceManager`/`StubSource`.
+## Self-review note (author)
+- **Spec coverage:** §4 domain model → tasks 1–2; §5 Seam A (MediaSource, deterministic ID, SourceManager+Stub) → tasks 3, 6, 7; §6 Seam B (Document, EinkController) → tasks 8, 9; §6 viewer resolution → task 4; §7 sync conflict rule → task 5. i18n/theme/UI/MuPDF/KomgaSource are **deliberately** in plans 2–4 (see roadmap), not in this plan.
+- **Deliberately deferred:** `BrowsableSource.openPage` returns `ByteArray` here (simplest testable form); streaming/range optimization comes with KomgaSource (plan 3). The reader `Viewer` interface lives in the `:app` module (plan 4), not in domain.
+- **Type consistency:** `ContentType`/`ViewerType`/`SourceKind`/`BookFormat`/`DownloadState` used uniformly; `MediaSource.id: Long` matches `SourceId`/`SourceManager`/`StubSource`.

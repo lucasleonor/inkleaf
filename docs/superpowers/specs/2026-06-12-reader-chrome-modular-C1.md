@@ -1,44 +1,44 @@
-# C1: Reader-Chrome komplett modular — `readerChrome`-Region-Slot — Design-Spec
+# C1: Reader chrome fully modular — `readerChrome` region slot — Design-Spec
 
-**Stand:** 2026-06-12 · **Status:** Design (noch nicht gebaut) · **Sub-Projekt C1** der
+**State:** 2026-06-12 · **Status:** Design (not built yet) · **Sub-project C1** of the
 Roadmap `docs/superpowers/specs/2026-06-12-complete-ui-modularity-roadmap.md`
 
-> **Self-contained:** Frische Session ohne Gesprächskontext kann das umsetzen. Vor dem Bauen lesen:
-> `komga-plugins`-Skill (Capability-Rezept), `architecture-seams.md` (UI-Slot-Naht **+ Naht B / `Viewer`**),
-> `shared-structure-before-variants.md`, `animation-gating.md`/`eink-design-language.md`. **Direktes
-> Vorbild:** der `detail`-Slot (`DetailScaffoldState`/`DefaultDetailScaffold`, `git show 086f612`) und der
-> `overlay`-Slot (R4, `7f0b654`) in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. C1 ist
-> dasselbe Slot-Muster für das **ganze Reader-Gerüst** (`ReaderScaffold`).
+> **Self-contained:** A fresh session without conversation context can implement this. Before building, read:
+> `komga-plugins` skill (capability recipe), `architecture-seams.md` (UI slot seam **+ seam B / `Viewer`**),
+> `shared-structure-before-variants.md`, `animation-gating.md`/`eink-design-language.md`. **Direct
+> model:** the `detail` slot (`DetailScaffoldState`/`DefaultDetailScaffold`, `git show 086f612`) and the
+> `overlay` slot (R4, `7f0b654`) in `app/src/main/kotlin/com/komgareader/app/ui/slots/UiSlots.kt`. C1 is
+> the same slot pattern for the **whole reader scaffold** (`ReaderScaffold`).
 
-## 1. Ziel
+## 1. Goal
 
-Das **gesamte Reader-Chrome** (`ReaderScaffold` — schwarzer Vollbild-Hintergrund, Tap-Zonen, Tap-Hints,
-Status-Fuß, persistentBars, Start-Hinweis und der schon slot-ifizierte Overlay) hinter eine benannte,
-adressierbare **`readerChrome`-Region** legen. Ein UI-Pack kann das ganze Lese-Chrome neu arrangieren
-(andere Tap-Zonen-Anordnung, anderer Footer, anderes Gerüst), **ohne** die Reader-Engines oder die
-`Viewer`-Naht (Naht B) anzufassen. Achte/letzte der „komplette UI"-Kernregionen; die **deklarative**
-Form (Tap-Zone→Aktion-Deskriptor) + **externer** Pack-Lader kommen **später** (A1/L1/L2).
+Put the **entire reader chrome** (`ReaderScaffold` — black full-screen background, tap zones, tap hints,
+status footer, persistentBars, start hint and the already slot-ified overlay) behind a named,
+addressable **`readerChrome` region**. A UI pack can rearrange the whole reading chrome
+(different tap-zone layout, different footer, different scaffold) **without** touching the reader engines or the
+`Viewer` seam (seam B). Eighth/last of the "complete UI" core regions; the **declarative**
+form (tap-zone→action descriptor) + **external** pack loader come **later** (A1/L1/L2).
 
-## 2. Der Schnitt — das ganze Scaffold als EINE Region; Naht B bleibt draußen
+## 2. The cut — the whole scaffold as ONE region; seam B stays out
 
-**`readerChrome` slot-ifiziert das ganze `ReaderScaffold`** (Variante a). Konsistent mit `detail` (ganzes
-Gerüst als eine Region). Der Default-Renderer = der heutige `ReaderScaffold`-Body verbatim.
+**`readerChrome` slot-ifies the whole `ReaderScaffold`** (variant a). Consistent with `detail` (whole
+scaffold as one region). The default renderer = today's `ReaderScaffold` body verbatim.
 
-**Der entscheidende Schnitt — `Viewer` (Naht B) gehört NICHT in die Pack-Surface.** `ReaderScaffold`
-benutzt `chrome: Viewer` heute **ausschließlich** für (1) `chrome.chromeVisible.collectAsState()` und
-(2) `chrome.toggleChrome()` (Mitte-Tap). `refreshScheduler`/`navigateTo`/`onPageSettled` werden in
-`ReaderScaffold` **nicht** angefasst (die leben in den Readern/`EinkReaderEffect`). Darum trägt die
-Capability-Surface die **abgeleiteten** Stücke `chromeVisible: Boolean` + `onToggleChrome: () -> Unit` —
-**nicht** den `Viewer`. So bleibt Naht B vollständig aus der austauschbaren Surface (ein Chrome-Pack kann
-weder den Refresh-Scheduler noch die Engine-Navigation berühren — host-/Core-erzwungen).
+**The decisive cut — `Viewer` (seam B) does NOT belong in the pack surface.** `ReaderScaffold`
+today uses `chrome: Viewer` **exclusively** for (1) `chrome.chromeVisible.collectAsState()` and
+(2) `chrome.toggleChrome()` (center tap). `refreshScheduler`/`navigateTo`/`onPageSettled` are **not**
+touched in `ReaderScaffold` (they live in the readers/`EinkReaderEffect`). Therefore the
+capability surface carries the **derived** pieces `chromeVisible: Boolean` + `onToggleChrome: () -> Unit` —
+**not** the `Viewer`. This keeps seam B fully out of the exchangeable surface (a chrome pack can
+touch neither the refresh scheduler nor the engine navigation — host-/core-enforced).
 
-- **Host-erzwungen (bleibt, NICHT in der Surface):** `Viewer`/`RefreshScheduler` (Naht B), die
-  E-Ink-Scrim-Policy (`readerOverlayScrim`/`LocalEinkMode`), die Animation-Gating-Entscheidungen.
-- **Pack-gewählt (austauschbar, in der Surface):** Anordnung/Look des Chrome aus den benannten Stücken.
+- **Host-enforced (stays, NOT in the surface):** `Viewer`/`RefreshScheduler` (seam B), the
+  E-Ink scrim policy (`readerOverlayScrim`/`LocalEinkMode`), the animation-gating decisions.
+- **Pack-chosen (exchangeable, in the surface):** arrangement/look of the chrome from the named pieces.
 
-## 3. Ausgangslage (Ist, verifiziert)
+## 3. Starting point (current, verified)
 
-- **`app/.../ui/reader/ReaderScaffold.kt`** (Z. 42-126): 
+- **`app/.../ui/reader/ReaderScaffold.kt`** (lines 42-126):
   ```kotlin
   @Composable fun ReaderScaffold(
       chrome: Viewer, title: String, onBack/onHome/onSettings/onPrev/onNext: () -> Unit,
@@ -49,34 +49,34 @@ weder den Refresh-Scheduler noch die Engine-Navigation berühren — host-/Core-
   )
   ```
   Body: `val chromeVisible by chrome.chromeVisible.collectAsState()`; `Box(modifier.fillMaxSize().background(
-  background)) { content(); Tap-Zonen(default Drittel: onPrev/onNext/chrome.toggleChrome ODER tapModifier);
+  background)) { content(); tap zones(default thirds: onPrev/onNext/chrome.toggleChrome OR tapModifier);
   persistentBars?.invoke(this); if(chromeVisible&&showTapZoneHints) ReaderTapZoneHints(); if(chromeVisible){
   with(this){ LocalResolvedSlots.current.overlay(ReaderOverlayState(title,onBack,onHome,onSettings,actions)) } };
   if(footer!=null&&chromeVisible) footer(); ReaderStartHint(visible = startHintVisible && !chromeVisible) }`.
-  **`chrome` wird NUR für `chromeVisible` + `toggleChrome` benutzt** (per `grep` verifizieren — kein
-  `refreshScheduler`/`navigateTo`/`onPageSettled` im Scaffold).
+  **`chrome` is used ONLY for `chromeVisible` + `toggleChrome`** (verify via `grep` — no
+  `refreshScheduler`/`navigateTo`/`onPageSettled` in the scaffold).
 - **`Viewer`** (`app/.../ui/reader/Viewer.kt`): `interface Viewer { val chromeVisible: StateFlow<Boolean>;
   val refreshScheduler: RefreshScheduler; fun toggleChrome(); fun navigateTo(page); fun onPageSettled(page) }`.
-  **Naht B — C1 fasst ihn NICHT an.**
-- **5 Reader rufen `ReaderScaffold(chrome=…, title=…, …)`** (`PagedReaderScreen`/`WebtoonReaderScreen`/
-  `ComicReaderScreen`/`NovelReaderScreen`/`EpubReaderScreen`, je via `ReaderRoute.kt`). Unterschiede:
-  Paged/Epub default Tap-Zonen + `footer=ReaderStatusBar`; Webtoon `tapModifier`=Frame-Sprung + footer;
-  Comic `tapModifier`=Modifier (leer, Panel-Hit-Test innen im content) + Panel-Toggle-`actions`; Novel
-  `background=White` + `persistentBars`=Page-Header/Footer + TOC/Such/Typo-`actions`.
-- **`ReaderChrome.kt`-Helfer** (`ReaderStatusBar`/`ReaderTapZoneHints`/`ReaderStartHint`/`ReaderInfoBar`/
-  `readerOverlayScrim`/`DefaultReaderOverlay`): bleiben **unverändert** (vom Default genutzt bzw. als
-  reader-spezifische Lambdas durchgereicht).
-- **`UiSlots.kt`** — sieben Regionen (header/homeHeader/dialog/settings/tiles/overlay/detail).
-- **`SlotFallbackTest.kt`** — pure Resolver-Tests, je 2 pro Region, echte Umlaute.
+  **Seam B — C1 does NOT touch it.**
+- **5 readers call `ReaderScaffold(chrome=…, title=…, …)`** (`PagedReaderScreen`/`WebtoonReaderScreen`/
+  `ComicReaderScreen`/`NovelReaderScreen`/`EpubReaderScreen`, each via `ReaderRoute.kt`). Differences:
+  Paged/Epub default tap zones + `footer=ReaderStatusBar`; Webtoon `tapModifier`=frame-jump + footer;
+  Comic `tapModifier`=Modifier (empty, panel hit-test inside content) + panel-toggle `actions`; Novel
+  `background=White` + `persistentBars`=page header/footer + TOC/search/typo `actions`.
+- **`ReaderChrome.kt` helpers** (`ReaderStatusBar`/`ReaderTapZoneHints`/`ReaderStartHint`/`ReaderInfoBar`/
+  `readerOverlayScrim`/`DefaultReaderOverlay`): stay **unchanged** (used by the default resp. passed through
+  as reader-specific lambdas).
+- **`UiSlots.kt`** — seven regions (header/homeHeader/dialog/settings/tiles/overlay/detail).
+- **`SlotFallbackTest.kt`** — pure resolver tests, 2 per region, real umlauts in the test names.
 
 ## 4. Design
 
-### 4.1 Capability-Surface `ReaderScaffoldState` (in `ReaderScaffold.kt`)
+### 4.1 capability surface `ReaderScaffoldState` (in `ReaderScaffold.kt`)
 
 ```kotlin
-/** Capability-Surface des ganzen Reader-Chrome: die host-gebauten Stücke, die ein [ReaderChromeSlot]-Pack
- *  arrangiert. Trägt NICHT den [Viewer] (Naht B) — nur die abgeleiteten `chromeVisible`/`onToggleChrome`.
- *  Refresh/Engine-Navigation + E-Ink-Scrim bleiben host-/Core-erzwungen, nicht Teil hiervon. */
+/** Capability surface of the whole reader chrome: the host-built pieces that a [ReaderChromeSlot] pack
+ *  arranges. Does NOT carry the [Viewer] (seam B) — only the derived `chromeVisible`/`onToggleChrome`.
+ *  Refresh/engine navigation + E-Ink scrim stay host-/core-enforced, not part of this. */
 data class ReaderScaffoldState(
     val chromeVisible: Boolean,
     val onToggleChrome: () -> Unit,
@@ -96,7 +96,7 @@ data class ReaderScaffoldState(
 )
 ```
 
-### 4.2 `ReaderScaffold` wird dünner Host-Wrapper (Signatur unverändert → 5 Reader unangetastet)
+### 4.2 `ReaderScaffold` becomes a thin host wrapper (signature unchanged → 5 readers untouched)
 
 ```kotlin
 @Composable
@@ -115,26 +115,26 @@ fun ReaderScaffold(
         tapModifier = tapModifier, footer = footer, persistentBars = persistentBars,
         showTapZoneHints = showTapZoneHints, content = content,
     )
-    // `modifier` ist Host-Layout (Reader-Route-Padding o. ä.) — als Box-Wrapper um den Slot, nicht in der Surface.
+    // `modifier` is host layout (reader-route padding etc.) — as a Box wrapper around the slot, not in the surface.
     Box(modifier) { LocalResolvedSlots.current.readerChrome(state) }
 }
 ```
-> **`modifier`-Behandlung:** Heute liegt `modifier` am äußeren `Box(modifier.fillMaxSize()...)`. Im Default
-> übernimmt der Renderer das `fillMaxSize().background(...)`. Prüfe per `grep`, ob eine Reader-Call-Site
-> einen nicht-trivialen `modifier` übergibt; falls keine, kann der Box-Wrapper entfallen und der Default
-> macht `fillMaxSize` selbst (wie bei `settings`/`detail`). Pragmatik: kleinste verhaltensgleiche Form.
+> **`modifier` handling:** Today `modifier` sits on the outer `Box(modifier.fillMaxSize()...)`. In the default,
+> the renderer takes over `fillMaxSize().background(...)`. Check via `grep` whether a reader call site
+> passes a non-trivial `modifier`; if none, the Box wrapper can go and the default
+> does `fillMaxSize` itself (like `settings`/`detail`). Pragmatics: smallest behavior-identical form.
 
-### 4.3 `DefaultReaderScaffold(state)` — der verbatim extrahierte Renderer (in `ReaderScaffold.kt`)
+### 4.3 `DefaultReaderScaffold(state)` — the verbatim extracted renderer (in `ReaderScaffold.kt`)
 
-Der **verbatim** heutige `ReaderScaffold`-Body, der aus `state.*` liest statt aus Parametern, und
-`chrome.chromeVisible`/`chrome.toggleChrome()` durch `state.chromeVisible`/`state.onToggleChrome()`
-ersetzt. Der innere Overlay-Aufruf bleibt `with(this) { LocalResolvedSlots.current.overlay(
+The **verbatim** today's `ReaderScaffold` body, reading from `state.*` instead of parameters, and
+`chrome.chromeVisible`/`chrome.toggleChrome()` replaced by `state.chromeVisible`/`state.onToggleChrome()`.
+The inner overlay call stays `with(this) { LocalResolvedSlots.current.overlay(
 ReaderOverlayState(state.title, state.onBack, state.onHome, state.onSettings, state.actions)) }` —
-**der `overlay`-Slot bleibt von C1 genutzt** (Komposition: `readerChrome`-Default verwendet die
-`overlay`-Region; ein voller Chrome-Pack arrangiert das selbst). Start-Hinweis/Tap-Zonen/Footer/
-persistentBars/Hints **identisch**.
+**the `overlay` slot stays in use by C1** (composition: the `readerChrome` default uses the
+`overlay` region; a full chrome pack arranges that itself). Start hint/tap zones/footer/
+persistentBars/hints **identical**.
 
-### 4.4 Slot-Vertrag in `UiSlots.kt` (additiv)
+### 4.4 Slot contract in `UiSlots.kt` (additive)
 
 ```kotlin
 typealias ReaderChromeSlot = @Composable (state: ReaderScaffoldState) -> Unit
@@ -142,61 +142,61 @@ typealias ReaderChromeSlot = @Composable (state: ReaderScaffoldState) -> Unit
 - `UiSlotPack(header, homeHeader, dialog, settings, tiles, overlay, detail, readerChrome: ReaderChromeSlot? = null)`
 - `ResolvedSlots(…, readerChrome: ReaderChromeSlot)`
 - `UiSlots.resolve`: `readerChrome = pack.readerChrome ?: DefaultSlots.readerChrome`
-- `DefaultSlots.readerChrome: ReaderChromeSlot = { state -> DefaultReaderScaffold(state) }` (Imports
-  `ReaderScaffoldState`, `DefaultReaderScaffold` aus `ui.reader`)
-- Klassen-KDoc oben: `readerChrome` als achte Region einordnen (das ganze Reader-Gerüst; Engines/`Viewer`
-  bleiben Core, draußen).
+- `DefaultSlots.readerChrome: ReaderChromeSlot = { state -> DefaultReaderScaffold(state) }` (imports
+  `ReaderScaffoldState`, `DefaultReaderScaffold` from `ui.reader`)
+- Class KDoc at the top: classify `readerChrome` as the eighth region (the whole reader scaffold; engines/`Viewer`
+  stay core, outside).
 
-### 4.5 E-Ink-Invarianten (host-erzwungen)
+### 4.5 E-Ink invariants (host-enforced)
 
-`readerOverlayScrim` (E-Ink deckend) + die Animation-Gating-Pfade (`ReaderStartHint` etc.) bleiben **im
-Default + host-erzwungen**. Der Slot liefert nur Anordnung. Refresh (`RefreshScheduler`) ist gar nicht in
-der Surface → ein Pack kann ihn nicht umgehen.
+`readerOverlayScrim` (opaque on E-Ink) + the animation-gating paths (`ReaderStartHint` etc.) stay **in
+the default + host-enforced**. The slot supplies only arrangement. Refresh (`RefreshScheduler`) is not in
+the surface at all → a pack cannot bypass it.
 
-## 5. Swap-Beweis (Debug-Preview, keine Nutzer-Einstellung)
+## 5. Swap proof (debug preview, no user setting)
 
-`app/src/debug/kotlin/com/komgareader/app/ui/reader/ReaderChromeSlotPreview.kt`: ein
-`AlternativeReaderChrome` (`ReaderChromeSlot`) mit **anderer Anordnung** — z. B. Footer oben statt unten,
-oder Tap-Hints weggelassen, oder ein minimaler Rahmen — plus `@Preview` mit `LocalResolvedSlots provides
-UiSlots.resolve(UiSlotPack(readerChrome = AlternativeReaderChrome))` über einen `DefaultReaderScaffold`-
-Aufruf mit Fake-`ReaderScaffoldState` (chromeVisible=true, Dummy-content). Weggelassene Fähigkeiten im
-KDoc dokumentieren. Vorlage: `app/src/debug/.../ui/reader/OverlaySlotPreview.kt`.
+`app/src/debug/kotlin/com/komgareader/app/ui/reader/ReaderChromeSlotPreview.kt`: an
+`AlternativeReaderChrome` (`ReaderChromeSlot`) with a **different arrangement** — e.g. footer on top instead of bottom,
+or tap hints omitted, or a minimal frame — plus `@Preview` with `LocalResolvedSlots provides
+UiSlots.resolve(UiSlotPack(readerChrome = AlternativeReaderChrome))` via a `DefaultReaderScaffold`
+call with a fake `ReaderScaffoldState` (chromeVisible=true, dummy content). Document omitted capabilities in
+the KDoc. Template: `app/src/debug/.../ui/reader/OverlaySlotPreview.kt`.
 
 ## 6. Tests
 
-- **Pure (`SlotFallbackTest.kt`):** zwei Tests analog detail — fehlender `readerChrome`-Slot fällt auf
-  `DefaultSlots.readerChrome` zurück (`assertSame`); gelieferter überschreibt. **Echte Umlaute**. KDoc-Kopf
-  nachziehen (acht Regionen).
-- **E2E (Emulator `eink_test`, Test-Komga verbunden):** Reader öffnen (Serie → Lesen) — die Seite rendert
-  **unverändert**; Mitte-Tap → Chrome (Overlay oben + Footer „X/N") erscheint **unverändert**; Links/Rechts-
-  Tap blättert. Bei einem zweiten Reader-Typ (z. B. Novel: persistentBars-Header/Footer; oder Webtoon:
-  Frame-Sprung-Tap) gegenprüfen, dass der reader-spezifische Pfad (persistentBars/tapModifier) **unverändert**
-  funktioniert. Verhaltens-/pixelgleich.
+- **Pure (`SlotFallbackTest.kt`):** two tests analogous to detail — a missing `readerChrome` slot falls back to
+  `DefaultSlots.readerChrome` (`assertSame`); a supplied one overrides. **Real umlauts** in the test names. Update the KDoc
+  header (eight regions).
+- **E2E (emulator `eink_test`, test Komga connected):** open a reader (series → Read) — the page renders
+  **unchanged**; center tap → chrome (overlay on top + footer "X/N") appears **unchanged**; left/right
+  tap turns the page. Cross-check on a second reader type (e.g. Novel: persistentBars header/footer; or Webtoon:
+  frame-jump tap) that the reader-specific path (persistentBars/tapModifier) works **unchanged**.
+  Behavior-/pixel-identical.
 
-## 7. Akzeptanz
+## 7. Acceptance
 
-- `ReaderScaffoldState` + `DefaultReaderScaffold` in `ReaderScaffold.kt`; `ReaderScaffold(chrome, …)` ist
-  dünner Wrapper → `LocalResolvedSlots.current.readerChrome(state)`. **Alle 5 Reader-Call-Sites
-  unverändert.** `Viewer` **nicht** in der Surface (nur `chromeVisible`/`onToggleChrome`); `refreshScheduler`
-  nirgends in der Surface.
-- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` tragen `readerChrome` additiv; die sieben
-  bestehenden Regionen unberührt; der `overlay`-Slot wird vom Default weiter genutzt.
-- `DefaultReaderScaffold` verhaltens-/pixelgleich (E2E gezeigt, ≥2 Reader-Typen). `Viewer.kt`/
-  `RefreshScheduler`/Reader-Engines/`ReaderChrome.kt`-Helfer unberührt. Pure Fallback-Tests grün. Swap-
-  Preview kompiliert.
-- `architecture-seams.md` (achte Region `readerChrome`; Naht B bleibt draußen) + `big-picture-and-goals.md`
-  Roadmap (C1 gebaut; deklarative Tap-Zone-Form + externer Lader bleiben Soll A1/L1/L2) + Memory-Roadmap im
-  selben Commit nachgezogen.
+- `ReaderScaffoldState` + `DefaultReaderScaffold` in `ReaderScaffold.kt`; `ReaderScaffold(chrome, …)` is a
+  thin wrapper → `LocalResolvedSlots.current.readerChrome(state)`. **All 5 reader call sites
+  unchanged.** `Viewer` **not** in the surface (only `chromeVisible`/`onToggleChrome`); `refreshScheduler`
+  nowhere in the surface.
+- `UiSlotPack`/`ResolvedSlots`/`DefaultSlots`/`UiSlots.resolve` carry `readerChrome` additively; the seven
+  existing regions untouched; the `overlay` slot keeps being used by the default.
+- `DefaultReaderScaffold` behavior-/pixel-identical (shown via E2E, ≥2 reader types). `Viewer.kt`/
+  `RefreshScheduler`/reader engines/`ReaderChrome.kt` helpers untouched. Pure fallback tests green. Swap
+  preview compiles.
+- `architecture-seams.md` (eighth region `readerChrome`; seam B stays out) + `big-picture-and-goals.md`
+  roadmap (C1 built; declarative tap-zone form + external loader remain goals A1/L1/L2) + memory roadmap updated in
+  the same commit.
 
-## 8. Nicht in C1 (YAGNI)
+## 8. Not in C1 (YAGNI)
 
-**Kein** deklarativer Tap-Zone→Aktion-Deskriptor (bleibt bespoke `tapModifier` pro Reader — kommt mit
-A1/Deskriptor + L1/L2-Lader). **Kein** externer APK-Pack-Lader, **kein** `ui-api`-Modul (Vertrag bleibt
-in-tree). **Keine** Änderung an `Viewer`/`RefreshScheduler`/den Reader-Engines/`ReaderRoute`-Dispatch/den
-`ReaderChrome.kt`-Helfern. Keine Vereinheitlichung der bespoke Tap-Modifier.
+**No** declarative tap-zone→action descriptor (stays bespoke `tapModifier` per reader — comes with
+A1/descriptor + L1/L2 loader). **No** external APK pack loader, **no** `ui-api` module (the contract stays
+in-tree). **No** change to `Viewer`/`RefreshScheduler`/the reader engines/`ReaderRoute` dispatch/the
+`ReaderChrome.kt` helpers. No unification of the bespoke tap modifiers.
 
-## Bezug
+## References
 
-Roadmap `…complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI-Slot-Naht + Naht B/`Viewer`) ·
-`komga-plugins`-Skill · Vorbild-Bauten `detail` (086f612) + `overlay` (7f0b654). Spätere Ausbaustufe:
-**A1** (`ui-api` einfrieren) → deklarativer Tap-Zone-Deskriptor → **L1/L2** (externer Pack-Lader).
+Roadmap `…complete-ui-modularity-roadmap.md` · `architecture-seams.md` (UI slot seam + seam B/`Viewer`) ·
+`komga-plugins` skill · model builds `detail` (086f612) + `overlay` (7f0b654). Later expansion stage:
+**A1** (freeze `ui-api`) → declarative tap-zone descriptor → **L1/L2** (external pack loader).

@@ -29,14 +29,14 @@ import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.UserCollection
 
 /**
- * Picker-Sheet „Zu Collection hinzufügen" — wiederverwendbar für Serien und Bücher.
+ * Picker-Sheet "To Collection add"  -  reusable for Series and Books.
  *
- * **Staged-Auswahl:** Antippen einer Zeile ändert nur die lokale Auswahl, **Bestätigen**
- * übernimmt sie (add/remove gegen den aktuellen Mitgliedsstand), **Abbrechen** verwirft sie.
- * Das **„+" im Kopf** (wo sonst das Schließen-X säße) blendet die Inline-Neuanlage ein.
+ * **Staged-Selection:** Tap a Row changes only the local Selection, **Confirm**
+ * takes they (add/remove against the current Membership), **Cancel** discards they.
+ * The **"+" in Header** (where otherwise the Close-X would) hides the Inline-New a.
  *
- * Über [hiltViewModel] mit dem Activity-weiten [CollectionsViewModel] verbunden; öffnende
- * Screens rendern das Sheet nur — kein eigenes VM nötig.
+ * Over [hiltViewModel] with the Activity-wide [CollectionsViewModel] connected; opening
+ * Screens render the Sheet only  -  no own VM necessary.
  */
 @Composable
 fun AddToCollectionSheet(
@@ -52,9 +52,9 @@ fun AddToCollectionSheet(
     var showNewField by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
 
-    // Lokale (staged) Auswahl: die Collection-IDs, in denen das Werk nach Bestätigen liegen soll.
-    // Einmal aus dem aktuellen Mitgliedsstand geseedet, sobald die Liste das erste Mal da ist
-    // (neu angelegte Collections setzen den Seed nicht zurück → keine Auswahl geht verloren).
+    // Local (staged) Selection: the Collection-IDs, in to the Work after Confirm lie should.
+    // ONCE out the current Membership seeded, as the List the first time there is
+    // (new created Collections set the Seed not back → no Selection goes lost).
     val staged = remember { mutableStateListOf<Long>() }
     var seeded by remember { mutableStateOf(false) }
     LaunchedEffect(filtered) {
@@ -70,7 +70,7 @@ fun AddToCollectionSheet(
         onDismiss = onDismiss,
         confirmLabel = s.save,
         onConfirm = {
-            // Staged-Auswahl gegen den Ist-Stand abgleichen: nur echte Änderungen anwenden.
+            // Staged-Selection against the Sind-Stand reconcile: only real Changes apply.
             filtered.forEach { collection ->
                 val want = collection.id in staged
                 val have = collection.isMemberOf(member)
@@ -108,8 +108,8 @@ fun AddToCollectionSheet(
             }
         }
 
-        // Inline-Neuanlage über das „+" im Kopf: Feld + „Erstellen". Die neue Collection
-        // erscheint danach in der Liste und kann ausgewählt werden.
+        // Inline-New over the "+" in Header: Feld + "Create". The new Collection
+        // appears after in the List and can selected are.
         if (showNewField) {
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(
@@ -137,6 +137,6 @@ fun AddToCollectionSheet(
     }
 }
 
-/** Ist [member] (gleiche Quelle + Remote-ID) in dieser Collection? */
+/** Sind [member] (same Source + Remote-ID) in this Collection? */
 private fun UserCollection.isMemberOf(member: CollectionMember): Boolean =
     members.any { it.sourceId == member.sourceId && it.remoteId == member.remoteId }

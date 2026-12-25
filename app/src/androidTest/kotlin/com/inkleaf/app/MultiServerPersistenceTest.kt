@@ -18,17 +18,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifiziert Multi-Source-Persistenz auf echtem Room (inkl. AES/GCM-Keystore): **mehrere**
- * Server-Verbindungen gleichzeitig (n Komga + OPDS, gemischt), jede mit eigener Rowid und
- * entschlüsselten Credentials. Öffnet die echte App-DB — beweist nebenbei, dass die
- * `ServerEntity.id` Int→Long-Änderung die bestehende v13-DB **ohne destruktiven Wipe** öffnet
- * (gleiche INTEGER-Affinität, keine Migration).
+ * Verifies multi-source persistence on real Room (incl. AES/GCM keystore): **multiple**
+ * server connections at the same time (n Komga + OPDS, mixed), each with its own rowid and
+ * decrypted credentials. Opens the real app DB — incidentally proves that the
+ * `ServerEntity.id` Int→Long change opens the existing v13 DB **without a destructive wipe**
+ * (same INTEGER affinity, no migration).
  */
 @RunWith(AndroidJUnit4::class)
 class MultiServerPersistenceTest {
 
     @Test
-    fun mehrere_server_persistieren_gemischt() = runTest {
+    fun multiple_servers_persist_mixed() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.databaseBuilder(ctx, AppDatabase::class.java, "multi-server-test.db")
             .addMigrations(MIGRATION_11_12, MIGRATION_12_13)
@@ -42,12 +42,12 @@ class MultiServerPersistenceTest {
 
         val all = repo.configs.first()
         assertEquals(3, all.size)
-        assertTrue("alle haben eine eigene Rowid", all.map { it.id }.toSet().size == 3)
-        assertEquals("keyA", all.first { it.name == "Komga A" }.apiKey)   // Credential entschlüsselt
+        assertTrue("all have their own rowid", all.map { it.id }.toSet().size == 3)
+        assertEquals("keyA", all.first { it.name == "Komga A" }.apiKey)   // Credential decrypted
         assertEquals(SourceKind.OPDS, all.first { it.name == "Feed" }.kind)
         assertEquals(SourceKind.KOMGA, all.first { it.name == "Komga B" }.kind)
 
-        // Eine entfernen → 2 bleiben.
+        // Remove one → 2 remain.
         val bId = all.first { it.name == "Komga B" }.id
         repo.remove(bId)
         assertEquals(2, repo.configs.first().size)

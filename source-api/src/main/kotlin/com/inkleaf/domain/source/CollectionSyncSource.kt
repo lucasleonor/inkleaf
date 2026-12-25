@@ -4,13 +4,13 @@ import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.RemoteCollection
 
 /**
- * Optionale Capability (Naht A): Quelle kann Nutzer-Collections server-seitig schreiben.
- * Quellen ohne Schreibpfad (OPDS, Stub) implementieren das **nicht** → die UI hält deren
- * Mitglieder rein lokal. [kind] wählt im Impl die Endpunkt-Familie (Komga: collections vs
- * readlists). Mitgliedschaft wird per Voll-Liste gesetzt (Replace-Semantik).
+ * Optional capability (seam A): source can write user collections server-side.
+ * Sources without a write path (OPDS, stub) do **not** implement this → the UI keeps their
+ * members purely local. [kind] selects the endpoint family in the impl (Komga: collections vs
+ * readlists). Membership is set via full list (replace semantics).
  */
 interface CollectionSyncSource : MediaSource {
-    /** Darf diese Sitzung wirklich schreiben? (Komga: Rolle ADMIN). Bei false nur lesen/lokal. */
+    /** Can this session really write? (Komga: ADMIN role). If false, read/local only. */
     suspend fun canWriteCollections(): Boolean
     suspend fun listCollections(kind: CollectionKind): List<RemoteCollection>
     suspend fun createCollection(kind: CollectionKind, name: String, memberRemoteIds: List<String>): RemoteCollection

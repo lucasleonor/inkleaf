@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ColorProfileDao {
-    /** Built-ins zuerst, dann alphabetisch. */
+    /** Built-ins first, then alphabetically. */
     @Query("SELECT * FROM color_profiles ORDER BY builtIn DESC, name ASC")
     fun observeAll(): Flow<List<ColorProfileEntity>>
 

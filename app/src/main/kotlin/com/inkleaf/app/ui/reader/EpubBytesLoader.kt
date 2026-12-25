@@ -10,13 +10,13 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
- * Lädt die rohen EPUB-Bytes eines Buchs über **denselben** Mechanismus wie der
- * paginierte Reader: zuerst der lokale Download (offline-first), sonst der Stream
- * von der aktiven Quelle. Zentralisiert das Byte-Holen, damit der Novel-Reader
- * keinen eigenen Abrufpfad erfindet (siehe `source-extensibility`).
+ * Loads the raw EPUB-Bytes a Book over **same** Mechanism how the
+ * paged Reader: first the local Download (offline-first), otherwise the Stream
+ * from the active Source. Centralized the Byte-Fetch, so the Novel-Reader
+ * no own Fetch invents (see `source-extensibility`).
  *
- * Quellen-agnostisch über [ActiveSource]: kein Wissen über Komga, funktioniert für
- * jede [com.inkleaf.domain.source.BrowsableSource] (OPDS, Plugin, …).
+ * Sources-agnostic over [ActiveSource]: no Know over Komga, works for
+ * each [com.inkleaf.domain.source.BrowsableSource] (OPDS, Plugin, …).
  */
 class EpubBytesLoader @Inject constructor(
     private val active: ActiveSource,
@@ -26,11 +26,11 @@ class EpubBytesLoader @Inject constructor(
 ) {
 
     /**
-     * Pusht den groben Leseanteil [fraction] als Prozent zur Quelle [sourceId] — über
-     * **denselben** `pushProgress`-Pfad wie die anderen Reader (kein paralleler Sync-Weg).
-     * Best-effort: scheitert der Push (offline) oder kann die Quelle keinen Fortschritt
-     * syncen, bleibt der lokale `novel_progress`-Eintrag `dirty`. Gibt `true` zurück, wenn
-     * der Push gelang (Aufrufer darf dann `markSynced`).
+     * Pushes the coarse Reading [fraction] as Percent to Source [sourceId]  -  over
+     * **same** `pushProgress`-Path how the other Reader (no paralleler Sync-Way).
+     * Best-effort: fails the Push (offline) or can the Source no Progress
+     * sync, remains the local `novel_progress`-Entry `dirty`. There `true` back, if
+     * the Push got (Caller may then `markSynced`).
      */
     suspend fun pushNovelFraction(bookId: String, sourceId: Long, fraction: Float): Boolean = withContext(Dispatchers.IO) {
         val source = active.get(sourceId) as? SyncingSource ?: return@withContext false
@@ -39,7 +39,7 @@ class EpubBytesLoader @Inject constructor(
         }.isSuccess
     }
 
-    /** Roh-Bytes des Buchs [bookId]; lokaler Download bevorzugt, außer [forceStream]. */
+    /** Roh-Bytes the Book [bookId]; local Download preferred, except [forceStream]. */
     suspend fun load(bookId: String, sourceId: Long, forceStream: Boolean): ByteArray = withContext(Dispatchers.IO) {
         if (!forceStream) {
             downloadRepository.get(bookId)?.let { local ->
@@ -47,13 +47,13 @@ class EpubBytesLoader @Inject constructor(
             }
         }
         active.get(sourceId)?.downloadFile(bookId)
-            ?: error("Kein Server verbunden.")
+            ?: error("No Server connected.")
     }
 
     /**
-     * Server-Lesefortschritt als relative Position (0.0..1.0) — best-effort, offline 0.
-     * Im Reflow-Layout hängt die Seitenzahl vom Viewport ab, daher wird der Start
-     * über den Fortschrittsanteil statt einen Seitenindex bestimmt.
+     * Server-Reading as relative Position (0.0..1.0)  -  best-effort, offline 0.
+     * In Reflow-Layout depends on the viewport, therefore becomes the Start
+     * over the Reading instead a Page defines.
      */
     suspend fun startProgressFraction(bookId: String, sourceId: Long): Float = withContext(Dispatchers.IO) {
         runCatching {

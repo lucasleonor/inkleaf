@@ -55,5 +55,5 @@ Add a new sentinel value `"auto"`:
 
 ## Docs to update in the same commit (docs-match-code)
 
-`.claude/rules/architecture-seams.md` (Naht B: new `contentLanguage()` on
+`.claude/rules/architecture-seams.md` (seam B: new `contentLanguage()` on
 `ReflowableDocument`) if the interface gains the method.

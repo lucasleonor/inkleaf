@@ -3,9 +3,9 @@ plugins {
     `java-library`
 }
 
-// Domain-Modelle, UseCases, Repository-Interfaces — reine Kotlin-Schicht ohne Android/Netz.
-// Wird von :source-api und :plugin-api über api(project(":domain")) re-exportiert.
-// Für externe Plugin-Autoren gebündelt im geshadeten :plugin-sdk (kein direktes Publish mehr).
+// Domain models, use cases, repository interfaces — pure Kotlin layer without Android/network.
+// Re-exported by :source-api and :plugin-api via api(project(":domain")).
+// Bundled for external plugin authors in the shaded :plugin-sdk (no direct publish anymore).
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)

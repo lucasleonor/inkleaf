@@ -8,31 +8,31 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val ATOM_NS = "http://www.w3.org/2005/Atom"
 private const val REL_THUMBNAIL = "http://opds-spec.org/image/thumbnail"
 private const val REL_IMAGE = "http://opds-spec.org/image"
-// Acquisition-rels gibt es in mehreren Spielarten: das blanke `…/acquisition` (Komga)
-// und `…/acquisition/open-access` (Kavita) u. a. Per Prefix matchen, sonst verfehlt der
-// Parser die Download-Quelle mancher Server.
+// Acquisition rels come in several variants: the bare `…/acquisition` (Komga)
+// and `…/acquisition/open-access` (Kavita) among others. Match by prefix, otherwise the
+// parser misses the download source of some servers.
 private const val REL_ACQUISITION_PREFIX = "http://opds-spec.org/acquisition"
-// Navigations-Subsection: führt von der Serien- zur Buch-Ebene (hierarchischer OPDS-Baum).
+// Navigation subsection: leads from the series level to the book level (hierarchical OPDS tree).
 private const val REL_SUBSECTION = "subsection"
 
-// OPDS-PSE (Page Streaming Extension, vaemendis.net): erlaubt seitenweises Streamen
-// statt whole-file-Download. Der Stream-Link trägt eine `{pageNumber}`-Href-Vorlage und
-// die Seitenzahl im `pse:count`-Attribut (eigener Namespace).
+// OPDS-PSE (Page Streaming Extension, vaemendis.net): allows page-by-page streaming
+// instead of a whole-file download. The stream link carries a `{pageNumber}` href template and
+// the page count in the `pse:count` attribute (its own namespace).
 private const val REL_PSE_STREAM = "http://vaemendis.net/opds-pse/stream"
 private const val PSE_NS = "http://vaemendis.net/opds-pse/ns"
 
-/** Setzt ein Parser-Feature tolerant — vom jeweiligen Parser nicht unterstützte Features werden ignoriert. */
+/** Sets a parser feature tolerantly — features not supported by the respective parser are ignored. */
 private fun DocumentBuilderFactory.trySetFeature(name: String, value: Boolean) {
     runCatching { setFeature(name, value) }
 }
 
 /**
- * Parst einen OPDS-Atom-Feed (XML-String) und liefert die enthaltenen Einträge.
- * Verwendet namespace-aware DOM-Parsing (JVM built-in).
+ * Parses an OPDS Atom feed (XML string) and returns the contained entries.
+ * Uses namespace-aware DOM parsing (JVM built-in).
  */
 class OpdsFeedParser {
 
-    /** Parst Einträge **und** den Paginierungs-Cursor (`<link rel="next">` der Feed-Wurzel). */
+    /** Parses entries **and** the pagination cursor (`<link rel="next">` of the feed root). */
     fun parseFeed(xml: String): OpdsFeed {
         val doc = parseDocument(xml)
         val entryNodes: NodeList = doc.getElementsByTagNameNS(ATOM_NS, "entry")
@@ -40,12 +40,12 @@ class OpdsFeedParser {
         return OpdsFeed(entries = entries, nextHref = feedNextHref(doc))
     }
 
-    /** Nur die Einträge (Rückwärtskompatibilität für reine Eintrags-Konsumenten). */
+    /** Only the entries (backward compatibility for pure entry consumers). */
     fun parse(xml: String): List<OpdsEntry> = parseFeed(xml).entries
 
     /**
-     * Href des feed-weiten `<link rel="next">` — nur **direkte** Kinder der `<feed>`-Wurzel
-     * (Einträge tragen eigene Links, die hier nicht zählen). `null` = letzte Seite.
+     * Href of the feed-wide `<link rel="next">` — only **direct** children of the `<feed>` root
+     * (entries carry their own links, which do not count here). `null` = last page.
      */
     private fun feedNextHref(doc: Document): String? {
         val root = doc.documentElement ?: return null
@@ -62,19 +62,19 @@ class OpdsFeedParser {
     }
 
     private fun parseDocument(xml: String): Document {
-        // XXE-Härtung: OPDS-Feeds kommen von fremden Servern → DTDs und externe
-        // Entitäten deaktivieren (verhindert Datei-Leak/SSRF). Die Feature-Namen sind
-        // parser-abhängig: Androids Harmony-Parser kennt z. B. `disallow-doctype-decl`
-        // NICHT und wirft sonst — deshalb jedes Feature einzeln und tolerant setzen.
-        // Die für XXE entscheidenden External-Entity-Features greifen auf beiden Plattformen;
-        // `isExpandEntityReferences = false` ist der plattformunabhängige Riegel.
+        // XXE hardening: OPDS feeds come from foreign servers → disable DTDs and external
+        // entities (prevents file leak/SSRF). The feature names are
+        // parser-dependent: Android's Harmony parser does not know e.g. `disallow-doctype-decl`
+        // and would throw otherwise — hence set each feature individually and tolerantly.
+        // The external-entity features decisive for XXE work on both platforms;
+        // `isExpandEntityReferences = false` is the platform-independent bolt.
         val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
             trySetFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
             trySetFeature("http://xml.org/sax/features/external-general-entities", false)
             trySetFeature("http://xml.org/sax/features/external-parameter-entities", false)
             trySetFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-            // Auch diese Setter wirft Androids Parser z. T. (UnsupportedOperationException) — tolerant.
+            // These setters are also partially rejected by Android's parser (UnsupportedOperationException) — tolerant.
             runCatching { isXIncludeAware = false }
             runCatching { isExpandEntityReferences = false }
         }
@@ -98,15 +98,15 @@ class OpdsFeedParser {
         val acquisitionHref = acquisitionLink?.getAttribute("href")?.takeIf { it.isNotEmpty() }
         val acquisitionType = acquisitionLink?.getAttribute("type")?.takeIf { it.isNotEmpty() }
 
-        // Navigations-Link (Subsection): nur relevant, wenn der Eintrag KEIN Buch ist —
-        // er zeigt auf den Acquisition-Feed der Serie (Drill-down im hierarchischen Katalog).
+        // Navigation link (subsection): only relevant when the entry is NOT a book —
+        // it points to the series' acquisition feed (drill-down in the hierarchical catalog).
         val navigationHref = links.firstOrNull { it.getAttribute("rel") == REL_SUBSECTION }
             ?.getAttribute("href")?.takeIf { it.isNotEmpty() }
 
         val pseLink = links.firstOrNull { it.getAttribute("rel") == REL_PSE_STREAM }
         val pseTemplateHref = pseLink?.getAttribute("href")?.takeIf { it.isNotEmpty() }
-        // `pse:count` lebt im PSE-Namespace. Namespace-aware lesen, mit Fallback auf den
-        // qualifizierten Namen für Parser, die das Attribut nicht namespace-gebunden liefern.
+        // `pse:count` lives in the PSE namespace. Read namespace-aware, with a fallback to the
+        // qualified name for parsers that do not deliver the attribute namespace-bound.
         val pseCount = pseLink
             ?.let { it.getAttributeNS(PSE_NS, "count").ifEmpty { it.getAttribute("pse:count") } }
             ?.takeIf { it.isNotEmpty() }

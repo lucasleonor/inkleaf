@@ -31,14 +31,14 @@ import com.inkleaf.ui.slots.TileState
 import com.inkleaf.ui.slots.UiSlotPack
 
 /**
- * Swap-Beweis: ein alternatives Kachel-Layout — **Titel über dem Cover** (eigene Zeile) statt als
- * Scrim-Band unten, dieselbe [TileState]-Surface anders angeordnet, ohne eine Aufrufstelle
- * anzufassen. Belegt, dass ein UI-Pack den Kachel-Look über die `tiles`-Region ersetzen kann,
- * während [SeriesTile] unverändert aufgerufen wird. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative tile layout — **title above the cover** (own row) instead of a
+ * scrim band at the bottom, the same [TileState] surface arranged differently, without touching
+ * a single call site. Demonstrates that a UI pack can replace the tile look via the `tiles`
+ * region while [SeriesTile] is still called unchanged. ONLY debug/preview, not a user setting.
  *
- * Das Lokal/Cloud-Badge wird in diesem Swap-Beweis bewusst weggelassen (kein Bestandteil des
- * Titel-oben-Layouts); produktive Packs sollten [TileState.isLocal] sichtbar machen. Das
- * Cover-Laden + der E-Ink-Filter ([FilteredAsyncImage], `crossfade(false)`) bleiben host-erzwungen.
+ * The local/cloud badge is deliberately omitted in this swap proof (not part of the
+ * title-on-top layout); production packs should make [TileState.isLocal] visible. Cover loading
+ * + the E-Ink filter ([FilteredAsyncImage], `crossfade(false)`) remain host-enforced.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,8 +74,8 @@ fun AlternativeTile(state: TileState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Zeigt, dass derselbe [SeriesTile]-Aufruf über ein Pack mit alternativem `tiles`-Slot den
- * [AlternativeTile] rendert — gleiche Surface, andere Kachel, Call-Site unverändert.
+ * Shows that the same [SeriesTile] call, via a pack with an alternative `tiles` slot, renders
+ * the [AlternativeTile] — same surface, different tile, call site unchanged.
  */
 @Preview(widthDp = 200, heightDp = 400)
 @Composable
@@ -84,7 +84,7 @@ private fun AlternativeTilePreview() {
         id = 1L,
         sourceId = 0L,
         remoteId = "preview-1",
-        title = "Beispiel-Serie",
+        title = "Sample series",
     )
     CompositionLocalProvider(
         LocalResolvedSlots provides

@@ -1,43 +1,43 @@
-# Phase 1 · Plan 3/4 — KomgaSource Implementation Plan
+# Phase 1 · Plan 3/4 — KomgaSource implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Eine `KomgaSource` hinter den Domain-Interfaces `BrowsableSource`/`SyncingSource`, die nativ mit der Komga-REST-API spricht (browse, search, books, pages, Seiten-Bytes streamen, Fortschritt push/pull) — voll host-testbar gegen einen Mock-HTTP-Server.
+**Goal:** A `KomgaSource` behind the domain interfaces `BrowsableSource`/`SyncingSource` that natively talks to the Komga REST API (browse, search, books, pages, stream page bytes, progress push/pull) — fully host-testable against a mock HTTP server.
 
-**Architecture:** Neues Kotlin/JVM-Modul `:source-komga` (kein Android → läuft im Host-JVM-Test). Retrofit + OkHttp + kotlinx.serialization. DTOs spiegeln die echte Komga-API (verifiziert gegen gotson/komga). Ein reiner `KomgaMapper` (Pure Functions, TDD) übersetzt DTOs → Domain-Modelle; `KomgaSource` orchestriert die HTTP-Calls. Tests nutzen OkHttp `MockWebServer` mit echten Komga-JSON-Antworten.
+**Architecture:** New Kotlin/JVM module `:source-komga` (no Android → runs in the host JVM test). Retrofit + OkHttp + kotlinx.serialization. DTOs mirror the real Komga API (verified against gotson/komga). A pure `KomgaMapper` (pure functions, test-driven) translates DTOs → domain models; `KomgaSource` orchestrates the HTTP calls. Tests use OkHttp `MockWebServer` with real Komga JSON responses.
 
-**Tech Stack:** Kotlin/JVM · Retrofit 2 · OkHttp · retrofit2-kotlinx-serialization-converter · kotlinx.serialization · JUnit5 · MockWebServer · kotlinx-coroutines-test.
+**Tech stack:** Kotlin/JVM · Retrofit 2 · OkHttp · retrofit2-kotlinx-serialization-converter · kotlinx.serialization · JUnit5 · MockWebServer · kotlinx-coroutines-test.
 
-## Referenz: verifizierter Komga-API-Kontrakt
-- Auth: Header `X-API-Key: <key>` (empfohlen für Read-Client).
-- `GET /api/v1/series?page={0-based}&size={n}&search={q}` → Spring `Page<SeriesDto>` (Envelope-Feld `content`, `last`, `totalPages`, `number`).
+## Reference: verified Komga API contract
+- Auth: header `X-API-Key: <key>` (recommended for read client).
+- `GET /api/v1/series?page={0-based}&size={n}&search={q}` → Spring `Page<SeriesDto>` (envelope fields `content`, `last`, `totalPages`, `number`).
 - `GET /api/v1/series/{id}/books?unpaged=true` → `Page<BookDto>`.
-- `GET /api/v1/books/{id}/pages` → `List<PageDto>` (nicht paged).
-- `GET /api/v1/books/{id}/pages/{number}` → rohe Bild-Bytes (1-basiert).
-- `GET /api/v1/books/{id}` → `BookDto` (für `readProgress`).
-- `PATCH /api/v1/books/{id}/read-progress` Body `{page, completed}` → 204.
+- `GET /api/v1/books/{id}/pages` → `List<PageDto>` (not paged).
+- `GET /api/v1/books/{id}/pages/{number}` → raw image bytes (1-based).
+- `GET /api/v1/books/{id}` → `BookDto` (for `readProgress`).
+- `PATCH /api/v1/books/{id}/read-progress` body `{page, completed}` → 204.
 - Cover: `GET /api/v1/series/{id}/thumbnail`.
 - `mediaType`: `application/zip`→CBZ, `application/x-rar-compressed`(*)→CBR, `application/pdf`→PDF, `application/epub+zip`→EPUB.
 
 ---
 
-### Task 0: Modul `:source-komga` anlegen
+### Task 0: Create the `:source-komga` module
 
 **Files:**
 - Modify: `settings.gradle.kts`
 - Modify: `gradle/libs.versions.toml`
 - Create: `source-komga/build.gradle.kts`
 
-- [ ] **Step 1: Version-Catalog erweitern**
+- [ ] **Step 1: Extend the version catalog**
 
-In `gradle/libs.versions.toml` ergänze unter `[versions]`:
+In `gradle/libs.versions.toml` add under `[versions]`:
 ```toml
 retrofit = "2.11.0"
 okhttp = "4.12.0"
 serialization = "1.7.3"
 retrofitSerialization = "1.0.0"
 ```
-unter `[libraries]`:
+under `[libraries]`:
 ```toml
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
@@ -45,19 +45,19 @@ okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 retrofit-serialization-converter = { module = "com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter", version.ref = "retrofitSerialization" }
 ```
-unter `[plugins]`:
+under `[plugins]`:
 ```toml
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ```
 
-- [ ] **Step 2: Modul registrieren**
+- [ ] **Step 2: Register the module**
 
-In `settings.gradle.kts` ergänze nach `include(":domain")`:
+In `settings.gradle.kts` add after `include(":domain")`:
 ```kotlin
 include(":source-komga")
 ```
 
-- [ ] **Step 3: Modul-Build anlegen**
+- [ ] **Step 3: Create the module build**
 
 Create `source-komga/build.gradle.kts`:
 ```kotlin
@@ -82,27 +82,27 @@ tasks.test { useJUnitPlatform() }
 kotlin { jvmToolchain(21) }
 ```
 
-- [ ] **Step 4: Build verifizieren**
+- [ ] **Step 4: Verify the build**
 
 Run: `./gradlew :source-komga:build`
-Expected: BUILD SUCCESSFUL (leeres Modul).
+Expected: BUILD SUCCESSFUL (empty module).
 
 - [ ] **Step 5: Commit**
 ```bash
 git add settings.gradle.kts gradle/libs.versions.toml source-komga/build.gradle.kts
-git commit -m "build: Modul :source-komga (Retrofit/OkHttp/Serialization)"
+git commit -m "build: module :source-komga (Retrofit/OkHttp/Serialization)"
 ```
 
 ---
 
-### Task 1: Komga-DTOs (kotlinx.serialization)
+### Task 1: Komga DTOs (kotlinx.serialization)
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/dto/KomgaDtos.kt`
 
-Nur die Felder, die der Client wirklich nutzt — `@Serializable` mit `ignoreUnknownKeys` (in Task 2 am Json gesetzt), daher müssen nicht alle Felder deklariert sein.
+Only the fields the client actually uses — `@Serializable` with `ignoreUnknownKeys` (set on the Json in Task 2), so not all fields need to be declared.
 
-- [ ] **Step 1: DTOs anlegen**
+- [ ] **Step 1: Create the DTOs**
 
 Create `KomgaDtos.kt`:
 ```kotlin
@@ -110,7 +110,7 @@ package com.komgareader.source.komga.dto
 
 import kotlinx.serialization.Serializable
 
-/** Spring-`Page`-Envelope (nur die genutzten Felder). */
+/** Spring `Page` envelope (only the used fields). */
 @Serializable
 data class KomgaPage<T>(
     val content: List<T> = emptyList(),
@@ -169,7 +169,7 @@ data class PageDto(
     val height: Int? = null,
 )
 
-/** Request-Body für PATCH read-progress. */
+/** Request body for PATCH read-progress. */
 @Serializable
 data class ReadProgressUpdateDto(
     val page: Int,
@@ -177,23 +177,23 @@ data class ReadProgressUpdateDto(
 )
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 Run: `./gradlew :source-komga:compileKotlin` → SUCCESSFUL.
 
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/dto/KomgaDtos.kt
-git commit -m "feat(komga): DTOs fuer Series/Book/Page/ReadProgress"
+git commit -m "feat(komga): DTOs for Series/Book/Page/ReadProgress"
 ```
 
 ---
 
-### Task 2: Retrofit-API + Json-Konfiguration
+### Task 2: Retrofit API + Json configuration
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaApi.kt`
 
-- [ ] **Step 1: Retrofit-Interface anlegen**
+- [ ] **Step 1: Create the Retrofit interface**
 
 Create `KomgaApi.kt`:
 ```kotlin
@@ -212,7 +212,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
 
-/** Komga-REST-Endpunkte (v1). Pfade ohne führenden Slash → relativ zur baseUrl `.../api/v1/`. */
+/** Komga REST endpoints (v1). Paths without a leading slash → relative to baseUrl `.../api/v1/`. */
 interface KomgaApi {
 
     @GET("series")
@@ -249,24 +249,24 @@ interface KomgaApi {
 }
 ```
 
-- [ ] **Step 2: Kompilieren**
+- [ ] **Step 2: Compile**
 Run: `./gradlew :source-komga:compileKotlin` → SUCCESSFUL.
 
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaApi.kt
-git commit -m "feat(komga): Retrofit-API-Interface"
+git commit -m "feat(komga): Retrofit API interface"
 ```
 
 ---
 
-### Task 3: Format-Erkennung (mediaType → BookFormat, TDD)
+### Task 3: Format detection (mediaType → BookFormat, test-driven)
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaFormat.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaFormatTest.kt`
 
-- [ ] **Step 1: Failing-Test**
+- [ ] **Step 1: Failing test**
 
 Create `KomgaFormatTest.kt`:
 ```kotlin
@@ -279,35 +279,35 @@ import kotlin.test.assertEquals
 class KomgaFormatTest {
 
     @Test
-    fun `zip ergibt CBZ`() {
+    fun `zip yields CBZ`() {
         assertEquals(BookFormat.CBZ, mediaTypeToFormat("application/zip"))
     }
 
     @Test
-    fun `rar in allen Varianten ergibt CBR`() {
+    fun `rar in all variants yields CBR`() {
         assertEquals(BookFormat.CBR, mediaTypeToFormat("application/x-rar-compressed"))
         assertEquals(BookFormat.CBR, mediaTypeToFormat("application/x-rar-compressed; version=5"))
     }
 
     @Test
-    fun `pdf ergibt PDF`() {
+    fun `pdf yields PDF`() {
         assertEquals(BookFormat.PDF, mediaTypeToFormat("application/pdf"))
     }
 
     @Test
-    fun `epub ergibt EPUB`() {
+    fun `epub yields EPUB`() {
         assertEquals(BookFormat.EPUB, mediaTypeToFormat("application/epub+zip"))
     }
 
     @Test
-    fun `unbekannter Typ faellt auf CBZ zurueck`() {
+    fun `unknown type falls back to CBZ`() {
         assertEquals(BookFormat.CBZ, mediaTypeToFormat("application/octet-stream"))
     }
 }
 ```
 Run `./gradlew :source-komga:test --tests "*KomgaFormatTest"` → RED.
 
-- [ ] **Step 2: Implementieren**
+- [ ] **Step 2: Implement**
 
 Create `KomgaFormat.kt`:
 ```kotlin
@@ -316,9 +316,9 @@ package com.komgareader.source.komga
 import com.komgareader.domain.model.BookFormat
 
 /**
- * Bildet Komgas `mediaType` auf das interne [BookFormat] ab. CBR meldet je nach
- * RAR-Version Suffixe (`; version=5`), daher Präfix-Match. Unbekanntes wird als
- * CBZ behandelt (häufigster Bild-Container).
+ * Maps Komga's `mediaType` to the internal [BookFormat]. CBR reports suffixes
+ * depending on the RAR version (`; version=5`), hence prefix match. Unknown
+ * types are treated as CBZ (most common image container).
  */
 fun mediaTypeToFormat(mediaType: String): BookFormat = when {
     mediaType.startsWith("application/x-rar-compressed") -> BookFormat.CBR
@@ -332,20 +332,20 @@ Run test → GREEN (5 pass).
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaFormat.kt source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaFormatTest.kt
-git commit -m "feat(komga): mediaType -> BookFormat (TDD)"
+git commit -m "feat(komga): mediaType -> BookFormat (test-driven)"
 ```
 
 ---
 
-### Task 4: KomgaMapper (DTO → Domain, TDD)
+### Task 4: KomgaMapper (DTO → domain, test-driven)
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperTest.kt`
 
-Lokale DB-IDs (`Series.id`, `Book.id`, `Book.seriesId`) werden erst beim Persistieren (Plan 1.4) vergeben — der Mapper setzt sie auf `0L` und füllt `remoteId`/`sourceId`/Inhaltsfelder.
+Local DB IDs (`Series.id`, `Book.id`, `Book.seriesId`) are only assigned when persisting (plan 1.4) — the mapper sets them to `0L` and fills `remoteId`/`sourceId`/content fields.
 
-- [ ] **Step 1: Failing-Test**
+- [ ] **Step 1: Failing test**
 
 Create `KomgaMapperTest.kt`:
 ```kotlin
@@ -368,23 +368,23 @@ class KomgaMapperTest {
     private val mapper = KomgaMapper(sourceId = 77, baseUrl = "https://nas.local/api/v1/")
 
     @Test
-    fun `Series uebernimmt remoteId, Titel und baut Cover-URL`() {
+    fun `Series takes remoteId, title and builds the cover URL`() {
         val dto = SeriesDto(id = "S1", name = "Berserk", metadata = SeriesMetadataDto(title = "Berserk Deluxe"))
         val series = mapper.toSeries(dto)
         assertEquals(77, series.sourceId)
         assertEquals("S1", series.remoteId)
-        assertEquals("Berserk Deluxe", series.title) // metadata.title hat Vorrang
+        assertEquals("Berserk Deluxe", series.title) // metadata.title takes precedence
         assertEquals("https://nas.local/api/v1/series/S1/thumbnail", series.coverUrl)
     }
 
     @Test
-    fun `Series faellt auf name zurueck wenn metadata-title leer`() {
+    fun `Series falls back to name when the metadata title is empty`() {
         val dto = SeriesDto(id = "S2", name = "Solo Leveling")
         assertEquals("Solo Leveling", mapper.toSeries(dto).title)
     }
 
     @Test
-    fun `Book mappt Format, Seitenzahl und remoteIds`() {
+    fun `Book maps format, page count and remoteIds`() {
         val dto = BookDto(
             id = "B1", seriesId = "S1", name = "Vol. 1",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 220),
@@ -398,17 +398,17 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `PageRefs verweisen auf den Seiten-Endpunkt (1-basiert)`() {
+    fun `PageRefs point to the page endpoint (1-based)`() {
         val pages = listOf(PageDto(number = 1), PageDto(number = 2))
         val refs = mapper.toPageRefs(bookRemoteId = "B1", pages = pages)
         assertEquals(2, refs.size)
-        assertEquals(0, refs[0].index) // 0-basierter interner Index
+        assertEquals(0, refs[0].index) // 0-based internal index
         assertEquals("https://nas.local/api/v1/books/B1/pages/1", refs[0].url)
         assertEquals("https://nas.local/api/v1/books/B1/pages/2", refs[1].url)
     }
 
     @Test
-    fun `ReadProgress wird uebernommen wenn vorhanden`() {
+    fun `ReadProgress is taken over when present`() {
         val dto = BookDto(
             id = "B1", seriesId = "S1", name = "x",
             media = BookMediaDto(mediaType = "application/zip", pagesCount = 100),
@@ -423,7 +423,7 @@ class KomgaMapperTest {
     }
 
     @Test
-    fun `ReadProgress ist null wenn Buch nie geoeffnet`() {
+    fun `ReadProgress is null when the book was never opened`() {
         val dto = BookDto(id = "B1", seriesId = "S1", name = "x",
             media = BookMediaDto(mediaType = "application/pdf", pagesCount = 10))
         assertNull(mapper.toReadProgress(dto, localBookId = 9, updatedAt = 1))
@@ -432,7 +432,7 @@ class KomgaMapperTest {
 ```
 Run → RED.
 
-- [ ] **Step 2: Implementieren**
+- [ ] **Step 2: Implement**
 
 Create `KomgaMapper.kt`:
 ```kotlin
@@ -447,12 +447,12 @@ import com.komgareader.source.komga.dto.BookDto
 import com.komgareader.source.komga.dto.PageDto
 import com.komgareader.source.komga.dto.SeriesDto
 
-/** Lokale DB-ID, die erst beim Persistieren vergeben wird. */
+/** Local DB id, only assigned when persisting. */
 private const val UNASSIGNED_ID = 0L
 
 /**
- * Übersetzt Komga-DTOs in Domain-Modelle. Reine Funktionen — keine I/O.
- * [baseUrl] endet auf `.../api/v1/` und dient zum Bau absoluter Cover-/Seiten-URLs.
+ * Translates Komga DTOs into domain models. Pure functions — no I/O.
+ * [baseUrl] ends with `.../api/v1/` and is used to build absolute cover/page URLs.
  */
 class KomgaMapper(private val sourceId: Long, private val baseUrl: String) {
 
@@ -497,18 +497,18 @@ Run test → GREEN (6 pass).
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaMapper.kt source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaMapperTest.kt
-git commit -m "feat(komga): KomgaMapper DTO->Domain (TDD)"
+git commit -m "feat(komga): KomgaMapper DTO->Domain (test-driven)"
 ```
 
 ---
 
-### Task 5: Auth-Interceptor (X-API-Key, TDD via MockWebServer)
+### Task 5: Auth interceptor (X-API-Key, test-driven via MockWebServer)
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/ApiKeyInterceptor.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/ApiKeyInterceptorTest.kt`
 
-- [ ] **Step 1: Failing-Test**
+- [ ] **Step 1: Failing test**
 
 Create `ApiKeyInterceptorTest.kt`:
 ```kotlin
@@ -529,7 +529,7 @@ class ApiKeyInterceptorTest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `setzt X-API-Key-Header auf jede Anfrage`() {
+    fun `sets the X-API-Key header on every request`() {
         server.enqueue(MockResponse().setBody("ok"))
         server.start()
         val client = OkHttpClient.Builder().addInterceptor(ApiKeyInterceptor("geheim123")).build()
@@ -543,7 +543,7 @@ class ApiKeyInterceptorTest {
 ```
 Run → RED.
 
-- [ ] **Step 2: Implementieren**
+- [ ] **Step 2: Implement**
 
 Create `ApiKeyInterceptor.kt`:
 ```kotlin
@@ -552,7 +552,7 @@ package com.komgareader.source.komga
 import okhttp3.Interceptor
 import okhttp3.Response
 
-/** Hängt den Komga-API-Key an jede Anfrage (`X-API-Key`). */
+/** Attaches the Komga API key to every request (`X-API-Key`). */
 class ApiKeyInterceptor(private val apiKey: String) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder()
@@ -567,18 +567,18 @@ Run test → GREEN.
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/ApiKeyInterceptor.kt source-komga/src/test/kotlin/com/komgareader/source/komga/ApiKeyInterceptorTest.kt
-git commit -m "feat(komga): ApiKeyInterceptor (X-API-Key, TDD)"
+git commit -m "feat(komga): ApiKeyInterceptor (X-API-Key, test-driven)"
 ```
 
 ---
 
-### Task 6: KomgaSource + Factory (MockWebServer-Integrationstests)
+### Task 6: KomgaSource + Factory (MockWebServer integration tests)
 
 **Files:**
 - Create: `source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt`
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaSourceTest.kt`
 
-- [ ] **Step 1: Failing-Test (mit echten Komga-JSON-Antworten)**
+- [ ] **Step 1: Failing test (with real Komga JSON responses)**
 
 Create `KomgaSourceTest.kt`:
 ```kotlin
@@ -600,12 +600,12 @@ class KomgaSourceTest {
 
     private val server = MockWebServer()
     private fun source(): KomgaSource =
-        KomgaSourceFactory.create(name = "Mein Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
+        KomgaSourceFactory.create(name = "My Komga", baseUrl = server.url("/api/v1/").toString(), apiKey = "k")
 
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `browse mappt Series-Seite und hasNextPage`() = runTest {
+    fun `browse maps the series page and hasNextPage`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"content":[
               {"id":"S1","name":"Berserk","booksCount":3,"metadata":{"title":"Berserk","status":"ONGOING"}},
@@ -617,7 +617,7 @@ class KomgaSourceTest {
 
         assertEquals(2, result.items.size)
         assertEquals("S1", result.items[0].remoteId)
-        assertEquals("Saga", result.items[1].title) // Fallback auf name
+        assertEquals("Saga", result.items[1].title) // fallback to name
         assertTrue(result.hasNextPage) // last=false
         val req = server.takeRequest()
         assertTrue(req.path!!.startsWith("/api/v1/series?"))
@@ -625,15 +625,15 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `search reicht die Query durch`() = runTest {
+    fun `search passes the query through`() = runTest {
         server.enqueue(MockResponse().setBody("""{"content":[],"last":true,"number":0,"totalPages":0}"""))
         source().search(query = "luffy", page = 0)
         val req = server.takeRequest()
-        assertTrue(req.path!!.contains("search=luffy"), "Pfad war: ${req.path}")
+        assertTrue(req.path!!.contains("search=luffy"), "path was: ${req.path}")
     }
 
     @Test
-    fun `books mappt Buchliste mit Format und Seitenzahl`() = runTest {
+    fun `books maps the book list with format and page count`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"content":[
               {"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":220},"metadata":{"title":"Vol. 1"}}
@@ -649,7 +649,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `pages liefert PageRefs auf den Seiten-Endpunkt`() = runTest {
+    fun `pages returns PageRefs to the page endpoint`() = runTest {
         server.enqueue(MockResponse().setBody("""
             [{"number":1,"fileName":"001.jpg","mediaType":"image/jpeg"},
              {"number":2,"fileName":"002.jpg","mediaType":"image/jpeg"}]
@@ -662,7 +662,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `openPage laedt die rohen Seiten-Bytes`() = runTest {
+    fun `openPage loads the raw page bytes`() = runTest {
         server.enqueue(MockResponse().setBody("BILDBYTES"))
         val ref = PageRef(index = 0, url = server.url("/api/v1/books/B1/pages/1").toString())
         val bytes = source().openPage(ref)
@@ -670,7 +670,7 @@ class KomgaSourceTest {
     }
 
     @Test
-    fun `pushProgress sendet PATCH mit page und completed`() = runTest {
+    fun `pushProgress sends PATCH with page and completed`() = runTest {
         server.enqueue(MockResponse().setResponseCode(204))
         val progress = ReadProgress(bookId = 9, page = 55, totalPages = 220, updatedAt = 1)
         source().pushProgress("B1", progress)
@@ -678,12 +678,12 @@ class KomgaSourceTest {
         assertEquals("PATCH", req.method)
         assertTrue(req.path!!.endsWith("/books/B1/read-progress"))
         val body = req.body.readUtf8()
-        assertTrue(body.contains("\"page\":55"), "Body war: $body")
+        assertTrue(body.contains("\"page\":55"), "body was: $body")
         assertTrue(body.contains("\"completed\":false"))
     }
 
     @Test
-    fun `pullProgress liest readProgress aus dem Buch`() = runTest {
+    fun `pullProgress reads readProgress from the book`() = runTest {
         server.enqueue(MockResponse().setBody("""
             {"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":220},
              "readProgress":{"page":80,"completed":false}}
@@ -697,7 +697,7 @@ class KomgaSourceTest {
 ```
 Run `./gradlew :source-komga:test --tests "*KomgaSourceTest"` → RED.
 
-- [ ] **Step 2: KomgaSource + Factory implementieren**
+- [ ] **Step 2: Implement KomgaSource + Factory**
 
 Create `KomgaSource.kt`:
 ```kotlin
@@ -723,9 +723,9 @@ import retrofit2.Retrofit
 private const val PAGE_SIZE = 50
 
 /**
- * Komga-Backend hinter den Domain-Nähten. Browsing/Lesen über [BrowsableSource],
- * Fortschritts-Sync über [SyncingSource]. HTTP via Retrofit/OkHttp, Mapping via
- * [KomgaMapper]. Wird über [KomgaSourceFactory] zusammengebaut.
+ * Komga backend behind the domain seams. Browsing/reading via [BrowsableSource],
+ * progress sync via [SyncingSource]. HTTP via Retrofit/OkHttp, mapping via
+ * [KomgaMapper]. Assembled via [KomgaSourceFactory].
  */
 class KomgaSource internal constructor(
     override val id: Long,
@@ -764,12 +764,12 @@ class KomgaSource internal constructor(
 
     override suspend fun pullProgress(bookRemoteId: String): ReadProgress? {
         val book = api.getBook(bookRemoteId)
-        // localBookId/updatedAt sind beim reinen Pull noch unbekannt → Persistenz (Plan 1.4) füllt sie.
+        // localBookId/updatedAt are still unknown on a pure pull → persistence (plan 1.4) fills them.
         return mapper.toReadProgress(book, localBookId = 0L, updatedAt = 0L)
     }
 }
 
-/** Baut eine [KomgaSource] aus Verbindungsdaten zusammen. */
+/** Assembles a [KomgaSource] from connection data. */
 object KomgaSourceFactory {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -799,17 +799,17 @@ Run test → GREEN (7 pass).
 - [ ] **Step 3: Commit**
 ```bash
 git add source-komga/src/main/kotlin/com/komgareader/source/komga/KomgaSource.kt source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaSourceTest.kt
-git commit -m "feat(komga): KomgaSource + Factory (MockWebServer-Tests)"
+git commit -m "feat(komga): KomgaSource + Factory (MockWebServer tests)"
 ```
 
 ---
 
-### Task 7: E2E-Test (voller Fluss gegen MockWebServer)
+### Task 7: E2E test (full flow against MockWebServer)
 
 **Files:**
 - Test: `source-komga/src/test/kotlin/com/komgareader/source/komga/KomgaE2ETest.kt`
 
-- [ ] **Step 1: E2E-Test schreiben**
+- [ ] **Step 1: Write the E2E test**
 
 Create `KomgaE2ETest.kt`:
 ```kotlin
@@ -825,9 +825,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * End-to-End: ein simulierter Komga-Server liefert eine Serie → Bücher → Seiten →
- * Bytes, und nimmt einen Fortschritts-Push entgegen. Beweist die ganze Quelle als
- * Kette, nicht nur einzelne Calls.
+ * End-to-end: a simulated Komga server serves a series → books → pages →
+ * bytes, and accepts a progress push. Proves the whole source as a
+ * chain, not just individual calls.
  */
 class KomgaE2ETest {
 
@@ -836,19 +836,19 @@ class KomgaE2ETest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `browse bis Fortschritts-Push als durchgehender Fluss`() = runTest {
-        // 1. Serie browsen
+    fun `browse to progress push as one continuous flow`() = runTest {
+        // 1. browse series
         server.enqueue(MockResponse().setBody("""{"content":[{"id":"S1","name":"Berserk","metadata":{"title":"Berserk"}}],"last":true,"number":0,"totalPages":1}"""))
-        // 2. Bücher der Serie
+        // 2. books of the series
         server.enqueue(MockResponse().setBody("""{"content":[{"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":2},"metadata":{"title":"Vol. 1"}}],"last":true,"number":0,"totalPages":1}"""))
-        // 3. Seiten des Buchs
+        // 3. pages of the book
         server.enqueue(MockResponse().setBody("""[{"number":1,"mediaType":"image/jpeg"},{"number":2,"mediaType":"image/jpeg"}]"""))
-        // 4. Bytes der ersten Seite
+        // 4. bytes of the first page
         server.enqueue(MockResponse().setBody("PAGE1"))
-        // 5. Fortschritt push (204)
+        // 5. progress push (204)
         server.enqueue(MockResponse().setResponseCode(204))
 
-        val source = KomgaSourceFactory.create("Mein Komga", server.url("/api/v1/").toString(), "k")
+        val source = KomgaSourceFactory.create("My Komga", server.url("/api/v1/").toString(), "k")
 
         val series = source.browse(0, com.komgareader.domain.source.SourceFilter()).items.single()
         assertEquals("Berserk", series.title)
@@ -864,7 +864,7 @@ class KomgaE2ETest {
 
         source.pushProgress(book.remoteId, ReadProgress(bookId = 1, page = 1, totalPages = 2, updatedAt = 1))
 
-        // Verifiziere die fünf Requests in Reihenfolge
+        // verify the five requests in order
         assertTrue(server.takeRequest().path!!.startsWith("/api/v1/series?"))
         assertTrue(server.takeRequest().path!!.endsWith("/series/S1/books?unpaged=true"))
         assertTrue(server.takeRequest().path!!.endsWith("/books/B1/pages"))
@@ -877,8 +877,8 @@ class KomgaE2ETest {
 ```
 Run `./gradlew :source-komga:test --tests "*KomgaE2ETest"` → GREEN.
 
-- [ ] **Step 2: Voller Modul-Test**
-Run: `./gradlew :source-komga:test` → alle Tests grün (5 Format + 6 Mapper + 1 Interceptor + 7 Source + 1 E2E = 20).
+- [ ] **Step 2: Full module test**
+Run: `./gradlew :source-komga:test` → all tests green (5 format + 6 mapper + 1 interceptor + 7 source + 1 E2E = 20).
 
 - [ ] **Step 3: Commit**
 ```bash
@@ -888,7 +888,7 @@ git commit -m "test(komga): E2E browse->books->pages->bytes->push"
 
 ---
 
-## Self-Review-Notiz (Autor)
-- **Spec-Abdeckung:** §5 KomgaSource (REST, browse/search/books/pages/stream/sync) → Tasks 2,6; native Auth → Task 5; Format-Mapping → Task 3; DTO→Domain → Task 4; offline-first localBookId/updatedAt bewusst in Persistenz (Plan 1.4) verschoben (Mapper-Parameter vorbereitet).
-- **Bewusst verschoben:** Deprecated-GET vs. POST-`/list`: GET genügt fürs MVP (funktioniert weiter). Basic-Auth-Fallback: Interceptor-Struktur erlaubt spätere Variante, MVP nutzt X-API-Key. Cover-Download lädt der UI-Layer (Plan 1.4) über die gebaute `coverUrl`.
-- **Typen-Konsistenz:** `mediaTypeToFormat` einheitlich; `KomgaMapper`-Signaturen (toSeries/toBook/toPageRefs/toReadProgress) decken sich zwischen Test und Impl; `PageRef.index` 0-basiert, Komga-`number` 1-basiert (im Mapper/`openPage` konsistent umgerechnet).
+## Self-Review note (author)
+- **Spec coverage:** §5 KomgaSource (REST, browse/search/books/pages/stream/sync) → tasks 2,6; native auth → task 5; format mapping → task 3; DTO→domain → task 4; offline-first localBookId/updatedAt deliberately deferred to persistence (plan 1.4) (mapper parameters prepared).
+- **Deliberately deferred:** deprecated GET vs. POST-`/list`: GET is enough for the MVP (keeps working). Basic-auth fallback: the interceptor structure allows a later variant, MVP uses X-API-Key. Cover download is done by the UI layer (plan 1.4) via the built `coverUrl`.
+- **Type consistency:** `mediaTypeToFormat` uniform; `KomgaMapper` signatures (toSeries/toBook/toPageRefs/toReadProgress) match between test and impl; `PageRef.index` 0-based, Komga `number` 1-based (converted consistently in the mapper/`openPage`).

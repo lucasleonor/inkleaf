@@ -12,25 +12,25 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.domain.model.DisplayBehavior
 
 /**
- * App-weit bereitgestelltes Geräte-Verhalten (zwei orthogonale Achsen: Bewegung ⟂ Akzentfarbe).
- * Wird in `MainActivity` aus Anzeige-Modus + `EinkController.capabilities` abgeleitet
- * ([com.inkleaf.domain.model.displayBehaviorFor]). Default = mono E-Ink (sicherster Fall).
+ * App-wide provided Devices-Behavior (two orthogonal Axes: Motion ⟂ Accent).
+ * Becomes in `MainActivity` out Display-Mode + `EinkController.capabilities` derived
+ * ([com.inkleaf.domain.model.displayBehaviorFor]). Default = mono E-Ink (safest Fall).
  */
 val LocalDisplayBehavior = staticCompositionLocalOf { DisplayBehavior.MONO_EINK }
 
 /**
- * App-weit bereitgestellter Anzeige-Modus: `true` = E-Ink (= keine Bewegung). **Abgeleitete
- * dünne Brücke** über [LocalDisplayBehavior] (`!allowsMotion`), damit bestehende Animations-
- * Gates unverändert weiterlaufen. Neue, farbsensitive Stellen lesen stattdessen
- * [LocalDisplayBehavior]`.allowsAccentColor`. Default `true` (E-Ink), passend zum Gerät.
+ * App-wide provided Display-Mode: `true` = E-Ink (= no Motion). **Derived
+ * thin Bridge** over [LocalDisplayBehavior] (`!allowsMotion`), so existing Animations-
+ * Gates unchanged continue. New, color-sensitive Place read instead
+ * [LocalDisplayBehavior]`.allowsAccentColor`. Default `true` (E-Ink), fitting to Device.
  */
 val LocalEinkMode = staticCompositionLocalOf { true }
 
 /**
- * Ladeindikator, der den E-Ink-Modus respektiert (Single Source of Truth fürs Laden):
- * auf E-Ink ein **statischer „Lädt…"-Text** (kein ghostender Spinner), im Smartphone-
- * Modus die animierte [CircularProgressIndicator]. [onDark] für helle Schrift/Spinner
- * auf dunklem Grund (Reader-Vollbild).
+ * Loading, the the E-Ink-Mode respects (Single Source of Truth for Load):
+ * on E-Ink a **static "Loads…"-Text** (no ghosting Spinner), in Smartphone-
+ * Mode the animated [CircularProgressIndicator]. [onDark] for light Font/Spinner
+ * on dark Background (Reader-Fullscreen).
  */
 @Composable
 fun LoadingIndicator(

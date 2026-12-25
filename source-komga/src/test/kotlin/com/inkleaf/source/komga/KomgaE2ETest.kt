@@ -10,9 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * End-to-End: ein simulierter Komga-Server liefert eine Serie → Bücher → Seiten →
- * Bytes, und nimmt einen Fortschritts-Push entgegen. Beweist die ganze Quelle als
- * Kette, nicht nur einzelne Calls.
+ * End-to-end: a simulated Komga server delivers a series → books → pages →
+ * bytes, and accepts a progress push. Proves the whole source as a
+ * chain, not just individual calls.
  */
 class KomgaE2ETest {
 
@@ -21,19 +21,19 @@ class KomgaE2ETest {
     @AfterTest fun tearDown() = server.shutdown()
 
     @Test
-    fun `browse bis Fortschritts-Push als durchgehender Fluss`() = runTest {
-        // 1. Serie browsen
+    fun `browse to progress push as one continuous flow`() = runTest {
+        // 1. Browse the series
         server.enqueue(MockResponse().setBody("""{"content":[{"id":"S1","name":"Berserk","metadata":{"title":"Berserk"}}],"last":true,"number":0,"totalPages":1}"""))
-        // 2. Bücher der Serie
+        // 2. Books of the series
         server.enqueue(MockResponse().setBody("""{"content":[{"id":"B1","seriesId":"S1","name":"v01","media":{"mediaType":"application/zip","pagesCount":2},"metadata":{"title":"Vol. 1"}}],"last":true,"number":0,"totalPages":1}"""))
-        // 3. Seiten des Buchs
+        // 3. Pages of the book
         server.enqueue(MockResponse().setBody("""[{"number":1,"mediaType":"image/jpeg"},{"number":2,"mediaType":"image/jpeg"}]"""))
-        // 4. Bytes der ersten Seite
+        // 4. Bytes of the first page
         server.enqueue(MockResponse().setBody("PAGE1"))
-        // 5. Fortschritt push (204)
+        // 5. Progress push (204)
         server.enqueue(MockResponse().setResponseCode(204))
 
-        val source = KomgaSourceFactory.create("Mein Komga", server.url("/api/v1/").toString(), "k")
+        val source = KomgaSourceFactory.create("My Komga", server.url("/api/v1/").toString(), "k")
 
         val series = source.browse(0, com.inkleaf.domain.source.SourceFilter()).items.single()
         assertEquals("Berserk", series.title)
@@ -49,7 +49,7 @@ class KomgaE2ETest {
 
         source.pushProgress(book.remoteId, ReadProgress(bookId = 1, page = 1, totalPages = 2, updatedAt = 1))
 
-        // Verifiziere die fünf Requests in Reihenfolge
+        // Verify the five requests in order
         assertTrue(server.takeRequest().path!!.startsWith("/api/v1/series?"))
         assertTrue(server.takeRequest().path!!.endsWith("/series/S1/books?unpaged=true"))
         assertTrue(server.takeRequest().path!!.endsWith("/books/B1/pages"))

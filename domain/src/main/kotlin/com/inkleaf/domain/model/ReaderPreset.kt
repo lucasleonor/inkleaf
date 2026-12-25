@@ -1,9 +1,9 @@
 package com.inkleaf.domain.model
 
 /**
- * Ein benannter **Teil-**Snapshot der Reader-Einstellungen (data-only Plugin-Kategorie READER_PRESET).
- * Jedes Feld ist nullable — `null` = vom Preset NICHT gesetzt, beim Anwenden unberührt gelassen.
- * Generische, quellen-/geräte-neutrale Feldnamen (spiegeln die SettingsRepository-Setter).
+ * A named **partial** snapshot of the reader settings (data-only plugin category READER_PRESET).
+ * Every field is nullable — `null` = NOT set by the preset, left untouched when applied.
+ * Generic, source-/device-neutral field names (mirroring the SettingsRepository setters).
  */
 data class ReaderPresetOverrides(
     val displayMode: String? = null,

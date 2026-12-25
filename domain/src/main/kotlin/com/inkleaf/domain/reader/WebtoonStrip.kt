@@ -1,20 +1,20 @@
 package com.inkleaf.domain.reader
 
-/** Ein Kapitel im fortlaufenden Webtoon-Strip. [pageCount] = tatsächliche Bildanzahl. */
+/** A chapter in the continuous webtoon strip. [pageCount] = actual image count. */
 data class WebtoonChapter(val bookRemoteId: String, val pageCount: Int)
 
-/** Position innerhalb des Strips: Kapitel + 0-basierte Seite im Kapitel. */
+/** Position within the strip: chapter + 0-based page within the chapter. */
 data class StripPosition(val chapterIndex: Int, val pageInChapter: Int, val bookRemoteId: String)
 
 /**
- * Fortlaufender Webtoon-Strip über mehrere Kapitel. Bildet den globalen,
- * kapitelübergreifenden Seitenindex auf (Kapitel, Seite-im-Kapitel) ab und
- * zurück — rein, kein I/O. Dient dazu, beim nahtlosen Scrollen den
- * Lese-Fortschritt kapitel-genau zu bestimmen.
+ * Continuous webtoon strip across multiple chapters. Maps the global,
+ * cross-chapter page index to (chapter, page-in-chapter) and
+ * back — pure, no I/O. Used to determine the
+ * reading progress chapter-precisely while seamless scrolling.
  */
 class WebtoonStrip(val chapters: List<WebtoonChapter>) {
 
-    /** Globaler Start-Index jedes Kapitels (Präfix-Summe der Seitenzahlen). */
+    /** Global start index of each chapter (prefix sum of the page counts). */
     private val starts: IntArray = IntArray(chapters.size).also { arr ->
         var acc = 0
         chapters.forEachIndexed { i, c ->
@@ -25,21 +25,21 @@ class WebtoonStrip(val chapters: List<WebtoonChapter>) {
 
     val totalPages: Int = chapters.sumOf { it.pageCount }
 
-    /** Globaler Start-Index (0-basiert) des Kapitels [chapterIndex]. */
+    /** Global start index (0-based) of chapter [chapterIndex]. */
     fun chapterStart(chapterIndex: Int): Int = starts[chapterIndex]
 
-    /** Globaler Index aus Kapitel + lokaler Seite. */
+    /** Global index from chapter + local page. */
     fun globalIndex(chapterIndex: Int, pageInChapter: Int): Int = starts[chapterIndex] + pageInChapter
 
     /**
-     * Lokalisiert einen globalen Index auf Kapitel + Seite-im-Kapitel.
-     * Klemmt außerhalb liegende Indizes auf die erste bzw. letzte Seite.
+     * Locates a global index to chapter + page-in-chapter.
+     * Clamps out-of-range indices to the first or last page.
      */
     fun locate(globalIndex: Int): StripPosition {
-        require(chapters.isNotEmpty()) { "Strip hat keine Kapitel" }
+        require(chapters.isNotEmpty()) { "Strip has no chapters" }
         val clamped = globalIndex.coerceIn(0, totalPages - 1)
-        // Letztes Kapitel, dessen Start <= clamped — Kapitel mit 0 Seiten werden
-        // dabei übersprungen, da ihr Start mit dem des Nachfolgers zusammenfällt.
+        // Last chapter whose start <= clamped — chapters with 0 pages are
+        // skipped, since their start coincides with that of the successor.
         var chapterIndex = 0
         for (i in chapters.indices) {
             if (chapters[i].pageCount > 0 && starts[i] <= clamped) chapterIndex = i

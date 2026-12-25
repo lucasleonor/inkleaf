@@ -44,8 +44,8 @@ provides **zero signal** — every new regression hides behind the existing red.
 `:app:connectedDebugAndroidTest`, two distinct failure classes:
 
 1. **WorkManager regression (real bug, 2 tests):**
-   `BlockCReaderDispatchUiTest.c9_manga_oeffnet_paged_reader` and
-   `c11_novel_oeffnet_novel_reader` both fail with
+   `BlockCReaderDispatchUiTest.c9_manga_opens_paged_reader` and
+   `c11_novel_opens_novel_reader` both fail with
    `java.lang.IllegalStateException: WorkManager is not initialized properly. You have explicitly
    disabled WorkManagerInitializer in your manifest, have not manually called WorkManager#initialize
    at this point, and your Application does not implement Configuration.Provider.`
@@ -55,8 +55,8 @@ provides **zero signal** — every new regression hides behind the existing red.
    implement `Configuration.Provider`**, so *opening any reader* in a UI test now throws.
    The nightly caught this regression the day it shipped — and it has been ignored since.
 2. **Touch-injection flake/failure (2 tests):**
-   `BlockAServerUiTest.a1_server_ueber_ui_hinzufuegen_zeigt_bibliothek` and
-   `a4_server_entfernen_zeigt_leerzustand` fail with
+   `BlockAServerUiTest.a1_add_server_via_ui_shows_library` and
+   `a4_remove_server_shows_empty_state` fail with
    `java.lang.AssertionError: Failed to inject touch input.`
    Typical causes: a window obscuring the target (system dialog, screensaver publish?), emulator
    focus loss, or injection outside the app's window. Needs triage — may or may not share a root
@@ -66,8 +66,8 @@ Additionally 4–5 plugin tests are `SKIPPED` (`PluginKavitaCiTest`, `PluginColo
 `PluginLanguageTest`, `PluginReaderPresetTest`, `PluginTabUiTest`) — verify these are
 assumption-gated on purpose (fixtures absent in nightly) and not silently dead coverage.
 
-**Rule violated.** IDD (`.claude/rules/idd.md`), roadmap invariant "E2E pro Feature … Behauptung
-‚fertig' nur mit gezeigtem Beweis". A red integration tier means no feature since 2026-06-25 has
+**Rule violated.** IDD (`.claude/rules/idd.md`), roadmap invariant "E2E per feature … claim
+'done' only with shown proof". A red integration tier means no feature since 2026-06-25 has
 had honest integration proof from CI.
 
 **Fix direction.**
@@ -99,11 +99,11 @@ compact 411 dp width) verification:
    `HiltTestRunner` now launches the generated `HiltWorkManagerTestApp_Application`. Mirrors
    production `KomgaReaderApp`.
 2. **BlockA node-not-found (a1/a4).** The misleading "Failed to inject touch input" was really
-   "node `Server hinzufügen`/`Entfernen` not found". The `settings` slot renders adaptively: at the
+   "node `Add server`/`Remove` not found". The `settings` slot renders adaptively: at the
    CI emulator's compact width it is an **accordion** whose first section (Connection) is already
-   open, so clicking "Verbindung" *collapsed* it and hid the buttons. The test was written for the
+   open, so clicking "Connection" *collapsed* it and hid the buttons. The test was written for the
    wide master-detail layout. Fix: layout-agnostic `openConnectionSettings()` helper that clicks
-   "Verbindung" only if the section isn't already showing. Assertions unchanged.
+   "Connection" only if the section isn't already showing. Assertions unchanged.
 3. **Activity leak (test hygiene).** `UiTestBase.launch()` never closed its `ActivityScenario`, so
    activities accumulated across the suite. Fix: `@After` closes the scenario.
 4. **a1 hang / `ComposeNotIdleException`.** a1 is the only test that types into fields
@@ -121,15 +121,15 @@ process guard (auto-notify on red nightly) is still to be added.
 
 ## R2 — `ActiveSource.current()` breaks multi-source in Groups (P1)
 
-**Problem.** `ActiveSource.current()` is documented as a transitional API ("Übergangs-API: die
-erste aktive Quelle"), and the project's own rule states verbatim: *"`current()` als Werk-Resolver
-= Bug"*. It still has 3 production call sites, and two of them make the Groups feature factually
+**Problem.** `ActiveSource.current()` is documented as a transitional API ("transitional API: the
+first active source"), and the project's own rule states verbatim: *"`current()` as a book resolver
+= bug"*. It still has 3 production call sites, and two of them make the Groups feature factually
 single-source:
 
 **Evidence.**
 - `app/ui/groups/GroupsViewModel.kt:62` — `serverSourceId = active.current()?.id`: a newly created
   group is **always bound to the first source**, regardless of which server the user means.
-  The inline comment claims "Naht A, beliebige Quellenart" — it whitewashes first-source-only
+  The inline comment claims "seam A, any source kind" — it whitewashes first-source-only
   behavior.
 - `GroupsViewModel.kt:101` (`loadContainers`) — the container-picker modal only ever lists the
   **first source's** libraries. With Komga + OPDS + a plugin source registered, containers of
@@ -137,8 +137,8 @@ single-source:
 - `app/ui/settings/ColorFilterViewModel.kt:67` — sample page for the filter preview comes from the
   first source only (cosmetic, but same pattern).
 
-**Rule violated.** `source-agnostic-integration.md` — sharpened litmus test: *"funktioniert das
-Feature, wenn zwei Quellen gleichzeitig aktiv sind und das Werk zur zweiten gehört?"* Groups: no.
+**Rule violated.** `source-agnostic-integration.md` — sharpened litmus test: *"does the
+feature work when two sources are active at once and the book belongs to the second?"* Groups: no.
 
 **Fix direction.** Group creation must carry an explicit source choice (UI: source picker when >1
 source registered, auto when exactly 1); `loadContainers` must aggregate per source
@@ -191,8 +191,8 @@ E2E deliberately stops at "group created"; that the opened shelf then *renders* 
 ## R3 — `app/data` singleton sprawl: the wiring layer became a second data layer (P2)
 
 **Problem.** `app/src/main/kotlin/com/komgareader/app/data/` contains **20 `@Singleton` classes**.
-The module table says `app` is "die imperative Shell (DI, ViewModels, Viewer-Host) — die einzige
-Schicht, die alles verdrahtet". But much of what lives there is not wiring — it is business
+The module table says `app` is "the imperative shell (DI, ViewModels, viewer host) — the only
+layer that wires everything".  But much of what lives there is not wiring — it is business
 logic with its own state, policies, and side-effect orchestration:
 
 **Evidence (the 20):** `SyncCoordinator`, `CollectionSyncManager`, `LocalDownloadSync`,
@@ -207,7 +207,7 @@ is orchestration/business logic living in the top layer, where it is hardest to 
 module boundaries enforce nothing.
 
 **Precedent exists.** `LocalCoverStore` was already moved from `app/data` to `:data`
-(`com.komgareader.data.cover`, 2026-06-17) precisely "hält app dünn" — it depends only on the
+(`com.komgareader.data.cover`, 2026-06-17) precisely "keeps app thin" — it depends only on the
 `DocumentFactory` **interface**. The same move was never applied to the rest.
 
 **Rule violated.** Module table ("`app` = imperative Shell"), `clean-code` SRP, and the spirit of
@@ -375,7 +375,7 @@ content. It gets its own focused round. Status 🔎 (assessed, not started).
 
 ## R6 — Device-bound verification debt has no ledger (P2)
 
-**Problem.** Many features shipped as "built, runtime verification device-bound, open (Soll)":
+**Problem.** Many features shipped as "built, runtime verification device-bound, open (target)":
 bottom-sheet swipe mechanics, whole-file comic/webtoon mode dispatch, EPUB ephemeral open,
 "Open with" file-manager listing, offline collections full-E2E, wide-panel sheet runtime. Each is
 individually legitimate (crengine `.so` is arm64-only, Onyx behavior needs real HW) — but the sum
@@ -389,21 +389,21 @@ addition: any "device-bound open" claim in a rule/commit must add a ledger row (
 `docs-match-code` discipline that already exists). Then schedule one Boox session to burn down
 the current list.
 
-**Verification.** Ledger exists, populated from the current docs (grep "gerätegebunden offen",
-"noch nicht auf echter", "device-bound"); next device session closes ≥ half the rows.
+**Verification.** Ledger exists, populated from the current docs (grep "device-bound open",
+"not yet on real [hardware]", "device-bound"); next device session closes ≥ half the rows.
 
 **Effort.** ~0.5 session for the ledger + 1 device session for the burn-down.
 
 **Resolution (2026-07-03, branch `docs/r6-device-verification-ledger`).** Created
 `docs/DEVICE-VERIFICATION.md`: an **Open** table (feature → what exactly is unverified → how to verify
 with adb/fixtures → since-date) populated by grepping the current docs for
-`gerätegebunden`/`noch nicht auf echter`/`arm64-only`/`Soll`, plus a **Verified on device** reference
+`device-bound`/`not yet on real [hardware]`/`arm64-only`/`target`, plus a **Verified on device** reference
 section so closed items don't reappear. Five open rows distilled (deduped against claims already
 verified on Boox): wide-panel novel settings sheet, novel bottom-sheet swipe, whole-file comic/webtoon
 mode dispatch, external "Open with" handler, offline collections full-E2E. Nuance captured: the novel
 word-bookmark tap/marker itself **was** verified on Boox (only the wide-panel redesign is open), and the
-`arm_test` ARM-translation AVD now covers crengine/MuPDF JNI loading (not real E-Ink/gestures). Added an
-Arbeits-Invariante in `roadmap-and-invariants.md`: any new "device-bound open" claim must add/update a
+`arm_test` ARM translation AVD now covers crengine/MuPDF JNI loading (not real E-Ink/gestures). Added a
+working invariant in `roadmap-and-invariants.md`: any new "device-bound open" claim must add/update a
 ledger row in the same change (same `docs-match-code` discipline). **Open (by design):** the actual Boox
 burn-down session that closes ≥ half the rows — the ledger is the checklist for it, not the session itself.
 
@@ -453,14 +453,14 @@ decision so the trap stays disarmed.
 
 ## R8 — Seam B (render) is the least-tested layer of the project (P2)
 
-**Problem.** The render core — the project's self-declared "Lese-Garantie" — has the thinnest
+**Problem.** The render core — the project's self-declared "reading guarantee" — has the thinnest
 test coverage of all layers: `render-core` has **zero unit tests** and 1 androidTest;
 `render-crengine` has 2 unit + 3 androidTest files, while `cr3_bridge.cpp` and
 `jnigraphicslib.cpp` are graph-flagged "complex" (the word-bookmark JNI alone had three
 coordinate-space bugs found only on device). Contrast: `domain` 27, `app` 38 unit test files.
 
 **Fix direction.** JNI can't be JVM-tested, but the seams around it can:
-1. The ARM-translation emulator recipe **already exists and works**
+1. The ARM translation emulator recipe **already exists and works**
    (`arm_test` AVD, `crengine-emulator-arm-translation` memory; nightly runs on it) — extend the
    instrumented render tests: golden-page render assertions for MuPDF (CBZ/PDF page → bitmap
    dimensions/hash), crengine open/paginate/anchor round-trips, `wordAt`/`rectsFor` coordinate
@@ -504,7 +504,7 @@ first scheduled nightly confirming the render step runs green in CI (same AVD im
 1. **10 local feature branches** (`feat/source-local`, `feat/opds-pse`, `feat/lucide-icons`, …) —
    several long merged into main; plus 4 worktrees (2 anonymous agent worktrees, 2 named);
    `eink-ui-refactor` is 263 commits behind and superseded (per memory).
-2. **`architecture-seams.md` mutated into a changelog:** the rule file accumulates dated "Ist"
+2. **`architecture-seams.md` mutated into a changelog:** the rule file accumulates dated "actual"
    history entries (it is by far the largest rules file) instead of stating current rules and
    linking history to git/specs. Every human and every agent pays the read cost every session.
    Same tendency in `big-picture-and-goals.md`.
@@ -512,9 +512,9 @@ first scheduled nightly confirming the render step runs green in CI (same AVD im
 
 **Fix direction.** (1) Branch audit: `git branch --merged main` → delete; unmerged → decide
 rebase-or-drop per branch (memory notes which are superseded); prune worktrees. (2) Rules diet:
-rewrite `architecture-seams.md` to state the **current** contract per seam (Soll + today's Ist),
+rewrite `architecture-seams.md` to state the **current** contract per seam (target + today's actual),
 move the dated history into `docs/` (or rely on git log / specs, which already carry it) —
-`docs-match-code` gets *easier*, not weaker, because the Ist-stand is one coherent statement
+`docs-match-code` gets *easier*, not weaker, because the actual state is one coherent statement
 instead of 40 dated patches. (3) Decide whether graph artifacts are committed or ignored.
 
 **Verification.** `git branch` lists only live work; `architecture-seams.md` reads as a rule
@@ -538,7 +538,7 @@ not deleted).
    regenerated locally via the understand skill.
 
 **Deferred (by design):** the **rules diet** — rewriting the ~850-line `architecture-seams.md` (and the
-same tendency in `big-picture-and-goals.md`) from a dated "Ist" changelog into a current-state contract,
+same tendency in `big-picture-and-goals.md`) from a dated "actual" changelog into a current-state contract,
 history linked to git/specs. This is a large, judgment-heavy edit to a **binding** rule file where
 "zero information loss" must be guaranteed and no test can guard it; doing it recklessly inside an
 autonomous sweep would risk exactly the architectural-info loss the rules exist to prevent. It gets its
@@ -583,4 +583,4 @@ compatible" without accepting that trade-off). No code change.
 
 Findings R3–R5 and R9 are behavior-preserving refactors: existing tests are the net, no feature
 work rides along in the same PR. R1, R2, R8 change behavior/coverage and follow normal
-IDD/TDD (integration RED first where a seam is crossed).
+IDD/test-driven (integration RED first where a seam is crossed).

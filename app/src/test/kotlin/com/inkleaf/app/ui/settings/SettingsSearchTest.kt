@@ -20,7 +20,7 @@ class SettingsSearchTest {
     }
 
     @Test fun `matchRanges is case insensitive`() {
-        assertEquals(listOf(0..3), matchRanges("Dunkel", "dunk"))
+        assertEquals(listOf(0..2), matchRanges("Dark", "dar"))
     }
 
     @Test fun `matchRanges blank query returns empty`() {
@@ -33,11 +33,11 @@ class SettingsSearchTest {
     }
 
     @Test fun `sectionMatches true when a term contains query`() {
-        assertTrue(sectionMatches(listOf("Darstellung", "Theme Hell Dunkel"), "dunkel"))
+        assertTrue(sectionMatches(listOf("Appearance", "Theme Light Dark"), "dark"))
     }
 
     @Test fun `sectionMatches false when no term contains query`() {
-        assertFalse(sectionMatches(listOf("Sprache", "Deutsch English"), "theme"))
+        assertFalse(sectionMatches(listOf("Language", "German English"), "theme"))
     }
 
     @Test fun `sectionMatches blank query is false`() {

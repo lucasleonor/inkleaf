@@ -41,8 +41,8 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
-// Serialisierungs-Trennzeichen: ASCII Unit-/Record-Separator. Kommen in
-// natürlichem Text praktisch nicht vor, daher kollisionsfrei zu Titeln/Snippets.
+// Serialization separators: ASCII Unit/Record Separator. They practically never
+// occur in natural text, so they are collision-free with titles/snippets.
 static const lChar32 FIELD_SEP = U'\x1F';
 static const lChar32 RECORD_SEP = U'\x1E';
 
@@ -177,9 +177,9 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeOpen(
         delete view;
         return 0;
     }
-    // Den engine-eigenen Seiten-Header (Titel/Autor links, Seite/Uhr rechts) abschalten:
-    // Der Reader rendert stattdessen einen eigenen, E-Ink-konformen Compose-Page-Header/-Footer
-    // über die Seite. PGHDR_NONE = 0 -> getPageHeaderHeight() = 0, die volle Seitenfläche bleibt Inhalt.
+    // Disable the engine's own page header (title/author left, page/clock right):
+    // The reader renders its own E-Ink-friendly Compose page header/footer
+    // over the page instead. PGHDR_NONE = 0 -> getPageHeaderHeight() = 0, the full page area remains content.
     view->setPageHeaderInfo(0);
     LOGI("Document loaded");
     return reinterpret_cast<jlong>(view);
@@ -219,9 +219,9 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeApplyLayout(
     view->propsUpdateDefaults(props);
     view->propsApply(props);
 
-    // propsApply liest die PROP_PAGE_MARGIN_* bereits über updatePageMargins() in
-    // m_pageMargins ein; dieser Aufruf hält das defensiv konsistent, falls die
-    // Margin-Props ohne Wertänderung erneut gesetzt werden.
+    // propsApply already reads PROP_PAGE_MARGIN_* into m_pageMargins via
+    // updatePageMargins(); this call keeps it defensively consistent in case the
+    // margin props are set again without a value change.
     view->updatePageMargins();
 
     // Font size is set directly (it is scaled for DPI internally).
@@ -233,12 +233,12 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeApplyLayout(
     view->setStyleSheet(lString8(css));
     env->ReleaseStringUTFChars(jUserCss, css);
 
-    // WICHTIG: Render(0, 0) — nicht Render(width, height). Nur bei dx==0/dy==0
-    // leitet LVDocView::Render die Inhalts-Layoutbreite aus der Seitenfläche
-    // ABZÜGLICH der Seitenränder (m_pageMargins) ab. Mit den vollen Viewport-Maßen
-    // würde der Text über die volle Breite gesetzt und die Ränder blieben wirkungslos
-    // (linker Inhaltsrand verschob sich nicht). Resize(width,height) oben hat die
-    // Seitenfläche bereits gesetzt, also ergibt 0,0 die ränder-bewusste Geometrie.
+    // IMPORTANT: Render(0, 0) — not Render(width, height). Only with dx==0/dy==0
+    // does LVDocView::Render derive the content layout width from the page area
+    // MINUS the page margins (m_pageMargins). With the full viewport dimensions
+    // the text would be set across the full width and the margins would have no
+    // effect (the left content edge did not move). Resize(width,height) above has
+    // already set the page area, so 0,0 yields the margin-aware geometry.
     view->Render(0, 0);
 }
 
@@ -313,7 +313,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeChapters(
     return env->NewStringUTF(UnicodeToUtf8(out).c_str());
 }
 
-/* EPUB-Metadaten für den eigenen Page-Header: Werktitel ("" falls unbekannt). */
+/* EPUB metadata for our own page header: book title ("" if unknown). */
 JNIEXPORT jstring JNICALL
 Java_com_komgareader_render_crengine_CrengineNative_nativeTitle(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
@@ -323,7 +323,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeTitle(
     return env->NewStringUTF(UnicodeToUtf8(view->getTitle()).c_str());
 }
 
-/* EPUB-Metadaten für den eigenen Page-Header: Autor(en) ("" falls unbekannt). */
+/* EPUB metadata for our own page header: author(s) ("" if unknown). */
 JNIEXPORT jstring JNICALL
 Java_com_komgareader_render_crengine_CrengineNative_nativeAuthors(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {

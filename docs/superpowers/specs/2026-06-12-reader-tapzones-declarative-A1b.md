@@ -1,33 +1,33 @@
-# A1b: Reader-Chrome deklarativ — `tapModifier` → `ReaderTapZones`-Deskriptor — Design-Spec
+# A1b: reader chrome declarative — `tapModifier` → `ReaderTapZones` descriptor — design spec
 
-**Stand:** 2026-06-12 · **Status:** Design (gebaut wird direkt) · **Sub-Projekt A1b** der
-Roadmap `…complete-ui-modularity-roadmap.md`. Nachfolger von **C1** (readerChrome-Region), Vorläufer von L1/L2.
+**Date:** 2026-06-12 · **Status:** Design (built directly) · **Sub-project A1b** of the
+roadmap `…complete-ui-modularity-roadmap.md`. Successor of **C1** (readerChrome region), predecessor of L1/L2.
 
-> **Self-contained.** Vorher lesen: `architecture-seams.md` (readerChrome-Region/Naht B), `big-picture-and-goals.md`
-> (ui-modularity → „Reader-Chrome deklarativ", deklarativ-statt-opak). Modul-Stand: `ReaderScaffoldState` lebt
-> in `:ui-api` (`com.komgareader.ui.slots`), Renderer/Wrapper in `app/ui/reader/ReaderScaffold.kt` (A1).
+> **Self-contained.** Read first: `architecture-seams.md` (readerChrome region/seam B), `big-picture-and-goals.md`
+> (ui-modularity → "reader chrome declarative", declarative-instead-of-opaque). Module state: `ReaderScaffoldState` lives
+> in `:ui-api` (`com.komgareader.ui.slots`), renderer/wrapper in `app/ui/reader/ReaderScaffold.kt` (A1).
 
-## 1. Ziel
+## 1. Goal
 
-Die letzte opake Stelle der readerChrome-Region beseitigen: `ReaderScaffoldState.tapModifier: Modifier?` ist
-ein **beliebiger Modifier** (jede Geometrie, jede Geste) — ein deklarativer/externer Pack kann das nie nachbauen.
-A1b ersetzt es durch einen **endlichen Daten-Deskriptor** `ReaderTapZones`: die **Geometrie gehört dem Host**
-(heute: horizontale Drittel), der Screen/Pack liefert **pro Zone nur die Aktion** (Daten, kein Modifier).
-Das ist die „Tap-Zone→Aktion"-Form aus der Big-Picture (deklarativ, kein opaker Blob), in-tree — die
-externe/Enum-Form folgt mit L1/L2.
+Eliminate the last opaque spot of the readerChrome region: `ReaderScaffoldState.tapModifier: Modifier?` is
+an **arbitrary modifier** (any geometry, any gesture) — a declarative/external pack could never rebuild it.
+A1b replaces it with a **finite data descriptor** `ReaderTapZones`: the **geometry belongs to the host**
+(today: horizontal thirds), the screen/pack supplies **only the action per zone** (data, no modifier).
+That is the "tap-zone→action" form from the big picture (declarative, no opaque blob), in-tree — the
+external/enum form follows with L1/L2.
 
-## 2. Vertrag (neu, `:ui-api`, `com.komgareader.ui.slots`)
+## 2. Contract (new, `:ui-api`, `com.komgareader.ui.slots`)
 
-Neue Datei `ui-api/src/main/kotlin/com/komgareader/ui/slots/ReaderTapZones.kt`:
+New file `ui-api/src/main/kotlin/com/komgareader/ui/slots/ReaderTapZones.kt`:
 ```kotlin
 /**
- * Deklarative Tap-Zonen-Beschreibung der Reader-Region. Die **Geometrie gehört dem Host**
- * (endliches Vokabular), der Screen/Pack liefert pro Zone nur die **Aktion** — kein opaker
- * Modifier. Ersetzt das frühere bespoke `tapModifier`. Additiv erweiterbar: weitere Geometrien
- * (Hälften, Quadranten) kommen als neue Fälle hinzu, ohne bestehende zu brechen.
+ * Declarative tap-zone description of the reader region. The **geometry belongs to the host**
+ * (finite vocabulary), the screen/pack supplies only the **action** per zone — no opaque
+ * modifier. Replaces the former bespoke `tapModifier`. Extensible additively: more geometries
+ * (halves, quadrants) are added as new cases without breaking existing ones.
  */
 sealed interface ReaderTapZones {
-    /** Horizontale Drittel: links/mitte/rechts → je eine Aktion. Heute die einzige Geometrie. */
+    /** Horizontal thirds: left/center/right → one action each. Today the only geometry. */
     data class HorizontalThirds(
         val left: () -> Unit,
         val center: () -> Unit,
@@ -36,9 +36,9 @@ sealed interface ReaderTapZones {
 }
 
 /**
- * Pure Zonen-Dispatch: ruft anhand des **normalisierten** Tap-Anteils (x/Breite ∈ [0,1]) die
- * passende Zonen-Aktion. Geometrie an genau einer Stelle → unit-testbar ohne Compose
- * (siehe `ReaderTapZonesTest`). Grenzen wie bisher: < 1/3 links, > 2/3 rechts, sonst Mitte.
+ * Pure zone dispatch: calls the matching zone action based on the **normalized** tap fraction
+ * (x/width ∈ [0,1]). Geometry in exactly one place → unit-testable without Compose
+ * (see `ReaderTapZonesTest`). Boundaries as before: < 1/3 left, > 2/3 right, else center.
  */
 fun ReaderTapZones.HorizontalThirds.dispatch(xFraction: Float) = when {
     xFraction < 1f / 3f -> left()
@@ -47,24 +47,24 @@ fun ReaderTapZones.HorizontalThirds.dispatch(xFraction: Float) = when {
 }
 ```
 
-`ReaderScaffoldState` (`com.komgareader.ui.slots`): Feld `tapModifier: Modifier?` **→** `tapZones: ReaderTapZones?`.
-`null` = der Screen behandelt Taps **selbst** (Escape-Luke für Comic-Panel-Hit-Test/Zoom) → **kein** Host-Tap-Layer.
-KDoc anpassen; ungenutzten `Modifier`-Import in der Surface-Datei entfernen, falls dadurch tot.
+`ReaderScaffoldState` (`com.komgareader.ui.slots`): field `tapModifier: Modifier?` **→** `tapZones: ReaderTapZones?`.
+`null` = the screen handles taps **itself** (escape hatch for comic panel hit-test/zoom) → **no** host tap layer.
+Adjust KDoc; remove the now-unused `Modifier` import in the surface file if it becomes dead.
 
 ## 3. Host (`app/ui/reader/ReaderScaffold.kt`)
 
 **Wrapper `ReaderScaffold(...)`:**
 - Param `tapModifier: Modifier? = null` **→** `tapZones: ReaderTapZones? = ReaderTapZones.HorizontalThirds(onPrev, chrome::toggleChrome, onNext)`
-  (Default-Arg referenziert die vorangehenden Params — Standard-Drittel-Navigation, verhaltensgleich zum alten
-  „kein tapModifier"-Fall für Paged/Epub/Novel).
-- Param `showTapZoneHints: Boolean = tapModifier == null` **→** `= true` (die Standard-Drittel-Reader wollen Hints;
-  bespoke Reader setzen `false` explizit — s. §4).
-- State-Bau: `tapModifier = tapModifier` **→** `tapZones = tapZones`.
+  (default arg references the preceding params — standard thirds navigation, behavior-identical to the old
+  "no tapModifier" case for Paged/Epub/Novel).
+- Param `showTapZoneHints: Boolean = tapModifier == null` **→** `= true` (the standard thirds readers want hints;
+  bespoke readers set `false` explicitly — see §4).
+- State construction: `tapModifier = tapModifier` **→** `tapZones = tapZones`.
 
-**`DefaultReaderScaffold`:** den `val taps = state.tapModifier ?: Modifier…detectTapGestures{…}`-Block ersetzen durch:
+**`DefaultReaderScaffold`:** replace the `val taps = state.tapModifier ?: Modifier…detectTapGestures{…}` block with:
 ```kotlin
-// Tap-Zonen: die Geometrie (Drittel) gehört dem Host; der Screen liefert die Aktionen.
-// null = der Screen behandelt Taps selbst (Comic) → kein Tap-Layer.
+// Tap zones: the geometry (thirds) belongs to the host; the screen supplies the actions.
+// null = the screen handles taps itself (Comic) → no tap layer.
 when (val zones = state.tapZones) {
     is ReaderTapZones.HorizontalThirds -> Box(
         Modifier.fillMaxSize().pointerInput(zones) {
@@ -74,51 +74,51 @@ when (val zones = state.tapZones) {
     null -> Unit
 }
 ```
-Imports: `ReaderTapZones` + `dispatch` ergänzen; `detectTapGestures`/`pointerInput`/`fillMaxSize` bleiben genutzt.
-**Verhaltens-/Schicht-gleich:** der frühere leere `Box(taps)`-Layer (Comic: leerer Modifier = keine Interzeption)
-entspricht jetzt dem `null`-Zweig (kein Layer) — beide interzipieren nichts, sichtbare Z-Reihenfolge unverändert.
+Imports: add `ReaderTapZones` + `dispatch`; `detectTapGestures`/`pointerInput`/`fillMaxSize` stay in use.
+**Behavior/layer-identical:** the former empty `Box(taps)` layer (Comic: empty modifier = no interception)
+now corresponds to the `null` branch (no layer) — both intercept nothing, visible z-order unchanged.
 
-## 4. Die fünf Reader
+## 4. The five readers
 
-| Reader | Änderung |
+| Reader | Change |
 |---|---|
-| **PagedReaderScreen** | **keine** — kein tap-Arg → Default-Drittel (`onPrev`/toggle/`onNext`) + Hints. Call-Site unverändert. |
-| **EpubReaderScreen** | **keine** — wie Paged. |
-| **NovelReaderScreen** | **keine** — wie Paged (`onPrev`/`onNext` = prev/next-Page). |
-| **WebtoonReaderScreen** | `tapModifier = Modifier…pointerInput(eink,pageCount){…}` **→** `tapZones = if (eink) HorizontalThirds(left={scope.launch{jumpFrame(-1)}}, center={chrome.toggleChrome()}, right={scope.launch{jumpFrame(1)}}) else HorizontalThirds(toggle,toggle,toggle)` (alle drei = `{ chrome.toggleChrome() }`). Plus `showTapZoneHints = false`. `onPrev={}`/`onNext={}` bleiben. Tote Imports (`detectTapGestures`/`pointerInput`) entfernen, `ReaderTapZones` importieren. |
-| **ComicReaderScreen** | `tapModifier = Modifier` **→** `tapZones = null` + `showTapZoneHints = false`. Die bespoke Tap-Behandlung in der content-Lambda (Panel-Hit-Test/Zoom, braucht Viewport-Geometrie) bleibt **unverändert** = die Escape-Luke. |
+| **PagedReaderScreen** | **none** — no tap arg → default thirds (`onPrev`/toggle/`onNext`) + hints. Call site unchanged. |
+| **EpubReaderScreen** | **none** — like Paged. |
+| **NovelReaderScreen** | **none** — like Paged (`onPrev`/`onNext` = prev/next page). |
+| **WebtoonReaderScreen** | `tapModifier = Modifier…pointerInput(eink,pageCount){…}` **→** `tapZones = if (eink) HorizontalThirds(left={scope.launch{jumpFrame(-1)}}, center={chrome.toggleChrome()}, right={scope.launch{jumpFrame(1)}}) else HorizontalThirds(toggle,toggle,toggle)` (all three = `{ chrome.toggleChrome() }`). Plus `showTapZoneHints = false`. `onPrev={}`/`onNext={}` stay. Remove dead imports (`detectTapGestures`/`pointerInput`), import `ReaderTapZones`. |
+| **ComicReaderScreen** | `tapModifier = Modifier` **→** `tapZones = null` + `showTapZoneHints = false`. The bespoke tap handling in the content lambda (panel hit-test/zoom, needs viewport geometry) stays **unchanged** = the escape hatch. |
 
-> Hardware-Tasten (Volume) sind ein **separater Pfad** (`MainActivity`/VMs) — A1b fasst sie **nicht** an.
+> Hardware buttons (volume) are a **separate path** (`MainActivity`/VMs) — A1b does **not** touch them.
 
 ## 5. Tests
 
-Neue `ui-api/src/test/kotlin/com/komgareader/ui/slots/ReaderTapZonesTest.kt` (pure JVM, JUnit5, echte Umlaute):
-- linker Drittel-Anteil (z. B. 0.1) ruft `left`, nicht `center`/`right`.
-- mittlerer Anteil (0.5) ruft `center`.
-- rechter Anteil (0.9) ruft `right`.
-- Grenzen: knapp < 1/3 → links, knapp > 2/3 → rechts, exakt 1/3 und 2/3 → Mitte (Grenzverhalten wie `<`/`>`).
-- (Aktionen über aufgezeichnete `var fired` prüfen — kein Compose nötig.)
+New `ui-api/src/test/kotlin/com/komgareader/ui/slots/ReaderTapZonesTest.kt` (pure JVM, JUnit5, real umlauts):
+- left third fraction (e.g. 0.1) calls `left`, not `center`/`right`.
+- middle fraction (0.5) calls `center`.
+- right fraction (0.9) calls `right`.
+- boundaries: just < 1/3 → left, just > 2/3 → right, exactly 1/3 and 2/3 → center (boundary behavior like `<`/`>`).
+- (check actions via recorded `var fired` — no Compose needed.)
 
-## 6. Akzeptanz
+## 6. Acceptance
 
-- `ReaderTapZones` (sealed, `HorizontalThirds`) + `dispatch` in `:ui-api`; `ReaderScaffoldState.tapZones` statt
-  `tapModifier`. Host interpretiert die Geometrie an **einer** Stelle. Comic opt-out via `null`.
-- `./gradlew :ui-api:test :app:assembleDebug` grün. `ReaderTapZonesTest` grün.
-- **E2E** (Emulator `eink_test`): Paged/Comic-Reader — Links-Tap = vorige Seite, Rechts-Tap = nächste, Mitte =
-  Chrome toggeln; Hints erscheinen bei den Standard-Readern, **nicht** bei Webtoon/Comic; Comic-Panel-Zoom
-  (guided) unverändert. Verhaltensgleich zu vorher.
-- **docs-match-code (selber Branch):** `architecture-seams.md` (readerChrome-Region: `tapModifier` → deklaratives
-  `ReaderTapZones`, Comic-Escape-Luke via `null`), `big-picture-and-goals.md` (Reader-Chrome deklarativ: A1b von
-  Soll → Ist; offen bleibt nur der externe Lader L1/L2 + Enum-Aktionsform), Memory-Roadmap [[ui-modularity-roadmap]].
+- `ReaderTapZones` (sealed, `HorizontalThirds`) + `dispatch` in `:ui-api`; `ReaderScaffoldState.tapZones` instead of
+  `tapModifier`. Host interprets the geometry in **one** place. Comic opt-out via `null`.
+- `./gradlew :ui-api:test :app:assembleDebug` green. `ReaderTapZonesTest` green.
+- **E2E** (emulator `eink_test`): Paged/Comic reader — left tap = previous page, right tap = next, center =
+  toggle chrome; hints appear on the standard readers, **not** on Webtoon/Comic; comic panel zoom
+  (guided) unchanged. Behavior-identical to before.
+- **docs-match-code (same branch):** `architecture-seams.md` (readerChrome region: `tapModifier` → declarative
+  `ReaderTapZones`, comic escape hatch via `null`), `big-picture-and-goals.md` (reader chrome declarative: A1b from
+  target → actual; only the external loader L1/L2 + enum action form remain open), memory roadmap [[ui-modularity-roadmap]].
 
-## 7. Nicht in A1b (YAGNI)
+## 7. Not in A1b (YAGNI)
 
-**Kein** Enum-Aktionsvokabular (`TapAction { PREV_PAGE … }`) — die Aktionen bleiben Callbacks (in-tree); die
-Enum-/externe-Deskriptor-Form kommt mit L1/L2. **Keine** neue Geometrie (Hälften/Quadranten — additiv, wenn
-gebraucht). **Keine** RTL-Implementierung (`ReadingDirection.RTL` erreicht heute keinen Reader — separat). **Kein**
-Anfassen der Hardware-Tasten, des Comic-Panel-Hit-Tests, der Refresh-/Naht-B-Pfade.
+**No** enum action vocabulary (`TapAction { PREV_PAGE … }`) — actions stay callbacks (in-tree); the
+enum/external-descriptor form comes with L1/L2. **No** new geometry (halves/quadrants — additive when
+needed). **No** RTL implementation (`ReadingDirection.RTL` currently reaches no reader — separate). **No**
+touching hardware buttons, comic panel hit-test, or the refresh/seam-B paths.
 
-## Bezug
+## References
 
 Roadmap `…complete-ui-modularity-roadmap.md` · `architecture-seams.md` (readerChrome/C1) ·
-`big-picture-and-goals.md` (ui-modularity). Nachfolger: **L1/L2** (externer Pack-Lader + Enum/Deskriptor-Form).
+`big-picture-and-goals.md` (ui-modularity). Successor: **L1/L2** (external pack loader + enum/descriptor form).

@@ -1,117 +1,116 @@
-# User-Collections mit server-agnostischem Teil-Sync — Design
+# User Collections with source-agnostic partial sync — Design
 
-**Datum:** 2026-06-09
-**Module:** `source-api` (Naht A erweitern), `domain` (Modell + Repo-Interface), `source-komga`
-(Impl + Endpunkte), `data` (Room + Sync-Engine), `app` (UI, ViewModels)
-**Status:** Genehmigt (Brainstorming), bereit für Plan
+**Date:** 2026-06-09
+**Modules:** `source-api` (extend seam A), `domain` (model + repo interface), `source-komga`
+(impl + endpoints), `data` (Room + sync engine), `app` (UI, ViewModels)
+**Status:** Approved (brainstorming), ready for plan
 
-## Ziel
+## Goal
 
-Die App kann bisher nur **Server-Inhalte konsumieren** (Libraries/Container in „Gruppen"
-verlinken). Dieses Feature ergänzt die **umgekehrte Richtung**: Der Nutzer legt selbst eine
-**Collection** an, benennt sie, sammelt darin handverlesene Werke — und diese werden
-**server-agnostisch zum Server gesynct**, sodass sie auf anderen Geräten erscheinen.
+The app can so far only **consume server content** (link libraries/containers in "groups").
+This feature adds the **opposite direction**: the user creates a **collection** themselves, names it,
+collects hand-picked works in it — and these are synced to the server **source-agnostically**, so they
+appear on other devices.
 
-Kernentscheidungen (aus dem Brainstorming):
+Core decisions (from the brainstorming):
 
-1. **Lokal-first, Server best-effort.** Eine Collection lebt immer lokal und funktioniert mit
-   *jeder* Quelle. Kann die Quelle Collections schreiben (Komga-Admin), wird zusätzlich
-   gesynct; sonst bleibt sie lokal — mit sichtbarem **Badge** und einem **read-only
-   Erklär-Popup** beim Antippen.
-2. **Zwei Granularitäten, ein Konzept.** Eine Collection sammelt entweder **ganze Serien**
-   oder **einzelne Bücher/Kapitel** — unterschieden durch `memberKind`, **nicht** durch zwei
-   parallele Linien (Regel `shared-structure-before-variants.md`). Server-Mapping intern:
+1. **Local-first, server best-effort.** A collection always lives locally and works with
+   *every* source. If the source can write collections (Komga admin), it is additionally
+   synced; otherwise it stays local — with a visible **badge** and a **read-only
+   explain popup** on tap.
+2. **Two granularities, one concept.** A collection gathers either **whole series**
+   or **individual books/chapters** — distinguished by `memberKind`, **not** by two
+   parallel lines (rule `shared-structure-before-variants.md`). Server mapping internally:
    `SERIES → /api/v1/collections`, `BOOK → /api/v1/readlists`.
-3. **Eigenes Konzept neben „Gruppen".** Collections sind getrennt von Shelves (die ganze
-   Container verlinken). Sie teilen sich UI-Bausteine (Tiles, Dialog), haben aber eigenen
-   Datenpfad + eigene Sync-Naht. Mental-Modell wie Komga selbst (Libraries vs Collections).
-4. **Kein Typ-Feld.** Nur `name` + `memberKind` + geordnete Mitglieder. Hält die
-   deterministische Viewer-Auflösung (Invariante #4) unberührt — der Per-Werk-Viewer bleibt
-   bei `Series.contentTypeOverride`, kein Mehrfach-Mitgliedschaft-Konflikt.
-5. **Quellen-übergreifend mit Teil-Sync + Merge.** Eine Collection darf Werke aus **mehreren
-   Quellen** mischen. Beim Sync wird in **jeder betroffenen sync-fähigen Quelle** dieselbe
-   Collection (per Name) angelegt und **nur deren Subset** einsynchronisiert. Beim
-   Pull/Refresh werden die Subsets aus N Quellen zur **kanonischen App-Liste gemerged**.
+3. **Own concept next to "groups".** Collections are separate from shelves (which link whole
+   containers). They share UI building blocks (tiles, dialogs), but have their own
+   data path + own sync seam. Mental model like Komga itself (libraries vs collections).
+4. **No type field.** Only `name` + `memberKind` + ordered members. Keeps the
+   deterministic viewer resolution (invariant #4) untouched — the per-book viewer stays
+   at `Series.contentTypeOverride`, no multiple-membership conflict.
+5. **Cross-source with partial sync + merge.** A collection may mix works from **multiple
+   sources**. On sync, the same collection (by name) is created in **every affected sync-capable
+   source** and **only its subset** is synchronized. On pull/refresh, the subsets from N sources are
+   merged into the **canonical app list**.
 
-## Faktenlage Komga (verifiziert gegen `gotson/komga` master)
+## Komga facts (verified against `gotson/komga` master)
 
-| Konzept | gruppiert | Mehrfach-Mitgliedschaft | anlegen/ändern |
+| Concept | groups | multiple membership | create/change |
 |---|---|---|---|
-| **Library** | Series | nein (1 Series → 1 Library, Dateisystem) | nur Admin |
-| **Collection** | **Series** | **ja (N:M)** | **nur Admin** |
-| **Read List** | **Books** | **ja (N:M)** | **nur Admin** |
+| **Library** | Series | no (1 series → 1 library, filesystem) | admin only |
+| **Collection** | **Series** | **yes (N:M)** | **admin only** |
+| **Read List** | **Books** | **yes (N:M)** | **admin only** |
 
-- Mitgliedschaft wird per **Voll-Ersetzung** gesetzt: `PATCH` mit kompletter geordneter
-  `seriesIds`/`bookIds`-Liste (deren Reihenfolge = manuelle Ordnung). Es gibt **kein**
-  Add-one/Remove-one. → Passt exakt zu unserem „pro Quelle das Subset neu pushen".
-- **Endpunkte:**
+- Membership is set via **full replacement**: `PATCH` with the complete ordered
+  `seriesIds`/`bookIds` list (its order = manual ordering). There is **no**
+  add-one/remove-one. → Fits exactly our "re-push the subset per source".
+- **Endpoints:**
   - Collections: `GET/POST /api/v1/collections`, `GET/PATCH/DELETE /api/v1/collections/{id}`,
-    `GET /api/v1/collections/{id}/series`. Create-Body
+    `GET /api/v1/collections/{id}/series`. Create body
     `{ name, ordered, seriesIds[] }` (seriesIds `NotEmpty`, `UniqueElements`).
-    Update-Body alle Felder **nullable** (weglassen = unverändert).
-  - Read Lists: `GET/POST /api/v1/readlists`, `GET/PATCH/DELETE /api/v1/readlists/{id}`,
-    `GET /api/v1/readlists/{id}/books`. Create-Body `{ name, summary, ordered, bookIds[] }`.
-- **Kein Typ-/Content-Type-Feld** auf Collection/Read-List — nur `name` (+ Read-List
-  `summary`) + `ordered` + Mitglieder.
-- **Admin-Rolle** ist via `GET /api/v1/users/me` (Feld `roles`) **vorab** lesbar → echte
-  Capability-Probe statt blind auf `403` zu laufen.
-- **OPDS ist read-only** (nur `@GetMapping`): Collections/Read-Lists sind **browsebar**, aber
-  **nicht** erstell-/änderbar. → OPDS implementiert die Schreib-Naht nicht.
+    Update body: all fields **nullable** (omit = unchanged).
+  - Read lists: `GET/POST /api/v1/readlists`, `GET/PATCH/DELETE /api/v1/readlists/{id}`,
+    `GET /api/v1/readlists/{id}/books`. Create body `{ name, summary, ordered, bookIds[] }`.
+- **No type/content-type field** on collection/read list — only `name` (+ read list
+  `summary`) + `ordered` + members.
+- **Admin role** is readable beforehand via `GET /api/v1/users/me` (field `roles`) → real
+  capability probe instead of blindly running into `403`.
+- **OPDS is read-only** (only `@GetMapping`): collections/read lists are **browsable**, but
+  **not** creatable/changeable. → OPDS does not implement the write seam.
 
-## Ist-Zustand (relevante Nahtstellen)
+## Current state (relevant seams)
 
-- **Naht A** (`source-api/.../source/MediaSource.kt`): `MediaSource` (Basis),
-  `BrowsableSource` (Lesen), `SyncingSource` (Fortschritt schreiben), `ContainerSource`
-  (Container enumerieren). **Kein** Collection-Schreibpfad.
-- **Schreib-Muster (Vorbild):** Lesefortschritt — `SyncingSource.pushProgress` +
-  lokales `ReadProgressEntity(dirty)` → Push wenn online. Genau dieses Offline-first-Muster
-  übernehmen wir.
-- **Multi-Source verdrahtet:** `ActiveSource.get(sourceId)`/`all()`; jede Entität trägt
-  `sourceId`; `SourceManager` Registry. `KomgaSource` implementiert
+- **Seam A** (`source-api/.../source/MediaSource.kt`): `MediaSource` (base),
+  `BrowsableSource` (reading), `SyncingSource` (write progress), `ContainerSource`
+  (enumerate containers). **No** collection write path.
+- **Write pattern (model):** reading progress — `SyncingSource.pushProgress` +
+  local `ReadProgressEntity(dirty)` → push when online. We adopt exactly this offline-first pattern.
+- **Multi-source wired:** `ActiveSource.get(sourceId)`/`all()`; every entity carries
+  `sourceId`; `SourceManager` registry. `KomgaSource` implements
   `BrowsableSource, SyncingSource, ContainerSource`.
-- **Shelf** (`domain/model/Shelf.kt`, `data` Room, UI „Gruppen") = lokale Gruppierung ganzer
-  Container + `defaultContentType`. **Bleibt unangetastet** — Collections sind separat.
-- **Series.remoteId / Book.remoteId** + `sourceId` sind die stabilen Mitglieder-Schlüssel.
+- **Shelf** (`domain/model/Shelf.kt`, `data` Room, UI "groups") = local grouping of whole
+  containers + `defaultContentType`. **Stays untouched** — collections are separate.
+- **Series.remoteId / Book.remoteId** + `sourceId` are the stable member keys.
 
-## Architektur
+## Architecture
 
-### 1 — Domänen-Modell (`domain/model/UserCollection.kt`)
+### 1 — Domain model (`domain/model/UserCollection.kt`)
 
 ```kotlin
 enum class CollectionKind { SERIES, BOOK }
 
-/** Kanonische, quellen-übergreifende Vereinigung. Identität über Quellen hinweg = [name]. */
+/** Canonical, cross-source union. Identity across sources = [name]. */
 data class UserCollection(
-    val id: Long,                          // lokal, autogen
+    val id: Long,                          // local, autogen
     val name: String,
     val kind: CollectionKind,
-    val members: List<CollectionMember>,   // geordnet (App hält die kanonische Ordnung)
+    val members: List<CollectionMember>,   // ordered (app holds the canonical order)
 )
 
 data class CollectionMember(
     val sourceId: Long,
-    val remoteId: String,                  // Series- bzw. Book-remoteId der Quelle
-    val title: String,                     // denormalisiert → offline anzeigbar
+    val remoteId: String,                  // series or book remoteId of the source
+    val title: String,                     // denormalized → displayable offline
 )
 ```
 
-Kein Typ-Feld. Die App-Liste ist die kanonische Vereinigung über alle Quellen.
+No type field. The app list is the canonical union across all sources.
 
-### 2 — Naht A: optionales Capability-Interface (`source-api`)
+### 2 — Seam A: optional capability interface (`source-api`)
 
-Additiv, analog `ContainerSource` — Quellen implementieren nur, was sie können. **Keine**
-quellenspezifischen Annahmen ins Interface (Plugin-Bereitschaft):
+Additive, analogous to `ContainerSource` — sources implement only what they can. **No**
+source-specific assumptions in the interface (plugin readiness):
 
 ```kotlin
-/** Eine vom Server gehaltene Collection/Read-List (eine Quelle). */
+/** A server-held collection/read list (one source). */
 data class RemoteCollection(
     val remoteId: String,
     val name: String,
-    val memberRemoteIds: List<String>,     // geordnet
+    val memberRemoteIds: List<String>,     // ordered
 )
 
 interface CollectionSyncSource : MediaSource {
-    suspend fun canWriteCollections(): Boolean                 // Komga: Rolle ADMIN?
+    suspend fun canWriteCollections(): Boolean                 // Komga: ADMIN role?
     suspend fun listCollections(kind: CollectionKind): List<RemoteCollection>
     suspend fun createCollection(kind: CollectionKind, name: String, memberRemoteIds: List<String>): RemoteCollection
     suspend fun updateCollection(kind: CollectionKind, remoteId: String, name: String, memberRemoteIds: List<String>)
@@ -119,108 +118,107 @@ interface CollectionSyncSource : MediaSource {
 }
 ```
 
-- `memberRemoteIds` immer als **Voll-Liste** (deckt Komgas Replace-Semantik 1:1).
-- `kind` wählt im Impl die Endpunkt-Familie (collections vs readlists).
-- **Komga** implementiert es (Admin → schreibbar; Nicht-Admin → `canWriteCollections()=false`).
-- **OPDS** implementiert es **nicht** → `ActiveSource.get(id) as? CollectionSyncSource == null`
-  → diese Mitglieder bleiben lokal.
+- `memberRemoteIds` always as a **full list** (maps 1:1 to Komga's replace semantics).
+- `kind` selects the endpoint family in the impl (collections vs readlists).
+- **Komga** implements it (admin → writable; non-admin → `canWriteCollections()=false`).
+- **OPDS** does **not** implement it → `ActiveSource.get(id) as? CollectionSyncSource == null`
+  → these members stay local.
 
-### 3 — Sync-Engine: Fan-out + Merge (`app`/`data`, imperative Shell)
+### 3 — Sync engine: fan-out + merge (`app`/`data`, imperative shell)
 
-`CollectionSyncManager` — der Kern. Hält **keine** HTTP-Details (die liegen im Quellen-Impl),
-nur die quellen-agnostische Orchestrierung über `ActiveSource`.
+`CollectionSyncManager` — the core. Holds **no** HTTP details (those live in the source impl),
+only the source-agnostic orchestration via `ActiveSource`.
 
-**Push** (eine App-Collection → N Server):
-1. Mitglieder nach `sourceId` gruppieren.
-2. Pro `sourceId`: `active.get(sourceId) as? CollectionSyncSource`.
-   - `null` oder `!canWriteCollections()` → Link-Status `UNSUPPORTED`/`FORBIDDEN`, Subset
-     bleibt lokal.
-   - sonst: existiert ein gespeicherter `remoteCollectionId`? → `updateCollection(...)`;
-     sonst **Namens-Adoption** (s. u.) → ggf. `createCollection(...)`. Subset in kanonischer
-     Reihenfolge pushen, `remoteCollectionId` + Status `SYNCED` speichern, `dirty` löschen.
+**Push** (one app collection → N servers):
+1. Group members by `sourceId`.
+2. Per `sourceId`: `active.get(sourceId) as? CollectionSyncSource`.
+   - `null` or `!canWriteCollections()` → link status `UNSUPPORTED`/`FORBIDDEN`, subset
+     stays local.
+   - otherwise: is there a stored `remoteCollectionId`? → `updateCollection(...)`;
+     otherwise **name adoption** (see below) → possibly `createCollection(...)`. Push the subset in
+     canonical order, store `remoteCollectionId` + status `SYNCED`, clear `dirty`.
 
-**Pull/Refresh** (N Server → kanonische App-Liste):
-1. Pro sync-fähiger Quelle die Server-Collection laden (per `remoteCollectionId`, sonst Name).
-2. Deren `memberRemoteIds` zu `CollectionMember(sourceId, remoteId, title)` mappen.
-3. **Merge:** Subsets aus N Quellen + lokale (nicht-sync-fähige) Mitglieder zur kanonischen
-   Liste vereinen. Reihenfolge: App-Ordnung ist Wahrheit; neue Server-Mitglieder hinten
-   angehängt.
+**Pull/refresh** (N servers → canonical app list):
+1. Per sync-capable source, load the server collections (by `remoteCollectionId`, otherwise by name).
+2. Map their `memberRemoteIds` to `CollectionMember(sourceId, remoteId, title)`.
+3. **Merge:** unite subsets from N sources + local (non-sync-capable) members into the canonical
+   list. Order: app order is truth; new server members appended at the end.
 
-**Pure, TDD-bare Funktionen** (in `domain`, keine I/O):
+**Pure, test-driven-able functions** (in `domain`, no I/O):
 - `groupBySource(members) : Map<Long, List<CollectionMember>>`
 - `mergeSubsets(canonical, perSourceRemote) : List<CollectionMember>`
 - `deriveStatus(link, online, canWrite) : SyncStatus`
 
-### 4 — Persistenz + Offline-first (`data`, Room)
+### 4 — Persistence + offline-first (`data`, Room)
 
-Neue Tabellen (mit Migration; Recreate-Table-Muster beachten — siehe
+New tables (with migration; mind the recreate-table pattern — see
 [[room-migration-destructive-pitfall]]):
 
 - `collections(id, name, kind)`
 - `collection_members(collectionId, sourceId, remoteId, title, position)` —
-  FK→collections, Index auf collectionId.
+  FK→collections, index on collectionId.
 - `collection_sync_links(collectionId, sourceId, remoteCollectionId?, status, dirty, updatedAt)`
-  — Status `SYNCED · DIRTY · LOCAL_ONLY · UNSUPPORTED · FORBIDDEN`.
+  — status `SYNCED · DIRTY · LOCAL_ONLY · UNSUPPORTED · FORBIDDEN`.
 
-`CollectionRepository` (domain-Interface, Room-Impl in `data`): beobachten, anlegen,
-umbenennen, Mitglied hinzufügen/entfernen/umsortieren, löschen — markiert betroffene
-Source-Links `dirty`. Push opportunistisch (online + erlaubt), wie der Fortschritt-Sync.
+`CollectionRepository` (domain interface, Room impl in `data`): observe, create,
+rename, add/remove/reorder member, delete — marks affected
+source links `dirty`. Push opportunistically (online + allowed), like the progress sync.
 
-### 5 — UI (eigene Fläche, teilt Bausteine)
+### 5 — UI (own surface, shares building blocks)
 
-- **Collections-Übersicht** (eigener Screen): erreichbar als eigener Einstieg in der
-  „Gruppen"-Region (Default: zweiter Tab/Umschalter neben den Shelf-Gruppen, „eigene Fläche").
-  Tiles mit **Sync-Badge**. Badge-Tap → `EinkInfoDialog`
-  (read-only, nur X): erklärt z. B. „Die hinterlegte OPDS-Quelle unterstützt keinen Sync →
-  nur lokal, kein Abgleich zwischen Geräten." Bei gemischtem Status: pro Quelle eine Zeile.
-- **Anlegen:** `EinkModal` — Name + `kind` (Serien/Bücher) wählen.
-- **Hinzufügen:** Aktion „Zu Collection hinzufügen" aus `SeriesDetailScreen` (für SERIES) und
-  aus der Buch-/Kapitel-Liste (für BOOK) → Auswahl-Sheet bestehender Collections + „neu".
-- **Detail:** geordnete Mitglieder-Liste (umsortieren, entfernen), Sync-Status sichtbar,
-  „jetzt syncen"-Aktion. E-Ink-Designsprache, Animation über `LocalDisplayBehavior` gegatet.
+- **Collections overview** (own screen): reachable as its own entry in the
+  "groups" region (default: second tab/toggle next to the shelf groups, "own surface").
+  Tiles with **sync badge**. Badge tap → `EinkInfoDialog`
+  (read-only, only X): explains e.g. "The backing OPDS source does not support sync →
+  local only, no cross-device alignment." With mixed status: one row per source.
+- **Create:** `EinkModal` — name + `kind` (series/books) choice.
+- **Add:** action "Add to collection" from `SeriesDetailScreen` (for SERIES) and
+  from the book/chapter list (for BOOK) → selection sheet of existing collections + "new".
+- **Detail:** ordered member list (reorder, remove), sync status visible,
+  "sync now" action. E-Ink design language, animation gated via `LocalDisplayBehavior`.
 
-### 6 — Komga-Mapping (`source-komga`)
+### 6 — Komga mapping (`source-komga`)
 
-`KomgaApi` um collections/readlists-Endpunkte + `GET /users/me` erweitern. `KomgaSource`
-implementiert zusätzlich `CollectionSyncSource`:
-- `canWriteCollections()` → `me.roles.contains("ADMIN")` (gecacht pro Sitzung).
-- `SERIES` → collections-Endpunkte, `BOOK` → readlists-Endpunkte (ein `when(kind)`).
-- `403` aus Schreib-Calls defensiv → als `FORBIDDEN` an die Engine, nie Crash.
-- Mapping in `KomgaMapper` (DTO↔`RemoteCollection`), Mapper-Unit-Tests gesetzt **und** leer.
+Extend `KomgaApi` with the collections/readlists endpoints + `GET /users/me`. `KomgaSource`
+additionally implements `CollectionSyncSource`:
+- `canWriteCollections()` → `me.roles.contains("ADMIN")` (cached per session).
+- `SERIES` → collections endpoints, `BOOK` → readlists endpoints (one `when(kind)`).
+- `403` from write calls defensively → as `FORBIDDEN` to the engine, never crash.
+- Mapping in `KomgaMapper` (DTO↔`RemoteCollection`), mapper unit tests set **and** empty.
 
-### 7 — Kanten-Entscheidungen (festgelegt)
+### 7 — Edge decisions (fixed)
 
-- **Namens-Kollision am Server:** Existiert beim ersten Push schon eine Server-Collection
-  gleichen Namens → **adoptieren** (per Name verlinken + mergen), **nicht** blind neu anlegen
-  (admin-global → sonst Dubletten). `remoteCollectionId` der adoptierten merken.
-- **Löschen einer App-Collection:** fragt per Bestätigungs-`EinkModal`, ob die Server-
-  Collections in den betroffenen Quellen **mitgelöscht** werden. **Default: ja, mit
-  Bestätigung** (so genehmigt). Abbruch/Nein → nur lokal entkoppeln, Server-Objekte bleiben.
-- **Einzelnes Werk entfernen:** Subset der betroffenen Quelle neu pushen (Replace).
-- **Reihenfolge:** App hält die kanonische Ordnung; pro Quelle wird das geordnete Subset mit
-  `ordered=true` gepusht.
+- **Name collision on the server:** if a server collection with the same name already exists on the first push →
+  **adopt** (link + merge by name), **do not** blindly create a new one
+  (admin-global → otherwise duplicates). Remember the `remoteCollectionId` of the adopted one.
+- **Deleting an app collection:** asks via confirmation `EinkModal` whether the server
+  collections in the affected sources should be **deleted too**. **Default: yes, with
+  confirmation** (approved as such). Cancel/No → only detach locally, server objects remain.
+- **Removing a single work:** re-push the subset of the affected source (replace).
+- **Order:** the app holds the canonical order; per source the ordered subset is pushed with
+  `ordered=true`.
 
 ## Tests
 
-- **Pure (TDD zuerst):** `mergeSubsets`, `groupBySource`, `deriveStatus` — gesetzt **und**
-  leer/Konflikt-Fälle (Werk in zwei Quellen, nicht-sync-fähige Quelle, Reorder).
-- **Vertrag (MockWebServer):** Komga `CollectionSyncSource` — create/update/delete für
-  SERIES (collections) **und** BOOK (readlists); `canWriteCollections()` Admin/Nicht-Admin;
-  `403`-Pfad → `FORBIDDEN` ohne Crash.
-- **Migration:** Room-Upgrade-Test auf echter DB-Instanz (kein inMemory-Falsch-Grün), siehe
+- **Pure (test-driven first):** `mergeSubsets`, `groupBySource`, `deriveStatus` — set **and**
+  empty/conflict cases (work in two sources, non-sync-capable source, reorder).
+- **Contract (MockWebServer):** Komga `CollectionSyncSource` — create/update/delete for
+  SERIES (collections) **and** BOOK (readlists); `canWriteCollections()` admin/non-admin;
+  `403` path → `FORBIDDEN` without crash.
+- **Migration:** Room upgrade test on a real DB instance (no inMemory false-green), see
   [[room-migration-destructive-pitfall]].
-- **E2E:** gegen lokale Test-Komga (Admin-Key) — Collection (SERIES) anlegen, Werk rein,
-  am Server via `GET /api/v1/collections` verifizieren; dann BOOK/Read-List analog.
+- **E2E:** against local test Komga (admin key) — create a collection (SERIES), add a work,
+  verify on the server via `GET /api/v1/collections`; then BOOK/read list analogously.
 
-## Nicht-Ziele (YAGNI)
+## Non-goals (YAGNI)
 
-- Kein Collection-**Typ**/ContentType (bewusst verworfen — Konflikt + Invariante #4).
-- Kein Smart-/Auto-Sync von externen Anbietern (Kavita-Plus-Stil).
-- Keine Änderung am bestehenden Shelf/„Gruppen"-Konzept.
-- Kavita-Impl noch nicht (aber Interface bleibt quellen-agnostisch dafür offen).
+- No collection **type**/contentType (deliberately rejected — conflict + invariant #4).
+- No smart-/auto-sync from external providers (Kavita-Plus style).
+- No change to the existing shelf/"groups" concept.
+- Kavita impl not yet (but the interface stays source-agnostic and open for it).
 
-## Bezug
+## References
 
-Setzt `architecture-seams.md` (Naht A) + `source-agnostic-integration.md` (Integrationsseite)
-voraus, erweitert sie um den **Schreib**-Pfad. Folgt `source-extensibility.md` (Kochrezept A:
-Interface erweitern, jede Quelle füllt was sie kann). Gehört zu [[project-komga-eink-reader]].
+Assumes `architecture-seams.md` (seam A) + `source-agnostic-integration.md` (integration side)
+and extends them with the **write** path. Follows `source-extensibility.md` (recipe A:
+extend interface, each source fills what it can). Belongs to [[project-komga-eink-reader]].

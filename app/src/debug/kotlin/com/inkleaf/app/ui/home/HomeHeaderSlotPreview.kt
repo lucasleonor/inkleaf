@@ -13,9 +13,9 @@ import com.inkleaf.ui.slots.HomeHeaderSearch
 import com.inkleaf.ui.slots.HomeHeaderState
 
 /**
- * Swap-Beweis: ein alternatives Home-Header-Layout (Status oben, Aktionen darunter, Menü-Overlay),
- * das dieselbe [HomeHeaderState]-Surface anders anordnet — ohne Tab-Logik anzufassen. Belegt, dass
- * ein UI-Pack den ganzen Header ersetzen kann. NUR Debug/Preview, keine Nutzer-Einstellung.
+ * Swap proof: an alternative home header layout (status on top, actions below, menu overlay)
+ * that arranges the same [HomeHeaderState] surface differently — without touching tab logic.
+ * Demonstrates that a UI pack can replace the whole header. ONLY debug/preview, not a user setting.
  */
 @Composable
 fun AlternativeHomeHeader(state: HomeHeaderState) {
@@ -34,7 +34,7 @@ private fun AlternativeHomeHeaderPreview() {
     AlternativeHomeHeader(
         HomeHeaderState(
             status = {},
-            search = HomeHeaderSearch("", {}, {}, "Suche", "", null, null, null),
+            search = HomeHeaderSearch("", {}, {}, "Search", "", null, null, null),
             filter = null,
             menu = {},
             actions = {},

@@ -8,13 +8,13 @@ class ColorFilterMatrixTest {
 
     private val tol = 1e-4f
 
-    /** Float-toleranter Vergleich als Ersatz für assertEquals mit Delta-Parameter. */
+    /** Float-tolerant comparison as a replacement for assertEquals with a delta parameter. */
     private fun assertNear(expected: Float, actual: Float, msg: String? = null) {
         assertTrue(abs(expected - actual) <= tol, "${msg ?: ""} expected=$expected actual=$actual delta=${abs(expected - actual)}")
     }
 
     @Test
-    fun `neutrale Werte ergeben die Identitätsmatrix`() {
+    fun `neutral values yield the identity matrix`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 1f, brightness = 0f)
         val expected = floatArrayOf(
             1f, 0f, 0f, 0f, 0f,
@@ -26,7 +26,7 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Sättigung 0 mappt jeden Kanal auf die Rec709-Luminanz`() {
+    fun `saturation 0 maps every channel to the Rec709 luma`() {
         val m = buildColorMatrix(saturation = 0f, contrast = 1f, brightness = 0f)
         listOf(0, 5, 10).forEach { row ->
             assertNear(0.213f, m[row + 0])
@@ -36,7 +36,7 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Kontrast 0_5 halbiert die Diagonale und versetzt um den Pivot`() {
+    fun `contrast 0_5 halves the diagonal and offsets by the pivot`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 0.5f, brightness = 0f)
         // Diagonale: R, G, B je 0.5
         assertNear(0.5f, m[0])   // R-Skalierung
@@ -49,7 +49,7 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Helligkeit addiert einen linearen Offset`() {
+    fun `brightness adds a linear offset`() {
         val m = buildColorMatrix(saturation = 1f, contrast = 1f, brightness = 0.5f)
         assertNear(0.5f * 255f, m[4])
         assertNear(0.5f * 255f, m[9])
@@ -57,7 +57,7 @@ class ColorFilterMatrixTest {
     }
 
     @Test
-    fun `Alpha-Zeile bleibt unverändert`() {
+    fun `alpha row stays unchanged`() {
         val m = buildColorMatrix(saturation = 1.4f, contrast = 1.2f, brightness = 0.1f)
         assertNear(0f, m[15]); assertNear(0f, m[16])
         assertNear(0f, m[17]); assertNear(1f, m[18]); assertNear(0f, m[19])

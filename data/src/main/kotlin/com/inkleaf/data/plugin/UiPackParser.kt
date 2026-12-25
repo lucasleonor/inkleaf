@@ -8,21 +8,21 @@ import com.inkleaf.plugin.PluginAbi
 import org.json.JSONObject
 
 /**
- * Parst das `ui_pack.json`-Asset eines UI-Pack-Plugins (data-only Kategorie UI_PACK) in [UiPackSpec].
- * Rein — kein Android/I/O; das JSON kommt vom Host als String. Analog [parseLanguageSpec]/
- * [parseReaderPresetSpecs] (`org.json`); `data` braucht **keinen** neuen Modul-Dep (nur `domain` +
- * `org.json` + `plugin-api` für das ABI-Gate).
+ * Parses the `ui_pack.json` asset of a UI pack plugin (data-only category UI_PACK) into [UiPackSpec].
+ * Pure — no Android/I/O; the JSON comes from the host as a string. Analog [parseLanguageSpec]/
+ * [parseReaderPresetSpecs] (`org.json`); `data` needs **no** new module dep (only `domain` +
+ * `org.json` + `plugin-api` for the ABI gate).
  *
- * - `null`, wenn das JSON kaputt ist (kein Top-Level-Objekt) **oder** die ABI-Version außerhalb der
- *   unterstützten Spanne ([PluginAbi.MIN_SUPPORTED]..[PluginAbi.VERSION]) liegt.
- * - Fehlt `abiVersion` im JSON, erbt es die im Manifest deklarierte [manifestAbi].
- * - Alle drei Sektionen (shell/icons/theme) sind optional und tolerant: fehlend → null/leer. Der
- *   Aufrufer filtert wirkungslose Packs über [UiPackSpec.hasAnyOverride].
- * - Ungültige Einträge in der Icon-Remap-Map (Nicht-String-Werte) werden übersprungen; die Gültigkeit
- *   der IconKey-Namen prüft erst der app-seitige Konverter (`UiPackSpec.toIconPack`).
+ * - `null` when the JSON is broken (no top-level object) **or** the ABI version lies outside the
+ *   supported range ([PluginAbi.MIN_SUPPORTED]..[PluginAbi.VERSION]).
+ * - If `abiVersion` is missing in the JSON, it inherits [manifestAbi] declared in the manifest.
+ * - All three sections (shell/icons/theme) are optional and tolerant: missing → null/empty. The
+ *   caller filters out ineffective packs via [UiPackSpec.hasAnyOverride].
+ * - Invalid entries in the icon remap map (non-string values) are skipped; the validity
+ *   of the IconKey names is only checked by the app-side converter (`UiPackSpec.toIconPack`).
  * - Schema `theme`: `cornerRadius` (Int dp), `elevation` (Bool), `typography` {headlineWeight/titleWeight/
- *   headlineTrackingEm}, `light`/`dark` je mit den 8 Rollen background/surface/navDock/accent/onAccent/
- *   onBackground/onSurfaceVariant/outline (alle `#RRGGBB`, alle optional). Vollständige Referenz: `docs/ui-packs/README.md`.
+ *   headlineTrackingEm}, `light`/`dark` each with the 8 roles background/surface/navDock/accent/onAccent/
+ *   onBackground/onSurfaceVariant/outline (all `#RRGGBB`, all optional). Full reference: `docs/ui-packs/README.md`.
  */
 fun parseUiPackSpec(
     json: String,
@@ -47,8 +47,8 @@ fun parseUiPackSpec(
 
     val theme = obj.optJSONObject("theme")
     val accentHex = theme?.optString("accent")?.takeIf { it.isNotBlank() }
-    // optInt(key) gäbe bei einem nicht-parsebaren String (z. B. "vier") still 0 zurück → falscher
-    // Eckradius ohne Nutzerabsicht. Sentinel-Default trennt „fehlt/unparsebar" sauber von einer echten 0.
+    // optInt(key) would silently return 0 for an unparseable string (e.g. "four") → wrong
+    // corner radius without user intent. The sentinel default cleanly separates "missing/unparseable" from a real 0.
     val cornerRadiusDp = theme?.optInt("cornerRadius", Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }
 
     val themeSpec = theme?.let { t ->
@@ -73,8 +73,8 @@ fun parseUiPackSpec(
                 TypoSpec(
                     headlineWeight = p.optInt("headlineWeight", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
                     titleWeight = p.optInt("titleWeight", Int.MIN_VALUE).takeIf { it != Int.MIN_VALUE },
-                    // .isFinite() verwirft NaN/Infinity aus einem unparsebaren Wert (org.json gibt dann NaN) —
-                    // konsistent mit dem Sentinel-Schutz oben, kein NaN-Tracking ins Rendering.
+                    // .isFinite() discards NaN/Infinity from an unparseable value (org.json then returns NaN) —
+                    // consistent with the sentinel guard above, no NaN tracking into rendering.
                     headlineTrackingEm = if (p.has("headlineTrackingEm")) p.optDouble("headlineTrackingEm").toFloat().takeIf { it.isFinite() } else null,
                 )
             }

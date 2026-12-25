@@ -21,20 +21,21 @@ import com.inkleaf.ui.slots.UiSlotPack
 import com.inkleaf.ui.slots.header
 
 /**
- * **Beweis der Slot-Naht — kein Kern-Umbau nötig.** Ein zweites [UiSlotPack] mit einem alternativen
- * Header (zentrierter Titel statt links) wird allein über `KomgaReaderTheme(slotPack = …)` aktiv —
- * der Consumer ([com.inkleaf.app.ui.components.SubPageScaffold] u. a.) ruft unverändert
- * `LocalResolvedSlots.current.header(...)` (Kompat-Pfad) und rendert plötzlich den anderen Header.
+ * **Proof of the slot seam — no core refactor needed.** A second [UiSlotPack] with an alternative
+ * header (centered title instead of left-aligned) is activated solely via
+ * `KomgaReaderTheme(slotPack = …)` — the consumer ([com.inkleaf.app.ui.components.SubPageScaffold]
+ * etc.) keeps calling `LocalResolvedSlots.current.header(...)` (compat path) unchanged and suddenly
+ * renders the other header.
  *
- * Bewusst nur ein **Debug/Preview-Pfad**, **keine** Nutzer-Einstellung — der Pack-Lader/-Wähler ist
- * Soll (Skins-Plan P2/P3). Die E-Ink-Invarianten bleiben **host-erzwungen**: dieser alternative Slot
- * liefert nur Struktur (Zentrierung), nicht Bewegung/Akzent — die liegen weiter an den Host-Locals.
+ * Deliberately only a **debug/preview path**, **not** a user setting — the pack loader/chooser is
+ * target state (skins plan P2/P3). The E-Ink invariants remain **host-enforced**: this alternative
+ * slot only supplies structure (centering), not motion/accent — those stay with the host locals.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 private val CenteredHeaderPack = UiSlotPack(
-    // Zentrierter Titel als Alternativ-Struktur (Swap-Beweis). Verhaltensgleich zum Default-Pack:
-    // onBack, actions und die optionale Suche werden vollständig übernommen — nur das Titel-Alignment
-    // ändert sich. Bewegung/Akzent bleiben host-erzwungen (LocalDisplayBehavior/LocalEinkMode).
+    // Centered title as the alternative structure (swap proof). Behavior-identical to the default
+    // pack: onBack, actions and the optional search are fully adopted — only the title alignment
+    // changes. Motion/accent remain host-enforced (LocalDisplayBehavior/LocalEinkMode).
     header = { state ->
         TopAppBar(
             title = { Text(state.title, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
@@ -59,32 +60,33 @@ private val CenteredHeaderPack = UiSlotPack(
 private fun HeaderSlotDemo(slotPack: UiSlotPack) {
     KomgaReaderTheme(slotPack = slotPack) {
         Scaffold(
-            topBar = { LocalResolvedSlots.current.header("Serien-Detail", {}) {} },
+            topBar = { LocalResolvedSlots.current.header("Series detail", {}) {} },
         ) { padding ->
-            Text("Body bleibt unverändert.", modifier = Modifier.padding(padding).fillMaxWidth())
+            Text("Body stays unchanged.", modifier = Modifier.padding(padding).fillMaxWidth())
         }
     }
 }
 
-/** Default-Pack: Header linksbündig (heutiges Verhalten), suchlos. */
-@Preview(name = "Header-Slot · Default (linksbündig)", widthDp = 411, heightDp = 200)
+/** Default pack: header left-aligned (current behavior), searchless. */
+@Preview(name = "Header slot · Default (left-aligned)", widthDp = 411, heightDp = 200)
 @Composable
 private fun HeaderSlotDefaultPreview() {
     HeaderSlotDemo(slotPack = UiSlotPack())
 }
 
-/** Alternatives Pack: Header zentriert — gleiche Call-Site, nur das Pack getauscht. */
-@Preview(name = "Header-Slot · Alternativ (zentriert)", widthDp = 411, heightDp = 200)
+/** Alternative pack: header centered — same call site, only the pack swapped. */
+@Preview(name = "Header slot · Alternative (centered)", widthDp = 411, heightDp = 200)
 @Composable
 private fun HeaderSlotCenteredPreview() {
     HeaderSlotDemo(slotPack = CenteredHeaderPack)
 }
 
 /**
- * Such-Zustand des Default-Headers ([HeaderSearch] mit `active = true`): das Suchfeld tritt an die
- * Stelle des Titels (Back links). Beweist die optionale Such-Capability der header-Region.
+ * Search state of the default header ([HeaderSearch] with `active = true`): the search field
+ * takes the title's place (back on the left). Proves the optional search capability of the header
+ * region.
  */
-@Preview(name = "Header-Slot · Default (Suche aktiv)", widthDp = 411, heightDp = 200)
+@Preview(name = "Header slot · Default (search active)", widthDp = 411, heightDp = 200)
 @Composable
 private fun HeaderSlotSearchPreview() {
     KomgaReaderTheme {
@@ -92,7 +94,7 @@ private fun HeaderSlotSearchPreview() {
             topBar = {
                 LocalResolvedSlots.current.headerSlot(
                     HeaderState(
-                        title = "Sammlung",
+                        title = "Collection",
                         onBack = {},
                         search = HeaderSearch(
                             active = true,
@@ -100,13 +102,13 @@ private fun HeaderSlotSearchPreview() {
                             onQueryChange = {},
                             onOpen = {},
                             onClose = {},
-                            placeholder = "In Sammlung suchen",
+                            placeholder = "Search in collection",
                         ),
                     ),
                 )
             },
         ) { padding ->
-            Text("Body bleibt unverändert.", modifier = Modifier.padding(padding).fillMaxWidth())
+            Text("Body stays unchanged.", modifier = Modifier.padding(padding).fillMaxWidth())
         }
     }
 }

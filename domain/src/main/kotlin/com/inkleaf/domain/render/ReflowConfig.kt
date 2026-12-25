@@ -1,24 +1,24 @@
 package com.inkleaf.domain.render
 
-/** Textausrichtung im Reflow-Layout. */
+/** Text alignment in the reflow layout. */
 enum class TextAlign { LEFT, JUSTIFY }
 
-/** Silbentrennung: aus oder für eine konkrete Sprache (BCP-47, z.B. "de"). */
+/** Hyphenation: off or for a concrete language (BCP-47, e.g. "de"). */
 sealed interface Hyphenation {
     data object Off : Hyphenation
     data class Language(val lang: String) : Hyphenation
 }
 
-/** Seitenränder in Pixeln. */
+/** Page margins in pixels. */
 data class Margins(val top: Int, val bottom: Int, val left: Int, val right: Int) {
-    // 25 statt 24: crengine-ng (propsUpdateDefaults/limitValueList) erlaubt nur gelistete
-    // px-Werte und setzt nicht gelistete still auf 8 zurück. 25 ist gelistet, 24 nicht.
+    // 25 instead of 24: crengine-ng (propsUpdateDefaults/limitValueList) only allows listed
+    // px values and silently resets unlisted ones to 8. 25 is listed, 24 is not.
     companion object { val NORMAL = Margins(25, 25, 25, 25) }
 }
 
 /**
- * Typografie-Einstellungen für das Re-Layout eines reflowbaren Dokuments.
- * Engine-neutral: die jeweilige Engine setzt sie in ihr eigenes Layout um.
+ * Typography settings for re-laying out a reflowable document.
+ * Engine-neutral: each engine applies them in its own layout.
  */
 data class ReflowConfig(
     val fontSizeEm: Float = 1.0f,
@@ -27,7 +27,7 @@ data class ReflowConfig(
     val fontFamily: String = "Literata",
     val textAlign: TextAlign = TextAlign.JUSTIFY,
     val hyphenation: Hyphenation = Hyphenation.Off,
-    /** Grundstärke der Schrift (crengine `font.face.base.weight`): 400 = normal, höher = dicker. */
+    /** Base font weight (crengine `font.face.base.weight`): 400 = normal, higher = bolder. */
     val fontWeight: Int = 400,
 ) {
     companion object { val DEFAULT = ReflowConfig() }

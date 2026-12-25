@@ -1,33 +1,33 @@
-# Deklaratives ui_pack.json-Theme (Phase 2 / 2a) — Implementation Plan
+# Declarative ui_pack.json theme (Phase 2 / 2a) — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Die `theme`-Sektion eines externen `ui_pack.json` auf einen **vollen, host-gerenderten Look** (Farb-Rollen hell+dunkel, Radius, Elevation, Typo) erweitern, sodass ein externes data-only APK denselben Look wie der In-Tree-`AuroraPack` liefert — rein deklarativ, E-Ink-host-gegated.
+**Goal:** Extend the `theme` section of an external `ui_pack.json` to a **full, host-rendered look** (color roles light+dark, radius, elevation, typo), so that an external data-only APK delivers the same look as the in-tree `AuroraPack` — purely declarative, E-Ink host-gated.
 
-**Architecture:** Reine Daten in `domain` (`ThemeSpec`), tolerantes Parsen in `data` (`parseUiPackSpec`), Übersetzung in einen Runtime-`UiPack` nur in `:app` (`toUiPackOrNull`), Host (`KomgaReaderTheme`) ersetzt den geräteklassen-Pack durch den externen — nur wenn `DisplayBehavior.allowsAccentColor`. Alte flache `accent`/`cornerRadius`-Packs bleiben über den bestehenden `tokenOverride`-Pfad gültig.
+**Architecture:** Pure data in `domain` (`ThemeSpec`), tolerant parsing in `data` (`parseUiPackSpec`), translation into a runtime `UiPack` only in `:app` (`toUiPackOrNull`), host (`KomgaReaderTheme`) replaces the device-class pack with the external one — only when `DisplayBehavior.allowsAccentColor`. Old flat `accent`/`cornerRadius` packs stay valid via the existing `tokenOverride` path.
 
-**Tech Stack:** Kotlin, Compose Material 3, org.json (data), JUnit5, Android-Emulator.
+**Tech Stack:** Kotlin, Compose Material 3, org.json (data), JUnit5, Android emulator.
 
-**Referenz-Spec:** `docs/superpowers/specs/2026-06-12-ui-pack-declarative-theme-phase2-design.md` (verbindlich). Baut auf dem gemergten Phase-1-`AuroraPack` (der Referenz-Look, §2 dort).
+**Reference spec:** `docs/superpowers/specs/2026-06-12-ui-pack-declarative-theme-phase2-design.md` (binding). Builds on the merged Phase-1 `AuroraPack` (the reference look, §2 there).
 
 ---
 
 ## File Structure
 
-**Neu:**
-- `domain/src/main/kotlin/com/komgareader/domain/model/ThemeSpec.kt` — reine Theme-Daten (`ThemeSpec`/`ColorRolesSpec`/`TypoSpec`).
-- `data/src/test/.../plugin/UiPackParserThemeTest.kt` — neue Parser-Tests (oder Ergänzung der bestehenden Datei).
-- `app/src/main/kotlin/com/komgareader/app/ui/pack/UiPackTheme.kt` — `UiPackSpec.toUiPackOrNull()` + Helfer (Runtime-`UiPack`-Bau).
-- `app/src/test/.../ui/pack/UiPackThemeTest.kt` — Konverter-Tests.
-- `docs/ui-packs/README.md` — Schema-Referenz + Aurora-Beispiel + Walkthrough.
-- `plugin/komga-ui-pack-aurora/` — externes data-only Aurora-APK (Template: `plugin/komga-ui-pack-sample/`).
+**New:**
+- `domain/src/main/kotlin/com/komgareader/domain/model/ThemeSpec.kt` — pure theme data (`ThemeSpec`/`ColorRolesSpec`/`TypoSpec`).
+- `data/src/test/.../plugin/UiPackParserThemeTest.kt` — new parser tests (or extend the existing file).
+- `app/src/main/kotlin/com/komgareader/app/ui/pack/UiPackTheme.kt` — `UiPackSpec.toUiPackOrNull()` + helpers (runtime `UiPack` construction).
+- `app/src/test/.../ui/pack/UiPackThemeTest.kt` — converter tests.
+- `docs/ui-packs/README.md` — schema reference + Aurora example + walkthrough.
+- `plugin/komga-ui-pack-aurora/` — external data-only Aurora APK (template: `plugin/komga-ui-pack-sample/`).
 
-**Geändert:**
+**Changed:**
 - `domain/.../model/UiPackSpec.kt` — `val theme: ThemeSpec? = null` + `hasAnyOverride`.
-- `data/.../plugin/UiPackParser.kt` — `theme.light/dark/elevation/typography` parsen.
-- `app/.../ui/theme/Theme.kt` — `KomgaReaderTheme(externalPack: UiPack? = null)` + Gate.
-- `app/.../MainActivity.kt` — `externalPack = activeUiPack?.toUiPackOrNull()` reinreichen.
-- `KomgaReaderPlugins/repo.json` (Distributions-Repo) — `ui_pack`-Eintrag Aurora.
+- `data/.../plugin/UiPackParser.kt` — parse `theme.light/dark/elevation/typography`.
+- `app/.../ui/theme/Theme.kt` — `KomgaReaderTheme(externalPack: UiPack? = null)` + gate.
+- `app/.../MainActivity.kt` — pass in `externalPack = activeUiPack?.toUiPackOrNull()`.
+- `KomgaReaderPlugins/repo.json` (distribution repo) — `ui_pack` entry Aurora.
 - `.claude/rules/architecture-seams.md` + `big-picture-and-goals.md` — docs-match-code.
 
 ---
@@ -51,12 +51,12 @@ class UiPackSpecThemeTest {
     private fun spec(theme: ThemeSpec? = null) =
         UiPackSpec(packageName = "p", displayName = "d", abiVersion = 2, theme = theme)
 
-    @Test fun `theme mit farben zaehlt als override`() =
+    @Test fun `theme with colors counts as override`() =
         assertTrue(spec(ThemeSpec(dark = ColorRolesSpec(background = "#15171C"))).hasAnyOverride)
 
-    @Test fun `leerer spec ist kein override`() = assertFalse(spec().hasAnyOverride)
+    @Test fun `empty spec is no override`() = assertFalse(spec().hasAnyOverride)
 
-    @Test fun `ThemeSpec hasColors nur bei light oder dark`() {
+    @Test fun `ThemeSpec hasColors only for light or dark`() {
         assertTrue(ThemeSpec(light = ColorRolesSpec(accent = "#3D5AFE")).hasColors)
         assertFalse(ThemeSpec(cornerRadiusDp = 16).hasColors)
     }
@@ -66,7 +66,7 @@ class UiPackSpecThemeTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.model.UiPackSpecThemeTest"`
-Expected: FAIL — `ThemeSpec`/`ColorRolesSpec` und das `theme`-Feld unbekannt.
+Expected: FAIL — `ThemeSpec`/`ColorRolesSpec` and the `theme` field unknown.
 
 - [ ] **Step 3: Implementation**
 
@@ -75,9 +75,9 @@ Expected: FAIL — `ThemeSpec`/`ColorRolesSpec` und das `theme`-Feld unbekannt.
 package com.komgareader.domain.model
 
 /**
- * Voller deklarativer Theme-Deskriptor eines externen UI-Packs (Phase 2). **Nur Primitive** (Hex-Strings,
- * Int, Boolean, Float) — keine Compose-/ui-api-Typen, damit `domain`/`data` rein bleiben. Übersetzung in
- * ColorScheme/Shapes/Typo passiert nur in `:app` (`UiPackSpec.toUiPackOrNull`). Jede Sektion optional.
+ * Full declarative theme descriptor of an external UI pack (Phase 2). **Primitives only** (hex strings,
+ * Int, Boolean, Float) — no Compose/ui-api types, so `domain`/`data` stay pure. Translation into
+ * ColorScheme/Shapes/Typo happens only in `:app` (`UiPackSpec.toUiPackOrNull`). Each section optional.
  */
 data class ThemeSpec(
     val light: ColorRolesSpec? = null,
@@ -86,12 +86,12 @@ data class ThemeSpec(
     val elevation: Boolean? = null,
     val typography: TypoSpec? = null,
 ) {
-    /** true, wenn mindestens ein Farb-Modus geliefert wird (sonst ist die theme-Farbschicht leer). */
+    /** true when at least one color mode is delivered (otherwise the theme color layer is empty). */
     val hasColors: Boolean get() = light != null || dark != null
 }
 
-/** Die acht Farb-Rollen, die ein Pack pro Modus setzen darf (genau die, die der In-Tree-AuroraPack setzt).
- *  Alle als `#RRGGBB`-Hex-Strings, alle optional (fehlend → Host-Default des Modus). `navDock` = Bottom-Nav-Fläche. */
+/** The eight color roles a pack may set per mode (exactly the ones the in-tree AuroraPack sets).
+ *  All as `#RRGGBB` hex strings, all optional (missing → host default of the mode). `navDock` = bottom-nav surface. */
 data class ColorRolesSpec(
     val background: String? = null,
     val surface: String? = null,
@@ -103,7 +103,7 @@ data class ColorRolesSpec(
     val outline: String? = null,
 )
 
-/** Typo-Tuning als Daten: Font-Gewichte (100..900) + Headline-Tracking in em. Keine Font-Dateien (YAGNI). */
+/** Typo tuning as data: font weights (100..900) + headline tracking in em. No font files (YAGNI). */
 data class TypoSpec(
     val headlineWeight: Int? = null,
     val titleWeight: Int? = null,
@@ -111,7 +111,7 @@ data class TypoSpec(
 )
 ```
 
-In `UiPackSpec.kt`: Feld + hasAnyOverride erweitern:
+In `UiPackSpec.kt`: add field + extend hasAnyOverride:
 ```kotlin
 data class UiPackSpec(
     val packageName: String,
@@ -132,23 +132,23 @@ data class UiPackSpec(
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew :domain:test --tests "com.komgareader.domain.model.UiPackSpecThemeTest"`
-Expected: PASS. Außerdem `./gradlew :domain:test` (volle Domain-Suite) grün.
+Expected: PASS. Also `./gradlew :domain:test` (full domain suite) green.
 
 - [ ] **Step 5: Commit**
 ```bash
 git add domain/src/main/kotlin/com/komgareader/domain/model/ThemeSpec.kt domain/src/main/kotlin/com/komgareader/domain/model/UiPackSpec.kt domain/src/test/kotlin/com/komgareader/domain/model/UiPackSpecThemeTest.kt
-git commit -m "feat(ui-pack): domain ThemeSpec — voller Theme-Deskriptor als Primitive"
+git commit -m "feat(ui-pack): domain ThemeSpec — full theme descriptor as primitives"
 ```
 
 ---
 
-## Task 2: data — parseUiPackSpec liest die theme-Sektion
+## Task 2: data — parseUiPackSpec reads the theme section
 
 **Files:**
 - Modify: `data/src/main/kotlin/com/komgareader/data/plugin/UiPackParser.kt`
 - Test: `data/src/test/kotlin/com/komgareader/data/plugin/UiPackParserThemeTest.kt`
 
-> READ `UiPackParser.kt` + die bestehende `UiPackParserTest.kt` zuerst, um Stil/Helfer zu matchen. Die bestehenden `accentHex`/`cornerRadiusDp`-Parses bleiben (Legacy-Packs). Neu: ein `theme`-Objekt mit `light`/`dark`/`elevation`/`typography` → `ThemeSpec` (nur gesetzt, wenn `light` oder `dark` da ist).
+> READ `UiPackParser.kt` + the existing `UiPackParserTest.kt` first, to match style/helpers. The existing `accentHex`/`cornerRadiusDp` parses stay (legacy packs). New: a `theme` object with `light`/`dark`/`elevation`/`typography` → `ThemeSpec` (only set when `light` or `dark` is present).
 
 - [ ] **Step 1: Write the failing test**
 ```kotlin
@@ -162,7 +162,7 @@ import org.junit.jupiter.api.Test
 class UiPackParserThemeTest {
     private fun parse(json: String): UiPackSpec? = parseUiPackSpec(json, "pkg", "Name", manifestAbi = 2)
 
-    @Test fun `volle theme-sektion light+dark+typo`() {
+    @Test fun `full theme-sektion light+dark+typo`() {
         val s = parse(
             """{"abiVersion":2,"theme":{"cornerRadius":16,"elevation":true,
                "typography":{"headlineWeight":700,"headlineTrackingEm":-0.02},
@@ -178,13 +178,13 @@ class UiPackParserThemeTest {
         assertEquals(-0.02f, s.theme!!.typography!!.headlineTrackingEm)
     }
 
-    @Test fun `nur dark - light bleibt null`() {
+    @Test fun `only dark - light stays null`() {
         val s = parse("""{"abiVersion":2,"theme":{"dark":{"background":"#15171C"}}}""")!!
         assertNull(s.theme!!.light)
         assertEquals("#15171C", s.theme!!.dark!!.background)
     }
 
-    @Test fun `legacy flach - theme bleibt null, accent gesetzt`() {
+    @Test fun `legacy flat - theme stays null, accent set`() {
         val s = parse("""{"abiVersion":2,"theme":{"accent":"#3D5AFE","cornerRadius":4}}""")!!
         assertNull(s.theme)
         assertEquals("#3D5AFE", s.accentHex)
@@ -196,13 +196,13 @@ class UiPackParserThemeTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.UiPackParserThemeTest"`
-Expected: FAIL — `theme` wird noch nicht geparst (`s.theme` ist null in Test 1).
+Expected: FAIL — `theme` not parsed yet (`s.theme` is null in test 1).
 
 - [ ] **Step 3: Implementation**
 
-In `parseUiPackSpec`, nach dem bestehenden `theme`-Block (der `accentHex`/`cornerRadiusDp` liest), die volle Sektion ergänzen. Helfer für Rollen + Typo, dann `ThemeSpec` nur bauen, wenn `light`/`dark` da:
+In `parseUiPackSpec`, after the existing `theme` block (which reads `accentHex`/`cornerRadiusDp`), add the full section. Helpers for roles + typo, then build `ThemeSpec` only when `light`/`dark` is present:
 ```kotlin
-// (bestehend: accentHex + cornerRadiusDp aus `theme` — bleibt für Legacy-Packs.)
+// (existing: accentHex + cornerRadiusDp from `theme` — stays for legacy packs.)
 
 val themeSpec = theme?.let { t ->
     fun roles(key: String): ColorRolesSpec? = t.optJSONObject(key)?.let { o ->
@@ -219,7 +219,7 @@ val themeSpec = theme?.let { t ->
     }
     val light = roles("light"); val dark = roles("dark")
     if (light == null && dark == null) {
-        null // reiner Legacy-/Leer-Pack → keine ThemeSpec
+        null // pure legacy/empty pack → no ThemeSpec
     } else {
         val typo = t.optJSONObject("typography")?.let { p ->
             TypoSpec(
@@ -230,35 +230,35 @@ val themeSpec = theme?.let { t ->
         }
         ThemeSpec(
             light = light, dark = dark,
-            cornerRadiusDp = cornerRadiusDp, // derselbe Wert wie der Legacy-Knopf
+            cornerRadiusDp = cornerRadiusDp, // same value as the legacy knob
             elevation = if (t.has("elevation")) t.optBoolean("elevation") else null,
             typography = typo,
         )
     }
 }
 ```
-Und `theme = themeSpec` in den `UiPackSpec(...)`-Konstruktor aufnehmen. Imports: `com.komgareader.domain.model.{ThemeSpec, ColorRolesSpec, TypoSpec}`.
+And add `theme = themeSpec` to the `UiPackSpec(...)` constructor. Imports: `com.komgareader.domain.model.{ThemeSpec, ColorRolesSpec, TypoSpec}`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.UiPackParserThemeTest"`
-Expected: PASS. Außerdem die bestehende `UiPackParserTest` weiter grün: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.UiPackParserTest"`.
+Expected: PASS. Also the existing `UiPackParserTest` stays green: `./gradlew :data:testDebugUnitTest --tests "com.komgareader.data.plugin.UiPackParserTest"`.
 
 - [ ] **Step 5: Commit**
 ```bash
 git add data/src/main/kotlin/com/komgareader/data/plugin/UiPackParser.kt data/src/test/kotlin/com/komgareader/data/plugin/UiPackParserThemeTest.kt
-git commit -m "feat(ui-pack): parseUiPackSpec liest volle theme-Sektion (light/dark/typo)"
+git commit -m "feat(ui-pack): parseUiPackSpec reads the full theme section (light/dark/typo)"
 ```
 
 ---
 
-## Task 3: app — toUiPackOrNull (Runtime-UiPack aus Daten)
+## Task 3: app — toUiPackOrNull (runtime UiPack from data)
 
 **Files:**
 - Create: `app/src/main/kotlin/com/komgareader/app/ui/pack/UiPackTheme.kt`
 - Test: `app/src/test/kotlin/com/komgareader/app/ui/pack/UiPackThemeTest.kt`
 
-> `UiPack` (ui-api) = `id`, `colorScheme(dark)`, `designTokens(dark)`, `shapes`, `typography`. Hex via vorhandenes `parseHexColor` (in `UiPackApply.kt`, dieselbe Package). **Fehlender Modus mirror't den anderen** (deterministisch, dokumentiert; Single-Mode-Packs rendern wenigstens). Fehlende Einzel-Rolle → Material-Default des Modus.
+> `UiPack` (ui-api) = `id`, `colorScheme(dark)`, `designTokens(dark)`, `shapes`, `typography`. Hex via the existing `parseHexColor` (in `UiPackApply.kt`, same package). **A missing mode mirrors the other** (deterministic, documented; single-mode packs at least render). A missing individual role → Material default of the mode.
 
 - [ ] **Step 1: Write the failing test**
 ```kotlin
@@ -279,12 +279,12 @@ class UiPackThemeTest {
     private fun spec(theme: ThemeSpec?) =
         UiPackSpec("p", "Aurora", 2, theme = theme)
 
-    @Test fun `kein theme - null`() {
+    @Test fun `no theme - null`() {
         assertNull(spec(null).toUiPackOrNull())
-        assertNull(spec(ThemeSpec(cornerRadiusDp = 16)).toUiPackOrNull()) // keine Farben
+        assertNull(spec(ThemeSpec(cornerRadiusDp = 16)).toUiPackOrNull()) // no colors
     }
 
-    @Test fun `voller pack baut ColorScheme + Shapes + Tokens`() {
+    @Test fun `full pack builds ColorScheme + Shapes + Tokens`() {
         val pack = spec(
             ThemeSpec(
                 dark = ColorRolesSpec(background = "#15171C", surface = "#1C1F26", navDock = "#1C1F26", accent = "#3D5AFE", onAccent = "#FFFFFF"),
@@ -305,9 +305,9 @@ class UiPackThemeTest {
         assertTrue(t.usesShadows)
     }
 
-    @Test fun `nur-dark spec mirror't in light`() {
+    @Test fun `dark-only spec mirrors into light`() {
         val pack = spec(ThemeSpec(dark = ColorRolesSpec(background = "#15171C", accent = "#3D5AFE"))).toUiPackOrNull()!!
-        assertEquals(Color(0xFF15171C), pack.colorScheme(dark = false).background) // light mirror't dark
+        assertEquals(Color(0xFF15171C), pack.colorScheme(dark = false).background) // light mirrors dark
     }
 }
 ```
@@ -315,7 +315,7 @@ class UiPackThemeTest {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `./gradlew :app:testDebugUnitTest --tests "com.komgareader.app.ui.pack.UiPackThemeTest"`
-Expected: FAIL — `toUiPackOrNull` unbekannt.
+Expected: FAIL — `toUiPackOrNull` unknown.
 
 - [ ] **Step 3: Implementation**
 
@@ -340,10 +340,10 @@ import com.komgareader.ui.theme.DesignTokens
 import com.komgareader.ui.theme.UiPack
 
 /**
- * Übersetzt die deklarative [ThemeSpec] (domain, Primitive) in einen Runtime-[UiPack] — **nur hier in `:app`**
- * (domain/data bleiben Compose-frei). `null`, wenn der Pack keine Farb-Sektion liefert (dann greift weiter der
- * `tokenOverride`-Pfad für reine accent/cornerRadius-Packs). Fehlender Modus mirror't den anderen; fehlende
- * Einzel-Rolle bleibt Material-Default. E-Ink-Gate (Pack nur auf LCD) liegt host-seitig in `KomgaReaderTheme`.
+ * Translates the declarative [ThemeSpec] (domain, primitives) into a runtime [UiPack] — **only here in `:app`**
+ * (domain/data stay Compose-free). `null` when the pack delivers no color section (then the
+ * `tokenOverride` path still applies for pure accent/cornerRadius packs). Missing mode mirrors the other; missing
+ * individual role stays Material default. E-Ink gate (pack only on LCD) lives host-side in `KomgaReaderTheme`.
  */
 fun UiPackSpec.toUiPackOrNull(): UiPack? {
     val t = theme?.takeIf { it.hasColors } ?: return null
@@ -404,10 +404,10 @@ private fun buildTypography(t: ThemeSpec): Typography {
     )
 }
 
-/** Parst `#RRGGBB` über das vorhandene [parseHexColor]; bei null/ungültig der [fallback]. */
+/** Parses `#RRGGBB` via the existing [parseHexColor]; on null/invalid the [fallback]. */
 private fun String?.hexOr(fallback: Color): Color = this?.let(::parseHexColor) ?: fallback
 ```
-> `parseHexColor` ist `internal`/dieselbe Package in `UiPackApply.kt` — falls `private`, dort auf `internal` heben (1 Wort) und im Commit erwähnen.
+> `parseHexColor` is `internal`/same package in `UiPackApply.kt` — if `private`, raise it to `internal` there (1 word) and mention it in the commit.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -417,22 +417,22 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/pack/UiPackTheme.kt app/src/test/kotlin/com/komgareader/app/ui/pack/UiPackThemeTest.kt app/src/main/kotlin/com/komgareader/app/ui/pack/UiPackApply.kt
-git commit -m "feat(ui-pack): toUiPackOrNull — Runtime-UiPack aus deklarativer ThemeSpec"
+git commit -m "feat(ui-pack): toUiPackOrNull — runtime UiPack from declarative ThemeSpec"
 ```
 
 ---
 
-## Task 4: Host-Anwendung (KomgaReaderTheme + MainActivity)
+## Task 4: Host application (KomgaReaderTheme + MainActivity)
 
 **Files:**
 - Modify: `app/src/main/kotlin/com/komgareader/app/ui/theme/Theme.kt`
 - Modify: `app/src/main/kotlin/com/komgareader/app/MainActivity.kt`
 
-> Wiring; verifiziert über Emulator (Task 7). Kein neuer Unit-Test (die Bau-Logik ist Task 3, das Gate ist eine triviale `if`-Zeile).
+> Wiring; verified via emulator (Task 7). No new unit test (the construction logic is Task 3, the gate is a trivial `if` line).
 
-- [ ] **Step 1: KomgaReaderTheme — externalPack-Parameter + Gate**
+- [ ] **Step 1: KomgaReaderTheme — externalPack parameter + gate**
 
-In `Theme.kt`: Parameter ergänzen und den Pack ersetzen:
+In `Theme.kt`: add the parameter and replace the pack:
 ```kotlin
 fun KomgaReaderTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -442,27 +442,27 @@ fun KomgaReaderTheme(
     content: @Composable () -> Unit,
 ) {
 ```
-Und die Pack-Auflösung (~Z.37):
+And the pack resolution (~line 37):
 ```kotlin
 val devicePack = UiPackRegistry.forBehavior(behavior)
-// Externer Voll-Theme-Pack (Phase 2) ersetzt den Geräteklassen-Pack — NUR wenn die Geräteklasse Farbe
-// erlaubt (mono/Kaleido E-Ink ignorieren ihn → bleiben S/W). Invariant-neutrale Teile (Radius/Typo) kämen
-// ohnehin nur über diesen Pfad, also ganz oder gar nicht.
+// External full theme pack (Phase 2) replaces the device-class pack — ONLY when the device class
+// allows color (mono/Kaleido E-Ink ignore it → stay B/W). Invariant-neutral parts (radius/typo) would
+// only come via this path anyway, so all or nothing.
 val pack = if (behavior.allowsAccentColor) externalPack ?: devicePack else devicePack
 ```
-Import `com.komgareader.ui.theme.UiPack` ergänzen. Der bestehende `tokenOverride`-Block (patcht `pack.designTokens(dark)`) bleibt unverändert — für reine accent/cornerRadius-Packs (deren `externalPack` ist null).
+Add import `com.komgareader.ui.theme.UiPack`. The existing `tokenOverride` block (patches `pack.designTokens(dark)`) stays unchanged — for pure accent/cornerRadius packs (whose `externalPack` is null).
 
-- [ ] **Step 2: MainActivity — externalPack aus dem aktiven Spec**
+- [ ] **Step 2: MainActivity — externalPack from the active spec**
 
-Neben dem vorhandenen `tokenOverride` (≈ Z.127):
+Next to the existing `tokenOverride` (≈ line 127):
 ```kotlin
 val externalPack = remember(activeUiPack) { activeUiPack?.toUiPackOrNull() }
 ```
-und an den Aufruf:
+and pass it to the call:
 ```kotlin
 KomgaReaderTheme(themeMode = themeMode, slotPack = slotPack, tokenOverride = tokenOverride, externalPack = externalPack) {
 ```
-Imports: `com.komgareader.app.ui.pack.toUiPackOrNull`. (`activeUiPack` ist der schon aufgelöste `UiPackSpec?`.)
+Imports: `com.komgareader.app.ui.pack.toUiPackOrNull`. (`activeUiPack` is the already resolved `UiPackSpec?`.)
 
 - [ ] **Step 3: Build**
 
@@ -472,45 +472,45 @@ Expected: BUILD SUCCESSFUL.
 - [ ] **Step 4: Commit**
 ```bash
 git add app/src/main/kotlin/com/komgareader/app/ui/theme/Theme.kt app/src/main/kotlin/com/komgareader/app/MainActivity.kt
-git commit -m "feat(ui-pack): Host wendet externen Voll-Theme-Pack an (E-Ink-gegated)"
+git commit -m "feat(ui-pack): host applies external full theme pack (E-Ink gated)"
 ```
 
 ---
 
-## Task 5: Doku — docs/ui-packs/
+## Task 5: Docs — docs/ui-packs/
 
 **Files:**
 - Create: `docs/ui-packs/README.md`
 
-> Pflicht-Deliverable. Zielgruppe Agenten + Menschen, mit vollständigem Beispiel + Walkthrough.
+> Mandatory deliverable. Audience: agents + humans, with a complete example + walkthrough.
 
-- [ ] **Step 1: README schreiben** mit diesen Abschnitten:
-  1. **Was ein UI-Pack ist** (data-only APK, kein Code, deklarativ; was NICHT geht: kein Compose, keine Font-Dateien, E-Ink ignoriert Farben).
-  2. **Manifest** (verbatim Block: `DATA_CATEGORY=UI_PACK`, `DATA_ASSET=ui_pack.json`, `ABI_VERSION=2`, `android:hasCode="false"`).
-  3. **Schema-Referenz** — Tabelle je Sektion/Feld: `shell.navStyle` (BOTTOM_BAR/DRAWER/FLOATING_NAV), `icons` (IconKey→IconKey), `theme` (cornerRadius/elevation/typography + light/dark mit den 8 Rollen background/surface/navDock/accent/onAccent/onBackground/onSurfaceVariant/outline). Default-Verhalten je „fehlt".
-  4. **Vollständiges Aurora-Beispiel** `ui_pack.json` (genau das aus Task 6).
-  5. **Walkthrough** „So baust du einen UI-Pack": Modul anlegen (Template `plugin/komga-ui-pack-sample`), Asset, `./gradlew assembleDebug`, Fingerprint (`keytool`/`apksigner`), Repo-Eintrag, Install über den In-App-Repo-Browser, Aktivieren im „UI-Pack"-Picker (Darstellung).
-  6. **E-Ink-Hinweis** (Akzent/Farbe nur im Smartphone-Modus; Shapes/Typo/navStyle immer).
+- [ ] **Step 1: Write the README** with these sections:
+  1. **What a UI pack is** (data-only APK, no code, declarative; what is NOT possible: no Compose, no font files, E-Ink ignores colors).
+  2. **Manifest** (verbatim block: `DATA_CATEGORY=UI_PACK`, `DATA_ASSET=ui_pack.json`, `ABI_VERSION=2`, `android:hasCode="false"`).
+  3. **Schema reference** — table per section/field: `shell.navStyle` (BOTTOM_BAR/DRAWER/FLOATING_NAV), `icons` (IconKey→IconKey), `theme` (cornerRadius/elevation/typography + light/dark with the 8 roles background/surface/navDock/accent/onAccent/onBackground/onSurfaceVariant/outline). Default behavior per "missing".
+  4. **Complete Aurora example** `ui_pack.json` (exactly the one from Task 6).
+  5. **Walkthrough** "How to build a UI pack": create module (template `plugin/komga-ui-pack-sample`), asset, `./gradlew assembleDebug`, fingerprint (`keytool`/`apksigner`), repo entry, install via the in-app repo browser, activate in the "UI pack" picker (Appearance).
+  6. **E-Ink note** (accent/color only in smartphone mode; shapes/typo/navStyle always).
 
-- [ ] **Step 2: KDoc** an `ThemeSpec`/`ColorRolesSpec` (domain), `parseUiPackSpec` (neue Felder), `toUiPackOrNull` (sind in Task 1–3 schon gesetzt — hier nur prüfen, dass sie das Schema benennen).
+- [ ] **Step 2: KDoc** on `ThemeSpec`/`ColorRolesSpec` (domain), `parseUiPackSpec` (new fields), `toUiPackOrNull` (already set in Tasks 1–3 — here just check that they name the schema).
 
 - [ ] **Step 3: Commit**
 ```bash
 git add docs/ui-packs/README.md
-git commit -m "docs(ui-pack): Schema-Referenz + Aurora-Beispiel + Pack-Bau-Walkthrough"
+git commit -m "docs(ui-pack): schema reference + Aurora example + pack-build walkthrough"
 ```
 
 ---
 
-## Task 6: Externes Aurora-Daten-APK + Repo-Eintrag
+## Task 6: External Aurora data APK + repo entry
 
 **Files:**
-- Create: `plugin/komga-ui-pack-aurora/` (Modul, Template `plugin/komga-ui-pack-sample/`)
-- Modify: `~/Documents/Projekte/KomgaReaderPlugins/repo.json` (Distributions-Repo, separates Git-Repo)
+- Create: `plugin/komga-ui-pack-aurora/` (module, template `plugin/komga-ui-pack-sample/`)
+- Modify: `~/Documents/Projekte/KomgaReaderPlugins/repo.json` (distribution repo, separate git repo)
 
-> `plugin/` ist im App-Repo **gitignored** (separates Repo) — also wird hier **nichts im App-Repo committet**; nur das Distributions-Repo bekommt einen Commit. Der 1→3-Beweis.
+> `plugin/` is **gitignored** in the app repo (separate repo) — so **nothing is committed in the app repo** here; only the distribution repo gets a commit. The 1→3 proof.
 
-- [ ] **Step 1: Modul anlegen** — `plugin/komga-ui-pack-sample/` als Vorlage kopieren nach `plugin/komga-ui-pack-aurora/`. Ändern: `namespace`/`applicationId` = `com.komgareader.uipack.aurora`, `android:label="Aurora — Modern Mobile"`.
+- [ ] **Step 1: Create the module** — copy `plugin/komga-ui-pack-sample/` as a template to `plugin/komga-ui-pack-aurora/`. Change: `namespace`/`applicationId` = `com.komgareader.uipack.aurora`, `android:label="Aurora — Modern Mobile"`.
 
 - [ ] **Step 2: Asset** `plugin/komga-ui-pack-aurora/app/src/main/assets/ui_pack.json`:
 ```json
@@ -535,42 +535,42 @@ git commit -m "docs(ui-pack): Schema-Referenz + Aurora-Beispiel + Pack-Bau-Walkt
 }
 ```
 
-- [ ] **Step 3: Bauen + Fingerprint**
+- [ ] **Step 3: Build + fingerprint**
 
-Run (im Plugin-Modul): `cd plugin/komga-ui-pack-aurora && ./gradlew assembleDebug`
-Dann Cert-SHA-256: `apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-256"` (oder `keytool -printcert -jarfile ...`). Notiere den Fingerprint (Debug-Keystore → identisch zu den anderen Plugins; gegen `repo.json` der bestehenden Einträge gegenprüfen).
+Run (in the plugin module): `cd plugin/komga-ui-pack-aurora && ./gradlew assembleDebug`
+Then cert SHA-256: `apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA-256"` (or `keytool -printcert -jarfile ...`). Note the fingerprint (debug keystore → identical to the other plugins; cross-check against the `repo.json` of the existing entries).
 
-- [ ] **Step 4: Ins Distributions-Repo** — APK nach `~/Documents/Projekte/KomgaReaderPlugins/plugins/komga-ui-pack-aurora-0.1.0.apk` kopieren, Eintrag in `repo.json`:
+- [ ] **Step 4: Into the distribution repo** — copy the APK to `~/Documents/Projekte/KomgaReaderPlugins/plugins/komga-ui-pack-aurora-0.1.0.apk`, entry in `repo.json`:
 ```json
-{ "packageName": "com.komgareader.uipack.aurora", "name": "Aurora — Modern Mobile", "description": "Moderner Mobile-Look (dark+light, Cobalt) als deklaratives UI-Pack", "type": "ui_pack", "abiVersion": 2, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-ui-pack-aurora-0.1.0.apk", "fingerprint": "<aus Step 3>" }
+{ "packageName": "com.komgareader.uipack.aurora", "name": "Aurora — Modern Mobile", "description": "Modern mobile look (dark+light, cobalt) as a declarative UI pack", "type": "ui_pack", "abiVersion": 2, "versionCode": 1, "versionName": "0.1.0", "apkUrl": "plugins/komga-ui-pack-aurora-0.1.0.apk", "fingerprint": "<from step 3>" }
 ```
-Im Distributions-Repo committen: `git -C ~/Documents/Projekte/KomgaReaderPlugins add -A && git -C ~/Documents/Projekte/KomgaReaderPlugins commit -m "feat: Aurora UI-Pack (ui_pack, ABI 2)"`.
+Commit in the distribution repo: `git -C ~/Documents/Projekte/KomgaReaderPlugins add -A && git -C ~/Documents/Projekte/KomgaReaderPlugins commit -m "feat: Aurora UI pack (ui_pack, ABI 2)"`.
 
-- [ ] **Step 5:** Kein App-Repo-Commit (plugin/ gitignored). Notiere im Task-Log, dass nur das Distributions-Repo geändert wurde.
+- [ ] **Step 5:** No app-repo commit (plugin/ gitignored). Note in the task log that only the distribution repo changed.
 
 ---
 
-## Task 7: Tests + Emulator-E2E
+## Task 7: Tests + emulator E2E
 
-**Files:** keine (Verifikation).
+**Files:** none (verification).
 
-- [ ] **Step 1: Volle Unit-Suite**
+- [ ] **Step 1: Full unit suite**
 
 Run: `./gradlew :domain:test :data:testDebugUnitTest :app:testDebugUnitTest`
 Expected: BUILD SUCCESSFUL.
 
-- [ ] **Step 2: App + Aurora-APK installieren**
+- [ ] **Step 2: Install app + Aurora APK**
 
 `./gradlew :app:assembleDebug` → `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
-Aurora-Daten-APK installieren: `adb install -r plugin/komga-ui-pack-aurora/app/build/outputs/apk/debug/app-debug.apk`.
+Install the Aurora data APK: `adb install -r plugin/komga-ui-pack-aurora/app/build/outputs/apk/debug/app-debug.apk`.
 
-- [ ] **Step 3: Pack aktivieren + Look prüfen (Smartphone-Modus)**
+- [ ] **Step 3: Activate the pack + check the look (smartphone mode)**
 
-Smartphone-Modus + den Aurora-**Daten**-Pack aktiv setzen (Picker „UI-Pack" in Darstellung; oder direkt via DB: `adb shell "run-as com.komgareader.app sqlite3 databases/komga-reader.db \"INSERT OR REPLACE INTO settings(key,value) VALUES('display_mode','SMARTPHONE'),('active_ui_pack','com.komgareader.uipack.aurora');\""`, App neu starten). Erwartet: **identischer Aurora-Look** wie der In-Tree-Pack (dark+light) — Slate/Deeper-Grey, Cobalt, Floating-Nav, Card-Tiles. Screenshot dark + light.
+Smartphone mode + set the Aurora **data** pack active (picker "UI pack" in Appearance; or directly via DB: `adb shell "run-as com.komgareader.app sqlite3 databases/komga-reader.db \"INSERT OR REPLACE INTO settings(key,value) VALUES('display_mode','SMARTPHONE'),('active_ui_pack','com.komgareader.uipack.aurora');\""`, restart the app). Expected: **identical Aurora look** to the in-tree pack (dark+light) — slate/deeper-grey, cobalt, floating nav, card tiles. Screenshot dark + light.
 
-- [ ] **Step 4: E-Ink-Regression** — `display_mode=EINK`: der externe Farb-Pack wird ignoriert (mono S/W, Default-Look). Screenshot.
+- [ ] **Step 4: E-Ink regression** — `display_mode=EINK`: the external color pack is ignored (mono B/W, default look). Screenshot.
 
-- [ ] **Step 5:** Settings sauber zurücksetzen (`active_ui_pack=''`, `display_mode=EINK`). Commit nur, falls Verifikation Fixes nötig machte.
+- [ ] **Step 5:** Reset settings cleanly (`active_ui_pack=''`, `display_mode=EINK`). Commit only if verification required fixes.
 
 ---
 
@@ -579,23 +579,23 @@ Smartphone-Modus + den Aurora-**Daten**-Pack aktiv setzen (Picker „UI-Pack" in
 **Files:**
 - Modify: `.claude/rules/architecture-seams.md`, `.claude/rules/big-picture-and-goals.md`
 
-- [ ] **Step 1:** Je einen knappen Ist-Absatz (Datum 2026-06-13): das `ui_pack.json`-`theme` trägt jetzt den **vollen Look als Daten** (light/dark-Rollen + Radius/Elevation/Typo); `ThemeSpec` (domain, Primitive) → `parseUiPackSpec` (data) → `toUiPackOrNull` (app, Runtime-`UiPack`) → `KomgaReaderTheme` ersetzt den Geräteklassen-Pack **host-gegated** (`allowsAccentColor`). Externes Aurora-Daten-APK reproduziert den In-Tree-Look (1→3-Beweis). **L2-„theme = nur accent/cornerRadius"** ist damit überholt — Stelle aktualisieren. „Phase 2 bleibt Soll" → „Phase 2 gebaut".
+- [ ] **Step 1:** Add one concise current-state paragraph each (date 2026-06-13): the `ui_pack.json` `theme` now carries the **full look as data** (light/dark roles + radius/elevation/typo); `ThemeSpec` (domain, primitives) → `parseUiPackSpec` (data) → `toUiPackOrNull` (app, runtime `UiPack`) → `KomgaReaderTheme` replaces the device-class pack **host-gated** (`allowsAccentColor`). The external Aurora data APK reproduces the in-tree look (1→3 proof). The **L2 "theme = only accent/cornerRadius"** statement is thereby obsolete — update that spot. "Phase 2 remains goal" → "Phase 2 built".
 
 - [ ] **Step 2: Commit**
 ```bash
 git add .claude/rules/architecture-seams.md .claude/rules/big-picture-and-goals.md
-git commit -m "docs(ui-pack): docs-match-code — deklaratives Voll-Theme (Phase 2, Ist)"
+git commit -m "docs(ui-pack): docs-match-code — declarative full theme (Phase 2, current state)"
 ```
 
 ---
 
-## Self-Review (vom Plan-Autor)
+## Self-Review (by the plan author)
 
-**Spec-Abdeckung:** §2 Schema → Task 1 (domain) + 2 (parse). §3 Reinheit → Task 1/2/3 (domain/data/app-Schnitt). §4 Host → Task 4. §5 Doku → Task 5. §6 externes APK → Task 6. §7 Tests → Task 1–3 (unit) + 7 (E2E). docs-match-code → Task 8. §8 YAGNI gewahrt (kein navRadius, keine Fonts, nur 8 Rollen). §9-Detailpunkte aufgelöst: Material-Rollen aus `base.copy` (konservativ) + `externalPack` als neuer Parameter.
+**Spec coverage:** §2 schema → Task 1 (domain) + 2 (parse). §3 purity → Task 1/2/3 (domain/data/app cut). §4 host → Task 4. §5 docs → Task 5. §6 external APK → Task 6. §7 tests → Tasks 1–3 (unit) + 7 (E2E). docs-match-code → Task 8. §8 YAGNI preserved (no navRadius, no fonts, only 8 roles). §9 detail points resolved: Material roles derived from `base.copy` (conservative) + `externalPack` as a new parameter.
 
-**Platzhalter:** keiner — jeder Code-Schritt trägt vollständigen Code.
+**Placeholders:** none — every code step carries complete code.
 
-**Typ-Konsistenz:** `ThemeSpec`/`ColorRolesSpec`/`TypoSpec`/`UiPackSpec.theme`/`toUiPackOrNull`/`externalPack`/`parseHexColor` durchgängig identisch. `navDock`→`surfaceVariant`-Mapping in Task 3 (Konverter) und Task 6 (Beispiel) konsistent, und `FloatingNavBar` liest `surfaceVariant` (Phase 1) — der Pack-`navDock` trifft also die Nav-Fläche.
+**Type consistency:** `ThemeSpec`/`ColorRolesSpec`/`TypoSpec`/`UiPackSpec.theme`/`toUiPackOrNull`/`externalPack`/`parseHexColor` identically throughout. `navDock`→`surfaceVariant` mapping consistent in Task 3 (converter) and Task 6 (example), and `FloatingNavBar` reads `surfaceVariant` (Phase 1) — so the pack's `navDock` hits the nav surface.
 
-**Offene Verifikationspunkte (im Bau):** `parseHexColor`-Sichtbarkeit (Task 3, ggf. `internal`); exaktes `activeUiPack`-Symbol in MainActivity; Fingerprint des Debug-Keystores (Task 6, gegen bestehende repo.json-Einträge).
+**Open verification points (during the build):** `parseHexColor` visibility (Task 3, if needed `internal`); exact `activeUiPack` symbol in MainActivity; debug-keystore fingerprint (Task 6, cross-check against existing repo.json entries).
 ```

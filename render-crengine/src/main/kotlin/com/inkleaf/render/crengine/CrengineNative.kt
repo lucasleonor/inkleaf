@@ -3,13 +3,13 @@ package com.inkleaf.render.crengine
 import android.graphics.Bitmap
 
 /**
- * JNI-Oberfläche über crengine-ng. Öffnet ein EPUB aus dem Speicher, schichtet
- * es über [nativeApplyLayout] mit Schrift/Properties/CSS/Trennung um und liefert
- * die ReflowableDocument-Bausteine: Seitenzahl, TOC, stabile xpointer-Anker,
- * Prozent-Navigation und Volltextsuche.
+ * JNI surface over crengine-ng. Opens an EPUB from memory, reflows it via
+ * [nativeApplyLayout] with font/properties/CSS/hyphenation and provides
+ * the ReflowableDocument building blocks: page count, TOC, stable xpointer
+ * anchors, percent navigation and full-text search.
  *
- * Die TOC- und Suchergebnisse werden als ein String mit ASCII-Separatoren
- * (Field 0x1F, Record 0x1E) serialisiert und in [CrengineDocument] geparst.
+ * The TOC and search results are serialized as one string with ASCII separators
+ * (field 0x1F, record 0x1E) and parsed in [CrengineDocument].
  */
 object CrengineNative {
 
@@ -72,10 +72,10 @@ object CrengineNative {
     /** Serialized TOC: title<US>xpointer<US>level<RS>... ("" if none). */
     external fun nativeChapters(handle: Long): String
 
-    /** EPUB-Werktitel aus den Dokument-Metadaten ("" falls unbekannt). */
+    /** EPUB book title from the document metadata ("" if unknown). */
     external fun nativeTitle(handle: Long): String
 
-    /** EPUB-Autor(en) aus den Dokument-Metadaten ("" falls unbekannt). */
+    /** EPUB author(s) from the document metadata ("" if unknown). */
     external fun nativeAuthors(handle: Long): String
 
     /** EPUB document language from dc:language / xml:lang ("" if unknown). */

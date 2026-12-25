@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 /**
  * Process-wide app self-update state. ONE singleton observed jointly by the home shell (tab badge +
- * start banner), settings (section badge) and the "About" screen via [state]. Carries no UI — it
+ * start banner), settings (section badge) and the "About" screen via [state]. Carries no UI  -  it
  * only compares the installed [currentVersion] against the latest GitHub release. It also shows the
  * release notes once after a freshly installed update ([releaseNotes]).
  */
@@ -49,8 +49,8 @@ class AppUpdateController @Inject constructor(
 
     /**
      * Builds the [AppUpdateState.Available] for [latest], enriched with how many versions the user is
-     * behind and the combined changelog of all of them (one install still applies them all at once —
-     * Android + cumulative Room migrations handle the jump). Falls back to just the latest's notes if
+     * behind and the combined changelog of all of them (one install still applies them all at once  - 
+     * Android + cumulative Room migrations handle the jump). That back to just the latest's notes if
      * the releases list can't be fetched.
      */
     private suspend fun available(latest: ReleaseInfo): AppUpdateState.Available {
@@ -65,7 +65,7 @@ class AppUpdateController @Inject constructor(
     /**
      * Detects a version bump since the last start (= freshly installed update) and fetches the
      * release notes once for the "what's new" display. First run (no stored value) just records the
-     * version — no modal. Idempotent: records the version before showing the modal (no re-trigger).
+     * version  -  no modal. Idempotent: records the version before showing the modal (no re-trigger).
      */
     suspend fun checkJustUpdated() {
         val lastSeen = settings.lastSeenVersion.first()

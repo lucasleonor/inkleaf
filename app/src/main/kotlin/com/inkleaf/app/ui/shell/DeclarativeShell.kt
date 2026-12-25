@@ -57,11 +57,11 @@ import com.inkleaf.ui.theme.LocalDesignTokens
 import kotlinx.coroutines.launch
 
 /**
- * Die EINE host-eigene Shell: interpretiert einen [ShellDescriptor] (Daten) und rendert die host-gebauten
- * [AppShellState]-Stücke (header/content/nav) im vom Deskriptor benannten Skelett. Ersetzt die früheren
- * bespoke Built-ins DefaultShell/PhoneShell — dieselbe Anordnung, jetzt deskriptor-geschaltet. Das ist
- * der In-Tree-Beleg des 1→3-Pfads: ein externer Pack (L2) liefert nur den Deskriptor, dieser Renderer bleibt.
- * E-Ink-Invarianten (Drawer-snapTo statt Slide) bleiben host-erzwungen.
+ * The A host-own Shell: interpreted a [ShellDescriptor] (Data) and renders the host-built
+ * [AppShellState]-Pieces (header/content/nav) in from Descriptor named Skeleton. Replaces the earlier
+ * bespoke Built-into DefaultShell/PhoneShell  -  same arrangement, now descriptor-switched. They are
+ * the In-Tree-Proof the 1→3-Path: a external Pack (L2) provides only the Descriptor, this Renderer remains.
+ * E-Ink-Invariants (Drawer-snapTo instead Slide) stay host-forced.
  */
 class DeclarativeShell(val descriptor: ShellDescriptor) : ShellPack {
     @Composable
@@ -73,11 +73,11 @@ class DeclarativeShell(val descriptor: ShellDescriptor) : ShellPack {
 }
 
 /**
- * Geteiltes Overlay-Bar-Skelett: persistenter Home-Header oben (homeHeader-Slot, nur wenn die aktive
- * Destination einen liefert), Inhalt der aktiven Destination dahinter, eine schwebende Bar als Overlay
- * unten. Die konkrete Bar kommt als [bar]-Slot — so teilen sich [BottomBarShell] und [FloatingNavShell]
- * das Gerüst (Inset-Mechanik via `onSizeChanged`/[LocalContentBottomInset]) an EINER Stelle
- * (`shared-structure-before-variants`). Ordnet NUR an — keine Tab-/VM-/Dialog-Logik (die besitzt der
+ * Shared Overlay-Bar-Skeleton: persistent Home-Header top (homeHeader-Slot, only if the active
+ * Destination a provides), Content the active Destination behind, a floating Bar as Overlay
+ * bottom. The concrete Bar comes as [bar]-Slot  -  so share itself [BottomBarShell] and [FloatingNavShell]
+ * the Scaffold (Inset-Mechanism via `onSizeChanged`/[LocalContentBottomInset]) in one place
+ * (`shared-structure-before-variants`). Orders ONLY an  -  no Tab-/VM-/Dialog-Logic (the has the
  * Host HomeShellHost).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,14 +106,14 @@ private fun OverlayBarShell(
     }
 }
 
-/** Mitgeliefertes E-Ink/Tablet-Skelett: schwebende [EinkBottomBar] als Overlay-Bar (s. [OverlayBarShell]). */
+/** Bundled E-Ink/Tablet-Skeleton: floating [EinkBottomBar] as Overlay-Bar (see [OverlayBarShell]). */
 @Composable
 private fun BottomBarShell(state: AppShellState) =
     OverlayBarShell(state) { items, selected, onSelect, modifier ->
         EinkBottomBar(items = items, selectedIndex = selected, onSelect = onSelect, modifier = modifier)
     }
 
-/** FLOATING_NAV-Skelett: schwebende Pill-Nav [FloatingNavBar] als Overlay-Bar (s. [OverlayBarShell]). */
+/** FLOATING_NAV-Skeleton: floating Pill-Nav [FloatingNavBar] as Overlay-Bar (see [OverlayBarShell]). */
 @Composable
 private fun FloatingNavShell(state: AppShellState) =
     OverlayBarShell(state) { items, selected, onSelect, modifier ->
@@ -121,13 +121,13 @@ private fun FloatingNavShell(state: AppShellState) =
     }
 
 /**
- * Swap-Beweis-Skelett für den compact Form-Faktor: dasselbe Können, fundamental andere Anordnung —
- * Nav als Drawer statt Bottom-Bar. Konsumiert DIESELBE [AppShellState] wie [BottomBarShell], rendert
- * dieselben host-gebauten header/content-Stücke. **Eine** Topbar (der bestehende homeHeader) — keine
- * zweite mehr: der Burger lebt im Header, die Schublade wird über [LocalDrawerToggle] geöffnet (so
- * weichen Uhrzeit/Akku dem Burger, und die Suche wird zur Lupe→zentriert, s. [DefaultHomeHeader]).
- * E-Ink-Invarianten bleiben host-erzwungen: Öffnen/Schließen ist über [LocalEinkMode] gegatet
- * (auf E-Ink sofortiger `snapTo` statt Slide-Animation, `animation-gating.md`).
+ * Swap-Proof-Skeleton for the compact Form-Factor: same Can, fundamental other Arrangement  - 
+ * Nav as Drawer instead Bottom-Bar. Consumes SAME [AppShellState] how [BottomBarShell], renders
+ * same host-built header/content-Pieces. **A** Top (the existing homeHeader)  -  no
+ * second more: the Burger lives in Header, the Drawer becomes over [LocalDrawerToggle] opened (so
+ * soft Time/Battery the Burger, and the Search becomes to Lupe→centered, s. [DefaultHomeHeader]).
+ * E-Ink-Invariants stay host-forced: open/close are gated via [LocalEinkMode]
+ * (on E-Ink immediate `snapTo` instead Slide-Animation, `animation-gating.md`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,15 +136,15 @@ private fun DrawerShell(state: AppShellState) {
     val tokens = LocalDesignTokens.current
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    // Animation-Gating: auf E-Ink kein Slide — sofortiger Zustandswechsel (snapTo).
+    // Animation-Gating: on E-Ink no Slide  -  immediate State (snapTo).
     val eink = LocalEinkMode.current
-    // Öffnen-Aktion für den Burger im Header (statt einer eigenen zweiten TopAppBar).
+    // Open-Action for the Burger in Header (instead a own seconds TopAppBar).
     val openDrawer: () -> Unit = { scope.launch { if (eink) drawer.snapTo(DrawerValue.Open) else drawer.open() } }
     ModalNavigationDrawer(
         drawerState = drawer,
         drawerContent = {
             ModalDrawerSheet {
-                // Drawer-Kopf: Logo + App-Name + Hairline-Trenner — die Tabs kleben nicht mehr am Rand.
+                // Drawer-Header: Logo + App-Name + Hairline-Divider  -  the Tabs glue not more am Rand.
                 val s = LocalStrings.current
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
@@ -175,10 +175,10 @@ private fun DrawerShell(state: AppShellState) {
                         },
                         label = { Text(d.label) },
                         selected = d.id == state.selectedId,
-                        // Weniger rund als der Material-Default-Pill (28 dp) — passt zur Theme-Formsprache.
+                        // Less round as the Material-Default-Pill (28 dp)  -  fits to Theme-Formal.
                         shape = MaterialTheme.shapes.small,
-                        // Aktive Zeile folgt den Host-Mono-Tokens (konsistent mit EinkBottomBar) —
-                        // E-Ink: schwarzer Hintergrund/weißer Text; Kaleido/LCD: Akzent.
+                        // Active Row follows the Host-Mono-Tokens (consistent with EinkBottomBar)  - 
+                        // E-Ink: black Background/whiter Text; Kaleido/LCD: Accent.
                         colors = NavigationDrawerItemDefaults.colors(
                             selectedContainerColor = tokens.accent,
                             selectedIconColor = tokens.onAccent,
@@ -193,8 +193,8 @@ private fun DrawerShell(state: AppShellState) {
             }
         },
     ) {
-        // EINE Topbar: nur der bestehende homeHeader. Der Burger lebt darin — der DrawerShell stellt
-        // bloß die Öffnen-Aktion über [LocalDrawerToggle] bereit; [DefaultHomeHeader] rendert ihn links.
+        // A Top: only the existing homeHeader. The Burger lives darin  -  the DrawerShell places
+        // merely the Open-Action over [LocalDrawerToggle] ready; [DefaultHomeHeader] renders him links.
         CompositionLocalProvider(LocalDrawerToggle provides openDrawer) {
             Scaffold(
                 topBar = { state.selected.header?.let { slots.homeHeader(it) } },
@@ -206,11 +206,11 @@ private fun DrawerShell(state: AppShellState) {
 }
 
 /**
- * Inhalt der aktiven Destination — geteilt von allen Skeletten (`shared-structure-before-variants`).
- * **Smartphone/LCD** (`allowsMotion`): ein [HorizontalPager] über ALLE Destinations macht den ganzen
- * Inhalt zwischen den Tabs wischbar (Tab-Tap ⇄ Wisch-Geste bleiben synchron). **E-Ink** (`!allowsMotion`):
- * KEIN Pager — direktes Rendern der aktiven Destination, weil jede Wisch-Bewegung Ghosting/Teil-Refresh
- * erzeugt (`animation-gating.md`). Die E-Ink-Invariante ist damit host-erzwungen, nicht pack-abhängig.
+ * Content the active Destination  -  shared from allen Skeletons (`shared-structure-before-variants`).
+ * **Smartphone/LCD** (`allowsMotion`): a [HorizontalPager] over ALL Destinations does the whole
+ * Content between the Tabs swipeable (Tab-Tap ⇄ Swipe-Geste stay synchronous). **E-Ink** (`!allowsMotion`):
+ * NO Pager  -  direct Render the active Destination, because each swipe motion causes ghosting/partial refresh
+ * generates (`animation-gating.md`). The E-Ink invariant is thus host-forced, not pack-dependent.
  */
 @Composable
 private fun ShellContent(state: AppShellState) {
@@ -220,12 +220,12 @@ private fun ShellContent(state: AppShellState) {
         } else {
             val targetIndex = state.destinations.indexOfFirst { it.id == state.selectedId }.coerceAtLeast(0)
             val pagerState = rememberPagerState(initialPage = targetIndex) { state.destinations.size }
-            // Tab-Tap (selectedId ändert sich) → Pager nachziehen.
+            // Tab-Tap (selectedId changes itself) → Pager catch.
             LaunchedEffect(state.selectedId) {
                 val to = state.destinations.indexOfFirst { it.id == state.selectedId }.coerceAtLeast(0)
                 if (pagerState.currentPage != to) pagerState.animateScrollToPage(to)
             }
-            // Wisch-Geste settled → selectedId nachziehen (idempotent: nur bei echtem Wechsel, kein Loop).
+            // Swipe-Geste settled → selectedId catch (idempotent: only at real Switch, no Loop).
             LaunchedEffect(pagerState) {
                 snapshotFlow { pagerState.settledPage }.collect { page ->
                     val id = state.destinations[page].id

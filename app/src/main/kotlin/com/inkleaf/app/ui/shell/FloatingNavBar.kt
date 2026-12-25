@@ -30,9 +30,9 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Schwebende Pill-Bottom-Nav für den Aurora-/Mobile-Look: rundum 24dp-Pille, Tiefe über Schatten
- * (LCD: `tokens.usesShadows`) statt Border, aktives Item als gefüllte Akzent-Pille hinter dem Icon.
- * Token-getrieben (Akzent/Elevation) — derselbe `BottomNavItem`-Vertrag wie EinkBottomBar.
+ * Floating Pill-Bottom-Nav for the Aurora-/Mobile-Look: all 24dp-Pill, Depth over Shadow
+ * (LCD: `tokens.usesShadows`) instead Border, active Item as filled Accent-Pill behind the Icon.
+ * Token-driven (Accent/Elevation)  -  same `BottomNavItem`-Contract how EinkBottomBar.
  */
 @Composable
 fun FloatingNavBar(
@@ -46,7 +46,7 @@ fun FloatingNavBar(
     val dock = MaterialTheme.colorScheme.surfaceVariant
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
         val base = Modifier.fillMaxWidth()
-        // Extra-Lift über der Karten-Elevation, damit die schwebende Pille klar über dem Inhalt liegt.
+        // Extra-Lift over the Cards-Elevation, so the floating Pill clear over the Content lies.
         val navElevation = tokens.cardElevation + 5.dp
         val withDepth = if (tokens.usesShadows) {
             base.shadow(navElevation, shape, clip = false).clip(shape).background(dock)

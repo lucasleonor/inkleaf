@@ -45,17 +45,17 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
 
 /**
- * Die Verbindungs-Modals des Einstellungs-Bereichs „Verbindung" (Server hinzufügen/bearbeiten,
- * Credentials-Felder, Server-Zeile). Aus [ConnectionSettingsContent] (SettingsContent.kt) heraus
- * extrahiert (R4: God-Screen-Split), `internal` weil dateiübergreifend genutzt. Reines
- * Verhaltens-erhaltendes Verschieben — die UI-Struktur ist unverändert.
+ * The Connection-Modals the Settings-Area "Connection" (Server add/edit,
+ * Credentials-Felder, Server-Row). Out [ConnectionSettingsContent] (SettingsContent.kt) heraus
+ * extracted (R4: God-Screen-Split), `internal` because cross-file used. Pure
+ * Behavioral-preserving Shift  -  the UI structure is unchanged.
  */
 
 /**
- * Modal „Server hinzufügen": Komga/OPDS-Formular (Segment-Selektor) plus „Plugin"-Segment
- * für entdeckte Quellen-Plugins. Im Plugin-Pfad ruft ein Tap auf eine Plugin-Zeile
- * [onPluginSelected] — das Modal schließt sich im Elternteil, bevor der TOFU→Config-Dialog
- * erscheint (E-Ink-Invariante: max. 1 Dialog gleichzeitig).
+ * Modal "Server add": Komga/OPDS-Formular (Segment-Selector) plus "Plugin"-Segment
+ * for discovered Sources-Plugins. In Plugin-Path calls a Tap on a Plugin-Row
+ * [onPluginSelected]  -  the Modal closes itself in Parent, before the TOFU→Config-Dialog
+ * appears (E-Ink-Invariant: max. 1 Dialog simultaneously).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -85,12 +85,12 @@ internal fun AddConnectionModal(
             onSave(nameInput, urlInput, apiKeyInput, usernameInput, passwordInput, kindInput, 0L)
         },
         dismissLabel = s.cancel,
-        // Plugin-Pfad: kein Speichern über EinkModal-Button — onPluginSelected übernimmt das
-        // Speichern und Schließen. (Lokaler Ordner wird unter „Downloads" verwaltet, nicht hier.)
+        // Plugin-Path: no Save over EinkModal-Button  -  onPluginSelected takes the
+        // Save and Close. (Local Folder becomes under "Downloads" managed, not here.)
         confirmEnabled = kindInput != SourceKind.PLUGIN &&
             nameInput.isNotBlank() && urlInput.isNotBlank(),
     ) {
-        // Quellenart: Komga (REST), OPDS (Feed) oder Plugin als Segment-Selektor.
+        // Source: Komga (REST), OPDS (Feed) or Plugin as Segment-Selector.
         SegmentedChoiceRow(
             label = s.serverSectionKind,
             options = listOf(
@@ -103,7 +103,7 @@ internal fun AddConnectionModal(
         )
 
         if (kindInput == SourceKind.PLUGIN) {
-            // Plugin-Pfad: Liste entdeckter Quellen-Plugins; leer → Hinweis.
+            // Plugin-Path: List discovered Sources-Plugins; empty → Hint.
             if (sourcePlugins.isEmpty()) {
                 Text(
                     s.addServerNoSourcePlugins,
@@ -125,9 +125,9 @@ internal fun AddConnectionModal(
                 }
             }
         } else {
-            // Komga/OPDS-Pfad: normales Formular.
+            // Komga/OPDS-Path: normal Formular.
 
-            // Server-Identität: Name + URL gehören zusammen.
+            // Server-Identity: Name + URL belong together.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldCaption(s.serverSectionServer)
                 EinkTextField(
@@ -145,7 +145,7 @@ internal fun AddConnectionModal(
                 )
             }
 
-            // Anmeldung (alle optional): Benutzer → Passwort → API-Schlüssel, schlicht gestapelt.
+            // Sign-in (all optional): User → Password → API-Key, simple stacked.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldCaption(s.serverSectionAuth)
                 CredentialsFields(
@@ -168,9 +168,9 @@ internal fun AddConnectionModal(
 }
 
 /**
- * Modal „Verbindung bearbeiten" für **Komga/OPDS**. Plugin-Quellen bearbeitet stattdessen
- * [PluginConfigModal] über [ConnectionModal.EditPlugin] (vorbelegtes Plugin-Config-Form), da dieser
- * Komga/OPDS-Dialog die Plugin-`extras` nie schreibt und die URL Komga-normalisieren würde.
+ * Modal "Connection edit" for **Komga/OPDS**. Plugin-Sources edited instead
+ * [PluginConfigModal] over [ConnectionModal.EditPlugin] (pre-filled Plugin-Config-Form), there this
+ * Komga/OPDS-Dialog the Plugin-`extras` never writes and the URL Komga-normalize would.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -249,7 +249,7 @@ internal fun EditConnectionModal(
     }
 }
 
-/** Benutzername-/Passwort-Felder samt Autofill-Verdrahtung — als ein Block. */
+/** Username-/Password-Felder along Autofill-Wiring  -  as a Block. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun CredentialsFields(
@@ -302,12 +302,12 @@ internal fun CredentialsFields(
 }
 
 /**
- * Eine Zeile der Server-Liste: Name + Quellenart + URL links, rechts zwei neutrale Icon-Aktionen
- * — Zahnrad (Bearbeiten) links vom Papierkorb (Entfernen). Flach mit 1.5px-Border
- * (E-Ink-Designsprache), kein Schatten. Aktions-Icons neutral (`onSurface`), kein Akzent.
+ * A Row the Server-List: Name + Source + URL links, right two neutral Icon-Actions
+ *  -  Gear (Edit) links from Trash (Remove). Flat with 1.5px-Border
+ * (E-Ink-Design), no Shadow. Action-Icons neutral (`onSurface`), no Accent.
  *
- * [onEdit] `null` = nicht bearbeitbar → kein Zahnrad (z.B. Plugin-Quelle, deren Plugin nicht mehr
- * installiert ist: ohne Schema gibt es kein Config-Form zum Bearbeiten).
+ * [onEdit] `null` = not editable → no Gear (e.g. Plugin-Source, whose Plugin not more
+ * installed are: without a schema there is no config form to edit).
  */
 @Composable
 internal fun ServerRow(

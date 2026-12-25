@@ -18,7 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §9 Block E — Lese-Fortschritt offline-first (lokaler dirty-Lifecycle) + live push/pull. */
+/** Spec §9 Block E — reading progress offline-first (local dirty lifecycle) + live push/pull. */
 @RunWith(AndroidJUnit4::class)
 class BlockEProgressSyncTest {
 
@@ -35,43 +35,43 @@ class BlockEProgressSyncTest {
 
     @After fun tearDown() { db.close(); stack.close() }
 
-    /** E-local: markProgress → dirty enthält den Eintrag → markSynced → dirty leer (Sync-Queue). */
-    @Test fun e_lokaler_dirty_lifecycle() = runTest {
+    /** E-local: markProgress → dirty contains the entry → markSynced → dirty empty (sync queue). */
+    @Test fun e_local_dirty_lifecycle() = runTest {
         progress.markProgress(sourceId = 1L, bookRemoteId = "book-1", page = 3, completed = false, totalPages = 10)
         val dirtyAfterMark = progress.dirty()
-        assertTrue("Frischer Fortschritt muss dirty sein", dirtyAfterMark.any { it.bookRemoteId == "book-1" })
+        assertTrue("Fresh progress must be dirty", dirtyAfterMark.any { it.bookRemoteId == "book-1" })
 
         progress.markSynced("book-1")
-        assertTrue("Nach markSynced nicht mehr dirty", progress.dirty().none { it.bookRemoteId == "book-1" })
+        assertTrue("After markSynced no longer dirty", progress.dirty().none { it.bookRemoteId == "book-1" })
     }
 
-    /** E18: Fortschritt live an die Quelle pushen und zurücklesen (round-trip über SyncingSource). */
-    @Test fun e18_push_und_pull_progress_live() = runTest {
+    /** E18: push progress live to the source and read it back (round-trip via SyncingSource). */
+    @Test fun e18_push_and_pull_progress_live() = runTest {
         stack.register(CiKomga.A)
         val source = stack.activeSource.all().first()
         val sync = source as? SyncingSource
-        assertNotNull("Komga-Quelle muss SyncingSource sein", sync)
+        assertNotNull("Komga source must be a SyncingSource", sync)
 
         val series = source.browse(0, SourceFilter()).items.first { it.title == CiFixtures.MANGA_SERIES }
         val book = source.books(series.remoteId).first()
         val pages = source.pages(book.remoteId)
-        val target = (pages.size / 2).coerceAtLeast(1)  // mittlere Seite (1-basiert)
+        val target = (pages.size / 2).coerceAtLeast(1)  // middle page (1-based)
 
         sync!!.pushProgress(
             book.remoteId,
             ReadProgress(bookId = 0L, page = target, totalPages = pages.size, updatedAt = 1_700_000_000_000L),
         )
         val pulled = sync.pullProgress(book.remoteId)
-        assertNotNull("Fortschritt muss serverseitig abrufbar sein", pulled)
-        assertEquals("Zurückgelesene Seite muss der gepushten entsprechen", target, pulled!!.page)
+        assertNotNull("Progress must be retrievable server-side", pulled)
+        assertEquals("Pulled page must match the pushed one", target, pulled!!.page)
     }
 
     /**
-     * E20: Bei zwei Quellen synct das Werk von B zu B — A bleibt unberührt.
-     * Push auf ein B-Buch, Pull über DIE B-Quelle (get(sourceId)) liefert es; die A-Quelle
-     * kennt diese remoteId nicht (eigener Namespace).
+     * E20: With two sources, the work from B syncs to B — A stays untouched.
+     * Push on a B book, pull via THE B source (get(sourceId)) delivers it; the A source
+     * does not know this remoteId (its own namespace).
      */
-    @Test fun e20_progress_synct_zur_richtigen_quelle() = runTest {
+    @Test fun e20_progress_syncs_to_the_right_source() = runTest {
         stack.register(CiKomga.A, CiKomga.B)
         val all = stack.activeSource.all()
         val bSource = all.first { src ->
@@ -81,13 +81,13 @@ class BlockEProgressSyncTest {
         val book = bSource.books(series.remoteId).first()
 
         val bSync = stack.activeSource.get(book.sourceId) as? SyncingSource
-        assertNotNull("B-Quelle muss SyncingSource sein", bSync)
+        assertNotNull("B source must be a SyncingSource", bSync)
         bSync!!.pushProgress(
             book.remoteId,
             ReadProgress(bookId = 0L, page = 1, totalPages = book.pageCount.coerceAtLeast(1), updatedAt = 1_700_000_000_000L),
         )
         val pulledFromB = bSync.pullProgress(book.remoteId)
-        assertNotNull("B muss den auf B gepushten Fortschritt liefern", pulledFromB)
+        assertNotNull("B must deliver the progress pushed to B", pulledFromB)
         assertEquals(1, pulledFromB!!.page)
     }
 }
