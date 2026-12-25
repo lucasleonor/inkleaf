@@ -15,6 +15,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
 import com.inkleaf.domain.eink.EinkController
+import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -198,23 +199,29 @@ class ScreenSaverManager @Inject constructor(
     private val sourceCache get() = java.io.File(context.filesDir, "screensaver_source")
 
     /**
-     * Draws [src] onto a device-screen-sized bitmap. Per the user's screensaver setting: letterbox
-     * (contain, whole image on white) or fill+crop (cover/zoom — fills the target and crops the
-     * overflow top-aligned, but never upscales a sub-screen cover past native; see [fitCentered]).
+     * Draws [src] onto a device-screen-sized bitmap. Canvas orientation per the screensaver
+     * orientation setting: PORTRAIT = always portrait canvas, LANDSCAPE = always landscape,
+     * DEVICE = follow the device's current orientation, AUTO = per image (tall image → portrait
+     * canvas, wide image → landscape, square → device). Scaling is independent of orientation:
+     * letterbox (contain, whole image on white) or fill+crop (cover/zoom — fills the target and
+     * crops the overflow top-aligned, but never upscales a sub-screen cover past native; see
+     * [fitCentered]).
      */
     private suspend fun fitToScreen(src: Bitmap): Bitmap {
         val dm = context.resources.displayMetrics
-        // The Onyx standby canvas is ALWAYS portrait, independent of the app's current orientation.
-        // Build the target portrait (short edge = width, long edge = height) so the published image is
-        // never landscape — otherwise, when the app happens to be rotated, the standby shows it sideways.
-        val w = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
-        val h = maxOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
+        val orientation = runCatching { ScreenSaverOrientation.valueOf(settings.screenSaverOrientation.first()) }
+            .getOrDefault(ScreenSaverOrientation.DEFAULT)
+        val portraitCanvas = resolvePortraitCanvas(orientation, src.width, src.height, dm.widthPixels, dm.heightPixels)
+        val w = if (portraitCanvas) minOf(dm.widthPixels, dm.heightPixels) else maxOf(dm.widthPixels, dm.heightPixels)
+        val h = if (portraitCanvas) maxOf(dm.widthPixels, dm.heightPixels) else minOf(dm.widthPixels, dm.heightPixels)
+        val wSafe = w.coerceAtLeast(1)
+        val hSafe = h.coerceAtLeast(1)
         val cover = settings.screenSaverFillCrop.first()
-        if (!cover && src.width == w && src.height == h) return src
-        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        if (!cover && src.width == wSafe && src.height == hSafe) return src
+        val out = Bitmap.createBitmap(wSafe, hSafe, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             drawColor(Color.WHITE)
-            val r = fitCentered(src.width, src.height, w, h, cover = cover)
+            val r = fitCentered(src.width, src.height, wSafe, hSafe, cover = cover)
             drawBitmap(src, null, Rect(r.left, r.top, r.right, r.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
         }
         return out
@@ -262,6 +269,29 @@ class ScreenSaverManager @Inject constructor(
 
 /** A destination rectangle (pixels). */
 internal data class FitRect(val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+/**
+ * Pure orientation decision for [fitToScreen]: should the standby canvas be portrait?
+ * PORTRAIT → always, LANDSCAPE → never, DEVICE → follow the device ([dmW]/[dmH] as reported),
+ * AUTO → per image (tall → portrait, wide → landscape, square → follow the device).
+ * Pure (no Android types) so the logic is unit-testable.
+ */
+internal fun resolvePortraitCanvas(
+    orientation: ScreenSaverOrientation,
+    srcW: Int,
+    srcH: Int,
+    dmW: Int,
+    dmH: Int,
+): Boolean = when (orientation) {
+    ScreenSaverOrientation.PORTRAIT -> true
+    ScreenSaverOrientation.LANDSCAPE -> false
+    ScreenSaverOrientation.AUTO -> when {
+        srcH > srcW -> true
+        srcW > srcH -> false
+        else -> dmH >= dmW
+    }
+    ScreenSaverOrientation.DEVICE -> dmH >= dmW
+}
 
 /**
  * Computes the destination rectangle for a [srcW]x[srcH] image inside a [dstW]x[dstH] target.
