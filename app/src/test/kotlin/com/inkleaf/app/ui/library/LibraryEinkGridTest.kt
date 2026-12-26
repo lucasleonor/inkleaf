@@ -114,7 +114,7 @@ class LibraryEinkGridTest {
     // --- Refactor 2026-12-26 (R10/D8, Task 5): einheitliche Geometrie via libraryGridLayout ---
 
     @Test
-    fun `Portrait 360x640 - Paritaet: Zelle 344dp durch 3, 3 Spalten, Rest vier 4dp-Luecken`() {
+    fun `Portrait 360x640 - Paritaet - Zelle 344dp durch 3, 3 Spalten, Rest vier 4dp-Luecken`() {
         // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 = 344dp/3;
         // maxCell = (360dp - 0 - 4dp)/1.5 ist groesser -> keine Klemmung.
         val layout = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
@@ -122,7 +122,7 @@ class LibraryEinkGridTest {
         assertEquals(344.dp / 3, layout.cellWidth)
         assertEquals(3, layout.columns)
         // 3 Zellen + 4 Abstaende (inkl. beider Raender) fuellen die Breite exakt aus.
-        assertEquals(360.dp, layout.columns * layout.cellWidth + (layout.columns + 1) * spacing)
+        assertEquals(360.dp, layout.cellWidth * layout.columns + spacing * (layout.columns + 1))
         assertEquals(3, layout.rows)
     }
 
@@ -135,9 +135,9 @@ class LibraryEinkGridTest {
         // floor((640dp - 4dp) / (cell + 4dp)) = 5 Spalten.
         assertEquals(5, layout.columns)
         // alle Spalten plus Mindestabstaende passen in die Breite (keine teil sichtbare Kachel) ...
-        assertTrue(layout.columns * layout.cellWidth + (layout.columns + 1) * spacing <= 640.dp)
+        assertTrue(layout.cellWidth * layout.columns + spacing * (layout.columns + 1) <= 640.dp)
         // ... und eine weitere Spalte wuerde nicht mehr passen (Maximalitaet).
-        assertTrue((layout.columns + 1) * layout.cellWidth + (layout.columns + 2) * spacing > 640.dp)
+        assertTrue(layout.cellWidth * (layout.columns + 1) + spacing * (layout.columns + 2) > 640.dp)
     }
 
     @Test
@@ -165,8 +165,8 @@ class LibraryEinkGridTest {
             val availableHeight = maxHeight // bottomInset = 0.dp
             val rowHeight = layout.cellWidth * 1.5f + spacing
 
-            assertTrue(layout.rows * rowHeight + spacing <= availableHeight, "Hoehe $maxHeight: alle Reihen der Seite passen")
-            assertTrue((layout.rows + 1) * rowHeight + spacing > availableHeight, "Hoehe $maxHeight: eine weitere Reihe wuerde croppen (Maximalitaet)")
+            assertTrue(rowHeight * layout.rows + spacing <= availableHeight, "Hoehe $maxHeight: alle Reihen der Seite passen")
+            assertTrue(rowHeight * (layout.rows + 1) + spacing > availableHeight, "Hoehe $maxHeight: eine weitere Reihe wuerde croppen (Maximalitaet)")
         }
         assertEquals(3, portrait.rows)
         assertEquals(2, landscape.rows)
