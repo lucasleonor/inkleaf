@@ -66,18 +66,18 @@ settings, Float stored as string — same pattern as `novelFontSizeEm`), `EinkMo
 
 ## Tasks (one commit each, main + tests together)
 
-- [ ] **T1 settings:** `libraryGridZoom` in `SettingsRepository` + `RoomSettingsRepository`
+- [x] **T1 settings:** `libraryGridZoom` in `SettingsRepository` + `RoomSettingsRepository`
       + all test fakes (`SettingsViewModelTest`, `ReaderViewModelTest`,
       `EinkContextControllerTest`, `GroupsViewModelTest`, `RoomSettingsRepositoryTest`,
       `RoomSettingsRepositoryPluginConfigTest`) + English sweep of the touched files.
       Acceptance: full suite green.
-- [ ] **T2 calculator zoom:** `EInkLibraryGridCalculator(zoom)` clamp math + new tests in
+- [x] **T2 calculator zoom:** `EInkLibraryGridCalculator(zoom)` clamp math + new tests in
       `EInkLibraryGridCalculatorTest` (zoom=1 parity, zoom>1 height/width clamp no-crop,
       zoom<1 more columns, degenerate). Acceptance: suite green.
-- [ ] **T3 plumbing:** `Render(..., zoom)` on the interface + both objects,
+- [x] **T3 plumbing:** `Render(..., zoom)` on the interface + both objects,
       `LibraryViewModel.gridZoom/setGridZoom`, `LibraryScreen`/`BrowseTab` pass-through,
       pager page-index guard, `LibraryGridRendererTest` still green. Acceptance: suite green.
-- [ ] **T4 UI:** header button (only when `eink`) + `EinkModal`/`EinkSliderRow` pop-up in
+- [x] **T4 UI:** header button (only when `eink`) + `EinkModal`/`EinkSliderRow` pop-up in
       `HomeScreen`, strings de+en, English sweep of `HomeScreen.kt`. Acceptance: suite green,
       commit, push, open PR.
 
@@ -95,3 +95,13 @@ settings, Float stored as string — same pattern as `novelFontSizeEm`), `EinkMo
 
 - None — resolved 2026-12-26: slider range **0.5x–2.0x in 0.1 steps**; zoom applies to the
   **E-Ink paginated grid only** (button hidden on smartphones, scroll grid unchanged).
+
+## Outcome (2026-12-26)
+- Commits on `vibe/library-grid-zoom-slider` (off main @ c04f768e): c8b0f90a plan,
+  31e75267 settings (`libraryGridZoom`, Room key `library_grid_zoom`, default 1.0f),
+  56dc23c3 calculator zoom (`minOf(idealCell*zoom, rowMaxHeight, maxWidth-spacing)`),
+  20d3a228 plumbing (`Render(..., zoom)`, pager page-index guard, ViewModel
+  `gridZoom`/`setGridZoom` clamped to 0.5f-2.0f), 76b00a6e UI (GridView button in library
+  header, E-Ink only; EinkModal + EinkSliderRow 0.5x-2.0x step 0.1; strings de+en).
+- Verified: `:app:testDebugUnitTest` 246/246 green, `:data:testDebugUnitTest` green,
+  EInkLibraryGridCalculatorTest 18/18. Branch pushed; PR opened.
