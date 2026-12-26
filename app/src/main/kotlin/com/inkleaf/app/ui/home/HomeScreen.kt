@@ -54,7 +54,6 @@ import com.inkleaf.app.ui.components.tileViewModeOf
 import com.inkleaf.app.ui.groups.GroupsScreen
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.ui.library.LibraryScreen
-import com.inkleaf.app.ui.library.GridPreset
 import com.inkleaf.app.ui.library.LibraryViewModel
 import com.inkleaf.app.ui.plugins.PluginsScreen
 import com.inkleaf.app.ui.settings.SettingsScreen
@@ -63,7 +62,6 @@ import com.inkleaf.app.ui.settings.AppUpdateViewModel
 import com.inkleaf.app.data.AppUpdateState
 import com.inkleaf.app.data.hasUpdate
 import com.inkleaf.app.ui.components.EinkInfoDialog
-import com.inkleaf.app.ui.components.EinkSliderRow
 import com.inkleaf.data.update.ReleaseInfo
 import com.inkleaf.ui.theme.EinkTokens
 import kotlinx.coroutines.delay
@@ -120,7 +118,6 @@ fun HomeScreen(
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var showCreateGroup by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
-    var gridScaleOpen by remember { mutableStateOf(false) }
     // Collections-Tab: Liste ⇄ Detail als interner Zustand (hochgezogen, damit die TopBar-Aktionen
     // wissen, ob die Liste oder ein Detail sichtbar ist).
     var openCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -246,9 +243,6 @@ fun HomeScreen(
             }
         },
         actions = {
-            IconButton(onClick = { gridScaleOpen = true }) {
-                Icon(AppIcons.GridView, contentDescription = s.libraryGridScale)
-            }
             SyncIconButton(
                 onClick = { libraryVm.refresh() },
                 syncing = libraryRefreshing,
@@ -256,31 +250,6 @@ fun HomeScreen(
             )
         },
     )
-
-    if (gridScaleOpen) {
-        val preset by libraryVm.gridPreset.collectAsState()
-        EinkInfoDialog(
-            title = s.libraryGridScale,
-            onDismiss = { gridScaleOpen = false },
-            closeLabel = s.close,
-            widthFraction = 0.9f,
-        ) {
-            EinkSliderRow(
-                label = s.libraryGridShortSide,
-                valueText = preset.shortSide.toString(),
-                position = preset.shortSide - GridPreset.MIN_COLUMNS,
-                stepCount = GridPreset.MAX_COLUMNS - GridPreset.MIN_COLUMNS,
-                onPosition = { libraryVm.setGridPreset(preset.copy(shortSide = GridPreset.MIN_COLUMNS + it)) },
-            )
-            EinkSliderRow(
-                label = s.libraryGridLongSide,
-                valueText = preset.longSide.toString(),
-                position = preset.longSide - GridPreset.MIN_COLUMNS,
-                stepCount = GridPreset.MAX_COLUMNS - GridPreset.MIN_COLUMNS,
-                onPosition = { libraryVm.setGridPreset(preset.copy(longSide = GridPreset.MIN_COLUMNS + it)) },
-            )
-        }
-    }
 
     // Sammlungen-Liste: „+" (neue Sammlung) + rotierender Ansichts-Button + manueller Voll-Sync.
     val collectionsHeader = headerOf(

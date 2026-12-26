@@ -3,12 +3,9 @@ package com.inkleaf.app.ui.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -29,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,7 +54,6 @@ fun LibraryScreen(
     val s = LocalStrings.current
     val state by viewModel.state.collectAsState()
     val localSeriesIds by viewModel.localSeriesIds.collectAsState()
-    val gridPreset by viewModel.gridPreset.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(s) {
@@ -83,7 +78,6 @@ fun LibraryScreen(
             downloadedOnly = downloadedOnly,
             localSeriesIds = localSeriesIds,
             eink = viewModel.eink.collectAsState().value,
-            gridPreset = gridPreset,
             onOpenSeries = onOpenSeries,
             onRefresh = viewModel::refresh,
             onDownload = viewModel::downloadSeries,
@@ -91,6 +85,9 @@ fun LibraryScreen(
         )
     }
 }
+
+/** Spalten des Bibliotheks-Rasters (Telefon und E-Ink). */
+private const val GRID_COLUMNS = 3
 
 /**
  * Breite einer Rasterzelle: verfügbare Grid-Breite minus der Spalten-Zwischenräume, geteilt durch
@@ -100,13 +97,27 @@ internal fun einkCellWidth(gridWidth: Dp, columns: Int, spacing: Dp): Dp =
     ((gridWidth - spacing * (columns - 1)) / columns).coerceAtLeast(1.dp)
 
 /**
- * Höhe einer Rasterzelle, damit exakt [rows] Reihen in die verfügbare Höhe passen: verfügbare
- * Höhe minus der Reihenabstände, geteilt durch die Reihenzahl. Mindestens 1.dp. Zusammen mit
- * [einkCellWidth] füllt das Preset-Raster die Seite exakt aus — keine abgeschnittene Reihe,
- * kein Leerraum unten (#60).
+ * Anzahl der Reihen, die in die verfügbare Höhe passen: Kacheln sind 2:3 (Höhe = Breite * 3/2),
+ * dazu kommt pro Reihe der Reihenabstand. Mindestens 1 — eine E-Ink-Seite darf nie leer ausfallen.
  */
-internal fun einkCellHeight(availableHeight: Dp, rows: Int, spacing: Dp): Dp =
-    ((availableHeight - spacing * (rows - 1)) / rows).coerceAtLeast(1.dp)
+internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp): Int {
+    val rowHeight = cellWidth * 3f / 2f + spacing
+    if (rowHeight <= 0.dp) return 1
+    return (availableHeight / rowHeight).toInt().coerceAtLeast(1)
+}
+
+/**
+ * Spaltenzahl des E-Ink-Rasters: mindestens [minColumns], im Querformat aber so viele, dass
+ * mindestens eine 2:3-Reihe in [availableHeight] passt — sonst wären die Cover unten
+ * abgeschnitten (Zelle breiter als maxCellWidth => Reihenhöhe > availableHeight).
+ */
+internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, minColumns: Int): Int {
+    val maxCellWidth = (availableHeight - spacing) / 1.5f
+    if (maxCellWidth <= 0.dp) return minColumns
+    var columns = minColumns
+    while (columns < 10 && einkCellWidth(gridWidth, columns, spacing) > maxCellWidth) columns++
+    return columns
+}
 
 @Composable
 private fun BrowseTab(
@@ -116,7 +127,6 @@ private fun BrowseTab(
     downloadedOnly: Boolean,
     localSeriesIds: Set<String>,
     eink: Boolean,
-    gridPreset: GridPreset = GridPreset.DEFAULT,
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
     onRefresh: () -> Unit,
     onDownload: (Series) -> Unit,
@@ -180,20 +190,20 @@ private fun BrowseTab(
             } else {
                 if (eink) {
                     // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
-                    // Rasterseiten, Wischen blättert ohne Ghosting. Das Preset (#60) legt fest,
-                    // wie viele Kacheln entlang der kurzen bzw. langen Geräteseite liegen
-                    // (Hochformat: Spalten x Reihen, Querformat: getauscht). Die Zellen füllen
-                    // die Seite exakt aus: Reihenhoehe = verfuegbare Hoehe / Reihen, damit weder
-                    // eine Reihe abgeschnitten wird noch Leerraum unten bleibt.
+                    // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
+                    // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
+                    // werden Spalten- und Reihenzahl aus den gemessenen Maßen abgeleitet, damit
+                    // keine Kachel abgeschnitten (und unbedienbar) wird — im Querformat heißt
+                    // das: mehr Spalten, kleinere Kacheln.
                     BoxWithConstraints(modifier) {
                         val spacing = 4.dp
                         val bottomInset = LocalContentBottomInset.current + 4.dp
                         // Der Pager liegt mit 4.dp horizontalem Padding in diesem Constraints-Block.
                         val gridWidth = maxWidth - 8.dp
                         val availableHeight = maxHeight - bottomInset
-                        val (columns, rows) = gridPreset.grid(maxWidth > maxHeight)
+                        val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
                         val cellWidth = einkCellWidth(gridWidth, columns, spacing)
-                        val cellHeight = einkCellHeight(availableHeight, rows, spacing)
+                        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
                         val pages = shown.chunked(rows * columns)
                         val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
                         HorizontalPager(
@@ -203,9 +213,6 @@ private fun BrowseTab(
                             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
                             contentPadding = PaddingValues(bottom = bottomInset),
                         ) { pageIndex ->
-                            // Preset-Wechsel kann die Seitenzahl schrumpfen, während der Pager noch
-                            // die alte pageCount meldet — leere Seite statt Crash auf pages[pageIndex].
-                            val page = pages.getOrNull(pageIndex).orEmpty()
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(columns),
                                 modifier = Modifier.fillMaxSize(),
@@ -213,45 +220,35 @@ private fun BrowseTab(
                                 verticalArrangement = Arrangement.spacedBy(spacing),
                                 userScrollEnabled = false,
                             ) {
-                                items(page) { series ->
-                                    // Zellgröße direkt an die Kachel reichen: als fillMaxSize in
-                                    // einer Wrapper-Box gewinnt sonst das aspectRatio(2/3) der Kachel
-                                    // über die Zellhöhe — die Kachel ragt über die Zelle hinaus und
-                                    // das Cover wirkt abgeschnitten (#60).
+                                items(pages[pageIndex]) { series ->
                                     SeriesTile(
                                         series = series,
                                         isLocal = series.remoteId in localSeriesIds,
                                         onClick = { onOpenSeries(series.remoteId, series.sourceId) },
                                         onLongClick = { onDownload(series) },
-                                        modifier = Modifier.fillMaxWidth().height(cellHeight).clipToBounds(),
                                     )
                                 }
                             }
                         }
                     }
                 } else {
-                BoxWithConstraints {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(gridPreset.columns(maxWidth > maxHeight)),
-                        // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
-                        // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
-                        // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
-                        modifier = modifier.padding(horizontal = 4.dp),
-                        contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        items(shown) { series ->
-                            SeriesTile(
-                                series = series,
-                                isLocal = series.remoteId in localSeriesIds,
-                                onClick = { onOpenSeries(series.remoteId, series.sourceId) },
-                                onLongClick = { onDownload(series) },
-                                // Zellenform 2:3 kommt vom Call-Site, nicht aus der Kachel —
-                                // sonst überwachst sie die feste Zellhöhe des E-Ink-Rasters.
-                                modifier = Modifier.aspectRatio(2f / 3f),
-                            )
-                        }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(GRID_COLUMNS),
+                    // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
+                    // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
+                    // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
+                    modifier = modifier.padding(horizontal = 4.dp),
+                    contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(shown) { series ->
+                        SeriesTile(
+                            series = series,
+                            isLocal = series.remoteId in localSeriesIds,
+                            onClick = { onOpenSeries(series.remoteId, series.sourceId) },
+                            onLongClick = { onDownload(series) },
+                        )
                     }
                 }
                 }

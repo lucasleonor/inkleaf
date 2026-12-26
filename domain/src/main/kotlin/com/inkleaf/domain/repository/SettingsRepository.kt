@@ -28,9 +28,6 @@ interface SettingsRepository {
     val pagedSpreadOffset: Flow<Boolean>
     val chapterViewMode: Flow<String>  // "LIST" | "GRID" — Kapitel als Textliste oder Cover-Gitter
     val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — Bibliotheken-Tab (Default LIST)
-    /** Grid-Preset des Bibliotheks-Rasters als "kurz x lang" (z. B. "3x5", Default); die Spaltenzahl
-     *  wechselt mit der Geräteausrichtung, damit die Kachelgröße konstant bleibt (#60). */
-    val libraryGridPreset: Flow<String>
     val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — Sammlungen-Tab (Default LARGE_TILE)
     // Roman-Reader-Typografie (global, gilt für alle Romane). Strings/Floats UI-neutral;
     // der Mapper NovelSettings.toReflowConfig() setzt sie in eine ReflowConfig um.
@@ -77,7 +74,6 @@ interface SettingsRepository {
     suspend fun setPagedSpreadOffset(offset: Boolean)
     suspend fun setChapterViewMode(mode: String)
     suspend fun setLibrariesViewMode(mode: String)
-    suspend fun setLibraryGridPreset(value: String)
     suspend fun setCollectionsViewMode(mode: String)
     suspend fun setNovelFontSizeEm(value: Float)
     suspend fun setNovelLineHeight(value: Float)

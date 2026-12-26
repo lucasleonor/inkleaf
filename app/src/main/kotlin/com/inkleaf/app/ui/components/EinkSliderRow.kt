@@ -31,8 +31,8 @@ data class SliderLandmark(val index: Int, val label: String)
  * Discrete notched slider for an integer position over `0..stepCount` — the E-Ink-safe
  * replacement for a continuous Material `Slider` (which drags/flings and ghosts on E-Ink).
  *
- * Layout: a header row with [label] left and the current [valueText] right, then a row of
- * [−][notched track][+], and (optionally) [landmarks] as taller ticks with `bodySmall`
+ * Layout: [label] left, then a row of [−][notched track][+], the current [valueText] on the
+ * right of the control row, and (optionally) [landmarks] as taller ticks with `bodySmall`
  * labels centred under the track. The position marker (filled thumb) and the filled portion of
  * the track use `LocalDesignTokens.accent` (mono = black, Kaleido/LCD = colour) — the same
  * single selection signal as the rest of the app, behind `allowsAccentColor`. Never coupled to
@@ -57,24 +57,12 @@ fun EinkSliderRow(
     val clamped = position.coerceIn(0, stepCount)
 
     Column(modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        // Label and value get their own row above the track: in narrow dialogs (e.g. the
-        // #60 grid-size dialog on a phone) a single shared row squeezed the label into
-        // mid-word wraps ("shor/t").
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                // Fixed width so rows with different digit counts stay vertically aligned.
-                modifier = Modifier.width(56.dp),
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
             CompactIconButton(AppIcons.Minus, "−") {
                 if (clamped > 0) onPosition(clamped - 1)
             }
@@ -86,13 +74,20 @@ fun EinkSliderRow(
                 trackColor = trackColor,
                 onSnap = { onPosition(it) },
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(2f)
                     .height(36.dp)
                     .padding(horizontal = 6.dp),
             )
             CompactIconButton(AppIcons.Plus, "+") {
                 if (clamped < stepCount) onPosition(clamped + 1)
             }
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                // Fixed width so rows with different digit counts stay vertically aligned.
+                modifier = Modifier.padding(start = 8.dp).width(56.dp),
+            )
         }
         // No text label row under the track: it read as a big empty gap before the next control
         // (request 2026-06-16). The landmark TICKS on the track still mark the named stops, and the

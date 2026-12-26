@@ -39,9 +39,6 @@ class MapBackedStrings(
     override val screenSaverCustomShort: String get() = overrides["screenSaverCustomShort"] ?: fallback.screenSaverCustomShort
     override val screenSaverBookCoverShort: String get() = overrides["screenSaverBookCoverShort"] ?: fallback.screenSaverBookCoverShort
     override val screenSaverPickImage: String get() = overrides["screenSaverPickImage"] ?: fallback.screenSaverPickImage
-    override val libraryGridScale: String get() = overrides["libraryGridScale"] ?: fallback.libraryGridScale
-    override val libraryGridShortSide: String get() = overrides["libraryGridShortSide"] ?: fallback.libraryGridShortSide
-    override val libraryGridLongSide: String get() = overrides["libraryGridLongSide"] ?: fallback.libraryGridLongSide
     override val screenSaverFillCrop: String get() = overrides["screenSaverFillCrop"] ?: fallback.screenSaverFillCrop
     override val screenSaverFillCropHelper: String get() = overrides["screenSaverFillCropHelper"] ?: fallback.screenSaverFillCropHelper
     override val screenSaverOrientation: String get() = overrides["screenSaverOrientation"] ?: fallback.screenSaverOrientation
