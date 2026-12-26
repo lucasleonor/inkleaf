@@ -31,9 +31,9 @@ fun filterSeries(
 /**
  * Typo-tolerant title search (pure, client-side over already loaded series). A series
  * matches when **each** search token hits the title — either as substring (fast, exact path)
- * or fuzzy against a title word within a length-dependent Levenshtein tolerance (short tokens
- * tolerate nothing so that "ber" doesn't hit half the library). Thus "berserc"/"narto" still
- * finds "Berserk"/"Naruto", while exact input remains unchanged.
+ * or fuzzy against a title word within a length-dependent Levenshtein tolerance. Short tokens
+ * tolerate nothing so that searches remain precise — thus "berserc" / "narto" still finds
+ * "Berserk" / "Naruto", while exact input remains unchanged.
  */
 fun fuzzyMatchesTitle(title: String, query: String): Boolean {
     val q = query.trim().lowercase()

@@ -22,12 +22,14 @@ Any violation discovered later while editing the same file is grounds for a foll
 
 ## Examples of non-compliance
 
-- ✖ `private val hoeheLimit = …` (German)
-- ✖ `assertEquals(expected, actual, "Annahme: das passt nicht")` (German assertion message)
-- ✖ `fun `Tests ob die Reihe abgeschnitten wird`()` (German back-tick name)
-- ✗ `// Prüfe, dass die Reihe nicht cropped wird` (German comment)
+All of these fail code review when the boy-scout policy is enforced:
 
-All of the above would fail in a code review when the Boy-Scout policy is enforced.
+- Bad: an identifier named with a foreign word (e.g. a property named after the German word for "height")
+- Bad: a foreign-language assertion message passed as the third argument of `assertEquals`/`assertTrue`
+- Bad: a foreign-language sentence inside a back-tick test name
+- Bad: a foreign-language `//` or KDoc comment
+
+Describe violations in English in review comments; quote the offending text only if it is required to identify it.
 
 ## Inherited invariants
 
@@ -37,7 +39,7 @@ All of the above would fail in a code review when the Boy-Scout policy is enforc
 
 ## Enforcement checklist (use during code review)
 
-- [ ] `git grep -i "\b\(aber\|und\|oder\|nicht\|der\|die\|das\|zu\|mit\|von\|aus\|wird\|sind\|ist\|kann\|muss\|soll\|wird\|werden\|ueber\|unter\|durch\|fuer\|Hoehe\|Breite\|Reihe\|Spalte\|Abstand\|Zelle\|Seite\|muessen\|wuerde\|kroppen\|abgeschnitten\|verfuegbar\|beruecksichtigt\)" -- '*.kt' ':!*i18n*' ':!*Test.kt'` (adjust word list for the language you are guarding against).
+- [ ] `git grep -nP '[^\x00-\x7F]' -- '*.kt' ':!*i18n*'` finds no non-ASCII characters outside localization files, and a spot-check for transliterated foreign words (umlauts written as ae/oe/ue/ss) in identifiers, comments and assertion messages of the changed files comes back clean.
 - [ ] All back-tick test names are English phrases.
 - [ ] Compile; run the affected tests; ensure assertions, log statements, and exception messages are English.
 - [ ] Run quick-start CI or local test suites that cover the files changed.
