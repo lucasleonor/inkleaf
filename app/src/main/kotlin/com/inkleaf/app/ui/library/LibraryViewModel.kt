@@ -48,7 +48,7 @@ sealed interface LibraryUiState {
     data class Error(val error: UiError) : LibraryUiState
 }
 
-/** Kurze Rückmeldung an die UI (Snackbar-ähnlich). */
+/** Short feedback to the UI (Snackbar-like). */
 sealed interface LibraryEvent {
     data class DownloadStarted(val count: Int) : LibraryEvent
     data object DownloadComplete : LibraryEvent
@@ -103,12 +103,12 @@ class LibraryViewModel @Inject constructor(
             .flatMapLatest { (config, shelves) ->
                 flow {
                     emit(LibraryUiState.Loading)
-                    // Multi-source: über ALLE konfigurierten Quellen (Naht A) aggregieren —
-                    // n Komga, OPDS, später Plugin-Server, gemischt. Jede Serie trägt ihre
-                    // `sourceId`, sodass das Öffnen die richtige Quelle trifft.
+                    // Multi-source: aggregate over ALL configured sources (Seam A)
+                    // e.g., Komga, OPDS, later plugin servers, mixed. Each series carries its
+                    // `sourceId` so opening targets the correct source.
                     val sources = active.all()
                     if (config == null || sources.isEmpty()) {
-                        // Getrennt: trotzdem lokale Werke zeigen, sonst „kein Server".
+                        // Separate: still show local works, otherwise "no server".
                         val local = downloadRepository.downloads.first().localSeries()
                         emit(
                             if (local.isNotEmpty()) {
@@ -130,7 +130,7 @@ class LibraryViewModel @Inject constructor(
                     }
                     emit(
                         if (results.any { it.isSuccess }) {
-                            // Teilerfolg zählt: Werke aller erreichbaren Quellen zeigen.
+                            // Partial success counts: show works from all reachable sources.
                             val series = results.mapNotNull { it.getOrNull() }.flatten()
                             LibraryUiState.Content(
                                 series, config,

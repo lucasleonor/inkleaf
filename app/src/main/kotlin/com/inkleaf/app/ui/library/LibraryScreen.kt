@@ -90,19 +90,19 @@ fun LibraryScreen(
     }
 }
 
-/** Spalten des Bibliotheks-Rasters (Telefon und E-Ink). */
+/** Number of columns in the library grid (phone and E-Ink). */
 private const val GRID_COLUMNS = 3
 
 /**
- * Breite einer Rasterzelle: verfügbare Grid-Breite minus der Spalten-Zwischenräume, geteilt durch
- * die Spaltenzahl. Mindestens 1.dp, damit die Rechnung auf extrem schmalen Displays nicht kippt.
+ * Width of a grid cell: available grid width minus column spacing, divided by
+ * the number of columns. Minimum 1.dp to prevent calculation issues on extremely narrow displays.
  */
 internal fun einkCellWidth(gridWidth: Dp, columns: Int, spacing: Dp): Dp =
     ((gridWidth - spacing * (columns - 1)) / columns).coerceAtLeast(1.dp)
 
 /**
- * Anzahl der Reihen, die in die verfügbare Höhe passen: Kacheln sind 2:3 (Höhe = Breite * 3/2),
- * dazu kommt pro Reihe der Reihenabstand. Mindestens 1 — eine E-Ink-Seite darf nie leer ausfallen.
+ * Number of rows that fit in the available height: tiles are 2:3 (height = width * 3/2),
+ * plus spacing per row. Minimum 1 — an E-Ink page must never be empty.
  */
 internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp): Int {
     val rowHeight = cellWidth * 3f / 2f + spacing
@@ -111,9 +111,9 @@ internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp):
 }
 
 /**
- * Spaltenzahl des E-Ink-Rasters: mindestens [minColumns], im Querformat aber so viele, dass
- * mindestens eine 2:3-Reihe in [availableHeight] passt — sonst wären die Cover unten
- * abgeschnitten (Zelle breiter als maxCellWidth => Reihenhöhe > availableHeight).
+ * Number of columns in the E-Ink grid: at least [minColumns], but in landscape mode
+ * enough to fit at least one 2:3 row in [availableHeight] — otherwise covers would be
+ * cropped at the bottom (cell wider than maxCellWidth => row height > availableHeight).
  */
 internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, minColumns: Int): Int {
     val maxCellWidth = (availableHeight - spacing) / 1.5f
@@ -286,11 +286,11 @@ private fun BrowseTab(
                 }
             } else {
                 if (eink) {
-                    // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
-                    // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
-                    // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
-                    // werden Spalten- und Reihenzahl aus gemessenen Maßen abgeleitet, damit
-                    // keine Kachel abgeschnitten wird.
+                    // E-Ink (#21): Pages instead of animated scroll — HorizontalPager over
+                    // grid pages, swiping pages without ghosting. The page size is not
+                    // fixed 3x6: 2:3 tiles require about 1.5x the column width per row, so
+                    // column and row counts are derived from measured dimensions to ensure
+                    // no tile gets cropped.
                     // Refactor D8: unified geometry calculation used by both orientations.
                     BoxWithConstraints(modifier) {
                         val spacing = 4.dp
@@ -333,9 +333,9 @@ private fun BrowseTab(
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(GRID_COLUMNS),
-                        // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
-                        // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
-                        // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
+                        // No padding at top — covers connect directly to the TopBar. Space at bottom is
+                        // reserved for the overlaying menu bar so the last row stays free;
+                        // the grid fills to the bottom edge and appears behind the bar.
                         modifier = modifier.padding(horizontal = 4.dp),
                         contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
