@@ -9,20 +9,29 @@ import androidx.compose.ui.unit.dp
  * The portrait width (shorter side) anchors the cell size, which is then clamped
  * to ensure rows fit in any orientation without cropping.
  *
- * Portrait rendering stays pixel-identical to pre-feature behavior.
+ * Portrait rendering stays bit-identical to pre-feature behavior at zoom = 1f.
  * Landscape (and portrait in portrait orientation) uses dynamic column/row counts.
  *
  * @param portraitColumns Number of columns in portrait orientation (typically 3)
  * @param spacing The spacing between grid cells and outer edges
+ * @param zoom Multiplier for the cell size (default 1f = no zoom)
  */
 internal class EInkLibraryGridCalculator(
     private val portraitColumns: Int = 3,
     private val spacing: Dp = 4.dp,
+    private val zoom: Float = 1f,
 ) {
 
     /**
      * Calculates layout metrics for a library grid.
-     *
+     * A zoom multiplier is applied to the ideal portrait-derived cell size. The resulting
+     * cell is clamped to guarantee at least one full tile fits height AND width without cropping.
+     * 
+     * - At zoom = 1f the result is bit-identical to today (idealCell <= rowMaxHeight and
+     *   <= maxWidth - spacing in all tested cases).
+     * - zoom > 1f reduces columns/rows while keeping tiles fully visible.
+     * - zoom < 1f increases columns (and total items per page).
+     * 
      * @param maxWidth The maximum available width constraint
      * @param maxHeight The maximum available height constraint
      * @param bottomInset Bottom inset for the SafeArea (navigation bar)
@@ -40,20 +49,23 @@ internal class EInkLibraryGridCalculator(
         // Max cell size based on height constraint: available height for row must fit at 2:3 aspect
         // maxCell = (portraitWidth - bottomInset - spacing) / (3f / 2f)
         val rowMaxHeight = (portraitWidth - bottomInset - spacing) / (3f / 2f)
-        val maxCell = minOf(idealCell, rowMaxHeight).coerceAtLeast(1.dp)
+        
+        // Apply zoom multiplier and clamp to guarantees: a cell always fits height AND width
+        val zoomedCell = idealCell * zoom
+        val cellWidth = minOf(zoomedCell, rowMaxHeight, maxWidth - spacing).coerceAtLeast(1.dp)
         
         // Fit as many columns as possible with the calculated cell width
         // columns = ((maxWidth - spacing) / (cellWidth + spacing)).toInt().coerceAtLeast(1)
-        val columnsFit = ((maxWidth - spacing) / (maxCell + spacing)).toInt()
+        val columnsFit = ((maxWidth - spacing) / (cellWidth + spacing)).toInt()
         val columns = maxOf(1, columnsFit)
         
         // Fit as many full rows as possible without cropping
         // rows = ((maxHeight - bottomInset - spacing) / (cellWidth * 1.5f + spacing)).toInt().coerceAtLeast(1)
-        val rowHeight = maxCell * (3f / 2f) + spacing
+        val rowHeight = cellWidth * (3f / 2f) + spacing
         val rowsFit = ((maxHeight - bottomInset - spacing) / rowHeight).toInt()
         val rows = maxOf(1, rowsFit)
         
-        return LibraryGridLayout(maxCell, columns, rows)
+        return LibraryGridLayout(cellWidth, columns, rows)
     }
 }
 
