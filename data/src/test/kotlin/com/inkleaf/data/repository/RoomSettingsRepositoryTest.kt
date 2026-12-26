@@ -122,7 +122,19 @@ class RoomSettingsRepositoryTest {
     }
 
     @Test
-    fun `useMlDetection defaults true and round-trips`() = runTest {
+    fun `libraryGridZoom default is 1_0f without a set value`() = runTest {
+        val repo = RoomSettingsRepository(FakeSettingsDao())
+        assertEquals(1.0f, repo.libraryGridZoom.first())
+    }
+
+    @Test
+    fun `setLibraryGridZoom persists and Flow delivers new value`() = runTest {
+        val repo = RoomSettingsRepository(FakeSettingsDao())
+        repo.setLibraryGridZoom(1.4f)
+        assertEquals(1.4f, repo.libraryGridZoom.first())
+    }
+
+    @Test fun `useMlDetection defaults true and round-trips`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         assertEquals(true, repo.useMlDetection.first())   // Default true (Schlüssel fehlt)
         repo.setUseMlDetection(false)

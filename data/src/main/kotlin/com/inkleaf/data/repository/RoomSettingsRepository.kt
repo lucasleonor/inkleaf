@@ -20,9 +20,9 @@ import kotlinx.coroutines.flow.map
 class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository {
     override val themeMode: Flow<String> = dao.observe(KEY_THEME).map { it ?: "SYSTEM" }
     override val language: Flow<String> = dao.observe(KEY_LANG).map { it ?: "auto" } // #30: follow system locale, EN fallback
-    // Default EINK: Ziel-Gerät ist ein Onyx-Boox.
+    // Default EINK: target device is an Onyx Boox.
     override val displayMode: Flow<String> = dao.observe(KEY_DISPLAY).map { it ?: "EINK" }
-    // Default AUTO: Form-Faktor aus der Bildschirmbreite ableiten (verhaltensgleich zu vorher).
+    // Default AUTO: derive form factor from screen width (behavior unchanged from before).
     override val shellLayoutMode: Flow<String> =
         dao.observe(KEY_SHELL_LAYOUT).map { it ?: ShellLayoutMode.AUTO.name }
     // This is now the default marker for *new* bookmarks (existing ones carry their own style).
@@ -33,7 +33,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override val downloadDir: Flow<String?> = dao.observe(KEY_DOWNLOAD_DIR)
     override val misdetectionDir: Flow<String?> = dao.observe(KEY_MISDETECTION_DIR)
     override val guidedPanelOverlay: Flow<Boolean> = dao.observe(KEY_PANEL_OVERLAY).map { it == "true" }
-    // Default true: abwesender Schlüssel oder jeder Wert außer "false" → ML-Erkennung aktiv.
+    // Default true: missing key or any value except "false" → ML detection active.
     override val useMlDetection: Flow<Boolean> = dao.observe(KEY_USE_ML).map { it != "false" }
     override val activeColorProfileId: Flow<Long?> = dao.observe(KEY_ACTIVE_COLOR_PROFILE)
         .map { it?.toLongOrNull() }
@@ -42,18 +42,18 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     // Default AUTO: spreads active on large/landscape screens, off otherwise.
     override val pagedSpreadMode: Flow<String> =
         dao.observe(KEY_PAGED_SPREAD_MODE).map { it ?: "AUTO" }
-    // Default true: cover alone, pairing from page 1 (manga-typical).
+    // Default true: cover alone, pairing starts at page 1 (manga-typical).
     override val pagedSpreadOffset: Flow<Boolean> =
         dao.observe(KEY_PAGED_SPREAD_OFFSET).map { it?.toBooleanStrictOrNull() ?: true }
-    // Default GRID: Kapitel als Cover-Kacheln (nutzt die Buch-Covers).
+    // Default GRID: chapters as cover tiles (uses book covers).
     override val chapterViewMode: Flow<String> =
         dao.observe(KEY_CHAPTER_VIEW_MODE).map { it ?: "GRID" }
-    // Default LIST für Bibliotheken, LARGE_TILE (3er-Gitter) für Sammlungen.
+    // Default LIST for libraries, LARGE_TILE (3-column grid) for collections.
     override val librariesViewMode: Flow<String> =
         dao.observe(KEY_LIBRARIES_VIEW_MODE).map { it ?: "LIST" }
     override val collectionsViewMode: Flow<String> =
         dao.observe(KEY_COLLECTIONS_VIEW_MODE).map { it ?: "LARGE_TILE" }
-    // Roman-Typografie: Defaults = lesbare Startwerte (NovelSettings-Defaults).
+    // Roman typography: defaults = readable initial values (NovelSettings defaults).
     override val novelFontSizeEm: Flow<Float> =
         dao.observe(KEY_NOVEL_FONT_SIZE).map { it?.toFloatOrNull() ?: 1.0f }
     override val novelLineHeight: Flow<Float> =
@@ -64,14 +64,14 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_NOVEL_FONT_FAMILY).map { it ?: NovelFonts.DEFAULT }
     override val novelTextAlign: Flow<String> =
         dao.observe(KEY_NOVEL_TEXT_ALIGN).map { it ?: "JUSTIFY" }
-    // Default "auto": resolves to off for unknown/unbundled languages; safe for existing users.
+    // Default "auto": resolves to disabled for unknown/unbundled languages; safe for existing users.
     override val novelHyphenationLang: Flow<String> =
         dao.observe(KEY_NOVEL_HYPHENATION).map { it ?: "auto" }
     override val novelFontWeight: Flow<Int> =
         dao.observe(KEY_NOVEL_FONT_WEIGHT).map { it?.toIntOrNull() ?: 400 }
     override val readerAutoAdvance: Flow<Boolean> =
         dao.observe(KEY_READER_AUTO_ADVANCE).map { it?.toBooleanStrictOrNull() ?: true }
-    // Default true: das offizielle Plugin-Repo wird im Browser standardmäßig geladen.
+    // Default true: load the official plugin repository in the browser by default.
     override val officialRepoEnabled: Flow<Boolean> =
         dao.observe(KEY_OFFICIAL_REPO_ENABLED).map { it?.toBooleanStrictOrNull() ?: true }
     override val activeUiPack: Flow<String> = dao.observe(KEY_ACTIVE_UI_PACK).map { it ?: "" }
@@ -88,6 +88,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_SCREENSAVER_FILL_CROP).map { it == "true" }
     override val screenSaverOrientation: Flow<String> =
         dao.observe(KEY_SCREENSAVER_ORIENTATION).map { it ?: ScreenSaverOrientation.DEFAULT.name }
+    override val libraryGridZoom: Flow<Float> =
+        dao.observe(KEY_LIBRARY_GRID_ZOOM).map { it?.toFloatOrNull() ?: 1.0f }
 
     override suspend fun setThemeMode(value: String) = dao.put(SettingEntity(KEY_THEME, value))
     override suspend fun setLanguage(value: String) = dao.put(SettingEntity(KEY_LANG, value))
@@ -133,6 +135,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_NOVEL_FONT_WEIGHT, value.toString()))
     override suspend fun setReaderAutoAdvance(enabled: Boolean) =
         dao.put(SettingEntity(KEY_READER_AUTO_ADVANCE, enabled.toString()))
+    override suspend fun setLibraryGridZoom(value: Float) =
+        dao.put(SettingEntity(KEY_LIBRARY_GRID_ZOOM, value.toString()))
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) =
         dao.put(SettingEntity(KEY_OFFICIAL_REPO_ENABLED, enabled.toString()))
     override suspend fun setActiveUiPack(packageName: String) =
@@ -192,6 +196,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_SCREENSAVER_MODE = "screensaver_mode"
         const val KEY_SCREENSAVER_CUSTOM_URI = "screensaver_custom_uri"
         const val KEY_SCREENSAVER_FILL_CROP = "screensaver_fill_crop"
+        const val KEY_LIBRARY_GRID_ZOOM = "library_grid_zoom"
     private const val KEY_SCREENSAVER_ORIENTATION = "screensaver_orientation"
     }
 }
