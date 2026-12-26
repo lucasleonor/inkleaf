@@ -25,12 +25,11 @@ with the crengine integration question on 2026-06-17).
 
 ## Language
 
-Code-facing artifacts are **always English**: code comments + KDoc, project docs (`docs/`,
-`README`, this file and `.claude/rules/*` going forward), GitHub **release notes**, and **commit
-messages**. Conversation with the user stays in the user's language. User-visible UI text is the
-one exception — it always goes through i18n with **both German and English** values
-(`app/.../i18n`), as the E-Ink design language requires; those translations are localized
-content, not authored docs.
+Code-facing artifacts are **always English**: identifiers (variables, properties, types, classes, functions, test names incl. back-tick names in Kotlin tests, constants/enums), **code comments + KDoc**, project docs (`docs/`, `README`, this file and `.claude/rules/*` going forward), GitHub **release notes**, and **commit messages**. Conversation with the user stays in the user's language. User-visible UI text is the one exception — it always goes through i18n (`app/.../i18n`) with both target-language values; those translations are localized content, not authored docs.
+
+→ `@.claude/rules/english-only-code.md`
+
+Boy-scout policy: whenever you touch a file/class, make **everything** in it English before you finish — not just the lines you changed.
 
 ## The non-negotiable invariants
 
@@ -82,6 +81,7 @@ These five points carry the whole project. Anyone violating them is building aro
 - `@.claude/rules/source-extensibility.md` — add new servers/metadata source-agnostically (step by step)
 - `@.claude/rules/eink-design-language.md` — the E-Ink design language verbatim
 - `@.claude/rules/roadmap-and-invariants.md` — phases P1–P4, what's still coming, what must not be lost sight of
+- `@.claude/rules/english-only-code.md` — source code identifiers and comments must be English; Boy Scout clause included
 - `@.claude/rules/shared-structure-before-variants.md` — extract the shared structure before the N-th variant (think about it already while planning)
 
 > License: **AGPL-3.0-or-later** (MuPDF is AGPL; comic-cutter is AGPL-3.0 too). Every distribution

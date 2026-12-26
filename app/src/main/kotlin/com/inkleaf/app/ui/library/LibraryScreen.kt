@@ -2,17 +2,11 @@ package com.inkleaf.app.ui.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inkleaf.app.ui.common.UiErrorText
@@ -35,12 +28,12 @@ import com.inkleaf.app.ui.common.snackbar
 import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.LoadingIndicator
 import com.inkleaf.app.ui.components.LocalContentBottomInset
-import com.inkleaf.app.ui.components.SeriesTile
 import com.inkleaf.app.ui.components.pagerFlingBehavior
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Series
+
 
 @Composable
 fun LibraryScreen(
@@ -84,39 +77,6 @@ fun LibraryScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
         )
     }
-}
-
-/** Spalten des Bibliotheks-Rasters (Telefon und E-Ink). */
-private const val GRID_COLUMNS = 3
-
-/**
- * Breite einer Rasterzelle: verfügbare Grid-Breite minus der Spalten-Zwischenräume, geteilt durch
- * die Spaltenzahl. Mindestens 1.dp, damit die Rechnung auf extrem schmalen Displays nicht kippt.
- */
-internal fun einkCellWidth(gridWidth: Dp, columns: Int, spacing: Dp): Dp =
-    ((gridWidth - spacing * (columns - 1)) / columns).coerceAtLeast(1.dp)
-
-/**
- * Anzahl der Reihen, die in die verfügbare Höhe passen: Kacheln sind 2:3 (Höhe = Breite * 3/2),
- * dazu kommt pro Reihe der Reihenabstand. Mindestens 1 — eine E-Ink-Seite darf nie leer ausfallen.
- */
-internal fun einkRowsForHeight(availableHeight: Dp, cellWidth: Dp, spacing: Dp): Int {
-    val rowHeight = cellWidth * 3f / 2f + spacing
-    if (rowHeight <= 0.dp) return 1
-    return (availableHeight / rowHeight).toInt().coerceAtLeast(1)
-}
-
-/**
- * Spaltenzahl des E-Ink-Rasters: mindestens [minColumns], im Querformat aber so viele, dass
- * mindestens eine 2:3-Reihe in [availableHeight] passt — sonst wären die Cover unten
- * abgeschnitten (Zelle breiter als maxCellWidth => Reihenhöhe > availableHeight).
- */
-internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, minColumns: Int): Int {
-    val maxCellWidth = (availableHeight - spacing) / 1.5f
-    if (maxCellWidth <= 0.dp) return minColumns
-    var columns = minColumns
-    while (columns < 10 && einkCellWidth(gridWidth, columns, spacing) > maxCellWidth) columns++
-    return columns
 }
 
 @Composable
@@ -188,72 +148,15 @@ private fun BrowseTab(
                     Text(s.searchNoResults, textAlign = TextAlign.Center, modifier = Modifier.padding(32.dp))
                 }
             } else {
-                if (eink) {
-                    // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
-                    // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
-                    // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
-                    // werden Spalten- und Reihenzahl aus den gemessenen Maßen abgeleitet, damit
-                    // keine Kachel abgeschnitten (und unbedienbar) wird — im Querformat heißt
-                    // das: mehr Spalten, kleinere Kacheln.
-                    BoxWithConstraints(modifier) {
-                        val spacing = 4.dp
-                        val bottomInset = LocalContentBottomInset.current + 4.dp
-                        // Der Pager liegt mit 4.dp horizontalem Padding in diesem Constraints-Block.
-                        val gridWidth = maxWidth - 8.dp
-                        val availableHeight = maxHeight - bottomInset
-                        val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
-                        val cellWidth = einkCellWidth(gridWidth, columns, spacing)
-                        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-                        val pages = shown.chunked(rows * columns)
-                        val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
-                        HorizontalPager(
-                            state = pagerState,
-                            // E-Ink: Seitenwechsel snappen sofort statt Feder-Animation.
-                            flingBehavior = pagerFlingBehavior(pagerState, eink),
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                            contentPadding = PaddingValues(bottom = bottomInset),
-                        ) { pageIndex ->
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(columns),
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing),
-                                verticalArrangement = Arrangement.spacedBy(spacing),
-                                userScrollEnabled = false,
-                            ) {
-                                items(pages[pageIndex]) { series ->
-                                    SeriesTile(
-                                        series = series,
-                                        isLocal = series.remoteId in localSeriesIds,
-                                        onClick = { onOpenSeries(series.remoteId, series.sourceId) },
-                                        onLongClick = { onDownload(series) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(GRID_COLUMNS),
-                    // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
-                    // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
-                    // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
-                    modifier = modifier.padding(horizontal = 4.dp),
-                    contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(shown) { series ->
-                        SeriesTile(
-                            series = series,
-                            isLocal = series.remoteId in localSeriesIds,
-                            onClick = { onOpenSeries(series.remoteId, series.sourceId) },
-                            onLongClick = { onDownload(series) },
-                        )
-                    }
-                }
-                }
+                // Delegate grid rendering to the appropriate renderer implementation
+                libraryGridRenderer(eink).Render(
+                    series = shown,
+                    localSeriesIds = localSeriesIds,
+                    onOpenSeries = onOpenSeries,
+                    onLongClick = onDownload,
+                    modifier = modifier,
+                )
             }
         }
     }
 }
-

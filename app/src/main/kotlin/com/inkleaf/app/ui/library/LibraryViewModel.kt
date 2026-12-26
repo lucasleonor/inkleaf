@@ -42,13 +42,13 @@ sealed interface LibraryUiState {
         val series: List<Series>,
         val serverConfig: ServerConfig?,
         val offline: Boolean = false,
-        /** Effektiver Werk-Typ je Serie (remoteId → Typ) — derselbe Wert wie das Typ-Tag. */
+        /** Effective content type per series (remoteId to type) — same value as the type tag. */
         val effectiveTypes: Map<String, ContentType?> = emptyMap(),
     ) : LibraryUiState
     data class Error(val error: UiError) : LibraryUiState
 }
 
-/** Kurze Rückmeldung an die UI (Snackbar-ähnlich). */
+/** Short feedback to the UI (Snackbar-like). */
 sealed interface LibraryEvent {
     data class DownloadStarted(val count: Int) : LibraryEvent
     data object DownloadComplete : LibraryEvent
@@ -68,7 +68,7 @@ class LibraryViewModel @Inject constructor(
     private val settings: com.inkleaf.domain.repository.SettingsRepository,
 ) : ViewModel() {
 
-    /** E-Ink-Anzeige → Bibliothek nutzt Seiten statt animiertem Scroll (#21). */
+    /** E-Ink display → Library uses pages instead of animated scrolling (#21). */
     val eink: StateFlow<Boolean> = settings.displayMode
         .map { runCatching { com.inkleaf.domain.model.DisplayMode.valueOf(it) }
             .getOrDefault(com.inkleaf.domain.model.DisplayMode.EINK) == com.inkleaf.domain.model.DisplayMode.EINK }
@@ -78,9 +78,9 @@ class LibraryViewModel @Inject constructor(
     private val resolveShelfContentType = ResolveShelfContentType()
 
     /**
-     * Effektiver Werk-Typ je Serie — **dieselbe Regel wie das Typ-Tag** (Bibliotheks-Default
-     * hat Vorrang vor manueller Zuweisung), damit der Filter exakt nach dem sichtbaren Tag
-     * filtert. Siehe [com.inkleaf.app.ui.series.SeriesDetailViewModel].
+     * Effective content type per series — **applies the same rule as the type tag** (library default
+     * takes precedence over manual assignment), so the filter matches exactly the visible tag.
+     * See [com.inkleaf.app.ui.series.SeriesDetailViewModel].
      */
     private fun resolveTypes(
         series: List<Series>,
@@ -91,7 +91,7 @@ class LibraryViewModel @Inject constructor(
             item.remoteId to (resolveShelfContentType(item, shelves) ?: overrides[item.remoteId])
         }
 
-    /** Serien mit lokalem Inhalt → Download-Badge statt Cloud. */
+    /** Series with local content → download badge instead of cloud icon. */
     val localSeriesIds: StateFlow<Set<String>> = downloadRepository.downloads
         .map { list -> list.mapTo(mutableSetOf()) { it.seriesRemoteId } as Set<String> }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
@@ -103,12 +103,12 @@ class LibraryViewModel @Inject constructor(
             .flatMapLatest { (config, shelves) ->
                 flow {
                     emit(LibraryUiState.Loading)
-                    // Multi-source: über ALLE konfigurierten Quellen (Naht A) aggregieren —
-                    // n Komga, OPDS, später Plugin-Server, gemischt. Jede Serie trägt ihre
-                    // `sourceId`, sodass das Öffnen die richtige Quelle trifft.
+                    // Multi-source: aggregate over ALL configured sources (Seam A)
+                    // e.g., Komga, OPDS, later plugin servers, mixed. Each series carries its
+                    // `sourceId` so opening targets the correct source.
                     val sources = active.all()
                     if (config == null || sources.isEmpty()) {
-                        // Getrennt: trotzdem lokale Werke zeigen, sonst „kein Server".
+                        // Separate: still show local works, otherwise "no server".
                         val local = downloadRepository.downloads.first().localSeries()
                         emit(
                             if (local.isNotEmpty()) {
@@ -130,14 +130,14 @@ class LibraryViewModel @Inject constructor(
                     }
                     emit(
                         if (results.any { it.isSuccess }) {
-                            // Teilerfolg zählt: Werke aller erreichbaren Quellen zeigen.
+                            // Partial success counts: show works from all reachable sources.
                             val series = results.mapNotNull { it.getOrNull() }.flatten()
                             LibraryUiState.Content(
                                 series, config,
                                 effectiveTypes = resolveTypes(series, shelves, overrides),
                             )
                         } else {
-                            // Keine Quelle erreichbar → nur lokal vorhandene Werke zeigen.
+                            // No reachable source → show only locally available works.
                             val local = downloadRepository.downloads.first().localSeries()
                             if (local.isNotEmpty()) {
                                 LibraryUiState.Content(
@@ -171,8 +171,8 @@ class LibraryViewModel @Inject constructor(
             val source = active.get(series.sourceId) ?: return@launch
             runCatching {
                 val books = withContext(Dispatchers.IO) { source.books(series.remoteId) }
-                // Reichhaltige Serien-Metadaten einmal laden, damit die Offline-Detailseite Beschreibung/
-                // Status/Genres zeigt (der Server ist offline nicht abfragbar).
+                // Load rich series metadata once so the offline detail page shows description/
+                // status/genres (the server cannot be queried while offline).
                 val detail = withContext(Dispatchers.IO) { runCatching { source.seriesDetail(series.remoteId) }.getOrNull() }
                 events.emit(LibraryEvent.DownloadStarted(books.size))
                 for (book in books) {
@@ -194,7 +194,7 @@ class LibraryViewModel @Inject constructor(
                     }
                 }
                 events.emit(LibraryEvent.DownloadComplete)
-                coverPrewarmer.prewarm()  // Cover offline schnell statt on-demand-Render.
+                coverPrewarmer.prewarm()  // Prewarm cover offline quickly instead of on-demand rendering.
             }.onFailure { e ->
                 events.emit(LibraryEvent.DownloadError(uiErrorOf(e)))
             }
