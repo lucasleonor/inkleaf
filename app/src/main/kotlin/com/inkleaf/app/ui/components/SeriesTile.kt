@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -58,9 +57,11 @@ fun SeriesTile(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
+    // Kein aspectRatio hier: Call-Sites setzen die Zellenform (2:3 im scrollenden Grid,
+    // feste Zellhöhe im E-Ink-Seitenraster #60) — ein aspectRatio in der Kachel würde die
+    // feste Zellhöhe überwachsen und das Cover abgeschnitten wirken lassen.
     Box(
         modifier
-            .aspectRatio(2f / 3f)
             .clip(RoundedCornerShape(4.dp))
             .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
             .combinedClickable(onClick = state.onClick, onLongClick = state.onLongClick),

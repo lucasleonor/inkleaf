@@ -3,6 +3,7 @@ package com.inkleaf.app.ui.library
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -212,15 +214,17 @@ private fun BrowseTab(
                                 userScrollEnabled = false,
                             ) {
                                 items(page) { series ->
-                                    Box(Modifier.fillMaxWidth().height(cellHeight)) {
-                                        SeriesTile(
-                                            series = series,
-                                            isLocal = series.remoteId in localSeriesIds,
-                                            onClick = { onOpenSeries(series.remoteId, series.sourceId) },
-                                            onLongClick = { onDownload(series) },
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
-                                    }
+                                    // Zellgröße direkt an die Kachel reichen: als fillMaxSize in
+                                    // einer Wrapper-Box gewinnt sonst das aspectRatio(2/3) der Kachel
+                                    // über die Zellhöhe — die Kachel ragt über die Zelle hinaus und
+                                    // das Cover wirkt abgeschnitten (#60).
+                                    SeriesTile(
+                                        series = series,
+                                        isLocal = series.remoteId in localSeriesIds,
+                                        onClick = { onOpenSeries(series.remoteId, series.sourceId) },
+                                        onLongClick = { onDownload(series) },
+                                        modifier = Modifier.fillMaxWidth().height(cellHeight).clipToBounds(),
+                                    )
                                 }
                             }
                         }
@@ -243,6 +247,9 @@ private fun BrowseTab(
                                 isLocal = series.remoteId in localSeriesIds,
                                 onClick = { onOpenSeries(series.remoteId, series.sourceId) },
                                 onLongClick = { onDownload(series) },
+                                // Zellenform 2:3 kommt vom Call-Site, nicht aus der Kachel —
+                                // sonst überwachst sie die feste Zellhöhe des E-Ink-Rasters.
+                                modifier = Modifier.aspectRatio(2f / 3f),
                             )
                         }
                     }
