@@ -21,6 +21,7 @@ internal interface LibraryGridRenderer {
      * @param localSeriesIds Set of series IDs that are downloaded locally
      * @param onOpenSeries Callback for when a series is opened: (seriesId, sourceId)
      * @param onLongClick Callback for when a series is long-clicked
+     * @param zoom Zoom multiplier for book tile size (E-Ink only, default 1.0f)
      * @param modifier Optional modifier for the grid container
      */
     @Composable
@@ -29,6 +30,7 @@ internal interface LibraryGridRenderer {
         localSeriesIds: Set<String>,
         onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
         onLongClick: (Series) -> Unit,
+        zoom: Float = 1f,
         modifier: Modifier = Modifier,
     )
 }

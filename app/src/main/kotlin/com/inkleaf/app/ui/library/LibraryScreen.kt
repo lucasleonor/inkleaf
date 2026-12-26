@@ -64,6 +64,7 @@ fun LibraryScreen(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
+        val gridZoom by viewModel.gridZoom.collectAsState()
         BrowseTab(
             state = state,
             query = query,
@@ -75,6 +76,7 @@ fun LibraryScreen(
             onRefresh = viewModel::refresh,
             onDownload = viewModel::downloadSeries,
             modifier = Modifier.fillMaxSize().padding(padding),
+            gridZoom = gridZoom,
         )
     }
 }
@@ -91,6 +93,7 @@ private fun BrowseTab(
     onRefresh: () -> Unit,
     onDownload: (Series) -> Unit,
     modifier: Modifier = Modifier,
+    gridZoom: Float = 1f,
 ) {
     val s = LocalStrings.current
     when (val current = state) {
@@ -154,6 +157,7 @@ private fun BrowseTab(
                     localSeriesIds = localSeriesIds,
                     onOpenSeries = onOpenSeries,
                     onLongClick = onDownload,
+                    zoom = gridZoom,
                     modifier = modifier,
                 )
             }

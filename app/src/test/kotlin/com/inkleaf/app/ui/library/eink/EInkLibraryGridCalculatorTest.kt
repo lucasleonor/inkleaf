@@ -195,4 +195,77 @@ class EInkLibraryGridCalculatorTest {
         assertEquals(1, zero.columns)
         assertEquals(1, zero.rows)
     }
+
+    @Test
+    fun `zoom = 1f parity - 360x640 returns expected cell, 3 cols, 3 rows`() {
+        val layout = EInkLibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+
+        assertEquals(344.dp / 3, layout.cellWidth)
+        assertEquals(3, layout.columns)
+        assertEquals(3, layout.rows)
+        assertEquals(360.dp, layout.cellWidth * layout.columns + 4.dp * (layout.columns + 1))
+    }
+
+    @Test
+    fun `zoom = 2f on 360x640 - cell doubled, one column and one row fit`() {
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 2f)
+            .calculate(360.dp, 640.dp, 0.dp)
+
+        // ideal = 344/3 dp ≈ 114.67dp; zoomedCell = 2 * ideal = 688/3 dp ≈ 229.33dp
+        // rowMaxHeight = (360-4)/1.5 = 237.33dp; maxWidth-spacing = 356dp
+        // min(zoomedCell, rowMaxHeight, maxWidth-spacing) = 688/3 dp (no clamp engages, zoomed > ideal)
+        assertEquals(688.dp / 3, layout.cellWidth)
+        // columns = floor((360-4) / (688/3 + 4)) = floor(356 / 233.33) = 1
+        assertEquals(1, layout.columns)
+        // rowHeight = 688/3*1.5 + 4 = 348dp; rows = floor((640-4)/348) = 1
+        assertEquals(1, layout.rows)
+
+        // No-crop invariants hold
+        assertTrue(
+            layout.cellWidth * layout.columns + 4.dp * (layout.columns + 1) <= 360.dp,
+            "width fully contains tiles",
+        )
+        assertTrue(
+            layout.cellWidth * (3f / 2f) + 4.dp * layout.rows <= 640.dp,
+            "height allows a full 2:3 tile per row",
+        )
+        assertTrue(layout.columns >= 1 && layout.rows >= 1, "at least one column and one row")
+    }
+
+    @Test
+    fun `zoom = 0_5f on 360x640 - more columns fit, invariants hold`() {
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 0.5f)
+            .calculate(360.dp, 640.dp, 0.dp)
+
+        // zoomedCell = 0.5 * ideal = 57.33dp, which allows more columns
+        assertTrue(layout.cellWidth < 344.dp / 3, "cell smaller than ideal")
+        assertTrue(layout.columns > 3, "more columns at lower zoom")
+
+        // No-crop invariants
+        assertTrue(
+            layout.cellWidth * layout.columns + 4.dp * (layout.columns + 1) <= 360.dp,
+            "width fully contains tiles",
+        )
+        assertTrue(layout.rows >= 3, "many rows fit at small cell height")
+    }
+
+    @Test
+    fun `zoom = 2f on 160x640 - one column, four rows, cell never disappears`() {
+        // portraitWidth=160, ideal=(160-16)/3=48dp, zoomed=96dp, rowMaxHeight=(160-4)/1.5=104dp, width-clamp=156dp
+        // cell=96dp; columns = floor((160-4)/(96+4)) = 1
+        // rowHeight = 96*1.5+4 = 148dp; rows = floor((640-4)/148) = 4
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 2f)
+            .calculate(160.dp, 640.dp, 0.dp)
+
+        assertEquals(96.dp, layout.cellWidth)
+        assertEquals(1, layout.columns)
+        assertEquals(4, layout.rows)
+        assertTrue(layout.cellWidth >= 1.dp, "cell never disappears")
+        
+        // Height invariant preserved
+        assertTrue(
+            layout.cellWidth * (3f / 2f) + 4.dp * layout.rows <= 640.dp,
+            "full tile fits the height",
+        )
+    }
 }
