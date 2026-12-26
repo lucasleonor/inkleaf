@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * verfügbaren Höhe abgeleitet (2:3-Kacheln), damit auf jedem Display alle Reihen einer Seite
  * sichtbar und bedienbar bleiben — ein fix 3x6-Raster wäre auf den meisten Screens zu hoch.
  */
-class LibraryEinkGridTest {
+class LibraryGridCalculatorTest {
 
     private val columns = 3
     private val spacing = 4.dp
@@ -111,13 +111,13 @@ class LibraryEinkGridTest {
         assertTrue(einkCellWidth(2.dp, columns, spacing) >= 1.dp, "Zellbreite nie <= 0")
     }
 
-    // --- Refactor 2026-12-26 (R10/D8, Task 5): einheitliche Geometrie via libraryGridLayout ---
+    // --- Restructure 2026-12-26 (R10/D8): einheitliche Geometrie via LibraryGridCalculator ---
 
     @Test
     fun `Portrait 360x640 - Paritaet - Zelle 344dp durch 3, 3 Spalten, Rest vier 4dp-Luecken`() {
         // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 = 344dp/3;
         // maxCell = (360dp - 0 - 4dp)/1.5 ist groesser -> keine Klemmung.
-        val layout = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
+        val layout = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
 
         assertEquals(344.dp / 3, layout.cellWidth)
         assertEquals(3, layout.columns)
@@ -129,7 +129,7 @@ class LibraryEinkGridTest {
     @Test
     fun `Querformat 640x360 - maximale Spalten bei exakter Portrait-Zelle und 4dp Mindestabstand`() {
         // portraitWidth = min(640dp, 360dp) = 360dp -> Zelle bleibt 344dp/3.
-        val layout = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
+        val layout = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         assertEquals(344.dp / 3, layout.cellWidth)
         // floor((640dp - 4dp) / (cell + 4dp)) = 5 Spalten.
@@ -146,7 +146,7 @@ class LibraryEinkGridTest {
         // portraitWidth = min(640dp, 150dp) = 150dp: idealCell = (150dp - 4*4dp)/3 = 134dp/3,
         // maxCell = (150dp - 100dp - 4dp)/1.5 = 46dp/1.5 < idealCell -> Klemmung greift.
         val bottomInset = 100.dp
-        val layout = libraryGridLayout(640.dp, 150.dp, bottomInset, spacing, columns)
+        val layout = LibraryGridCalculator().calculate(640.dp, 150.dp, bottomInset)
 
         assertEquals(46.dp / 1.5f, layout.cellWidth)
         assertTrue(layout.cellWidth < 134.dp / 3, "Zelle kleiner als idealCell: Klemmung greift")
@@ -158,8 +158,8 @@ class LibraryEinkGridTest {
 
     @Test
     fun `Reihen nur vollstaendig mit Mindestabstand - Portrait 360x640 und Querformat 640x360`() {
-        val portrait = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
-        val landscape = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
+        val portrait = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val landscape = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         for ((maxHeight, layout) in listOf(640.dp to portrait, 360.dp to landscape)) {
             val availableHeight = maxHeight // bottomInset = 0.dp
@@ -175,8 +175,8 @@ class LibraryEinkGridTest {
     @Test
     fun `Rotation - Portrait 360x640 und Querformat 640x360 liefern dieselbe Zellbreite`() {
         // portraitWidth = min(w, h) ist in beiden Lagen 360dp -> exakt dieselbe Kachel (R6/R10).
-        val portrait = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
-        val landscape = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
+        val portrait = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val landscape = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         assertEquals(portrait.cellWidth, landscape.cellWidth)
         assertEquals(344.dp / 3, landscape.cellWidth)
@@ -184,13 +184,13 @@ class LibraryEinkGridTest {
 
     @Test
     fun `Degeneriert - zu schmale Breite liefert mindestens 1dp Zelle, eine Spalte, eine Reihe`() {
-        val layout = libraryGridLayout(2.dp, 640.dp, 0.dp, spacing, columns)
+        val layout = LibraryGridCalculator().calculate(2.dp, 640.dp, 0.dp)
 
         assertEquals(1.dp, layout.cellWidth)
         assertEquals(1, layout.columns)
         assertTrue(layout.rows >= 1)
 
-        val zero = libraryGridLayout(0.dp, 0.dp, 0.dp, spacing, columns)
+        val zero = LibraryGridCalculator().calculate(0.dp, 0.dp, 0.dp)
         assertEquals(1.dp, zero.cellWidth)
         assertEquals(1, zero.columns)
         assertEquals(1, zero.rows)
