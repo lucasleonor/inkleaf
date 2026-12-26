@@ -1,6 +1,5 @@
 package com.inkleaf.app.ui.library.eink
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,104 +11,7 @@ import kotlin.test.assertTrue
  * display — a fixed 3×6 grid would be too tall on most screens.
  */
 class EInkLibraryGridCalculatorTest {
-
-    private val columns = 3
     private val spacing = 4.dp
-
-    /** Total height of a grid with [rows] rows of 2:3 tiles plus row spacing. */
-    private fun gridHeight(rows: Int, cellWidth: Dp): Dp =
-        cellWidth * (rows * 3f / 2f) + spacing * (rows - 1)
-
-    @Test
-    fun `Phone portrait - only as many rows as fit the height`() {
-        // 360dp wide screen, 640dp available height, 8dp horizontal pager inset.
-        val cellWidth = einkCellWidth(360.dp - 8.dp, columns, spacing)
-        val rows = einkRowsForHeight(640.dp, cellWidth, spacing)
-
-        // 6 rows (old fixed 18 cells) do not fit: 6 rows need ~1052dp > 640dp.
-        assertTrue(gridHeight(6, cellWidth) > 640.dp, "Assumption: 6 rows do not fit in 640dp")
-        assertEquals(3, rows)
-        assertTrue(gridHeight(rows, cellWidth) <= 640.dp, "all rows of the page fit in the height")
-    }
-
-    @Test
-    fun `10-inch E-Ink tablet - 6 rows do not fit, page is calculated smaller`() {
-        // ~560dp wide, 800dp usable height.
-        val cellWidth = einkCellWidth(560.dp - 8.dp, columns, spacing)
-        val rows = einkRowsForHeight(800.dp, cellWidth, spacing)
-
-        assertTrue(gridHeight(6, cellWidth) > 800.dp, "Assumption: 6 rows do not fit in 800dp")
-        assertEquals(2, rows)
-        assertTrue(gridHeight(rows, cellWidth) <= 800.dp)
-    }
-
-    @Test
-    fun `Landscape phone - more columns so no row is cropped`() {
-        // Phone landscape: 640dp wide, 300dp usable height. Fixed 3 columns -> cell 208dp ->
-        // row 316dp > 300dp: covers would be cropped at the bottom (regression #34).
-        val gridWidth = 640.dp - 8.dp
-        val availableHeight = 300.dp
-        val fixedCell = einkCellWidth(gridWidth, columns, spacing)
-        assertTrue(gridHeight(1, fixedCell) > availableHeight, "Assumption: no row fits with fixed 3 columns")
-
-        val cols = einkGridColumns(gridWidth, availableHeight, spacing, columns)
-        assertTrue(cols > columns, "landscape must have more than 3 columns")
-        val cellWidth = einkCellWidth(gridWidth, cols, spacing)
-        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-
-        assertTrue(rows >= 1)
-        assertTrue(gridHeight(rows, cellWidth) <= availableHeight, "page must not be cropped in landscape")
-    }
-
-    @Test
-    fun `Portrait - column count remains at minimum`() {
-        assertEquals(3, einkGridColumns(360.dp - 8.dp, 640.dp, spacing, columns))
-        assertEquals(3, einkGridColumns(560.dp - 8.dp, 800.dp, spacing, columns))
-    }
-
-    @Test
-    fun `Tablet landscape - page is calculated to be fully visible`() {
-        // 10-inch landscape: 1200dp wide, 700dp usable. Fixed 3 columns -> row ~599dp < 700dp, fits;
-        // the column count must still not drop below the minimum.
-        val gridWidth = 1200.dp - 8.dp
-        val availableHeight = 700.dp
-        val cols = einkGridColumns(gridWidth, availableHeight, spacing, columns)
-        val cellWidth = einkCellWidth(gridWidth, cols, spacing)
-        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-        assertTrue(gridHeight(rows, cellWidth) <= availableHeight)
-    }
-
-    @Test
-    fun `very small height yields at least one row`() {
-        val cellWidth = einkCellWidth(360.dp - 8.dp, columns, spacing)
-
-        assertEquals(1, einkRowsForHeight(10.dp, cellWidth, spacing))
-        assertEquals(1, einkRowsForHeight(0.dp, cellWidth, spacing))
-    }
-
-    @Test
-    fun `all items land on visible pages`() {
-        // 18 series on a phone: every chunked page must fit in the height.
-        val availableHeight = 640.dp
-        val cellWidth = einkCellWidth(360.dp - 8.dp, columns, spacing)
-        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-        val pageCells = rows * columns
-        val series = (1..18).map { "s$it" }
-
-        val pages = series.chunked(pageCells)
-
-        assertTrue(pages.all { it.size <= pageCells })
-        assertEquals(18, pages.flatten().size)
-        assertTrue(gridHeight(rows, cellWidth) <= availableHeight)
-    }
-
-    @Test
-    fun `cell width accounts for column spacing`() {
-        // (352dp - 2 * 4dp) / 3 = 114.67dp — without spacing it would be 117.33dp.
-        val cellWidth = einkCellWidth(352.dp, columns, spacing)
-        assertEquals(344.dp / 3, cellWidth)
-        assertTrue(einkCellWidth(2.dp, columns, spacing) >= 1.dp, "cell width must never be <= 0")
-    }
 
     // --- Restructure 2026-12-26 (R10/D8): uniform geometry via LibraryGridCalculator ---
 
@@ -208,7 +110,7 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 2f on 360x640 - cell doubled, one column and one row fit`() {
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 2f)
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(360.dp, 640.dp, 0.dp)
 
         // ideal = 344/3 dp ≈ 114.67dp; zoomedCell = 2 * ideal = 688/3 dp ≈ 229.33dp
@@ -234,7 +136,7 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 0_5f on 360x640 - more columns fit, invariants hold`() {
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 0.5f)
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 0.5f)
             .calculate(360.dp, 640.dp, 0.dp)
 
         // zoomedCell = 0.5 * ideal = 57.33dp, which allows more columns
@@ -254,7 +156,7 @@ class EInkLibraryGridCalculatorTest {
         // portraitWidth=160, ideal=(160-16)/3=48dp, zoomed=96dp, rowMaxHeight=(160-4)/1.5=104dp, width-clamp=156dp
         // cell=96dp; columns = floor((160-4)/(96+4)) = 1
         // rowHeight = 96*1.5+4 = 148dp; rows = floor((640-4)/148) = 4
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, spacing = 4.dp, zoom = 2f)
+        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(160.dp, 640.dp, 0.dp)
 
         assertEquals(96.dp, layout.cellWidth)
