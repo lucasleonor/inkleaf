@@ -123,29 +123,7 @@ internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, mi
     return columns
 }
 
-/**
- * Porträt-Zellbreite: genau dieselbe wie im Hochformat, abgeleitet aus der kürzeren Seite
- * abzgl. Pager-Rand und Seitenabstände. Entspricht `einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)`.
- */
-internal fun portraitCellWidth(portraitRefWidth: Dp, pagePadding: Dp, columns: Int, spacing: Dp): Dp =
-    einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)
 
-/**
- * Anzahl der Spalten im Querformat, wenn die Zellbreite exakt die Porträtbreite beibehält:
- * `floor(gridWidth / cellWidth).coerceAtLeast(1)`. Unter `Arrangement.SpaceEvenly` wird der
- * verbleibende Platz gleichmäßig auf alle Ränder (inkl. Page-Rand) verteilt.
- */
-internal fun landscapeColumnsForCell(gridWidth: Dp, cellWidth: Dp): Int =
-    (gridWidth / cellWidth).toInt().coerceAtLeast(1)
-
-/**
- * Prüft, ob eine Rasterzelle der Porträtgröße (2:3) inkl. eines Abstands in die verfügbare
- * Seitenhöhe passt: `cellWidth * 3/2 + spacing <= availableHeight`. Falls nicht, wird
- * der D3-Fallback (Legacy-E-Ink-Spaltenwachstum) verwendet, damit keine unvollständigen
- * Reihen unten abgeschnitten werden.
- */
-internal fun einkCellFitsHeight(cellWidth: Dp, availableHeight: Dp, spacing: Dp): Boolean =
-    cellWidth * 3f / 2f + spacing <= availableHeight
 
 /**
  * Layout descriptor returned by [libraryGridLayout].
