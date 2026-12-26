@@ -152,7 +152,7 @@ Scope note: "all comments in English" is applied to the library feature files
   bottomInset)` (spacing = 4.dp, portraitColumns = 3 as constants/defaults) implementing the
   pinned D8 math; move `einkCellWidth`/`einkRowsForHeight`/`einkGridColumns` there (same
   package + internal, so tests keep working). `LibraryScreen.kt` drops the moved code and
-  calls the calculator. Tests: all 14 grid tests move to `LibraryGridCalculatorTest.kt`
+  calls the calculator. Tests: all 14 grid tests move to `EInkLibraryGridCalculatorTest.kt`
   (delete `LibraryEinkGridTest.kt`), the 6 layout tests rewritten to the class API
   (`LibraryGridCalculator().calculate(...)`), the 8 legacy-helper tests unchanged apart from
   the file move. English KDoc. Build + full suite green, commit.
@@ -169,6 +169,24 @@ Scope note: "all comments in English" is applied to the library feature files
   Done: commit 9592c5c contains main + test in one commit; full suite 242/242 green
   (LibraryGridCalculatorTest 14, LibraryGridRendererTest 2), all library-package comments
   now English.
+
+## Restructure follow-up (user request 2026-12-26, third round) — package split, done in 05eb1bef
+
+- One package per device logic: `ui/library/eink/` (`EInkLibraryGridCalculator` +
+  `LibraryGridLayout` + helpers, `EinkPagedGridRenderer` object, `FixedSizeMinGap`) and
+  `ui/library/smartphone/` (`SmartphoneScrollGridRenderer` object). The
+  `LibraryGridRenderer` interface + `libraryGridRenderer(eink)` selector stay in the
+  root `ui/library` package; the interface is no longer `sealed` (implementations live
+  in other packages now).
+- `EinkPagedGridRenderer` lost its `eink` constructor param (always `true` there;
+  `pagerFlingBehavior(pagerState, eink = true)` is hardcoded) and both renderers are
+  now `object` singletons, so the selector returns `EinkPagedGridRenderer` /
+  `SmartphoneScrollGridRenderer` directly.
+- Tests mirror the layout: `EInkLibraryGridCalculatorTest` moved to
+  `ui/library/eink/` (same package, no imports needed); `LibraryGridRendererTest` stays
+  in root and now asserts `assertSame` against the singleton objects.
+- Verified: `:app:testDebugUnitTest` 242/242 green (eink calculator 14, renderer 2),
+  pushed to `vibe/library-grid-portrait-size-landscape` (PR #64).
 
 ## Follow-up (review of 0250b885)
 - [x] **Task 4 (implementer): portrait vertical SpaceEvenly (R9/D5-update).** In
