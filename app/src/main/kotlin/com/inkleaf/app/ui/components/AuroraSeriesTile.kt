@@ -4,7 +4,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ fun AuroraSeriesTile(state: TileState, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(tokens.cornerRadius)
     Box(
         modifier
-            .aspectRatio(2f / 3f)
             .shadow(if (tokens.usesShadows) tokens.cardElevation + 2.dp else 0.dp, shape, clip = false)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)

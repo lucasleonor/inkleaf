@@ -51,6 +51,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     // Default LIST für Bibliotheken, LARGE_TILE (3er-Gitter) für Sammlungen.
     override val librariesViewMode: Flow<String> =
         dao.observe(KEY_LIBRARIES_VIEW_MODE).map { it ?: "LIST" }
+    override val libraryGridPreset: Flow<String> =
+        dao.observe(KEY_LIBRARY_GRID_PRESET).map { it ?: "3x5" }
     override val collectionsViewMode: Flow<String> =
         dao.observe(KEY_COLLECTIONS_VIEW_MODE).map { it ?: "LARGE_TILE" }
     // Roman-Typografie: Defaults = lesbare Startwerte (NovelSettings-Defaults).
@@ -115,6 +117,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_CHAPTER_VIEW_MODE, mode))
     override suspend fun setLibrariesViewMode(mode: String) =
         dao.put(SettingEntity(KEY_LIBRARIES_VIEW_MODE, mode))
+    override suspend fun setLibraryGridPreset(value: String) =
+        dao.put(SettingEntity(KEY_LIBRARY_GRID_PRESET, value))
     override suspend fun setCollectionsViewMode(mode: String) =
         dao.put(SettingEntity(KEY_COLLECTIONS_VIEW_MODE, mode))
     override suspend fun setNovelFontSizeEm(value: Float) =
@@ -175,6 +179,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_PAGED_SPREAD_MODE = "paged_spread_mode"
         const val KEY_PAGED_SPREAD_OFFSET = "paged_spread_offset"
         const val KEY_LIBRARIES_VIEW_MODE = "libraries_view_mode"
+        const val KEY_LIBRARY_GRID_PRESET = "library_grid_preset"
         const val KEY_COLLECTIONS_VIEW_MODE = "collections_view_mode"
         const val KEY_CHAPTER_VIEW_MODE = "chapter_view_mode"
         const val KEY_NOVEL_FONT_SIZE = "novel_font_size_em"

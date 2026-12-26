@@ -68,6 +68,15 @@ class LibraryViewModel @Inject constructor(
     private val settings: com.inkleaf.domain.repository.SettingsRepository,
 ) : ViewModel() {
 
+    /** Grid-Preset des Bibliotheks-Rasters: Spalten auf kurzer x langer Geräteseite (#60). */
+    val gridPreset: StateFlow<GridPreset> = settings.libraryGridPreset
+        .map { GridPreset.parse(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, GridPreset.DEFAULT)
+
+    fun setGridPreset(preset: GridPreset) = viewModelScope.launch {
+        settings.setLibraryGridPreset(preset.toString())
+    }
+
     /** E-Ink-Anzeige → Bibliothek nutzt Seiten statt animiertem Scroll (#21). */
     val eink: StateFlow<Boolean> = settings.displayMode
         .map { runCatching { com.inkleaf.domain.model.DisplayMode.valueOf(it) }
@@ -198,6 +207,34 @@ class LibraryViewModel @Inject constructor(
             }.onFailure { e ->
                 events.emit(LibraryEvent.DownloadError(uiErrorOf(e)))
             }
+        }
+    }
+}
+
+/** Raster-Preset des Bibliotheks-Rasters: [shortSide] Kacheln entlang der kurzen, [longSide] entlang
+ *  der langen Geräteseite (iPad-Launcher-Modell, z. B. 4x5) — im Hochformat sind das Spalten x Reihen,
+ *  im Querformat getauscht, sodass die Kachelgröße über die Drehung konstant bleibt (#60). */
+data class GridPreset(val shortSide: Int, val longSide: Int) {
+    /** (Spalten, Reihen) für die aktuelle Ausrichtung ([isLandscape] = Breite > Höhe). */
+    fun grid(isLandscape: Boolean): Pair<Int, Int> =
+        if (isLandscape) longSide to shortSide else shortSide to longSide
+
+    /** Spaltenzahl für die aktuelle Ausrichtung. */
+    fun columns(isLandscape: Boolean): Int = grid(isLandscape).first
+
+    override fun toString(): String = "${shortSide}x$longSide"
+
+    companion object {
+        const val MIN_COLUMNS = 2
+        const val MAX_COLUMNS = 8
+        val DEFAULT = GridPreset(3, 5)
+
+        fun parse(raw: String): GridPreset {
+            val parts = raw.split('x')
+            if (parts.size != 2) return DEFAULT
+            val short = parts[0].toIntOrNull() ?: return DEFAULT
+            val long = parts[1].toIntOrNull() ?: return DEFAULT
+            return GridPreset(short.coerceIn(MIN_COLUMNS, MAX_COLUMNS), long.coerceIn(MIN_COLUMNS, MAX_COLUMNS))
         }
     }
 }

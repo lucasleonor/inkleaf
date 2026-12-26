@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -58,9 +57,11 @@ fun SeriesTile(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
+    // Kein aspectRatio hier: Call-Sites setzen die Zellenform (2:3 im scrollenden Grid,
+    // feste Zellhöhe im E-Ink-Seitenraster #60) — ein aspectRatio in der Kachel würde die
+    // feste Zellhöhe überwachsen und das Cover abgeschnitten wirken lassen.
     Box(
         modifier
-            .aspectRatio(2f / 3f)
             .clip(RoundedCornerShape(4.dp))
             .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
             .combinedClickable(onClick = state.onClick, onLongClick = state.onLongClick),
@@ -74,6 +75,8 @@ fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
  * E-Ink-Filter über [FilteredAsyncImage]), Lokal/Cloud-Badge oben rechts, [TileTitleBand] unten. Nur der
  * **Rahmen** (Border vs. Card-Schatten) unterscheidet [DefaultSeriesTile] und [AuroraSeriesTile] — der
  * Inhalt lebt an EINER Stelle (`shared-structure-before-variants`). Füllt seinen Box-Slot (`fillMaxSize`).
+ * Das Cover wird **eingepasst (Fit)**, nie beschnitten: Zellen des Seiten-Rasters (#60) haben je nach
+ * Preset ein variables Seitenverhältnis — bei Crop würde ein Teil des Covers fehlen.
  */
 @Composable
 internal fun TileCoverContent(state: TileState) {
@@ -87,8 +90,8 @@ internal fun TileCoverContent(state: TileState) {
         FilteredAsyncImage(
             model = request,
             contentDescription = state.series.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
         )
 
         // Lokal/Cloud-Badge mit opaquem Hintergrund (auf jedem Cover sichtbar).
