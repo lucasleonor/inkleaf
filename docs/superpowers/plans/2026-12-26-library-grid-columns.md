@@ -141,11 +141,12 @@ already shrinks the constraints).
 Scope note: "all comments in English" is applied to the library feature files
 (`app/src/main/kotlin/com/inkleaf/app/ui/library/**` and their tests), not the whole repo.
 
-- **Step 1 (commit): English comments.** Translate all German comments/KDoc in
+- [x] **Step 1 (commit fe53bd57): English comments.** Translate all German comments/KDoc in
   `ui/library/LibraryScreen.kt` and `ui/library/LibraryEinkGridTest.kt` to English.
   No logic change; build + tests stay green. (Test backtick names stay — identifiers, not
-  comments.)
-- **Step 2 (commit): calculation helper class.** New
+  comments.) Missed German comments in `LibraryViewModel.kt` were caught and translated in
+  the step-3 commit (9592c5c).
+- [x] **Step 2 (commit 62a35bf6): calculation helper class.** New
   `ui/library/LibraryGridCalculator.kt`: `LibraryGridLayout(cellWidth, columns, rows)` data
   class + `internal class LibraryGridCalculator` with `calculate(maxWidth, maxHeight,
   bottomInset)` (spacing = 4.dp, portraitColumns = 3 as constants/defaults) implementing the
@@ -155,7 +156,7 @@ Scope note: "all comments in English" is applied to the library feature files
   (delete `LibraryEinkGridTest.kt`), the 6 layout tests rewritten to the class API
   (`LibraryGridCalculator().calculate(...)`), the 8 legacy-helper tests unchanged apart from
   the file move. English KDoc. Build + full suite green, commit.
-- **Step 3 (commit): sealed renderer interface.** New `ui/library/LibraryGridRenderer.kt`:
+- [x] **Step 3 (commit 9592c5c): sealed renderer interface.** New `ui/library/LibraryGridRenderer.kt`:
   `internal sealed interface LibraryGridRenderer` with one `@Composable fun Render(series,
   localSeriesIds, onOpenSeries, onLongClick, modifier)`; implementations
   `EinkPagedGridRenderer` (BoxWithConstraints + calculator + HorizontalPager +
@@ -165,6 +166,9 @@ Scope note: "all comments in English" is applied to the library feature files
   delegates the Content grid to `libraryGridRenderer(eink).Render(...)`. Test: new
   `LibraryGridRendererTest.kt` asserting the selector returns the right implementation per
   `eink` flag. Build + full suite green, commit.
+  Done: commit 9592c5c contains main + test in one commit; full suite 242/242 green
+  (LibraryGridCalculatorTest 14, LibraryGridRendererTest 2), all library-package comments
+  now English.
 
 ## Follow-up (review of 0250b885)
 - [x] **Task 4 (implementer): portrait vertical SpaceEvenly (R9/D5-update).** In
