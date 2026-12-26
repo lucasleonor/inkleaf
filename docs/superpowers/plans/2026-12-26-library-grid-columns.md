@@ -136,6 +136,36 @@ already shrinks the constraints).
   Full `:app:testDebugUnitTest` 240/240 green. Portrait parity verified numerically:
   360.dp width → cell 344.dp/3, 3 columns, 4 gaps of 4.dp — pixel-identical to pre-feature.
 
+## Restructure (user request 2026-12-26, second round) — 3 steps, one commit each
+
+Scope note: "all comments in English" is applied to the library feature files
+(`app/src/main/kotlin/com/inkleaf/app/ui/library/**` and their tests), not the whole repo.
+
+- **Step 1 (commit): English comments.** Translate all German comments/KDoc in
+  `ui/library/LibraryScreen.kt` and `ui/library/LibraryEinkGridTest.kt` to English.
+  No logic change; build + tests stay green. (Test backtick names stay — identifiers, not
+  comments.)
+- **Step 2 (commit): calculation helper class.** New
+  `ui/library/LibraryGridCalculator.kt`: `LibraryGridLayout(cellWidth, columns, rows)` data
+  class + `internal class LibraryGridCalculator` with `calculate(maxWidth, maxHeight,
+  bottomInset)` (spacing = 4.dp, portraitColumns = 3 as constants/defaults) implementing the
+  pinned D8 math; move `einkCellWidth`/`einkRowsForHeight`/`einkGridColumns` there (same
+  package + internal, so tests keep working). `LibraryScreen.kt` drops the moved code and
+  calls the calculator. Tests: all 14 grid tests move to `LibraryGridCalculatorTest.kt`
+  (delete `LibraryEinkGridTest.kt`), the 6 layout tests rewritten to the class API
+  (`LibraryGridCalculator().calculate(...)`), the 8 legacy-helper tests unchanged apart from
+  the file move. English KDoc. Build + full suite green, commit.
+- **Step 3 (commit): sealed renderer interface.** New `ui/library/LibraryGridRenderer.kt`:
+  `internal sealed interface LibraryGridRenderer` with one `@Composable fun Render(series,
+  localSeriesIds, onOpenSeries, onLongClick, modifier)`; implementations
+  `EinkPagedGridRenderer` (BoxWithConstraints + calculator + HorizontalPager +
+  `FixedSizeMinGap` [moved here] + SpaceEvenly) and `SmartphoneScrollGridRenderer`
+  (GridCells.Fixed(3) scroll grid, unchanged); pure selector
+  `internal fun libraryGridRenderer(eink: Boolean): LibraryGridRenderer`. `LibraryScreen`
+  delegates the Content grid to `libraryGridRenderer(eink).Render(...)`. Test: new
+  `LibraryGridRendererTest.kt` asserting the selector returns the right implementation per
+  `eink` flag. Build + full suite green, commit.
+
 ## Follow-up (review of 0250b885)
 - [x] **Task 4 (implementer): portrait vertical SpaceEvenly (R9/D5-update).** In
   `EinkPageLayout` add a `verticalSpaceEvenly: Boolean` (or equivalent); portrait branch =
