@@ -150,6 +150,7 @@ private data class EinkPageLayout(
     val pages: List<List<Series>>,
     val legacy: Boolean,
     val pagerHorizontalPadding: Dp,
+    val verticalSpaceEvenly: Boolean,
 )
 
 @Composable
@@ -242,7 +243,7 @@ private fun BrowseTab(
                                 val cellWidth = einkCellWidth(gridWidth, columns, spacing)
                                 val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
                                 val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp)
+                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp, verticalSpaceEvenly = true)
                             }
                             einkCellFitsHeight(
                                 portraitCellWidth(portraitRefWidth, 8.dp, GRID_COLUMNS, spacing),
@@ -255,7 +256,7 @@ private fun BrowseTab(
                                 val columns = landscapeColumnsForCell(gridWidth, cell)
                                 val rows = einkRowsForHeight(maxHeight - bottomInset, cell, spacing)
                                 val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cell, rows, pages, legacy = false, pagerHorizontalPadding = 0.dp)
+                                EinkPageLayout(columns, cell, rows, pages, legacy = false, pagerHorizontalPadding = 0.dp, verticalSpaceEvenly = true)
                             }
                             else -> {
                                 // D3: Degenerierter Randfall: eine Porträt-Reihe passt nicht in die Höhe → Legacy
@@ -265,7 +266,7 @@ private fun BrowseTab(
                                 val cellWidth = einkCellWidth(gridWidth, columns, spacing)
                                 val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
                                 val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp)
+                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp, verticalSpaceEvenly = false)
                             }
                         }
 
@@ -289,10 +290,10 @@ private fun BrowseTab(
                                 } else {
                                     Arrangement.SpaceEvenly
                                 },
-                                verticalArrangement = if (layout.legacy) {
-                                    Arrangement.spacedBy(spacing)
-                                } else {
+                                verticalArrangement = if (layout.verticalSpaceEvenly) {
                                     Arrangement.SpaceEvenly
+                                } else {
+                                    Arrangement.spacedBy(spacing)
                                 },
                                 userScrollEnabled = false,
                             ) {
