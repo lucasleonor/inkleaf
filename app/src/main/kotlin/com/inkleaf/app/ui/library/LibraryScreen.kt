@@ -119,6 +119,39 @@ internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, mi
     return columns
 }
 
+/**
+ * Porträt-Zellbreite: genau dieselbe wie im Hochformat, abgeleitet aus der kürzeren Seite
+ * abzgl. Pager-Rand und Seitenabstände. Entspricht `einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)`.
+ */
+internal fun portraitCellWidth(portraitRefWidth: Dp, pagePadding: Dp, columns: Int, spacing: Dp): Dp =
+    einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)
+
+/**
+ * Anzahl der Spalten im Querformat, wenn die Zellbreite exakt die Porträtbreite beibehält:
+ * `floor(gridWidth / cellWidth).coerceAtLeast(1)`. Unter `Arrangement.SpaceEvenly` wird der
+ * verbleibende Platz gleichmäßig auf alle Ränder (inkl. Page-Rand) verteilt.
+ */
+internal fun landscapeColumnsForCell(gridWidth: Dp, cellWidth: Dp): Int =
+    (gridWidth / cellWidth).toInt().coerceAtLeast(1)
+
+/**
+ * Prüft, ob eine Rasterzelle der Porträtgröße (2:3) inkl. eines Abstands in die verfügbare
+ * Seitenhöhe passt: `cellWidth * 3/2 + spacing <= availableHeight`. Falls nicht, wird
+ * der D3-Fallback (Legacy-E-Ink-Spaltenwachstum) verwendet, damit keine unvollständigen
+ * Reihen unten abgeschnitten werden.
+ */
+internal fun einkCellFitsHeight(cellWidth: Dp, availableHeight: Dp, spacing: Dp): Boolean =
+    cellWidth * 3f / 2f + spacing <= availableHeight
+
+private data class EinkPageLayout(
+    val columns: Int,
+    val cellWidth: Dp,
+    val rows: Int,
+    val pages: List<List<Series>>,
+    val legacy: Boolean,
+    val pagerHorizontalPadding: Dp,
+)
+
 @Composable
 private fun BrowseTab(
     state: LibraryUiState,
@@ -192,35 +225,78 @@ private fun BrowseTab(
                     // E-Ink (#21): Seiten statt animiertem Scroll — HorizontalPager über
                     // Rasterseiten, Wischen blättert ohne Ghosting. Die Seitengröße ist nicht
                     // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
-                    // werden Spalten- und Reihenzahl aus den gemessenen Maßen abgeleitet, damit
-                    // keine Kachel abgeschnitten (und unbedienbar) wird — im Querformat heißt
-                    // das: mehr Spalten, kleinere Kacheln.
+                    // werden Spalten- und Reihenzahl aus gemessenen Maßen abgeleitet, damit
+                    // keine Kachel abgeschnitten wird.
                     BoxWithConstraints(modifier) {
                         val spacing = 4.dp
                         val bottomInset = LocalContentBottomInset.current + 4.dp
-                        // Der Pager liegt mit 4.dp horizontalem Padding in diesem Constraints-Block.
-                        val gridWidth = maxWidth - 8.dp
-                        val availableHeight = maxHeight - bottomInset
-                        val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
-                        val cellWidth = einkCellWidth(gridWidth, columns, spacing)
-                        val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-                        val pages = shown.chunked(rows * columns)
-                        val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
+                        val portraitRefWidth = minOf(maxWidth, maxHeight)
+
+                        // Portrait vs. Landscape branch (Plan 2026-12-26, D3–D6)
+                        val layout = when {
+                            maxWidth <= maxHeight -> {
+                                // D5: Portrait, pixel-identisch zur aktuellen Implementierung
+                                val gridWidth = maxWidth - 8.dp
+                                val availableHeight = maxHeight - bottomInset
+                                val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
+                                val cellWidth = einkCellWidth(gridWidth, columns, spacing)
+                                val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
+                                val pages = shown.chunked(rows * columns)
+                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp)
+                            }
+                            einkCellFitsHeight(
+                                portraitCellWidth(portraitRefWidth, 8.dp, GRID_COLUMNS, spacing),
+                                maxHeight - bottomInset,
+                                spacing
+                            ) -> {
+                                // D4: Querformat-Hauptpfad: exakte Porträt-Zellgröße, so viele Spalten wie passen
+                                val cell = portraitCellWidth(portraitRefWidth, 8.dp, GRID_COLUMNS, spacing)
+                                val gridWidth = maxWidth // in landscape the pager horizontal padding is 0, so grid gets full width
+                                val columns = landscapeColumnsForCell(gridWidth, cell)
+                                val rows = einkRowsForHeight(maxHeight - bottomInset, cell, spacing)
+                                val pages = shown.chunked(rows * columns)
+                                EinkPageLayout(columns, cell, rows, pages, legacy = false, pagerHorizontalPadding = 0.dp)
+                            }
+                            else -> {
+                                // D3: Degenerierter Randfall: eine Porträt-Reihe passt nicht in die Höhe → Legacy
+                                val gridWidth = maxWidth - 8.dp
+                                val availableHeight = maxHeight - bottomInset
+                                val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
+                                val cellWidth = einkCellWidth(gridWidth, columns, spacing)
+                                val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
+                                val pages = shown.chunked(rows * columns)
+                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp)
+                            }
+                        }
+
+                        val pagerState = rememberPagerState { layout.pages.size.coerceAtLeast(1) }
                         HorizontalPager(
                             state = pagerState,
                             // E-Ink: Seitenwechsel snappen sofort statt Feder-Animation.
                             flingBehavior = pagerFlingBehavior(pagerState, eink),
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                            modifier = Modifier.fillMaxSize().padding(horizontal = layout.pagerHorizontalPadding),
                             contentPadding = PaddingValues(bottom = bottomInset),
                         ) { pageIndex ->
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(columns),
+                                columns = if (layout.legacy) {
+                                    GridCells.Fixed(layout.columns)
+                                } else {
+                                    GridCells.FixedSize(layout.cellWidth)
+                                },
                                 modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing),
-                                verticalArrangement = Arrangement.spacedBy(spacing),
+                                horizontalArrangement = if (layout.legacy) {
+                                    Arrangement.spacedBy(spacing)
+                                } else {
+                                    Arrangement.SpaceEvenly
+                                },
+                                verticalArrangement = if (layout.legacy) {
+                                    Arrangement.spacedBy(spacing)
+                                } else {
+                                    Arrangement.SpaceEvenly
+                                },
                                 userScrollEnabled = false,
                             ) {
-                                items(pages[pageIndex]) { series ->
+                                items(layout.pages[pageIndex]) { series ->
                                     SeriesTile(
                                         series = series,
                                         isLocal = series.remoteId in localSeriesIds,

@@ -1,0 +1,128 @@
+# Library grid — portrait-derived tile size, landscape fits as many as possible
+
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development
+> (recommended) or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+
+**Goal:** In the library books view's E-Ink paginated grid (`LibraryScreen`, eink path),
+anchor the tile size to the portrait view: portrait keeps a fixed 3 columns per row
+(unchanged). In landscape the tile keeps the exact portrait size, as many columns as fit
+per row are used, and all leftover space is distributed evenly between tiles and the
+page borders on both axes — so no tile is ever partially visible on the side or the
+bottom of a paginated page.
+
+**Architecture:** Pure geometry helpers next to the existing `einkCellWidth` /
+`einkRowsForHeight` / `einkGridColumns` in `LibraryScreen.kt` (JVM-unit-testable), used by
+the `BoxWithConstraints` block of the E-Ink pager path. Portrait reference width =
+`minOf(maxWidth, maxHeight)` of the content area (rotation swaps the axes, so the shorter
+side is what portrait width would be). Portrait path stays byte-for-byte the current
+behavior; only the landscape branch changes: `GridCells.FixedSize(portraitCell)` (exact
+tile size) + `Arrangement.SpaceEvenly` on both axes (even gaps incl. borders), columns and
+rows per page computed by the helpers.
+
+**Compose semantics verified against foundation 1.7.5 sources** (gradle cache):
+`Arrangement.SpaceEvenly.spacing == 0.dp`, and `GridCells.FixedSize(size)` computes
+`cellCount = (availableSize + spacing) / (cellSize + spacing)` with every cell exactly
+`size`, remainder left to the arrangement. Under `SpaceEvenly` that is
+`cellCount = availableSize / cellSize` and `SpaceEvenly.arrange` splits the leftover into
+`cellCount + 1` equal gaps including both edges — exactly R7. The grid's available width is
+its constraints width minus its own contentPadding (the pager page's `Modifier.padding`
+already shrinks the constraints).
+
+**Tech Stack:** Kotlin, Jetpack Compose (`LazyVerticalGrid`, `GridCells.FixedSize`,
+`Arrangement.SpaceEvenly`, `HorizontalPager`), `Dp` math, kotlin.test unit tests.
+
+## Requirements (from interview 2026-12-26, docs/superpowers/interviews/library-grid-columns/)
+- R1 portrait fixed 3/row · R2 tile size derived from portrait · R3 landscape = exact
+  portrait tile size, as many columns as fit, no cap · R4 even spacing, no partial tile
+  on the side · R5 no partial tile at the bottom (paginated) · R6 immediate re-layout on
+  rotation · R7 leftover row width spread evenly between tiles and side borders · R8
+  leftover page height spread evenly between rows and top/bottom borders.
+- Scope (D2): only the E-Ink paginated flow — today only `LibraryScreen`. Smartphone
+  scroll path, series detail (`Adaptive(150.dp)`), groups/collections tabs: unchanged.
+- Dropped/non-goals: user-adjustable column setting; bigger-device auto-sizing (later
+  discussion); smartphone scroll path.
+
+## Global Constraints
+- Code-facing artifacts in English; no new user-visible strings (no new UI control).
+- E-Ink design language: no animation; re-layout on rotation is an instant state swap.
+- Portrait rendering must remain pixel-identical to today (current proportions are good).
+- Hard invariant: a paginated page never shows a partially visible tile (side or
+  bottom).
+- Unit-test all geometry math (extend `LibraryEinkGridTest`).
+
+## Design decisions
+- D3 · Degenerate corner: if at the exact portrait cell size not a single 2:3 row fits the
+  available page height (very wide, short landscape), fall back to the existing
+  height-driven column growth (`einkGridColumns` + `GridCells.Fixed` + `spacedBy`) so the
+  page still shows complete rows. Rationale: R5/R8 (no clipping, ever) outranks R7 in that
+  corner.
+- D4 · Landscape main path: `GridCells.FixedSize(portraitCell)` +
+  `Arrangement.SpaceEvenly` on both axes. Chunking column count uses the same formula
+  Compose uses under `SpaceEvenly` (spacing = 0): `landscapeColumnsForCell(gridWidth, cell) =
+  (gridWidth / cell).toInt().coerceAtLeast(1)`. In landscape the pager page drops its
+  horizontal `padding(4.dp)` so `SpaceEvenly` owns the edge gaps too (R7 literally: even
+  between books and borders); the bottom `contentPadding` (nav-bar inset) stays.
+- D5 · Portrait branch (`maxWidth <= maxHeight`): keep `GridCells.Fixed(columns)` +
+  `Arrangement.spacedBy(4.dp)` + the existing 4.dp page padding exactly as today
+  (R1: pixel-identical).
+- D6 · Pinned helper signatures (tests are written against these):
+  - `internal fun portraitCellWidth(portraitRefWidth: Dp, pagePadding: Dp, columns: Int, spacing: Dp): Dp`
+    — the exact cell width one column gets in portrait: `einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)`.
+  - `internal fun landscapeColumnsForCell(gridWidth: Dp, cellWidth: Dp): Int` — `(gridWidth / cellWidth).toInt().coerceAtLeast(1)`.
+  - `internal fun einkCellFitsHeight(cellWidth: Dp, availableHeight: Dp, spacing: Dp): Boolean` — `cellWidth * 3f / 2f + spacing <= availableHeight` (2:3 tile + one gap fits a page).
+  - Existing `einkCellWidth`, `einkRowsForHeight`, `einkGridColumns` stay unchanged (legacy path + D3 fallback).
+
+## File Structure
+- `app/src/main/kotlin/com/inkleaf/app/ui/library/LibraryScreen.kt` — modify the eink
+  pager branch of `BrowseTab` + add pure helpers (e.g. `portraitCellWidth`,
+  `landscapeColumnsForCell`); keep `einkCellWidth`/`einkRowsForHeight`; `einkGridColumns`
+  stays as the D3 fallback.
+- `app/src/test/kotlin/com/inkleaf/app/ui/library/LibraryEinkGridTest.kt` — extend with
+  tests for the new helpers and invariants (portrait unchanged, exact cell in landscape,
+  max columns, complete rows, even distribution, D3 fallback, rotation via min(w,h)).
+- Docs: this plan + the interview folder are the records; no spec change needed.
+
+## Tasks
+- [x] **Task 1 (test-writer): geometry unit tests.** Extend
+  `app/src/test/kotlin/com/inkleaf/app/ui/library/LibraryEinkGridTest.kt` with tests for
+  the pinned helpers (D6), written from THIS plan (not from code): portrait cell =
+  `(min(w,h) - 8.dp - 2*4.dp) / 3`; landscape columns = `floor(gridWidth / cell)` at
+  exact portrait cell (e.g. phone 360x640 portrait cell ≈ 114.67dp → landscape 640 wide:
+  floor(632/114.67) = 5); `einkCellFitsHeight` true/false edges; invariants: no partial
+  tile (columns*cell <= gridWidth), complete rows only, D3 fallback triggers when one row
+  does not fit. Keep all existing `LibraryEinkGridTest` tests untouched and green.
+- [x] **Task 2 (implementer): helpers + landscape branch.** Add the three pinned helpers
+  to `LibraryScreen.kt`; in the eink `BoxWithConstraints` branch on
+  `maxWidth <= maxHeight` (portrait → current code untouched, D5) vs landscape
+  (D4: `portraitCell = portraitCellWidth(minOf(maxWidth, maxHeight), 8.dp, GRID_COLUMNS,
+  4.dp)`; if `einkCellFitsHeight(portraitCell, availableHeight, spacing)` → columns =
+  `landscapeColumnsForCell(gridWidth, portraitCell)`, `GridCells.FixedSize(portraitCell)`,
+  `Arrangement.SpaceEvenly` both axes, pager page horizontal padding 0; else D3 legacy
+  fallback). rows via `einkRowsForHeight`; pages chunked `rows * columns` as today.
+  Non-eink path unchanged. Make Task 1 tests + all existing tests pass; assemble
+  (`./gradlew :app:testDebugUnitTest --tests '*LibraryEinkGrid*'`, `:app:assembleDebug`).
+- [x] **Task 3 (reviewer + verify):** reviewer PASS on all 7 criteria (2026-12-26);
+  `:app:testDebugUnitTest` full suite green (243 tests, 0 failures; LibraryEinkGridTest
+  17/17). Visual on-device check (emulator/Boox portrait+landscape) still open — see Next.
+
+## Outcome (2026-12-26)
+- `LibraryScreen.kt`: helpers `portraitCellWidth`, `landscapeColumnsForCell`,
+  `einkCellFitsHeight` added; eink pager path branches portrait (legacy, unchanged) /
+  landscape main (D4: exact portrait cell, `FixedSize` + `SpaceEvenly`, max columns, page
+  padding 0) / landscape degenerate fallback (D3, legacy). Non-eink path untouched.
+- `LibraryEinkGridTest.kt`: +9 tests (17 total, all green). Full `:app:testDebugUnitTest`
+  243/243 green. Reviewer gate: PASS on all criteria.
+
+## Risks & analysis (Gate 4)
+- **Compose spacing semantics — RESOLVED:** verified in foundation 1.7.5 sources:
+  `SpaceEvenly.spacing == 0.dp`, `FixedSize` uses `availableSize / cellSize` → the D6
+  formula matches Compose exactly (see Architecture). Remaining risk is Dp-vs-px rounding
+  at the boundary; acceptable (same as existing helpers).
+- **Pager page padding:** landscape drops the horizontal 4.dp page padding so
+  `SpaceEvenly` owns edge gaps (D4); portrait keeps it (D5).
+- **Regression risk to portrait:** zero — portrait branch is untouched (R1).
+- **Existing tests:** `LibraryEinkGridTest` covers the old helpers; keep them green
+  (helpers unchanged) and add new ones alongside.
+
+## Open questions
+- (none — interview complete; user said "go for it, review later")
