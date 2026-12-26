@@ -36,7 +36,10 @@ already shrinks the constraints).
   portrait tile size, as many columns as fit, no cap · R4 even spacing, no partial tile
   on the side · R5 no partial tile at the bottom (paginated) · R6 immediate re-layout on
   rotation · R7 leftover row width spread evenly between tiles and side borders · R8
-  leftover page height spread evenly between rows and top/bottom borders.
+  leftover page height spread evenly between rows and top/bottom borders · R9 (user
+  review of commit 0250b885: "portrait has a big space at the bottom"): R8 applies to
+  portrait too — vertical leftover distributed evenly, no big bottom gap. Horizontal in
+  portrait stays as-is (3 columns fill the row exactly).
 - Scope (D2): only the E-Ink paginated flow — today only `LibraryScreen`. Smartphone
   scroll path, series detail (`Adaptive(150.dp)`), groups/collections tabs: unchanged.
 - Dropped/non-goals: user-adjustable column setting; bigger-device auto-sizing (later
@@ -63,8 +66,10 @@ already shrinks the constraints).
   horizontal `padding(4.dp)` so `SpaceEvenly` owns the edge gaps too (R7 literally: even
   between books and borders); the bottom `contentPadding` (nav-bar inset) stays.
 - D5 · Portrait branch (`maxWidth <= maxHeight`): keep `GridCells.Fixed(columns)` +
-  `Arrangement.spacedBy(4.dp)` + the existing 4.dp page padding exactly as today
-  (R1: pixel-identical).
+  horizontal `Arrangement.spacedBy(4.dp)` + the existing 4.dp page padding exactly as
+  today (cell size unchanged), but vertical arrangement = `Arrangement.SpaceEvenly`
+  (R9, supersedes the old "pixel-identical" reading of R1 — the user explicitly asked for
+  the even vertical distribution in portrait after seeing the bottom gap on 0250b885).
 - D6 · Pinned helper signatures (tests are written against these):
   - `internal fun portraitCellWidth(portraitRefWidth: Dp, pagePadding: Dp, columns: Int, spacing: Dp): Dp`
     — the exact cell width one column gets in portrait: `einkCellWidth(portraitRefWidth - pagePadding, columns, spacing)`.
@@ -104,6 +109,16 @@ already shrinks the constraints).
 - [x] **Task 3 (reviewer + verify):** reviewer PASS on all 7 criteria (2026-12-26);
   `:app:testDebugUnitTest` full suite green (243 tests, 0 failures; LibraryEinkGridTest
   17/17). Visual on-device check (emulator/Boox portrait+landscape) still open — see Next.
+
+## Follow-up (review of 0250b885)
+- [x] **Task 4 (implementer): portrait vertical SpaceEvenly (R9/D5-update).** In
+  `EinkPageLayout` add a `verticalSpaceEvenly: Boolean` (or equivalent); portrait branch =
+  legacy cells + horizontal `spacedBy` + padding 4.dp + **vertical SpaceEvenly**; D4
+  landscape main keeps SpaceEvenly on both axes; D3 fallback keeps `spacedBy` on both.
+  Rendering: `verticalArrangement = if (layout.verticalSpaceEvenly) Arrangement.SpaceEvenly
+  else Arrangement.spacedBy(spacing)`. Acceptance: build green, 17/17 LibraryEinkGridTest
+  green, full `:app:testDebugUnitTest` green, reviewer PASS, portrait cell size unchanged
+  (horizontal untouched). Commit on the same branch `vibe/library-grid-portrait-size-landscape`.
 
 ## Outcome (2026-12-26)
 - `LibraryScreen.kt`: helpers `portraitCellWidth`, `landscapeColumnsForCell`,
