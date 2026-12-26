@@ -27,8 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.min
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.inkleaf.app.ui.common.UiErrorText
 import com.inkleaf.app.ui.common.snackbar
@@ -41,6 +44,7 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Series
+
 
 @Composable
 fun LibraryScreen(
@@ -143,15 +147,96 @@ internal fun landscapeColumnsForCell(gridWidth: Dp, cellWidth: Dp): Int =
 internal fun einkCellFitsHeight(cellWidth: Dp, availableHeight: Dp, spacing: Dp): Boolean =
     cellWidth * 3f / 2f + spacing <= availableHeight
 
-private data class EinkPageLayout(
-    val columns: Int,
+/**
+ * Layout descriptor returned by [libraryGridLayout].
+ * Contains the calculated cell width, column count, and row count for an E-Ink grid page.
+ */
+internal data class LibraryGridLayout(
     val cellWidth: Dp,
+    val columns: Int,
     val rows: Int,
-    val pages: List<List<Series>>,
-    val legacy: Boolean,
-    val pagerHorizontalPadding: Dp,
-    val verticalSpaceEvenly: Boolean,
 )
+
+/**
+ * Calculates a unified grid layout for both portrait and landscape orientations.
+ * The portrait width (shorter side) anchors the cell size, which is then clamped
+ * to ensure rows fit in any orientation without cropping.
+ *
+ * Portrait rendering stays pixel-identical to pre-feature behavior.
+ * Landscape (and portrait in portrait orientation) uses SpaceEvenly distribution.
+ *
+ * @param maxWidth The maximum available width constraint from BoxWithConstraints
+ * @param maxHeight The maximum available height constraint from BoxWithConstraints
+ * @param bottomInset Bottom inset for the SafeArea (navigation bar)
+ * @param spacing The spacing between grid cells and outer edges
+ * @param portraitColumns Number of columns in portrait orientation (typically 3)
+ */
+internal fun libraryGridLayout(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    bottomInset: Dp,
+    spacing: Dp,
+    portraitColumns: Int,
+): LibraryGridLayout {
+    // Portrait width is the shorter dimension
+    val portraitWidth = minOf(maxWidth, maxHeight)
+    // Ideal cell size based on portrait layout formula: (width - (n+1)*spacing) / n
+    val totalSpacing = spacing * (portraitColumns + 1)
+    val idealCellWidthValue = portraitWidth.value - totalSpacing.value
+    val idealCell = if (idealCellWidthValue <= 0f) 0.dp else (idealCellWidthValue / portraitColumns).dp
+    
+    // Max cell size based on height constraint: available height for row must fit at 2:3 aspect
+    val rowMaxHeight = (portraitWidth - bottomInset - spacing) / (3f / 2f)
+    val maxCell = minOf(idealCell, rowMaxHeight).coerceAtLeast(1.dp)
+    
+    // Fit as many columns as possible with the calculated cell width
+    val columnsFit = ((maxWidth - spacing) / (maxCell + spacing)).toInt()
+    val columns = maxOf(1, columnsFit)
+    
+    // Fit as many full rows as possible without cropping
+    val rowHeight = maxCell * (3f / 2f) + spacing
+    val rowsFit = ((maxHeight - bottomInset - spacing) / rowHeight).toInt()
+    val rows = maxOf(1, rowsFit)
+    
+    return LibraryGridLayout(maxCell, columns, rows)
+}
+
+/**
+ * A [GridCells] implementation that guarantees GridCells.FixedSize behavior while maintaining
+ * a minimum px-gap between items. Unlike the stock [GridCells.FixedSize], which under
+ * [Arrangement.SpaceEvenly] assigns spacing=0 and computes floor(width/size), this variant
+ * ensures that gaps never fall below the provided minGap value.
+ *
+ * It is stable (matching equals/hashCode on size+minGap) so it can be used as a remember key.
+ * The formula mirrors Compose's own FixedSize behavior when used with SpaceEvenly:
+ *   count = max(1, floor((availablePx - minGapPx) / (sizePx + minGapPx)))
+ * and renders every cell exactly `sizePx` large.
+ */
+internal class FixedSizeMinGap(
+    private val size: Dp,
+    private val minGap: Dp,
+) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(
+        availableSize: Int,
+        spacing: Int,
+    ): List<Int> {
+        // Ensure spacing >= minGap to uphold the minimum gap invariant
+        val gap = maxOf(minGap.toPx(), spacing.toFloat()).toInt()
+        val cellPx = size.toPx()
+        // Count of cells that fit with at least the minimum gap
+        val count = if (availableSize <= 0) 1 else maxOf(1, ((availableSize - gap) / (cellPx + gap)).toInt())
+        return List(count) { cellPx.toInt() }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is FixedSizeMinGap) return false
+        return size == other.size && minGap == other.minGap
+    }
+
+    override fun hashCode(): Int =
+        31 * size.hashCode() + minGap.hashCode()
+}
 
 @Composable
 private fun BrowseTab(
@@ -228,76 +313,35 @@ private fun BrowseTab(
                     // fix 3x6: 2:3-Kacheln brauchen pro Reihe ~1,5x die Spaltenbreite, also
                     // werden Spalten- und Reihenzahl aus gemessenen Maßen abgeleitet, damit
                     // keine Kachel abgeschnitten wird.
+                    // Refactor D8: unified geometry calculation used by both orientations.
                     BoxWithConstraints(modifier) {
                         val spacing = 4.dp
                         val bottomInset = LocalContentBottomInset.current + 4.dp
-                        val portraitRefWidth = minOf(maxWidth, maxHeight)
+                        val layout = libraryGridLayout(
+                            maxWidth = maxWidth,
+                            maxHeight = maxHeight,
+                            bottomInset = bottomInset,
+                            spacing = spacing,
+                            portraitColumns = GRID_COLUMNS,
+                        )
+                        val pages = shown.chunked(layout.rows * layout.columns)
 
-                        // Portrait vs. Landscape branch (Plan 2026-12-26, D3–D6)
-                        val layout = when {
-                            maxWidth <= maxHeight -> {
-                                // D5: Portrait, pixel-identisch zur aktuellen Implementierung
-                                val gridWidth = maxWidth - 8.dp
-                                val availableHeight = maxHeight - bottomInset
-                                val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
-                                val cellWidth = einkCellWidth(gridWidth, columns, spacing)
-                                val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-                                val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp, verticalSpaceEvenly = true)
-                            }
-                            einkCellFitsHeight(
-                                portraitCellWidth(portraitRefWidth, 8.dp, GRID_COLUMNS, spacing),
-                                maxHeight - bottomInset,
-                                spacing
-                            ) -> {
-                                // D4: Querformat-Hauptpfad: exakte Porträt-Zellgröße, so viele Spalten wie passen
-                                val cell = portraitCellWidth(portraitRefWidth, 8.dp, GRID_COLUMNS, spacing)
-                                val gridWidth = maxWidth // in landscape the pager horizontal padding is 0, so grid gets full width
-                                val columns = landscapeColumnsForCell(gridWidth, cell)
-                                val rows = einkRowsForHeight(maxHeight - bottomInset, cell, spacing)
-                                val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cell, rows, pages, legacy = false, pagerHorizontalPadding = 0.dp, verticalSpaceEvenly = true)
-                            }
-                            else -> {
-                                // D3: Degenerierter Randfall: eine Porträt-Reihe passt nicht in die Höhe → Legacy
-                                val gridWidth = maxWidth - 8.dp
-                                val availableHeight = maxHeight - bottomInset
-                                val columns = einkGridColumns(gridWidth, availableHeight, spacing, GRID_COLUMNS)
-                                val cellWidth = einkCellWidth(gridWidth, columns, spacing)
-                                val rows = einkRowsForHeight(availableHeight, cellWidth, spacing)
-                                val pages = shown.chunked(rows * columns)
-                                EinkPageLayout(columns, cellWidth, rows, pages, legacy = true, pagerHorizontalPadding = 4.dp, verticalSpaceEvenly = false)
-                            }
-                        }
-
-                        val pagerState = rememberPagerState { layout.pages.size.coerceAtLeast(1) }
+                        val pagerState = rememberPagerState { pages.size.coerceAtLeast(1) }
                         HorizontalPager(
                             state = pagerState,
                             // E-Ink: Seitenwechsel snappen sofort statt Feder-Animation.
                             flingBehavior = pagerFlingBehavior(pagerState, eink),
-                            modifier = Modifier.fillMaxSize().padding(horizontal = layout.pagerHorizontalPadding),
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = bottomInset),
                         ) { pageIndex ->
                             LazyVerticalGrid(
-                                columns = if (layout.legacy) {
-                                    GridCells.Fixed(layout.columns)
-                                } else {
-                                    GridCells.FixedSize(layout.cellWidth)
-                                },
+                                columns = FixedSizeMinGap(layout.cellWidth, spacing),
                                 modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = if (layout.legacy) {
-                                    Arrangement.spacedBy(spacing)
-                                } else {
-                                    Arrangement.SpaceEvenly
-                                },
-                                verticalArrangement = if (layout.verticalSpaceEvenly) {
-                                    Arrangement.SpaceEvenly
-                                } else {
-                                    Arrangement.spacedBy(spacing)
-                                },
+                                horizontalArrangement = Arrangement.SpaceEvenly,
+                                verticalArrangement = Arrangement.SpaceEvenly,
                                 userScrollEnabled = false,
                             ) {
-                                items(layout.pages[pageIndex]) { series ->
+                                items(pages[pageIndex]) { series ->
                                     SeriesTile(
                                         series = series,
                                         isLocal = series.remoteId in localSeriesIds,
@@ -309,28 +353,27 @@ private fun BrowseTab(
                         }
                     }
                 } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(GRID_COLUMNS),
-                    // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
-                    // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
-                    // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
-                    modifier = modifier.padding(horizontal = 4.dp),
-                    contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(shown) { series ->
-                        SeriesTile(
-                            series = series,
-                            isLocal = series.remoteId in localSeriesIds,
-                            onClick = { onOpenSeries(series.remoteId, series.sourceId) },
-                            onLongClick = { onDownload(series) },
-                        )
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(GRID_COLUMNS),
+                        // Oben kein Padding — Cover schließen direkt an die TopBar an. Unten der von der
+                        // überlagernden Menubar reservierte Freiraum, damit die letzte Reihe frei steht;
+                        // das Grid selbst füllt bis zur Unterkante und scheint hinter der Bar durch.
+                        modifier = modifier.padding(horizontal = 4.dp),
+                        contentPadding = PaddingValues(bottom = LocalContentBottomInset.current + 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(shown) { series ->
+                            SeriesTile(
+                                series = series,
+                                isLocal = series.remoteId in localSeriesIds,
+                                onClick = { onOpenSeries(series.remoteId, series.sourceId) },
+                                onLongClick = { onDownload(series) },
+                            )
+                        }
                     }
-                }
                 }
             }
         }
     }
 }
-

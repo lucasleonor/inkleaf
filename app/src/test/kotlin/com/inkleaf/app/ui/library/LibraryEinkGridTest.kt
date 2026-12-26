@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -16,7 +15,6 @@ class LibraryEinkGridTest {
 
     private val columns = 3
     private val spacing = 4.dp
-    private val pagePadding = 8.dp
 
     /** Gesamthöhe eines Rasters mit [rows] Reihen à 2:3-Kacheln plus Reihenabstände. */
     private fun gridHeight(rows: Int, cellWidth: Dp): Dp =
@@ -113,111 +111,88 @@ class LibraryEinkGridTest {
         assertTrue(einkCellWidth(2.dp, columns, spacing) >= 1.dp, "Zellbreite nie <= 0")
     }
 
-    // --- Querformat-Geometrie (Plan 2026-12-26, D3-D6): Kachelgroesse exakt aus dem Portrait ---
+    // --- Refactor 2026-12-26 (R10/D8, Task 5): einheitliche Geometrie via libraryGridLayout ---
 
     @Test
-    fun `Portrait-Zellbreite entspricht einkCellWidth ohne Pager-Rand`() {
-        // 360dp portrait: (360dp - 8dp - 2*4dp) / 3 = 344dp/3 ≈ 114.67dp.
-        val cell = portraitCellWidth(360.dp, pagePadding, columns, spacing)
-        assertEquals(einkCellWidth(360.dp - pagePadding, columns, spacing), cell)
-        assertEquals(344.dp / 3, cell)
+    fun `Portrait 360x640 - Paritaet: Zelle 344dp durch 3, 3 Spalten, Rest vier 4dp-Luecken`() {
+        // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 = 344dp/3;
+        // maxCell = (360dp - 0 - 4dp)/1.5 ist groesser -> keine Klemmung.
+        val layout = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
+
+        assertEquals(344.dp / 3, layout.cellWidth)
+        assertEquals(3, layout.columns)
+        // 3 Zellen + 4 Abstaende (inkl. beider Raender) fuellen die Breite exakt aus.
+        assertEquals(360.dp, layout.columns * layout.cellWidth + (layout.columns + 1) * spacing)
+        assertEquals(3, layout.rows)
     }
 
     @Test
-    fun `Portrait-Zellbreite skaliert mit der Referenzbreite`() {
-        // Kurze Seite 300dp (Querformat 640x300): (300dp - 8dp - 2*4dp) / 3 = 284dp/3 ≈ 94.67dp.
-        assertEquals(284.dp / 3, portraitCellWidth(300.dp, pagePadding, columns, spacing))
-        // 10 Zoll portrait: (560dp - 8dp - 2*4dp) / 3 = 544dp/3.
-        assertEquals(544.dp / 3, portraitCellWidth(560.dp, pagePadding, columns, spacing))
+    fun `Querformat 640x360 - maximale Spalten bei exakter Portrait-Zelle und 4dp Mindestabstand`() {
+        // portraitWidth = min(640dp, 360dp) = 360dp -> Zelle bleibt 344dp/3.
+        val layout = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
+
+        assertEquals(344.dp / 3, layout.cellWidth)
+        // floor((640dp - 4dp) / (cell + 4dp)) = 5 Spalten.
+        assertEquals(5, layout.columns)
+        // alle Spalten plus Mindestabstaende passen in die Breite (keine teil sichtbare Kachel) ...
+        assertTrue(layout.columns * layout.cellWidth + (layout.columns + 1) * spacing <= 640.dp)
+        // ... und eine weitere Spalte wuerde nicht mehr passen (Maximalitaet).
+        assertTrue((layout.columns + 1) * layout.cellWidth + (layout.columns + 2) * spacing > 640.dp)
     }
 
     @Test
-    fun `Querformat Telefon 360x640 - maximale Spalten bei exakter Portrait-Zelle`() {
-        // Portrait-Zelle 344dp/3 ≈ 114.67dp; quer ist die Grid-Breite 640dp (Pager-Rand faellt weg, D4):
-        // floor(640 / 114.67) = 5 Spalten.
-        val cell = portraitCellWidth(360.dp, pagePadding, columns, spacing)
-        val gridWidth = 640.dp
-        val cols = landscapeColumnsForCell(gridWidth, cell)
+    fun `Grosses bottomInset klemmt die Zelle - Reihe plus 4dp passt, ungeklemmt wuerde sie croppen`() {
+        // Querformat 640dp breit, 150dp hoch, aber 100dp bottomInset -> verfuegbar 50dp Hoehe.
+        // portraitWidth = min(640dp, 150dp) = 150dp: idealCell = (150dp - 4*4dp)/3 = 134dp/3,
+        // maxCell = (150dp - 100dp - 4dp)/1.5 = 46dp/1.5 < idealCell -> Klemmung greift.
+        val bottomInset = 100.dp
+        val layout = libraryGridLayout(640.dp, 150.dp, bottomInset, spacing, columns)
 
-        assertEquals(5, cols)
-        assertTrue(cell * cols <= gridWidth, "keine teilweise Kachel am rechten Rand (R4)")
-        assertTrue(cell * (cols + 1) > gridWidth, "Leftover < eine Zelle: SpaceEvenly verteilt ihn gleichmaessig (R7)")
+        assertEquals(46.dp / 1.5f, layout.cellWidth)
+        assertTrue(layout.cellWidth < 134.dp / 3, "Zelle kleiner als idealCell: Klemmung greift")
+        // eine komplette 2:3-Reihe plus 4dp Abstand passt in die verfuegbare Hoehe (R5: kein Crop) ...
+        assertTrue(layout.cellWidth * 1.5f + spacing <= 150.dp - bottomInset)
+        // ... die ungeklemmte Zelle haette die Reihe dagegen croppen lassen.
+        assertTrue(134.dp / 3 * 1.5f + spacing > 150.dp - bottomInset)
     }
 
     @Test
-    fun `Querformat Telefon 640x300 - kurze Seite bestimmt die Zelle`() {
-        // min(640, 300) = 300dp -> Zelle 284dp/3 ≈ 94.67dp; Grid-Breite 640dp -> floor(640 / 94.67) = 6.
-        val gridWidth = 640.dp
-        val availableHeight = 300.dp
-        val cell = portraitCellWidth(minOf(gridWidth, availableHeight), pagePadding, columns, spacing)
-        val cols = landscapeColumnsForCell(gridWidth, cell)
+    fun `Reihen nur vollstaendig mit Mindestabstand - Portrait 360x640 und Querformat 640x360`() {
+        val portrait = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
+        val landscape = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
 
-        assertEquals(284.dp / 3, cell)
-        assertEquals(6, cols)
-        assertTrue(cell * cols <= gridWidth, "jede Kachel exakt portraitCell breit, keine am Rand abgeschnitten")
-        assertTrue(cell * (cols + 1) > gridWidth)
-    }
+        for ((maxHeight, layout) in listOf(640.dp to portrait, 360.dp to landscape)) {
+            val availableHeight = maxHeight // bottomInset = 0.dp
+            val rowHeight = layout.cellWidth * 1.5f + spacing
 
-    @Test
-    fun `Landscape-Spaltenzahl degeneriert auf mindestens eine Spalte`() {
-        val cell = 100.dp
-        assertEquals(1, landscapeColumnsForCell(50.dp, cell), "Grid schmaler als eine Zelle -> 1 Spalte")
-        assertEquals(1, landscapeColumnsForCell(cell, cell))
-        assertEquals(2, landscapeColumnsForCell(cell * 2, cell))
-        assertEquals(1, landscapeColumnsForCell(cell * 2 - 1.dp, cell))
-    }
-
-    @Test
-    fun `Zelle passt in die Hoehe - eine 2-3-Reihe plus ein Abstand`() {
-        val cell = portraitCellWidth(360.dp, pagePadding, columns, spacing)
-        val rowHeight = cell * 3f / 2f + spacing
-
-        assertTrue(einkCellFitsHeight(cell, 640.dp, spacing))
-        assertTrue(einkCellFitsHeight(cell, rowHeight, spacing), "Grenze inklusiv: exakt eine Reihe passt noch")
-        assertFalse(einkCellFitsHeight(cell, rowHeight - 1.dp, spacing))
-        assertFalse(einkCellFitsHeight(cell, 100.dp, spacing), "bei 100dp Hoehe passt keine Portrait-Reihe (D3-Fallback)")
-    }
-
-    @Test
-    fun `Querformat 640x300 - nur vollstaendige Reihen auf einer Seite`() {
-        // Querformat-Telefon mit bottomInset 0: gridWidth = 640dp, verfuegbare Hoehe 300dp.
-        val gridWidth = 640.dp
-        val availableHeight = 300.dp
-        val cell = portraitCellWidth(minOf(gridWidth, availableHeight), pagePadding, columns, spacing)
-        val cols = landscapeColumnsForCell(gridWidth, cell)
-        val rows = einkRowsForHeight(availableHeight, cell, spacing)
-
-        assertEquals(6, cols)
-        assertEquals(2, rows)
-        assertTrue(gridHeight(rows, cell) <= availableHeight, "keine Reihe wird unten abgeschnitten (R5)")
-        assertTrue(gridHeight(rows + 1, cell) > availableHeight, "die naechste Reihe wuerde nicht mehr passen")
+            assertTrue(layout.rows * rowHeight + spacing <= availableHeight, "Hoehe $maxHeight: alle Reihen der Seite passen")
+            assertTrue((layout.rows + 1) * rowHeight + spacing > availableHeight, "Hoehe $maxHeight: eine weitere Reihe wuerde croppen (Maximalitaet)")
+        }
+        assertEquals(3, portrait.rows)
+        assertEquals(2, landscape.rows)
     }
 
     @Test
     fun `Rotation - Portrait 360x640 und Querformat 640x360 liefern dieselbe Zellbreite`() {
-        // Die kurze Seite min(w, h) ist in beiden Lagen 360dp -> exakt dieselbe Kachel (R6).
-        val portrait = portraitCellWidth(minOf(360.dp, 640.dp), pagePadding, columns, spacing)
-        val landscape = portraitCellWidth(minOf(640.dp, 360.dp), pagePadding, columns, spacing)
+        // portraitWidth = min(w, h) ist in beiden Lagen 360dp -> exakt dieselbe Kachel (R6/R10).
+        val portrait = libraryGridLayout(360.dp, 640.dp, 0.dp, spacing, columns)
+        val landscape = libraryGridLayout(640.dp, 360.dp, 0.dp, spacing, columns)
 
-        assertEquals(portrait, landscape)
-        assertEquals(344.dp / 3, landscape)
+        assertEquals(portrait.cellWidth, landscape.cellWidth)
+        assertEquals(344.dp / 3, landscape.cellWidth)
     }
 
     @Test
-    fun `D3-Fallback - passt keine Portrait-Reihe in die Hoehe, liefert einkGridColumns passende Reihen`() {
-        // Querformat 640dp breit, aber nur 150dp nutzbar (z.B. grosse bottomInset):
-        // Portrait-Zelle 344dp/3 -> Reihe ~176dp > 150dp -> einkCellFitsHeight false.
-        val gridWidth = 640.dp
-        val availableHeight = 150.dp
-        val portraitCell = portraitCellWidth(360.dp, pagePadding, columns, spacing)
-        assertFalse(einkCellFitsHeight(portraitCell, availableHeight, spacing), "Fallback-Bedingung am Rand")
+    fun `Degeneriert - zu schmale Breite liefert mindestens 1dp Zelle, eine Spalte, eine Reihe`() {
+        val layout = libraryGridLayout(2.dp, 640.dp, 0.dp, spacing, columns)
 
-        // Legacy-Pfad (D3): mehr Spalten, kleinere Zellen, mindestens eine komplette Reihe.
-        val cols = einkGridColumns(gridWidth, availableHeight, spacing, columns)
-        val cell = einkCellWidth(gridWidth, cols, spacing)
-        val rows = einkRowsForHeight(availableHeight, cell, spacing)
+        assertEquals(1.dp, layout.cellWidth)
+        assertEquals(1, layout.columns)
+        assertTrue(layout.rows >= 1)
 
-        assertTrue(cols > columns, "Fallback waechst ueber die 3 Portrait-Spalten hinaus")
-        assertTrue(gridHeight(rows, cell) <= availableHeight, "Fallback-Seite bleibt vollstaendig sichtbar")
+        val zero = libraryGridLayout(0.dp, 0.dp, 0.dp, spacing, columns)
+        assertEquals(1.dp, zero.cellWidth)
+        assertEquals(1, zero.columns)
+        assertEquals(1, zero.rows)
     }
 }
