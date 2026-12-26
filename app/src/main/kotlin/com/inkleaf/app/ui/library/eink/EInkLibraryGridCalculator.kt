@@ -1,4 +1,4 @@
-package com.inkleaf.app.ui.library
+package com.inkleaf.app.ui.library.eink
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
  * @param portraitColumns Number of columns in portrait orientation (typically 3)
  * @param spacing The spacing between grid cells and outer edges
  */
-internal class LibraryGridCalculator(
+internal class EInkLibraryGridCalculator(
     private val portraitColumns: Int = 3,
     private val spacing: Dp = 4.dp,
 ) {
@@ -88,7 +88,7 @@ internal fun einkGridColumns(gridWidth: Dp, availableHeight: Dp, spacing: Dp, mi
 }
 
 /**
- * Layout descriptor returned by [LibraryGridCalculator.calculate].
+ * Layout descriptor returned by [EInkLibraryGridCalculator.calculate].
  * Contains the calculated cell width, column count, and row count for an E-Ink grid page.
  */
 internal data class LibraryGridLayout(
