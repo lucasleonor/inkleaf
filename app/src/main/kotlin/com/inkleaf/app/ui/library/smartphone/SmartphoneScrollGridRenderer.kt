@@ -28,9 +28,11 @@ internal object SmartphoneScrollGridRenderer : LibraryGridRenderer {
         localSeriesIds: Set<String>,
         onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
         onLongClick: (Series) -> Unit,
+        zoom: Float,
         modifier: Modifier,
     ) {
         val gridColumns = 3 // Only used by smartphone grid
+        // zoom is E-Ink only; the scroll grid keeps its fixed column count
         LazyVerticalGrid(
             columns = GridCells.Fixed(gridColumns),
             // No padding at top — covers connect directly to the TopBar. Space at bottom is

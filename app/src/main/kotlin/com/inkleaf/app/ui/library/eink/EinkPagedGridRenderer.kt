@@ -34,12 +34,13 @@ internal object EinkPagedGridRenderer : LibraryGridRenderer {
         localSeriesIds: Set<String>,
         onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
         onLongClick: (Series) -> Unit,
+        zoom: Float,
         modifier: Modifier,
     ) {
         BoxWithConstraints(modifier) {
             val spacing = 4.dp
             val bottomInset = LocalContentBottomInset.current + 4.dp
-            val layout = EInkLibraryGridCalculator().calculate(
+            val layout = EInkLibraryGridCalculator(zoom = zoom).calculate(
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
                 bottomInset = bottomInset,
@@ -54,6 +55,7 @@ internal object EinkPagedGridRenderer : LibraryGridRenderer {
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = bottomInset),
             ) { pageIndex ->
+                val page = pages.getOrElse(pageIndex) { emptyList() }
                 LazyVerticalGrid(
                     columns = FixedSizeMinGap(layout.cellWidth, spacing),
                     modifier = Modifier.fillMaxSize(),
@@ -61,7 +63,7 @@ internal object EinkPagedGridRenderer : LibraryGridRenderer {
                     verticalArrangement = Arrangement.SpaceEvenly,
                     userScrollEnabled = false,
                 ) {
-                    items(pages[pageIndex]) { seriesItem ->
+                    items(page) { seriesItem ->
                         SeriesTile(
                             series = seriesItem,
                             isLocal = seriesItem.remoteId in localSeriesIds,
