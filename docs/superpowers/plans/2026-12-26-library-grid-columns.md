@@ -110,6 +110,32 @@ already shrinks the constraints).
   `:app:testDebugUnitTest` full suite green (243 tests, 0 failures; LibraryEinkGridTest
   17/17). Visual on-device check (emulator/Boox portrait+landscape) still open — see Next.
 
+## Refactor (user proposal 2026-12-26): split calculation from rendering — DONE
+
+- R10 · One unified size calculation for BOTH orientations (no landscape/portrait branch):
+  ideal cell = today's portrait size (portrait available width, 3 fixed items + 4.dp
+  spacing/edges); clamp to the max cell whose 2:3 row (+4.dp) fits the available height in
+  any orientation; rendering fits as many items per row/column as possible at that size,
+  even spacing with min 4.dp between items.
+- D8 (implemented): pure `internal fun libraryGridLayout(maxWidth, maxHeight, bottomInset,
+  spacing, portraitColumns): LibraryGridLayout(cellWidth, columns, rows)` with
+  `portraitWidth = minOf(maxWidth, maxHeight)`,
+  `idealCell = (portraitWidth - (portraitColumns+1)*spacing)/portraitColumns`,
+  `maxCell = (portraitWidth - bottomInset - spacing)/(3f/2f)` (binding height of both
+  orientations), `cellWidth = min(idealCell, maxCell).coerceAtLeast(1.dp)`,
+  `columns = ((maxWidth - spacing)/(cellWidth + spacing)).toInt().coerceAtLeast(1)`,
+  `rows = ((maxHeight - bottomInset - spacing)/(cellWidth*1.5f + spacing)).toInt().coerceAtLeast(1)`;
+  custom `internal class FixedSizeMinGap(size, minGap) : GridCells` (count =
+  `max(1, (availableSize - gapPx)/(sizePx + gapPx))`, cells exactly `sizePx`, equals/hashCode)
+  so the grid's column count equals the chunking count and gaps never drop below 4.dp;
+  rendering: pager without horizontal padding, `LazyVerticalGrid(FixedSizeMinGap(cell, spacing),
+  SpaceEvenly, SpaceEvenly)`, pages chunked `rows*columns`. Old portrait/landscape/D3 branches
+  and helpers removed; non-eink path unchanged.
+- Tasks 5–7 done: tests rewritten (14/14 in LibraryEinkGridTest), reviewer PASS, commits
+  254d3e44 (refactor), 71bd43cb (test fix), 1529f6a5 (dead-helper removal).
+  Full `:app:testDebugUnitTest` 240/240 green. Portrait parity verified numerically:
+  360.dp width → cell 344.dp/3, 3 columns, 4 gaps of 4.dp — pixel-identical to pre-feature.
+
 ## Follow-up (review of 0250b885)
 - [x] **Task 4 (implementer): portrait vertical SpaceEvenly (R9/D5-update).** In
   `EinkPageLayout` add a `verticalSpaceEvenly: Boolean` (or equivalent); portrait branch =
