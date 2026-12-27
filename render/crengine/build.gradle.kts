@@ -8,7 +8,7 @@ android {
     // Pinned NDK that built the committed crengine-ng prefix (native/make.conf):
     // STL c++_static, ANDROID_PLATFORM=android-21, arm64-v8a. Must match or the
     // prebuilt static libs won't link.
-    ndkVersion = "28.2.13676358"
+    ndkVersion = libs.versions.androidNdk.get()
 
     defaultConfig {
         minSdk = 28
@@ -24,7 +24,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            version = libs.versions.cmake.get()
         }
     }
 }

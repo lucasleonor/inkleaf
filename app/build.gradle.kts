@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.inkleaf.android.app)
     alias(libs.plugins.kotlin.compose)
@@ -10,27 +8,7 @@ plugins {
 android {
     namespace = "com.inkleaf.app"
 
-    signingConfigs {
-        create("release") {
-            val keystorePropsFile = rootProject.file("keystore.properties")
-            val keystoreProps = Properties().apply {
-                if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
-            }
-            if (keystorePropsFile.exists()) {
-                storeFile = file(keystoreProps.getProperty("storeFile"))
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
-            }
-        }
-    }
     buildTypes {
-        release {
-            isMinifyEnabled = false
-            if (rootProject.file("keystore.properties").exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-        }
         debug {
             applicationIdSuffix = ".debug"
         }

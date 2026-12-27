@@ -45,6 +45,10 @@ androidCompileSdk = "34"
 androidMinSdk = "28"
 androidTargetSdk = "34"
 
+# Gradle Android NDK and CMake versions
+androidNdk = "28.2.13676358"
+cmake = "3.22.1"
+
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
