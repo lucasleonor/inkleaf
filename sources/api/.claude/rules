@@ -1,0 +1,26 @@
+# .claude/rules for :sources:api
+
+## Guidelines
+
+- **Scope:** API contracts and interfaces shared across all source implementations.
+- **Do:** Keep the contract minimal and stable, favor interfaces over classes.
+- **Do:** Any change here may ripple to all sources and plugins. Consider deprecation + new minor versions if breaking.
+- **Don't:** Include implementation-specific logic or formatting (that belongs to source modules).
+- **Don't:** Bring in Android-specific code. This module is pure JVM.
+
+## Conventions
+
+- Prefix public interfaces with `Media`, `Browsable`, `Syncing` to convey capabilities.
+- Keep page/range modeling as lightweight data classes. Avoid complex inheritance.
+- Make sure source IDs are URI-like strings (scheme:path) to avoid collisions in multi-source setups.
+
+## Tests
+
+- Prefer property-based contracts expressed via interfaces over exhaustive mock suites.
+- Test helpers can live here if reused by sources.
+
+## Review checklist
+
+- [ ] PR title starts with `sources/api: ...`.
+- [ ] CI passes `:sources:api:build`; tag `changelog:api` added if significant change.
+- [ ] Bumps `plugin-api` version if SourcePlugin interface changed.

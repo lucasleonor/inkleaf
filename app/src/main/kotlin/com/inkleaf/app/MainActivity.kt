@@ -26,6 +26,9 @@ import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inkleaf.ui.catalog.LocalUiType
+import com.inkleaf.ui.catalog.ProvideUiType
+import com.inkleaf.ui.catalog.UiType
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -162,6 +165,20 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) enterFullscreen()
     }
 
+    /**
+     * Navigiert zur Reader-Route und räumt einen bereits offenen Reader aus dem Back-Stack
+     * (inkl. dessen Eintrag) — sonst landet der alte Book im Back-Stack (Zurück landet im alten
+     * Buch statt in der Bibliothek) und sein Composable/ViewModel lebt weiter (#45).
+     */
+    private fun NavController.navigateToReader(route: String) {
+        val current = currentBackStackEntry?.destination?.route
+        navigate(route) {
+            if (current != null && current.startsWith("reader/")) {
+                popUpTo(current) { inclusive = true }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Den Naht-fähigen ImageLoader als Coils prozessweiten Loader setzen, BEVOR irgendein
@@ -207,316 +224,306 @@ class MainActivity : ComponentActivity() {
             // bleibt die abgeleitete Brücke (!allowsMotion) für bestehende Animations-Gates.
             val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
             val displayBehavior = displayBehaviorFor(displayMode, einkController.capabilities)
+            val uiType = UiType.fromDisplayMode(displayMode)
 
-            CompositionLocalProvider(
-                LocalStrings provides activeStrings,
-                LocalDisplayBehavior provides displayBehavior,
-                LocalEinkMode provides !displayBehavior.allowsMotion,
-                LocalImageFilter provides activeColorProfile.toColorFilterOrNull(),
-                LocalColorProfile provides activeColorProfile,
+            ProvideUiType(
+                value = remember(uiType) { mutableStateOf(uiType) },
             ) {
-                // Aurora-Card-Kacheln nur im Smartphone-Modus (LCD); E-Ink behält die Default-Kachel.
-                val slotPack = remember(displayMode) {
-                    if (displayMode == DisplayMode.SMARTPHONE) {
-                        UiSlotPack(tiles = { s, m -> AuroraSeriesTile(s, m) })
-                    } else {
-                        UiSlotPack()
-                    }
-                }
-                KomgaReaderTheme(themeMode = themeMode, slotPack = slotPack, tokenOverride = tokenOverride, externalPack = externalPack) {
-                    val nav = rememberNavController()
-                    LaunchedEffect(Unit) { syncCoordinator.onAppStart() }
-                    // „Zur Bibliothek" app-weit verfügbar (Home-Button im Detail-Header u. a.):
-                    // räumt bis zur Graph-Wurzel ab, sodass Home wieder oben liegt statt sich zu stapeln.
-                    val onHome: () -> Unit = {
-                        nav.navigate("home") {
-                            popUpTo(nav.graph.startDestinationId) { inclusive = false }
-                            launchSingleTop = true
+                CompositionLocalProvider(
+                    LocalStrings provides activeStrings,
+                    LocalDisplayBehavior provides displayBehavior,
+                    LocalEinkMode provides !displayBehavior.allowsMotion,
+                    LocalImageFilter provides activeColorProfile.toColorFilterOrNull(),
+                    LocalColorProfile provides activeColorProfile,
+                ) {
+                    // Aurora-Card-Kacheln nur im Smartphone-Modus (LCD); E-Ink behält die Default-Kachel.
+                    val slotPack = remember(displayMode) {
+                        if (displayMode == DisplayMode.SMARTPHONE) {
+                            UiSlotPack(tiles = { s, m -> AuroraSeriesTile(s, m) })
+                        } else {
+                            UiSlotPack()
                         }
                     }
-                    CompositionLocalProvider(LocalOnHome provides onHome) {
-                    
-/**
- * Navigiert zur Reader-Route und räumt einen bereits offenen Reader aus dem Back-Stack
- * (inkl. dessen Eintrag) — sonst landet der alte Book im Back-Stack (Zurück landet im alten
- * Buch statt in der Bibliothek) und sein Composable/ViewModel lebt weiter (#45).
- */
-fun NavController.navigateToReader(route: String) {
-    val current = currentBackStackEntry?.destination?.route
-    navigate(route) {
-        if (current != null && current.startsWith("reader/")) {
-            popUpTo(current) { inclusive = true }
-        }
-    }
-}
-
-NavHost(navController = nav, startDestination = "home") {
-                        composable("home") {
-                            HomeScreen(
-                                onOpenSeries = { seriesId, sourceId -> nav.navigate("series/$seriesId/$sourceId") },
-                                onOpenGroup = { shelfId -> nav.navigate("group/$shelfId") },
-                            )
-                        }
-                        composable(
-                            route = "series/{seriesId}/{sourceId}",
-                            arguments = listOf(
-                                navArgument("seriesId") { type = NavType.StringType },
-                                navArgument("sourceId") { type = NavType.LongType },
-                            ),
-                        ) {
-                            SeriesDetailScreen(
-                                onBack = { nav.popBackStack() },
-                                onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                    nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
-                                },
-                            )
-                        }
-                        composable(
-                            route = "group/{shelfId}",
-                            arguments = listOf(navArgument("shelfId") { type = NavType.LongType }),
-                        ) { backEntry ->
-                            val shelfId = backEntry.arguments?.getLong("shelfId") ?: return@composable
-                            GroupBrowseRoute(
-                                shelfId = shelfId,
-                                onBack = { nav.popBackStack() },
-                                onOpenSeries = { seriesId, sourceId ->
-                                    nav.navigate("series_vm/$seriesId/$shelfId/$sourceId")
-                                },
-                            )
-                        }
-                        composable(
-                            route = "series_vm/{seriesId}/{shelfId}/{sourceId}",
-                            arguments = listOf(
-                                navArgument("seriesId") { type = NavType.StringType },
-                                navArgument("shelfId") { type = NavType.LongType },
-                                navArgument("sourceId") { type = NavType.LongType },
-                            ),
-                        ) {
-                            SeriesDetailScreen(
-                                onBack = { nav.popBackStack() },
-                                onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                    nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
-                                },
-                            )
-                        }
-                        composable(
-                            route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}",
-                            arguments = listOf(
-                                navArgument("bookId") { type = NavType.StringType },
-                                navArgument("sourceId") { type = NavType.LongType },
-                                navArgument("pageCount") { type = NavType.IntType },
-                                navArgument("format") { type = NavType.StringType },
-                                navArgument("stream") { type = NavType.BoolType; defaultValue = false },
-                            ),
-                        ) { backStackEntry ->
-                            ReaderRoute(
-                                onAdvanceToBook = { bookId, pageCount, format ->
-                                    // Eigenen BackStackEntry des Composables lesen, nicht
-                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
-                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
-                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
-                                    // wäre currentBackStackEntry schon der neue Eintrag.
-                                    val entry = backStackEntry
-                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
-                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
-                                    val src = entry?.arguments?.getLong("sourceId")
-                                        ?: error("no sourceId on reader entry")
-                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
-                                    // statt stillschweigend auf PAGED/false zurückzufallen.
-                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
-                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                    nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
-                                },
-                                onBack = { nav.popBackStack() },
-                                // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
-                                // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
-                                onHome = {
-                                    nav.navigate("home") {
-                                        // Auf die Graph-Wurzel räumen statt auf den String "home":
-                                        // robust, falls der Reader je ohne home darunter erreicht wird
-                                        // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
-                                        popUpTo(nav.graph.startDestinationId) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                },
-                                // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
-                                // den Reader darunter, sodass SettingsRoute.onBack genau dorthin zurückführt.
-                                onSettings = { nav.navigate("settings") },
-                            )
-                        }
-                        composable(
-                            route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}/{viewerMode}",
-                            arguments = listOf(
-                                navArgument("bookId") { type = NavType.StringType },
-                                navArgument("sourceId") { type = NavType.LongType },
-                                navArgument("pageCount") { type = NavType.IntType },
-                                navArgument("format") { type = NavType.StringType },
-                                navArgument("stream") { type = NavType.BoolType; defaultValue = false },
-                                navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
-                            ),
-                        ) { backStackEntry ->
-                            ReaderRoute(
-                                onAdvanceToBook = { bookId, pageCount, format ->
-                                    // Eigenen BackStackEntry des Composables lesen, nicht
-                                    // nav.currentBackStackEntry: Der Callback feuert asynchron aus
-                                    // dem advanceToNext-Collector und kann laufen, nachdem der Reader
-                                    // bereits verlassen wurde (z. B. über „Einstellungen“) — dann
-                                    // wäre currentBackStackEntry schon der neue Eintrag.
-                                    val entry = backStackEntry
-                                    // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
-                                    // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
-                                    val src = entry?.arguments?.getLong("sourceId")
-                                        ?: error("no sourceId on reader entry")
-                                    // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
-                                    // statt stillschweigend auf PAGED/false zurückzufallen.
-                                    val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
-                                    val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                    nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
-                                },
-                                onBack = { nav.popBackStack() },
-                                // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
-                                // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
-                                onHome = {
-                                    nav.navigate("home") {
-                                        // Auf die Graph-Wurzel räumen statt auf den String "home":
-                                        // robust, falls der Reader je ohne home darunter erreicht wird
-                                        // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
-                                        popUpTo(nav.graph.startDestinationId) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                },
-                                // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
-                                // den Reader darunter, sodass SettingsRoute.onBack genau dorthin zurückführt.
-                                onSettings = { nav.navigate("settings") },
-                            )
-                        }
-                        // Settings als volle Seite über dem Reader (DRY: derselbe SettingsScreen wie der
-                        // Bibliotheks-Tab). Über den Reader gepusht → Zurück landet im selben Reader.
-                        composable("settings") {
-                            SettingsRoute(onBack = { nav.popBackStack() })
-                        }
-                    }
-
-                    // --- Exit confirmation ------------------------------------------------------
-                    // At the library root, the system Back gesture would finish the activity. Catch
-                    // it and confirm via the shared EinkModal before leaving the app.
-                    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
-                    var showExit by remember { mutableStateOf(false) }
-                    BackHandler(enabled = currentRoute == "home") { showExit = true }
-                    if (showExit) {
-                        val exitStrings = LocalStrings.current
-                        EinkConfirmDialog(
-                            title = exitStrings.exitConfirmTitle,
-                            confirmLabel = exitStrings.exitConfirmLeave,
-                            onConfirm = {
-                                showExit = false
-                                this@MainActivity.finish()
-                            },
-                            dismissLabel = exitStrings.cancel,
-                            onDismiss = { showExit = false },
-                        )
-                    }
-
-                    // --- External book open (VIEW intent) driver -------------------------------
-                    // Captured by captureViewIntent; here we prepare the ephemeral reader route,
-                    // navigate, and then honour the configured behaviour (read-only / import /
-                    // ask). The prompt is the shared EinkModal.
-                    val externalBehavior by settingsViewModel.externalOpenBehavior.collectAsState()
-                    var promptTarget by remember { mutableStateOf<ExternalOpenTarget?>(null) }
-                    var promptUri by remember { mutableStateOf<Uri?>(null) }
-                    val externalScope = rememberCoroutineScope()
-                    val externalStrings = LocalStrings.current
-
-                    // Fallback when no folder is configured yet: let the user pick one, then import.
-                    // The picked tree becomes both the download and local folder (setBothFolders).
-                    val importPicker = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.OpenDocumentTree(),
-                    ) { tree: Uri? ->
-                        val uri = promptUri
-                        if (tree != null && uri != null) {
-                            contentResolver.takePersistableUriPermission(
-                                tree,
-                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                            )
-                            settingsViewModel.setBothFolders(
-                                tree.lastPathSegment?.substringAfterLast('/') ?: "Ordner", tree.toString(),
-                            )
-                            val fileName = promptTarget?.fileName ?: "buch"
-                            promptTarget = null
-                            promptUri = null
-                            externalScope.launch {
-                                externalOpener.importToFolder(uri, tree, fileName)
-                                syncCoordinator.onManualReload()
+                    KomgaReaderTheme(themeMode = themeMode, slotPack = slotPack, tokenOverride = tokenOverride, externalPack = externalPack) {
+                        val nav = rememberNavController()
+                        LaunchedEffect(Unit) { syncCoordinator.onAppStart() }
+                        // „Zur Bibliothek" app-weit verfügbar (Home-Button im Detail-Header u. a.):
+                        // räumt bis zur Graph-Wurzel ab, sodass Home wieder oben liegt statt sich zu stapeln.
+                        val onHome: () -> Unit = {
+                            nav.navigate("home") {
+                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                launchSingleTop = true
                             }
                         }
-                    }
-
-                    LaunchedEffect(pendingExternalUri.value) {
-                        val uri = pendingExternalUri.value ?: return@LaunchedEffect
-                        pendingExternalUri.value = null
-                        val target = externalOpener.prepareEphemeral(uri)
-                        if (target == null) return@LaunchedEffect // unsupported file: silently ignore
-                        nav.navigate(target.route)
-                        when (runCatching { ExternalOpenBehavior.valueOf(externalBehavior) }
-                            .getOrDefault(ExternalOpenBehavior.ASK)) {
-                            ExternalOpenBehavior.READ_ONLY -> {}
-                            ExternalOpenBehavior.IMPORT -> {
-                                val folder = externalOpener.configuredFolder()
-                                if (folder != null) {
-                                    externalOpener.importToFolder(uri, folder, target.fileName)
-                                    syncCoordinator.onManualReload()
-                                } else {
-                                    promptUri = uri
-                                    promptTarget = target
+                        CompositionLocalProvider(LocalOnHome provides onHome) {
+                            NavHost(navController = nav, startDestination = "home") {
+                                composable("home") {
+                                    HomeScreen(
+                                        onOpenSeries = { seriesId, sourceId -> nav.navigate("series/$seriesId/$sourceId") },
+                                        onOpenGroup = { shelfId -> nav.navigate("group/$shelfId") },
+                                    )
+                                }
+                                composable(
+                                    route = "series/{seriesId}/{sourceId}",
+                                    arguments = listOf(
+                                        navArgument("seriesId") { type = NavType.StringType },
+                                        navArgument("sourceId") { type = NavType.LongType },
+                                    ),
+                                ) {
+                                    SeriesDetailScreen(
+                                        onBack = { nav.popBackStack() },
+                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
+                                            nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                        },
+                                    )
+                                }
+                                composable(
+                                    route = "group/{shelfId}",
+                                    arguments = listOf(navArgument("shelfId") { type = NavType.LongType }),
+                                ) { backEntry ->
+                                    val shelfId = backEntry.arguments?.getLong("shelfId") ?: return@composable
+                                    GroupBrowseRoute(
+                                        shelfId = shelfId,
+                                        onBack = { nav.popBackStack() },
+                                        onOpenSeries = { seriesId, sourceId ->
+                                            nav.navigate("series_vm/$seriesId/$shelfId/$sourceId")
+                                        },
+                                    )
+                                }
+                                composable(
+                                    route = "series_vm/{seriesId}/{shelfId}/{sourceId}",
+                                    arguments = listOf(
+                                        navArgument("seriesId") { type = NavType.StringType },
+                                        navArgument("shelfId") { type = NavType.LongType },
+                                        navArgument("sourceId") { type = NavType.LongType },
+                                    ),
+                                ) {
+                                    SeriesDetailScreen(
+                                        onBack = { nav.popBackStack() },
+                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
+                                            nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                        },
+                                    )
+                                }
+                                composable(
+                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}",
+                                    arguments = listOf(
+                                        navArgument("bookId") { type = NavType.StringType },
+                                        navArgument("sourceId") { type = NavType.LongType },
+                                        navArgument("pageCount") { type = NavType.IntType },
+                                        navArgument("format") { type = NavType.StringType },
+                                        navArgument("stream") { type = NavType.BoolType; defaultValue = false },
+                                    ),
+                                ) { backStackEntry ->
+                                    ReaderRoute(
+                                        onAdvanceToBook = { bookId, pageCount, format ->
+                                            // Eigenen BackStackEntry des Composables lesen, nicht
+                                            // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                            // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                            // bereits verlassen wurde (z. B. über „Einstellungen") — dann
+                                            // wäre currentBackStackEntry schon der neue Eintrag.
+                                            val entry = backStackEntry
+                                            // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                            // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                            val src = entry?.arguments?.getLong("sourceId")
+                                                ?: error("no sourceId on reader entry")
+                                            // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                            // statt stillschweigend auf PAGED/false zurückzufallen.
+                                            val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                            val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                            nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                        },
+                                        onBack = { nav.popBackStack() },
+                                        // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
+                                        // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
+                                        onHome = {
+                                            nav.navigate("home") {
+                                                // Auf die Graph-Wurzel räumen statt auf den String "home":
+                                                // robust, falls der Reader je ohne home darunter erreicht wird
+                                                // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
+                                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
+                                        // den Reader darunter, sodass SettingsRoute.onBack genau dorthin zurückführt.
+                                        onSettings = { nav.navigate("settings") },
+                                    )
+                                }
+                                composable(
+                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}/{viewerMode}",
+                                    arguments = listOf(
+                                        navArgument("bookId") { type = NavType.StringType },
+                                        navArgument("sourceId") { type = NavType.LongType },
+                                        navArgument("pageCount") { type = NavType.IntType },
+                                        navArgument("format") { type = NavType.StringType },
+                                        navArgument("stream") { type = NavType.BoolType; defaultValue = false },
+                                        navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
+                                    ),
+                                ) { backStackEntry ->
+                                    ReaderRoute(
+                                        onAdvanceToBook = { bookId, pageCount, format ->
+                                            // Eigenen BackStackEntry des Composables lesen, nicht
+                                            // nav.currentBackStackEntry: Der Callback feuert asynchron aus
+                                            // dem advanceToNext-Collector und kann laufen, nachdem der Reader
+                                            // bereits verlassen wurde (z. B. über „Einstellungen") — dann
+                                            // wäre currentBackStackEntry schon der neue Eintrag.
+                                            val entry = backStackEntry
+                                            // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
+                                            // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                            val src = entry?.arguments?.getLong("sourceId")
+                                                ?: error("no sourceId on reader entry")
+                                            // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
+                                            // statt stillschweigend auf PAGED/false zurückzufallen.
+                                            val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
+                                            val stream = entry?.arguments?.getBoolean("stream") ?: false
+                                            nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                        },
+                                        onBack = { nav.popBackStack() },
+                                        // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
+                                        // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
+                                        onHome = {
+                                            nav.navigate("home") {
+                                                // Auf die Graph-Wurzel räumen statt auf den String "home":
+                                                // robust, falls der Reader je ohne home darunter erreicht wird
+                                                // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
+                                                popUpTo(nav.graph.startDestinationId) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
+                                        // den Reader darunter, sodass SettingsRoute.onBack genau dorthink zurückführt.
+                                        onSettings = { nav.navigate("settings") },
+                                    )
+                                }
+                                // Settings als volle Seite über dem Reader (DRY: derselbe SettingsScreen wie der
+                                // Bibliotheks-Tab). Über den Reader gepusht → Zurück landet im selben Reader.
+                                composable("settings") {
+                                    SettingsRoute(onBack = { nav.popBackStack() })
                                 }
                             }
-                            ExternalOpenBehavior.ASK -> {
-                                promptUri = uri
-                                promptTarget = target
-                            }
-                        }
-                    }
 
-                    promptTarget?.let { target ->
-                        var rememberChoice by remember(target) { mutableStateOf(false) }
-                        EinkModal(
-                            title = externalStrings.externalOpenTitle,
-                            onDismiss = {
-                                if (rememberChoice) {
-                                    settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.READ_ONLY.name)
-                                }
-                                promptTarget = null
-                                promptUri = null
-                            },
-                            onConfirm = {
-                                if (rememberChoice) {
-                                    settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.IMPORT.name)
-                                }
+                            // --- Exit confirmation ------------------------------------------------------
+                            // At the library root, the system Back gesture would finish the activity. Catch
+                            // it and confirm via the shared EinkModal before leaving the app.
+                            val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+                            var showExit by remember { mutableStateOf(false) }
+                            BackHandler(enabled = currentRoute == "home") { showExit = true }
+                            if (showExit) {
+                                val exitStrings = LocalStrings.current
+                                EinkConfirmDialog(
+                                    title = exitStrings.exitConfirmTitle,
+                                    confirmLabel = exitStrings.exitConfirmLeave,
+                                    onConfirm = {
+                                        showExit = false
+                                        this@MainActivity.finish()
+                                    },
+                                    dismissLabel = exitStrings.cancel,
+                                    onDismiss = { showExit = false },
+                                )
+                            }
+
+                            // --- External book open (VIEW intent) driver -------------------------------
+                            // Captured by captureViewIntent; here we prepare the ephemeral reader route,
+                            // navigate, and then honour the configured behaviour (read-only / import /
+                            // ask). The prompt is the shared EinkModal.
+                            val externalBehavior by settingsViewModel.externalOpenBehavior.collectAsState()
+                            var promptTarget by remember { mutableStateOf<ExternalOpenTarget?>(null) }
+                            var promptUri by remember { mutableStateOf<Uri?>(null) }
+                            val externalScope = rememberCoroutineScope()
+                            val externalStrings = LocalStrings.current
+
+                            // Fallback when no folder is configured yet: let the user pick one, then import.
+                            // The picked tree becomes both the download and local folder (setBothFolders).
+                            val importPicker = rememberLauncherForActivityResult(
+                                contract = ActivityResultContracts.OpenDocumentTree(),
+                            ) { tree: Uri? ->
                                 val uri = promptUri
-                                val fileName = target.fileName
-                                promptTarget = null
-                                if (uri != null) externalScope.launch {
-                                    val folder = externalOpener.configuredFolder()
-                                    if (folder != null) {
-                                        externalOpener.importToFolder(uri, folder, fileName)
+                                if (tree != null && uri != null) {
+                                    contentResolver.takePersistableUriPermission(
+                                        tree,
+                                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                                    )
+                                    settingsViewModel.setBothFolders(
+                                        tree.lastPathSegment?.substringAfterLast('/') ?: "Ordner", tree.toString(),
+                                    )
+                                    val fileName = promptTarget?.fileName ?: "buch"
+                                    promptTarget = null
+                                    promptUri = null
+                                    externalScope.launch {
+                                        externalOpener.importToFolder(uri, tree, fileName)
                                         syncCoordinator.onManualReload()
-                                        promptUri = null
-                                    } else {
-                                        // No folder yet: keep promptUri for the picker callback.
-                                        importPicker.launch(null)
                                     }
                                 }
-                            },
-                            confirmLabel = externalStrings.externalOpenImport,
-                            dismissLabel = externalStrings.externalOpenReadOnly,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
-                                Text(externalStrings.externalOpenRemember)
+                            }
+
+                            LaunchedEffect(pendingExternalUri.value) {
+                                val uri = pendingExternalUri.value ?: return@LaunchedEffect
+                                pendingExternalUri.value = null
+                                val target = externalOpener.prepareEphemeral(uri)
+                                if (target == null) return@LaunchedEffect // unsupported file: silently ignore
+                                nav.navigate(target.route)
+                                when (runCatching { ExternalOpenBehavior.valueOf(externalBehavior) }
+                                    .getOrDefault(ExternalOpenBehavior.ASK)) {
+                                    ExternalOpenBehavior.READ_ONLY -> {}
+                                    ExternalOpenBehavior.IMPORT -> {
+                                        val folder = externalOpener.configuredFolder()
+                                        if (folder != null) {
+                                            externalOpener.importToFolder(uri, folder, target.fileName)
+                                            syncCoordinator.onManualReload()
+                                        } else {
+                                            promptUri = uri
+                                            promptTarget = target
+                                        }
+                                    }
+                                    ExternalOpenBehavior.ASK -> {
+                                        promptUri = uri
+                                        promptTarget = target
+                                    }
+                                }
+                            }
+
+                            promptTarget?.let { target ->
+                                var rememberChoice by remember(target) { mutableStateOf(false) }
+                                EinkModal(
+                                    title = externalStrings.externalOpenTitle,
+                                    onDismiss = {
+                                        if (rememberChoice) {
+                                            settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.READ_ONLY.name)
+                                        }
+                                        promptTarget = null
+                                        promptUri = null
+                                    },
+                                    onConfirm = {
+                                        if (rememberChoice) {
+                                            settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.IMPORT.name)
+                                        }
+                                        val uri = promptUri
+                                        val fileName = target.fileName
+                                        promptTarget = null
+                                        if (uri != null) externalScope.launch {
+                                            val folder = externalOpener.configuredFolder()
+                                            if (folder != null) {
+                                                externalOpener.importToFolder(uri, folder, fileName)
+                                                syncCoordinator.onManualReload()
+                                                promptUri = null
+                                            } else {
+                                                // No folder yet: keep promptUri for the picker callback.
+                                                importPicker.launch(null)
+                                            }
+                                        }
+                                    },
+                                    confirmLabel = externalStrings.externalOpenImport,
+                                    dismissLabel = externalStrings.externalOpenReadOnly,
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
+                                        Text(externalStrings.externalOpenRemember)
+                                    }
+                                }
                             }
                         }
-                    }
                     }
                 }
             }

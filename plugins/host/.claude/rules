@@ -1,0 +1,27 @@
+# .claude/rules for :plugins:host
+
+## Guidelines
+
+- **Scope:** Plugin discovery, validation, and loading only. Do not transform plugin data or logic; just route to SourceManager.
+- **Do:** Keep ABI gate deterministic; prefer native lib filename patterns matching Gradle NDK output.
+- **Do:** Validate all plugin manifest fields (id, version, config schema hash). Fail fast on mismatch.
+- **Don’t:** Load plugin code paths that are not `SourcePlugin`; future evolutions can expand into separate modules.
+- **Don’t:** Re-sign or repackage plugin APKs.
+
+## Threat model considerations
+
+- Plugin code runs with host permissions → enforce ABI gate (don’t load incompatible native libs) and signature pinning (TOFU w/ user confirmation on first install).
+- Use package-aware paths to prevent symlink attacks in plugin storage.
+
+## Testing patterns
+
+- Unit tests use fake APKs with known signatures and manifests in `src/test/assets/`.
+- ABI gate tests load synthetic `.so` files located at known paths.
+- TOFU tests pin public keys for testing and reject mismatches.
+
+## Review checklist
+
+- [ ] PR title starts with `plugins/host: ...`.
+- [ ] Unit tests cover ABI gate and signature pinning cases.
+- [ ] Docs cover user prompts on signature mismatch and zone differences.
+- [ ] All new public APIs have KDoc.

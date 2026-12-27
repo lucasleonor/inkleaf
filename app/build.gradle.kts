@@ -97,6 +97,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":domain"))
     implementation(project(":ui:api"))
+    implementation(project(":ui:catalog"))
     implementation(project(":sources:api"))
     implementation(project(":plugins:api"))
     implementation(project(":plugins:host"))

@@ -1,0 +1,26 @@
+# .claude/rules for :render:crengine
+
+## Guidelines
+
+- **Scope:** CR engine NG Kotlin bindings; keep public contract minimal (font, margins, theming).
+- **Do:** Offer user preferences via strongly-typed model (`CrengineReflowSpec`) serialized to engine.
+- **Do:** Prefer caching rendered pages or ranges to avoid recomputation on refresh/quick nav.
+- **Don't:** Expose engine internals beyond the facade. Keep JNI in a single file.
+- **Don't:** Perform heavy allocations in background; prefer pagination and incremental rendering.
+
+## Native build notes
+
+- The CR engine NG AAR is provided by a private Maven (handled in `settings.gradle.kts`). Do not modify or rebuild in-tree.
+- If you need to test against a local CR engine build, override the resolution in `settings.gradle.kts` via `mavenLocal()` before `mavenCentral()` and ensure coordinates and signature match.
+
+## Testing
+
+- Unit tests can load small EPUB samples from resources; ensure they are text-only without images.
+- Instrumented tests (optional) render sample EPUBs and validate text flow, hyphenation, and TTS output.
+
+## Review checklist
+
+- [ ] PR title starts with `render/crengine: ...`.
+- [ ] CI green on `:render:crengine:build` and `:app:testDebugUnitTest`.
+- [ ] If native lib upgraded, bump version in private Maven and record hash in `gradle/verification-metadata.xml`.
+- [ ] Docs (README, package KDoc) updated if API changed.

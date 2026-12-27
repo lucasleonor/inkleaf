@@ -1,0 +1,35 @@
+# .claude/rules for :eink:onyx
+
+## Guidelines
+
+- **Scope:** Only controls EPD refresh behavior. Do not host general-purpose UI or file logic.
+- **Do:** Keep refresh mode tables and zone strategies parameterized by:
+  - Device model (e.g., Max Lumi 2 Pro vs Tab Ultra C)
+  - Screen size & PPI
+  - User preferences (e.g., grayscale vs color-16)
+- **Do:** Add MD5/SHA-256 of vendor SDK JAR to `gradle/verification-metadata.xml` when updated.
+- **Don’t:** Target non-Boox devices here. If another vendor is ever added, create a new subtree.
+- **Don’t:** Modify screen content or apply filters; refreshing should only change the display
+  refresh sequence, not alter pixels.
+
+## Device support
+
+| Device     | Model prefix | Supported | Notes |
+|------------|--------------|-----------|-------|
+| Boox Max Lumi 2 Pro | `max_lumi_2_pro_` | ✅ | Default modes table included |
+| Boox Tab Ultra C | `tab_ultra_c_` | ✅ | Fast partial for text pages |
+
+If a new Boox device is added, copy its model detection ID from the vendor API and add a new case in `OnyxRefreshModes.resolveStrategy()`.
+
+## Testing
+
+- Due to vendor SDK constraints, we cannot mock refresh. Use the real hardware or vendor emulator.
+- Document any observed differences (e.g., flicker, timing jitter) in code comments.
+- Add sample screenshot comparisons (native screenshot vs our rendering intent) in `eink/onyx/docs/` when finalized.
+
+## Review checklist
+
+- [ ] PR title starts with `eink/onyx: ...`.
+- [ ] CI green on `:eink:onyx:build`.
+- [ ] Verification metadata updated if SDK version changed.
+- [ ] Docs and README updated for new device or feature.
