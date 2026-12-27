@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.home
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,7 +64,12 @@ private fun BottomBarHeader(state: HomeHeaderState) {
     // overlap each other, no matter how wide the actions are (the previous absolutely-positioned
     // center box overlapped the filter icon once the actions grew, e.g. with the grid size button).
     TopAppBar(title = {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            // Minimum gap between every child, so the search pill never touches the status text
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             state.status()
             HeaderSearchField(state, Modifier.weight(1f).widthIn(max = 408.dp))
             FilterSlot(state)
