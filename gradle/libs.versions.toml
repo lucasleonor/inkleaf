@@ -1,6 +1,7 @@
 [versions]
 coil = "2.7.0"
 mikepenzMarkdown = "0.28.0"
+java = "21"
 kotlin = "2.2.21"
 coroutines = "1.10.2"
 room = "2.8.5"

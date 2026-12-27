@@ -4,13 +4,12 @@ plugins {
     id("java-test-fixtures")
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
-}
+val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 
+// Single source of truth for the Java version is the "java" version in the catalog;
+// the toolchain implies source/target compatibility.
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(libs.findVersion("java").get().requiredVersion.toInt())
 }
 
 // Apply standard test configurations
