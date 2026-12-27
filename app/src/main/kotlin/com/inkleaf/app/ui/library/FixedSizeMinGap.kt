@@ -11,9 +11,12 @@ import androidx.compose.ui.unit.Dp
  * ensures that gaps never fall below the provided minGap value.
  *
  * It is stable (matching equals/hashCode on size+minGap) so it can be used as a remember key.
- * The formula mirrors Compose's own FixedSize behavior when used with SpaceEvenly:
+ * The count formula mirrors Compose's own FixedSize behavior when used with SpaceEvenly:
  *   count = max(1, floor((availablePx - minGapPx) / (sizePx + minGapPx)))
- * and renders every cell exactly `sizePx` large.
+ * A small sub-pixel tolerance is added to the count: the cell size is derived in dp as an exact
+ * fit ((availableDp - (n+1)*gapDp) / n), and the dp-to-px conversion can round up enough to make
+ * the exact count truncate to n-1. Cells are then shrunk by at most a pixel so that
+ * count cells plus count+1 gaps always fit without cropping.
  */
 internal class FixedSizeMinGap(
     private val size: Dp,
@@ -27,9 +30,14 @@ internal class FixedSizeMinGap(
         // Ensure spacing >= minGap to uphold the minimum gap invariant
         val gap = maxOf(minGap.toPx(), spacing.toFloat()).toInt()
         val cellPx = size.toPx()
-        // Count of cells that fit with at least the minimum gap
-        val count = if (availableSize <= 0) 1 else maxOf(1, ((availableSize - gap) / (cellPx + gap)).toInt())
-        return List(count) { cellPx.toInt() }
+        if (availableSize <= 0) return List(1) { cellPx.toInt().coerceAtLeast(1) }
+        // Count of cells that fit with at least the minimum gap, with sub-pixel tolerance
+        val count = maxOf(1, ((availableSize - gap) / (cellPx + gap) + 0.01f).toInt())
+        // Shrink cells (never grow) so count cells + count+1 gaps fit exactly, no cropping
+        val fitCellPx = ((availableSize - (count + 1) * gap).toFloat() / count).toInt()
+            .coerceAtMost(cellPx.toInt())
+            .coerceAtLeast(1)
+        return List(count) { fitCellPx }
     }
 
     override fun equals(other: Any?): Boolean {

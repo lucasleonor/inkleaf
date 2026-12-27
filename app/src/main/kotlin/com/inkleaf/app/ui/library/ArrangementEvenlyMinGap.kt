@@ -28,14 +28,15 @@ internal class ArrangementEvenlyMinGap(val minSpacing: Dp = SPACING) : Arrangeme
         outPositions: IntArray
     ) = placeSpaceEvenly(totalSize, sizes, outPositions, reverseInput = false)
 
-    internal fun placeSpaceEvenly(
+    internal fun Density.placeSpaceEvenly(
         totalSize: Int,
         size: IntArray,
         outPosition: IntArray,
         reverseInput: Boolean
     ) {
         val consumedSize = size.fold(0) { a, b -> a + b }
-        val gapSize = max(minSpacing.value, (totalSize - consumedSize).toFloat() / (size.size + 1))
+        // totalSize/sizes are in px; the minimum gap must be compared in px too, not in dp
+        val gapSize = max(minSpacing.toPx(), (totalSize - consumedSize).toFloat() / (size.size + 1))
         var current = gapSize
         size.forEachIndexed(reverseInput) { index, it ->
             outPosition[index] = current.fastRoundToInt()

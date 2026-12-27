@@ -163,11 +163,25 @@ class LibraryGridCalculatorTest {
         assertEquals(1, layout.columns)
         assertEquals(4, layout.rows)
         assertTrue(layout.cellWidth >= 1.dp, "cell never disappears")
-        
+
         // Height invariant preserved
         assertTrue(
             layout.cellWidth * (3f / 2f) + 4.dp * layout.rows <= 640.dp,
             "full tile fits the height",
         )
+    }
+
+    @Test
+    fun `zoom = 1f portrait - ideal column count survives float rounding on any width`() {
+        // Regression: at zoom = 1f the cell is an exact fit for idealNumColumns columns, and a
+        // float division landing a hair below the integer (2.9999998) used to drop a column.
+        for (width in listOf(320.dp, 360.dp, 390.dp, 393.dp, 412.dp, 540.dp, 600.dp, 800.dp)) {
+            val layout = LibraryGridCalculator().calculate(width, 640.dp, 0.dp)
+            assertEquals(3, layout.columns, "width $width must fit 3 columns at zoom = 1f")
+            assertTrue(
+                layout.cellWidth * layout.columns + spacing * (layout.columns + 1) <= width,
+                "width $width fully contains tiles",
+            )
+        }
     }
 }

@@ -63,7 +63,9 @@ internal class LibraryGridCalculator(
         bottomInset: Dp
     ): Int {
         val rowHeight = cellWidth * (3f / 2f) + minSpacing
-        val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight).toInt()
+        // Small tolerance: at an exact fit the float division can land a hair below the integer
+        // (e.g. 2.9999998) and truncate one row/column away
+        val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight + 0.001f).toInt()
         val rows = maxOf(1, rowsFit)
         return rows
     }
@@ -73,7 +75,7 @@ internal class LibraryGridCalculator(
         maxWidth: Dp,
         cellWidth: Dp
     ): Int {
-        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing)).toInt()
+        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing) + 0.001f).toInt()
         return maxOf(1, columnsFit)
     }
 
