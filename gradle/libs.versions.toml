@@ -131,7 +131,7 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-shadow = { id = "com.gradleup.shadow", version = "8.3.11" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 inkleaf-android-library = { id = "inkleaf.android.library", version = "unspecified" }
 inkleaf-android-app = { id = "inkleaf.android.app", version = "unspecified" }
 inkleaf-jvm-library = { id = "inkleaf.jvm.library", version = "unspecified" }

@@ -11,7 +11,6 @@ android {
     ndkVersion = libs.versions.androidNdk.get()
 
     defaultConfig {
-        minSdk = 28
         ndk {
             abiFilters += "arm64-v8a"
         }
