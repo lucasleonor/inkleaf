@@ -64,19 +64,36 @@ fun EinkModal(
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val state = DialogState(
-        title = title,
-        onDismiss = onDismiss ?: onConfirm,
-        confirmLabel = confirmLabel,
-        onConfirm = onConfirm,
-        dismissLabel = dismissLabel ?: confirmLabel,
-        confirmEnabled = confirmEnabled,
-        headerAction = headerAction,
-        content = content,
-        singleAction = dismissLabel == null,
+    LocalResolvedSlots.current.dialog(
+        modalDialogState(title, onDismiss, confirmLabel, onConfirm, dismissLabel, confirmEnabled, headerAction, content),
     )
-    LocalResolvedSlots.current.dialog(state)
 }
+
+/**
+ * Pure mapping from [EinkModal] parameters to the [DialogState] surface: a null [dismissLabel]
+ * means a single full-width action button, and a null [onDismiss] falls back to [onConfirm] so
+ * back button / tap-outside behave like the single button. Extracted for unit testing.
+ */
+internal fun modalDialogState(
+    title: String,
+    onDismiss: (() -> Unit)?,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    dismissLabel: String?,
+    confirmEnabled: Boolean,
+    headerAction: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+): DialogState = DialogState(
+    title = title,
+    onDismiss = onDismiss ?: onConfirm,
+    confirmLabel = confirmLabel,
+    onConfirm = onConfirm,
+    dismissLabel = dismissLabel ?: confirmLabel,
+    confirmEnabled = confirmEnabled,
+    headerAction = headerAction,
+    content = content,
+    singleAction = dismissLabel == null,
+)
 
 /**
  * Built-in default rendering of the `dialog` region in the Onyx look: **always a black border**

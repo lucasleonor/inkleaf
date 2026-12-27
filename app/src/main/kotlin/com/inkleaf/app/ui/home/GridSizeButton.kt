@@ -30,6 +30,18 @@ private const val MAX_ZOOM = 2.0f
 private const val ZOOM_STEP = 0.1f
 private const val ZOOM_STEPS = 15 // positions 0..15 -> 0.5x..2.0x in 0.1x steps
 
+/** Maps a zoom multiplier to the discrete slider position (0..[ZOOM_STEPS]), clamped. */
+internal fun zoomToSliderPosition(zoom: Float): Int =
+    ((zoom - MIN_ZOOM) / ZOOM_STEP).roundToInt().coerceIn(0, ZOOM_STEPS)
+
+/** Maps a discrete slider position back to a zoom multiplier in [MIN_ZOOM]..[MAX_ZOOM]. */
+internal fun sliderPositionToZoom(position: Int): Float =
+    MIN_ZOOM + position.coerceIn(0, ZOOM_STEPS) * ZOOM_STEP
+
+/** Snaps an arbitrary slider value to the nearest 0.1x zoom step within range. */
+internal fun sliderValueToZoom(value: Float): Float =
+    sliderPositionToZoom(((value - MIN_ZOOM) / ZOOM_STEP).roundToInt())
+
 /**
  * Header button that opens a zoom slider for the library book tiles. The dialog adapts to the
  * form factor: the E-Ink modal with [EinkSliderRow] on E-Ink devices, a Material3 dialog with a
@@ -77,9 +89,9 @@ private fun EinkZoomDialog(
         EinkSliderRow(
             label = s.libraryGridZoomLabel,
             valueText = "x" + String.format(Locale.ROOT, "%.1f", gridZoom),
-            position = ((gridZoom - MIN_ZOOM) / ZOOM_STEP).roundToInt().coerceIn(0, ZOOM_STEPS),
+            position = zoomToSliderPosition(gridZoom),
             stepCount = ZOOM_STEPS,
-            onPosition = { newPos -> onZoom(MIN_ZOOM + newPos * ZOOM_STEP) },
+            onPosition = { newPos -> onZoom(sliderPositionToZoom(newPos)) },
             landmarks = listOf(
                 SliderLandmark(0, "0.5"),
                 SliderLandmark(5, "1.0"),
@@ -104,7 +116,7 @@ private fun SmartphoneZoomDialog(
                 Text("x" + String.format(Locale.ROOT, "%.1f", gridZoom))
                 Slider(
                     value = gridZoom,
-                    onValueChange = { raw -> onZoom((raw / ZOOM_STEP).roundToInt() * ZOOM_STEP) },
+                    onValueChange = { raw -> onZoom(sliderValueToZoom(raw)) },
                     valueRange = MIN_ZOOM..MAX_ZOOM,
                     steps = ZOOM_STEPS,
                     modifier = Modifier.fillMaxWidth(),
