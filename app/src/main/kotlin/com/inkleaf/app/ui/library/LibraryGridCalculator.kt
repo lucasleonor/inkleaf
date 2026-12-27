@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
  * The portrait width (shorter side) anchors the cell size, which is then clamped
  * to ensure rows fit in any orientation without cropping.
  *
- * Portrait rendering stays bit-identical to pre-feature behavior at zoom = 1f.
+ * At zoom = 1f the portrait cell is the exact 3-column fit minus [CELL_SIZE_SAFETY_MARGIN].
  * Landscape (and portrait in portrait orientation) uses dynamic column/row counts.
  *
  * @param idealNumColumns Number of columns in portrait orientation (typically 3)
@@ -28,8 +28,8 @@ internal class LibraryGridCalculator(
      * A zoom multiplier is applied to the ideal portrait-derived cell size. The resulting
      * cell is clamped to guarantee at least one full tile fits height AND width without cropping.
      * 
-     * - At zoom = 1f the result is bit-identical to today (idealCell <= rowMaxHeight and
-     *   <= maxWidth - spacing in all tested cases).
+     * - At zoom = 1f no clamp engages (idealCell <= rowMaxHeight and <= maxWidth - spacing
+     *   in all tested cases); the cell is the ideal size minus [CELL_SIZE_SAFETY_MARGIN].
      * - zoom > 1f reduces columns/rows while keeping tiles fully visible.
      * - zoom < 1f increases columns (and total items per page).
      * 
@@ -63,10 +63,7 @@ internal class LibraryGridCalculator(
         bottomInset: Dp
     ): Int {
         val rowHeight = cellWidth * (3f / 2f) + minSpacing
-        // +0.001f tolerance (dp level, unlike the px-level 0.01f in FixedSizeMinGap): at an exact
-        // fit the float division can land a hair below the integer (e.g. 2.9999998) and truncate
-        // one row/column away
-        val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight + 0.001f).toInt()
+        val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight).toInt()
         val rows = maxOf(1, rowsFit)
         return rows
     }
@@ -76,7 +73,7 @@ internal class LibraryGridCalculator(
         maxWidth: Dp,
         cellWidth: Dp
     ): Int {
-        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing) + 0.001f).toInt()
+        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing)).toInt()
         return maxOf(1, columnsFit)
     }
 
@@ -85,10 +82,24 @@ internal class LibraryGridCalculator(
         // to 1.dp by the caller so the grid never disappears
         if (totalMinSpacing >= portraitWidth.value) return 0.dp
 
-        return ((portraitWidth.value - totalMinSpacing) / idealNumColumns).dp
+        val ideal = (portraitWidth.value - totalMinSpacing) / idealNumColumns - CELL_SIZE_SAFETY_MARGIN.value
+        return maxOf(0f, ideal).dp
     }
     companion object {
         val SPACING = 4.dp
+
+        /**
+         * Safety margin subtracted from the ideal cell width. The ideal cell is an exact fit
+         * for [LibraryGridCalculator]'s ideal column count, so dp→px rounding when rendering can
+         * make the px-level count land a hair below the integer (2.9999… → 2) and drop a column.
+         * Shaving the cell by this margin creates real headroom instead of forcing a numeric
+         * tolerance into the row/column count formulas.
+         *
+         * 1.dp rather than 0.5.dp: at the lowest common density (2.0) it still adds 2px of
+         * headroom, above the ≤ ~1.5px worst-case px rounding of cell+gap; 0.5.dp would only be
+         * safe up to density 2. On a ~114dp tile, 1.dp is under 1% — invisible.
+         */
+        val CELL_SIZE_SAFETY_MARGIN = 1.dp
     }
 }
 

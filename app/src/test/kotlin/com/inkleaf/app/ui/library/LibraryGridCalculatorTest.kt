@@ -12,28 +12,29 @@ import kotlin.test.assertTrue
  */
 class LibraryGridCalculatorTest {
     private val spacing = 4.dp
+    private val margin = LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN
 
     // --- Restructure 2026-12-26 (R10/D8): uniform geometry via LibraryGridCalculator ---
 
     @Test
     fun `Portrait 360x640 - parity - cell 344dp divided by 3, 3 columns, remaining four 4dp gaps`() {
-        // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 = 344dp/3;
+        // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 - margin;
         // maxCell = (360dp - 0 - 4dp)/1.5 > idealCell -> no clamping.
         val layout = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
 
-        assertEquals(344.dp / 3, layout.cellWidth)
+        assertEquals(344.dp / 3 - margin, layout.cellWidth)
         assertEquals(3, layout.columns)
-        // 3 cells + 4 gaps (including both margins) exactly fill the width.
-        assertEquals(360.dp, layout.cellWidth * layout.columns + spacing * (layout.columns + 1))
+        // 3 cells + 4 gaps (including both margins) fit the width, with the margin to spare.
+        assertTrue(layout.cellWidth * layout.columns + spacing * (layout.columns + 1) <= 360.dp)
         assertEquals(3, layout.rows)
     }
 
     @Test
     fun `Landscape 640x360 - maximum columns with exact portrait cell and 4dp minimum spacing`() {
-        // portraitWidth = min(640dp, 360dp) = 360dp -> cell stays 344dp/3.
+        // portraitWidth = min(640dp, 360dp) = 360dp -> cell stays 344dp/3 - margin.
         val layout = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
-        assertEquals(344.dp / 3, layout.cellWidth)
+        assertEquals(344.dp / 3 - margin, layout.cellWidth)
         // floor((640dp - 4dp) / (cell + 4dp)) = 5 columns.
         assertEquals(5, layout.columns)
         // all columns plus minimum gaps fit the width (no partially visible tile) ...
@@ -45,7 +46,7 @@ class LibraryGridCalculatorTest {
     @Test
     fun `Large bottom inset clamps the cell - row plus 4dp fits, otherwise it would be cropped`() {
         // Landscape 640dp wide, 150dp tall, but 100dp bottom inset -> 50dp height available.
-        // portraitWidth = min(640dp, 150dp) = 150dp: idealCell = (150dp - 4*4dp)/3 = 134dp/3,
+        // portraitWidth = min(640dp, 150dp) = 150dp: idealCell = (150dp - 4*4dp)/3 - margin,
         // maxCell = (150dp - 100dp - 4dp)/1.5 = 46dp/1.5 < idealCell -> clamping engages.
         val bottomInset = 100.dp
         val layout = LibraryGridCalculator().calculate(640.dp, 150.dp, bottomInset)
@@ -81,7 +82,7 @@ class LibraryGridCalculatorTest {
         val landscape = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         assertEquals(portrait.cellWidth, landscape.cellWidth)
-        assertEquals(344.dp / 3, landscape.cellWidth)
+        assertEquals(344.dp / 3 - margin, landscape.cellWidth)
     }
 
     @Test
@@ -102,10 +103,10 @@ class LibraryGridCalculatorTest {
     fun `zoom = 1f parity - 360x640 returns expected cell, 3 cols, 3 rows`() {
         val layout = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
 
-        assertEquals(344.dp / 3, layout.cellWidth)
+        assertEquals(344.dp / 3 - margin, layout.cellWidth)
         assertEquals(3, layout.columns)
         assertEquals(3, layout.rows)
-        assertEquals(360.dp, layout.cellWidth * layout.columns + 4.dp * (layout.columns + 1))
+        assertTrue(layout.cellWidth * layout.columns + 4.dp * (layout.columns + 1) <= 360.dp)
     }
 
     @Test
@@ -113,13 +114,13 @@ class LibraryGridCalculatorTest {
         val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(360.dp, 640.dp, 0.dp)
 
-        // ideal = 344/3 dp ≈ 114.67dp; zoomedCell = 2 * ideal = 688/3 dp ≈ 229.33dp
+        // ideal = 344/3 - margin ≈ 113.67dp; zoomedCell = 2 * ideal ≈ 227.33dp
         // rowMaxHeight = (360-4)/1.5 = 237.33dp; maxWidth-spacing = 356dp
-        // min(zoomedCell, rowMaxHeight, maxWidth-spacing) = 688/3 dp (no clamp engages, zoomed > ideal)
-        assertEquals(688.dp / 3, layout.cellWidth)
-        // columns = floor((360-4) / (688/3 + 4)) = floor(356 / 233.33) = 1
+        // min(zoomedCell, rowMaxHeight, maxWidth-spacing) = 2 * ideal (no clamp engages)
+        assertEquals((344.dp / 3 - margin) * 2f, layout.cellWidth)
+        // columns = floor((360-4) / (227.33 + 4)) = 1
         assertEquals(1, layout.columns)
-        // rowHeight = 688/3*1.5 + 4 = 348dp; rows = floor((640-4)/348) = 1
+        // rowHeight = 227.33*1.5 + 4 = 345dp; rows = floor((640-4)/345) = 1
         assertEquals(1, layout.rows)
 
         // No-crop invariants hold
@@ -139,7 +140,7 @@ class LibraryGridCalculatorTest {
         val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 0.5f)
             .calculate(360.dp, 640.dp, 0.dp)
 
-        // zoomedCell = 0.5 * ideal = 57.33dp, which allows more columns
+        // zoomedCell = 0.5 * (344/3 - margin) ≈ 56.83dp, which allows more columns
         assertTrue(layout.cellWidth < 344.dp / 3, "cell smaller than ideal")
         assertTrue(layout.columns > 3, "more columns at lower zoom")
 
@@ -153,13 +154,13 @@ class LibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 2f on 160x640 - one column, four rows, cell never disappears`() {
-        // portraitWidth=160, ideal=(160-16)/3=48dp, zoomed=96dp, rowMaxHeight=(160-4)/1.5=104dp, width-clamp=156dp
-        // cell=96dp; columns = floor((160-4)/(96+4)) = 1
-        // rowHeight = 96*1.5+4 = 148dp; rows = floor((640-4)/148) = 4
+        // portraitWidth=160, ideal=(160-16)/3 - margin = 47dp, zoomed=94dp, rowMaxHeight=(160-4)/1.5=104dp, width-clamp=156dp
+        // cell=94dp; columns = floor((160-4)/(94+4)) = 1
+        // rowHeight = 94*1.5+4 = 145dp; rows = floor((640-4)/145) = 4
         val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(160.dp, 640.dp, 0.dp)
 
-        assertEquals(96.dp, layout.cellWidth)
+        assertEquals((48.dp - margin) * 2f, layout.cellWidth)
         assertEquals(1, layout.columns)
         assertEquals(4, layout.rows)
         assertTrue(layout.cellWidth >= 1.dp, "cell never disappears")
@@ -172,9 +173,10 @@ class LibraryGridCalculatorTest {
     }
 
     @Test
-    fun `zoom = 1f portrait - ideal column count survives float rounding on any width`() {
-        // Regression: at zoom = 1f the cell is an exact fit for idealNumColumns columns, and a
-        // float division landing a hair below the integer (2.9999998) used to drop a column.
+    fun `zoom = 1f portrait - ideal column count survives px rounding on any width`() {
+        // Regression: the ideal cell used to be an exact fit for idealNumColumns columns, so
+        // dp->px rounding could truncate the count to n-1. CELL_SIZE_SAFETY_MARGIN now provides
+        // the headroom, with no tolerance in the count formula.
         for (width in listOf(320.dp, 360.dp, 390.dp, 393.dp, 412.dp, 540.dp, 600.dp, 800.dp)) {
             val layout = LibraryGridCalculator().calculate(width, 640.dp, 0.dp)
             assertEquals(3, layout.columns, "width $width must fit 3 columns at zoom = 1f")

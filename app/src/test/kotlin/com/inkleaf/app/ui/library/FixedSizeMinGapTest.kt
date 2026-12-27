@@ -7,9 +7,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Unit tests for [FixedSizeMinGap]: cell count and size in px, including the regression where an
- * exact dp-level fit (cell = (availableDp - (n+1)*gapDp) / n) lost one column after the dp-to-px
- * conversion rounded up (e.g. 390dp at density 2.75).
+ * Unit tests for [FixedSizeMinGap]: cell count and size in px. The cell size mirrors what
+ * [LibraryGridCalculator] produces (ideal minus [LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN]),
+ * which is what keeps an exact fit from truncating one column after the dp-to-px conversion
+ * (regression: 390dp at density 2.75 used to show 2 columns instead of 3).
  */
 class FixedSizeMinGapTest {
 
@@ -26,12 +27,11 @@ class FixedSizeMinGapTest {
         }
 
     @Test
-    fun `390dp at density 2_75 - px rounding must not drop the third column`() {
-        // 390dp * 2.75 = 1072.5 -> 1072/1073px available. Cell dp = (390-16)/3 = 124.667dp
-        // -> 342.83px at density 2.75, gap = 11px; (1072-11)/(342.83+11) = 2.9986 truncates to 2
-        // without the sub-pixel tolerance.
+    fun `390dp at density 2_75 - safety margin keeps the third column`() {
+        // 390dp * 2.75 = 1072.5 -> 1072/1073px available. Cell dp = (390-16)/3 - margin = 123.667dp
+        // -> 340.08px at density 2.75, gap = 11px; (1072-11)/(340.08+11) = 3.02 -> 3 columns.
         val d = density(2.75f)
-        val cellDp = (390.dp - 4.dp * 4) / 3
+        val cellDp = (390.dp - 4.dp * 4) / 3 - LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN
         for (available in intArrayOf(1072, 1073)) {
             val sizes = cellSizes(d, FixedSizeMinGap(cellDp, 4.dp), available, spacing = 11)
             assertEquals(3, sizes.size, "available=$available must fit 3 columns")
@@ -43,21 +43,22 @@ class FixedSizeMinGapTest {
 
     @Test
     fun `density 3 exact fit keeps full cell size`() {
-        // 360dp at density 3 -> 1080px; cell = 344dp -> 344px; gap = 12px; count = 3, no shrink
+        // 360dp at density 3 -> 1080px; cell = (344/3 - margin)dp = 113.667dp -> 341px; gap = 12px
+        // count = floor(1068/353) = 3, no shrink needed
         val d = density(3f)
-        val cellDp = (360.dp - 4.dp * 4) / 3
+        val cellDp = (360.dp - 4.dp * 4) / 3 - LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN
         val sizes = cellSizes(d, FixedSizeMinGap(cellDp, 4.dp), 1080, spacing = 12)
-        assertEquals(listOf(344, 344, 344), sizes)
+        assertEquals(listOf(341, 341, 341), sizes)
     }
 
     @Test
     fun `more room allows more columns, cells stay at requested size`() {
-        // 640dp at density 3 -> 1920px; cell 344px, gap 12px -> floor((1920-12)/356) = 5
+        // 640dp at density 3 -> 1920px; cell 341px, gap 12px -> floor(1908/353) = 5
         val d = density(3f)
-        val cellDp = (360.dp - 4.dp * 4) / 3
+        val cellDp = (360.dp - 4.dp * 4) / 3 - LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN
         val sizes = cellSizes(d, FixedSizeMinGap(cellDp, 4.dp), 1920, spacing = 12)
         assertEquals(5, sizes.size)
-        assertTrue(sizes.all { it == 344 })
+        assertTrue(sizes.all { it == 341 })
     }
 
     @Test
