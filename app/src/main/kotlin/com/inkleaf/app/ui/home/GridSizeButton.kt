@@ -50,7 +50,7 @@ fun GridSizeButton(libraryVm: LibraryViewModel) {
             EinkZoomDialog(
                 gridZoom = gridZoom,
                 onZoom = { libraryVm.setGridZoom(it) },
-                onDismiss = { zoomDialogOpen = false },
+                onClose = { zoomDialogOpen = false },
             )
         } else {
             SmartphoneZoomDialog(
@@ -66,15 +66,13 @@ fun GridSizeButton(libraryVm: LibraryViewModel) {
 private fun EinkZoomDialog(
     gridZoom: Float,
     onZoom: (Float) -> Unit,
-    onDismiss: () -> Unit,
+    onClose: () -> Unit,
 ) {
     val s = LocalStrings.current
     EinkModal(
         title = s.libraryGridZoomTitle,
-        onDismiss = onDismiss,
         confirmLabel = s.close,
-        onConfirm = onDismiss,
-        // No dismissLabel → single full-width close button instead of two identical ones
+        onConfirm = onClose,
     ) {
         EinkSliderRow(
             label = s.libraryGridZoomLabel,

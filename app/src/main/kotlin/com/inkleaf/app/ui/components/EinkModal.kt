@@ -47,6 +47,8 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
  * default ([DefaultDialog], the current Onyx look) renders. This keeps **every** call site
  * unchanged while the dialog look stays swappable via the slot seam (DRY, like `DefaultHomeHeader`).
  *
+ * @param onDismiss Handler for system dismiss (back button / tap outside). Optional: when null it
+ * falls back to [onConfirm], so single-action dialogs close the same way everywhere.
  * @param dismissLabel Label of the secondary (dismiss) footer button. When null, the dialog
  * shows a single full-width action button ([confirmLabel]/[onConfirm]) — e.g. for read-only
  * modals where dismiss and confirm would be identical.
@@ -54,7 +56,7 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
 @Composable
 fun EinkModal(
     title: String,
-    onDismiss: () -> Unit,
+    onDismiss: (() -> Unit)? = null,
     confirmLabel: String,
     onConfirm: () -> Unit,
     dismissLabel: String? = null,
@@ -64,7 +66,7 @@ fun EinkModal(
 ) {
     val state = DialogState(
         title = title,
-        onDismiss = onDismiss,
+        onDismiss = onDismiss ?: onConfirm,
         confirmLabel = confirmLabel,
         onConfirm = onConfirm,
         dismissLabel = dismissLabel ?: confirmLabel,
