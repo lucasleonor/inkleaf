@@ -1,14 +1,22 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("java-test-fixtures")
+    id("inkleaf.check-test-fixtures")
 }
 
+val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+val sdkCompile: Int = libs.findVersion("androidCompileSdk").get().requiredVersion.toInt()
+val sdkMin: Int = libs.findVersion("androidMinSdk").get().requiredVersion.toInt()
+val sdkTarget: Int = libs.findVersion("androidTargetSdk").get().requiredVersion.toInt()
+val composeCompilerVer: String = libs.findVersion("kotlin").get().requiredVersion
+
 android {
-    compileSdk = 34
+    compileSdk = sdkCompile
 
     defaultConfig {
-        minSdk = 28
-        targetSdk = 34
+        minSdk = sdkMin
+        targetSdk = sdkTarget
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -18,7 +26,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "2.0.21" }
+    composeOptions { kotlinCompilerExtensionVersion = composeCompilerVer }
     packaging {
         jniLibs { keepDebugSymbols += setOf("**/libmupdf_java.so", "**/libcr3bridge.so", "**/libz.so", "**/libandroidx.graphics.path.so") }
     }
