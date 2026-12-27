@@ -42,10 +42,14 @@ import com.inkleaf.ui.slots.DialogState
 import com.inkleaf.ui.slots.LocalResolvedSlots
 
 /**
- * Dünner Host-Wrapper: baut die [DialogState]-Surface aus den Parametern und delegiert an die
- * aufgelöste `dialog`-Region ([LocalResolvedSlots]). Fehlt im aktiven Pack ein Dialog-Slot, rendert
- * der Default ([DefaultDialog], der heutige Onyx-Look). So bleibt **jede** Aufrufstelle unverändert,
- * während der Dialog-Look über die Slot-Naht auswechselbar wird (DRY, analog `DefaultHomeHeader`).
+ * Thin host wrapper: builds the [DialogState] surface from the parameters and delegates to the
+ * resolved `dialog` region ([LocalResolvedSlots]). If the active pack has no dialog slot, the
+ * default ([DefaultDialog], the current Onyx look) renders. This keeps **every** call site
+ * unchanged while the dialog look stays swappable via the slot seam (DRY, like `DefaultHomeHeader`).
+ *
+ * @param dismissLabel Label of the secondary (dismiss) footer button. When null, the dialog
+ * shows a single full-width action button ([confirmLabel]/[onConfirm]) — e.g. for read-only
+ * modals where dismiss and confirm would be identical.
  */
 @Composable
 fun EinkModal(
@@ -53,7 +57,7 @@ fun EinkModal(
     onDismiss: () -> Unit,
     confirmLabel: String,
     onConfirm: () -> Unit,
-    dismissLabel: String,
+    dismissLabel: String? = null,
     confirmEnabled: Boolean = true,
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -63,19 +67,21 @@ fun EinkModal(
         onDismiss = onDismiss,
         confirmLabel = confirmLabel,
         onConfirm = onConfirm,
-        dismissLabel = dismissLabel,
+        dismissLabel = dismissLabel ?: confirmLabel,
         confirmEnabled = confirmEnabled,
         headerAction = headerAction,
         content = content,
+        singleAction = dismissLabel == null,
     )
     LocalResolvedSlots.current.dialog(state)
 }
 
 /**
- * Mitgeliefertes Default-Rendering der `dialog`-Region im Onyx-Look: **immer schwarzer Rand**
- * (strongBorder/outline), weiße Surface, großer Radius. Ersetzt das nackte Material `AlertDialog`.
- * Titel oben, Inhalt mittig, Aktionen unten, voll-breit geteilt (Abbrechen links, Bestätigen rechts).
- * Genau ein Modal gleichzeitig. Keine Animation (host-erzwungene E-Ink-Invariante).
+ * Built-in default rendering of the `dialog` region in the Onyx look: **always a black border**
+ * (strongBorder/outline), white surface, large radius. Replaces the bare Material `AlertDialog`.
+ * Title on top, content centered, actions at the bottom, full width split (dismiss left, confirm
+ * right — or a single full-width button when [DialogState.singleAction]). Exactly one modal at a
+ * time. No animation (host-enforced E-Ink invariant).
  */
 @Composable
 fun DefaultDialog(state: DialogState) {
@@ -95,8 +101,8 @@ fun DefaultDialog(state: DialogState) {
                 Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Sticky-Titel; optionale Header-Aktion (z. B. „+") rechts. Leerer Titel ohne Aktion
-                // → Kopfzeile entfällt ganz (kompaktes Modal).
+                // Sticky title; optional header action (e.g. "+") on the right. Empty title without
+                // an action → the header row is omitted entirely (compact modal).
                 if (state.title.isNotBlank() || state.headerAction != null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(state.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -105,7 +111,11 @@ fun DefaultDialog(state: DialogState) {
                 }
                 state.content(this)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FlatActionButton(state.dismissLabel, filled = false, onClick = state.onDismiss, modifier = Modifier.weight(1f))
+                    // Single-action dialogs skip the dismiss button; the confirm button then
+                    // takes the full row width via its weight.
+                    if (!state.singleAction) {
+                        FlatActionButton(state.dismissLabel, filled = false, onClick = state.onDismiss, modifier = Modifier.weight(1f))
+                    }
                     FlatActionButton(state.confirmLabel, filled = true, onClick = state.onConfirm, enabled = state.confirmEnabled, modifier = Modifier.weight(1f))
                 }
             }
@@ -114,8 +124,8 @@ fun DefaultDialog(state: DialogState) {
 }
 
 /**
- * Read-only-Modal im Onyx-Look: Titel links, **nur ein X oben rechts** zum Schließen,
- * darunter der Inhalt. Für reine Infos (z. B. Preset-Werte anzeigen) ohne Aktion.
+ * Read-only modal in the Onyx look: title on the left, **only one X on the top right** to close,
+ * content below. For pure info (e.g. showing preset values) without an action.
  */
 @Composable
 fun EinkInfoDialog(
@@ -127,8 +137,8 @@ fun EinkInfoDialog(
     widthFraction: Float = 0.6f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // usePlatformDefaultWidth=false + schmale Surface → kompaktes, inhaltsgerechtes Modal
-    // (der Default-Dialog wäre für die wenigen Werte unnötig breit).
+    // usePlatformDefaultWidth=false + narrow surface → compact, content-sized modal
+    // (the default dialog would be needlessly wide for the few values).
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = modifier
@@ -142,22 +152,22 @@ fun EinkInfoDialog(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.padding(20.dp)) {
-                // Sticky Header: Titel links, X rechts.
+                // Sticky header: title left, X right.
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     IconButton(onClick = onDismiss) {
                         Icon(AppIcons.Close, contentDescription = closeLabel, modifier = Modifier.size(22.dp))
                     }
                 }
-                // Scrollender Body mit Scroll-Affordance: lange Inhalte (Typo/TOC/Suche)
-                // bleiben erreichbar; rechts signalisiert ein Indikator die Scrollrichtung.
+                // Scrollable body with scroll affordance: long content (typo/TOC/search)
+                // stays reachable; an indicator on the right signals the scroll direction.
                 val scrollState = rememberScrollState()
                 Box(Modifier.heightIn(max = 560.dp).padding(top = 12.dp)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
-                            // Platz rechts für den Scroll-Indikator reservieren.
+                            // Reserve space on the right for the scroll indicator.
                             .padding(end = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(contentSpacing),
                         content = content,
@@ -170,11 +180,11 @@ fun EinkInfoDialog(
 }
 
 /**
- * Kompaktes Ja/Nein-Confirm im Onyx-Look — schmaler als [EinkModal] (das volle Sticky-Header/
- * Footer-Gerüst mit scrollendem Body für reichen Inhalt). Für kurze Entscheidungen (Verlassen,
- * Löschen): **schwarzer Rand** (strongBorder/outline), weiße Surface, kompakter [titleMedium]-Titel,
- * optionale [message], darunter zwei gleich breite Buttons (Abbrechen links, Bestätigen rechts).
- * Streng S/W (host-erzwungene E-Ink-Invariante), keine Animation. Genau ein Modal gleichzeitig.
+ * Compact yes/no confirm in the Onyx look — narrower than [EinkModal] (which has the full
+ * sticky-header/footer rig with scrolling body for rich content). For short decisions (leave,
+ * delete): **black border** (strongBorder/outline), white surface, compact [titleMedium] title,
+ * optional [message], below it two equally wide buttons (dismiss left, confirm right).
+ * Strict B/W (host-enforced E-Ink invariant), no animation. Exactly one modal at a time.
  */
 @Composable
 fun EinkConfirmDialog(
@@ -256,15 +266,15 @@ private fun FlatActionButton(
 }
 
 /**
- * Scroll-Richtungs-Anzeige am rechten Rand des Dialog-Bodys, über [LocalEinkMode] gegatet:
- * **E-Ink** zeigt statische Chevrons (oben ▲ wenn nach oben scrollbar, unten ▼ wenn nach
- * unten scrollbar — am Anfang nur ▼, am Ende nur ▲, mittig beide). **Smartphone** zeigt
- * eine schlanke Custom-Scrollbar. Nichts, wenn der Inhalt komplett passt.
+ * Scroll-direction indicator on the right edge of the dialog body, gated on [LocalEinkMode]:
+ * **E-Ink** shows static chevrons (top ▲ when scrollable up, bottom ▼ when scrollable down —
+ * only ▼ at the start, only ▲ at the end, both in the middle). **Smartphone** shows a slim
+ * custom scrollbar. Nothing when the content fits completely.
  */
 @Composable
 private fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
     if (scrollState.maxValue == 0) return
-    // Indikatoren ragen in das Dialog-Padding hinein → näher am rechten Rand.
+    // The indicators reach into the dialog padding → closer to the right edge.
     val toEdge = Modifier.offset(x = 12.dp)
     if (LocalEinkMode.current) {
         if (scrollState.value > 0) {
@@ -288,7 +298,7 @@ private fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
     }
 }
 
-/** Schlanke Custom-Scrollbar (Smartphone): Thumb proportional zur Sichtbarkeit, kein Stock-Control. */
+/** Slim custom scrollbar (smartphone): thumb proportional to the visible fraction, no stock control. */
 @Composable
 private fun CustomScrollbar(scrollState: ScrollState, modifier: Modifier) {
     BoxWithConstraints(modifier) {

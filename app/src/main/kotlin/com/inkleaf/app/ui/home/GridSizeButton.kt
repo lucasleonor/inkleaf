@@ -74,7 +74,7 @@ private fun EinkZoomDialog(
         onDismiss = onDismiss,
         confirmLabel = s.close,
         onConfirm = onDismiss,
-        dismissLabel = s.close,
+        // No dismissLabel → single full-width close button instead of two identical ones
     ) {
         EinkSliderRow(
             label = s.libraryGridZoomLabel,
