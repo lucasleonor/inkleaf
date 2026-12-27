@@ -1,18 +1,14 @@
 package com.inkleaf.app.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.fillMaxWidth
-import com.inkleaf.app.ui.components.LocalEinkMode
-import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.markdownAnimations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,56 +34,53 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inkleaf.app.data.AppUpdateState
+import com.inkleaf.app.data.hasUpdate
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.localizedContentType
 import com.inkleaf.app.ui.collections.CollectionDetailScreen
 import com.inkleaf.app.ui.collections.CollectionsScreen
-import com.inkleaf.app.ui.components.EinkModal
-import com.inkleaf.app.ui.components.EinkSliderRow
+import com.inkleaf.app.ui.components.EinkInfoDialog
+import com.inkleaf.app.ui.components.LocalEinkMode
+import com.inkleaf.app.ui.components.PluginFilterMenu
 import com.inkleaf.app.ui.components.RotatingViewModeButton
-import com.inkleaf.app.ui.components.SliderLandmark
 import com.inkleaf.app.ui.components.StatusCluster
 import com.inkleaf.app.ui.components.SyncIconButton
 import com.inkleaf.app.ui.components.TileViewMode
-import com.inkleaf.app.ui.components.PluginFilterMenu
 import com.inkleaf.app.ui.components.TypeFilterMenu
 import com.inkleaf.app.ui.components.tileViewModeOf
 import com.inkleaf.app.ui.groups.GroupsScreen
-import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.ui.library.LibraryScreen
 import com.inkleaf.app.ui.library.LibraryViewModel
+import com.inkleaf.app.ui.pack.shellOverride
 import com.inkleaf.app.ui.plugins.PluginsScreen
+import com.inkleaf.app.ui.reader.EinkContextEffect
+import com.inkleaf.app.ui.settings.AppUpdateViewModel
 import com.inkleaf.app.ui.settings.SettingsScreen
 import com.inkleaf.app.ui.settings.SettingsViewModel
-import com.inkleaf.app.ui.settings.AppUpdateViewModel
-import com.inkleaf.app.data.AppUpdateState
-import com.inkleaf.app.data.hasUpdate
-import com.inkleaf.app.ui.components.EinkInfoDialog
+import com.inkleaf.app.ui.shell.ShellPackRegistry
+import com.inkleaf.app.ui.shell.auroraShellOverride
 import com.inkleaf.data.update.ReleaseInfo
-import com.inkleaf.ui.theme.EinkTokens
-import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import com.inkleaf.domain.eink.EinkContext
+import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.DisplayMode
+import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.shell.AppShellState
 import com.inkleaf.ui.shell.ShellDestination
 import com.inkleaf.ui.shell.ShellDestinationId
-import com.inkleaf.app.ui.pack.shellOverride
-import com.inkleaf.app.ui.shell.ShellPackRegistry
 import com.inkleaf.ui.shell.resolveFormFactor
 import com.inkleaf.ui.slots.HomeHeaderFilter
 import com.inkleaf.ui.slots.HomeHeaderSearch
 import com.inkleaf.ui.slots.HomeHeaderState
 import com.inkleaf.ui.slots.SettingsSectionId
-import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
-import com.inkleaf.data.plugin.repo.PluginTypeFilter
-import com.inkleaf.app.ui.shell.auroraShellOverride
-import com.inkleaf.domain.model.ContentType
-import com.inkleaf.domain.model.DisplayMode
-import com.inkleaf.app.ui.reader.EinkContextEffect
-import com.inkleaf.domain.eink.EinkContext
+import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.markdownAnimations
+import kotlinx.coroutines.delay
 
 private const val TAB_LIBRARY = 0
 private const val TAB_COLLECTIONS = 1
@@ -248,42 +241,7 @@ fun HomeScreen(
             }
         },
         actions = {
-            // E-Ink only: grid zoom button that opens a modal slider to adjust book tile size
-            val eink by libraryVm.eink.collectAsState()
-            if (eink) {
-                var zoomDialogOpen by remember { mutableStateOf(false) }
-                val gridZoom by libraryVm.gridZoom.collectAsState()
-
-                IconButton(onClick = { zoomDialogOpen = true }) {
-                    Icon(AppIcons.GridView, contentDescription = s.libraryGridZoomButton)
-                }
-
-                if (zoomDialogOpen) {
-                    val sLocal = LocalStrings.current
-                    EinkModal(
-                        title = sLocal.libraryGridZoomTitle,
-                        onDismiss = { zoomDialogOpen = false },
-                        confirmLabel = sLocal.close,
-                        onConfirm = { zoomDialogOpen = false },
-                        dismissLabel = sLocal.close,
-                    ) {
-                        EinkSliderRow(
-                            label = sLocal.libraryGridZoomLabel,
-                            valueText = "x" + String.format(Locale.ROOT, "%.1f", gridZoom),
-                            position = ((gridZoom - 0.5f) * 10).roundToInt().coerceIn(0, 15),
-                            stepCount = 15,
-                            onPosition = { newPos ->
-                                libraryVm.setGridZoom(0.5f + newPos * 0.1f)
-                            },
-                            landmarks = listOf(
-                                SliderLandmark(0, "0.5"),
-                                SliderLandmark(5, "1.0"),
-                                SliderLandmark(15, "2.0"),
-                            ),
-                        )
-                    }
-                }
-            }
+            GridSizeButton(libraryVm)
             SyncIconButton(
                 onClick = { libraryVm.refresh() },
                 syncing = libraryRefreshing,

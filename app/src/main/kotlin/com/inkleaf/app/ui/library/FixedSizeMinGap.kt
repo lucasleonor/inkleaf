@@ -1,0 +1,50 @@
+package com.inkleaf.app.ui.library
+
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+
+/**
+ * FixedSizeMinGap is a [androidx.compose.foundation.lazy.grid.GridCells] implementation that guarantees GridCells.FixedSize behavior while maintaining
+ * a minimum px-gap between items. Unlike the stock [FixedSize], which under
+ * [androidx.compose.foundation.layout.Arrangement.SpaceEvenly] assigns spacing=0 and computes floor(width/size), this variant
+ * ensures that gaps never fall below the provided minGap value.
+ *
+ * It is stable (matching equals/hashCode on size+minGap) so it can be used as a remember key.
+ * The count formula mirrors Compose's own FixedSize behavior when used with SpaceEvenly:
+ *   count = max(1, floor((availablePx - minGapPx) / (sizePx + minGapPx)))
+ * Cells are shrunk (never grown) so that count cells plus count+1 gaps always fit without
+ * cropping. Rounding-related column loss is prevented upstream: the cell size passed in already
+ * includes [LibraryGridCalculator.CELL_SIZE_SAFETY_MARGIN] headroom.
+ */
+internal class FixedSizeMinGap(
+    private val size: Dp,
+    private val minGap: Dp,
+) : GridCells {
+
+    override fun Density.calculateCrossAxisCellSizes(
+        availableSize: Int,
+        spacing: Int,
+    ): List<Int> {
+        // Ensure spacing >= minGap to uphold the minimum gap invariant
+        val gap = maxOf(minGap.toPx(), spacing.toFloat()).toInt()
+        val cellPx = size.toPx()
+        if (availableSize <= 0) return List(1) { cellPx.toInt().coerceAtLeast(1) }
+        // Count of cells that fit with at least the minimum gap
+        val count = maxOf(1, ((availableSize - gap) / (cellPx + gap)).toInt())
+        // Shrink cells (never grow) so count cells + count+1 gaps fit exactly, no cropping
+        val fitCellPx = ((availableSize - (count + 1) * gap).toFloat() / count).toInt()
+            .coerceAtMost(cellPx.toInt())
+            .coerceAtLeast(1)
+        return List(count) { fitCellPx }
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is FixedSizeMinGap) return false
+        return size == other.size && minGap == other.minGap
+    }
+
+    override fun hashCode(): Int =
+        31 * size.hashCode() + minGap.hashCode()
+}

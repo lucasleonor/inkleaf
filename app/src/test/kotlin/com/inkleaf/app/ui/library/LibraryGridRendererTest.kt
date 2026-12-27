@@ -3,7 +3,9 @@ package com.inkleaf.app.ui.library
 import com.inkleaf.app.ui.library.eink.EinkPagedGridRenderer
 import com.inkleaf.app.ui.library.smartphone.SmartphoneScrollGridRenderer
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Unit tests for the renderer selector (restructure step 3 of the library grid plan): on
@@ -20,5 +22,11 @@ class LibraryGridRendererTest {
     @Test
     fun `smartphone flag selects scroll grid renderer`() {
         assertSame(SmartphoneScrollGridRenderer, libraryGridRenderer(eink = false))
+    }
+
+    @Test
+    fun `eink renderer pages without scrolling, smartphone scrolls`() {
+        assertFalse(EinkPagedGridRenderer.scrollEnabled)
+        assertTrue(SmartphoneScrollGridRenderer.scrollEnabled)
     }
 }
