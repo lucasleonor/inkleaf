@@ -1,4 +1,4 @@
-package com.inkleaf.app.ui.library.eink
+package com.inkleaf.app.ui.library
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -12,15 +12,16 @@ import androidx.compose.ui.unit.dp
  * Portrait rendering stays bit-identical to pre-feature behavior at zoom = 1f.
  * Landscape (and portrait in portrait orientation) uses dynamic column/row counts.
  *
- * @param portraitColumns Number of columns in portrait orientation (typically 3)
+ * @param idealNumColumns Number of columns in portrait orientation (typically 3)
  * @param minSpacing The minimum spacing between grid cells and outer edges
  * @param zoom Multiplier for the cell size (default 1f = no zoom)
  */
-internal class EInkLibraryGridCalculator(
-    private val portraitColumns: Int = 3,
-    private val minSpacing: Dp = 4.dp,
+internal class LibraryGridCalculator(
+    private val idealNumColumns: Int = 3,
+    private val minSpacing: Dp = SPACING,
     private val zoom: Float = 1f,
 ) {
+    val totalMinSpacing = minSpacing.value * (idealNumColumns + 1)
 
     /**
      * Calculates layout metrics for a library grid.
@@ -38,39 +39,56 @@ internal class EInkLibraryGridCalculator(
      * @return A [LibraryGridLayout] containing cellWidth, columns, and rows
      */
     internal fun calculate(maxWidth: Dp, maxHeight: Dp, bottomInset: Dp): LibraryGridLayout {
-        // Portrait width is the shorter dimension
-        val portraitWidth = minOf(maxWidth, maxHeight)
-        
-        // Ideal cell size based on portrait layout formula: (width - (n+1)*spacing) / n
-        // idealCell = (portraitWidth - (portraitColumns + 1) * spacing) / portraitColumns
-        val idealCellWidthValue = portraitWidth.value - (minSpacing.value * (portraitColumns + 1))
-        val idealCell = if (idealCellWidthValue <= 0f) 0.dp else (idealCellWidthValue / portraitColumns).dp
-        
-        // Max cell size based on height constraint: available height for row must fit at 2:3 aspect
-        // maxCell = (portraitWidth - bottomInset - spacing) / (3f / 2f)
-        val rowMaxHeight = (portraitWidth - bottomInset - minSpacing) / (3f / 2f)
-        
+        val smallestDimension = minOf(maxWidth, maxHeight)
+        val idealCellWidth = idealCellWidth(smallestDimension)
+
+        // Max allowed cell size based on height constraint: available height for row must fit at 2:3 aspect ratio
+        val rowMaxHeight = (smallestDimension - bottomInset - minSpacing) / (3f / 2f)
+
         // Apply zoom multiplier and clamp to guarantees: a cell always fits height AND width
-        val zoomedCell = idealCell * zoom
-        val cellWidth = minOf(zoomedCell, rowMaxHeight, maxWidth - minSpacing).coerceAtLeast(1.dp)
-        
-        // Fit as many columns as possible with the calculated cell width
-        // columns = ((maxWidth - spacing) / (cellWidth + spacing)).toInt().coerceAtLeast(1)
-        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing)).toInt()
-        val columns = maxOf(1, columnsFit)
-        
-        // Fit as many full rows as possible without cropping
-        // rows = ((maxHeight - bottomInset - spacing) / (cellWidth * 1.5f + spacing)).toInt().coerceAtLeast(1)
+        val targetCellWidth = idealCellWidth * zoom
+        val cellWidth = minOf(targetCellWidth, rowMaxHeight, maxWidth - minSpacing).coerceAtLeast(1.dp)
+
+        return LibraryGridLayout(
+            cellWidth = cellWidth,
+            columns = numFullColumns(maxWidth, cellWidth),
+            rows = numFullRows(cellWidth, maxHeight, bottomInset),
+        )
+    }
+
+    /** @return max number of rows that can fit, without cropping, in the space available */
+    private fun numFullRows(
+        cellWidth: Dp,
+        maxHeight: Dp,
+        bottomInset: Dp
+    ): Int {
         val rowHeight = cellWidth * (3f / 2f) + minSpacing
         val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight).toInt()
         val rows = maxOf(1, rowsFit)
-        
-        return LibraryGridLayout(cellWidth, columns, rows)
+        return rows
+    }
+
+    /** @return max number of columns that can fit, without cropping, in the space available */
+    private fun numFullColumns(
+        maxWidth: Dp,
+        cellWidth: Dp
+    ): Int {
+        val columnsFit = ((maxWidth - minSpacing) / (cellWidth + minSpacing)).toInt()
+        return maxOf(1, columnsFit)
+    }
+
+    private fun idealCellWidth(portraitWidth: Dp): Dp {
+        if (totalMinSpacing >= portraitWidth.value) return 0.dp
+
+        return ((portraitWidth.value - totalMinSpacing) / idealNumColumns).dp
+    }
+    companion object {
+        val SPACING = 4.dp
     }
 }
 
 /**
- * Layout descriptor returned by [EInkLibraryGridCalculator.calculate].
+ * Layout descriptor returned by [LibraryGridCalculator.calculate].
  * Contains the calculated cell width, column count, and row count for an E-Ink grid page.
  */
 internal data class LibraryGridLayout(

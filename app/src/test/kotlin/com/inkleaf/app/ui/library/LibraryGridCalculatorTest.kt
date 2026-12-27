@@ -1,4 +1,4 @@
-package com.inkleaf.app.ui.library.eink
+package com.inkleaf.app.ui.library
 
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * available height (2:3 tiles), ensuring that all rows of a page are visible and usable on every
  * display — a fixed 3×6 grid would be too tall on most screens.
  */
-class EInkLibraryGridCalculatorTest {
+class LibraryGridCalculatorTest {
     private val spacing = 4.dp
 
     // --- Restructure 2026-12-26 (R10/D8): uniform geometry via LibraryGridCalculator ---
@@ -19,7 +19,7 @@ class EInkLibraryGridCalculatorTest {
     fun `Portrait 360x640 - parity - cell 344dp divided by 3, 3 columns, remaining four 4dp gaps`() {
         // portraitWidth = min(360dp, 640dp) = 360dp; idealCell = (360dp - 4*4dp)/3 = 344dp/3;
         // maxCell = (360dp - 0 - 4dp)/1.5 > idealCell -> no clamping.
-        val layout = EInkLibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val layout = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
 
         assertEquals(344.dp / 3, layout.cellWidth)
         assertEquals(3, layout.columns)
@@ -31,7 +31,7 @@ class EInkLibraryGridCalculatorTest {
     @Test
     fun `Landscape 640x360 - maximum columns with exact portrait cell and 4dp minimum spacing`() {
         // portraitWidth = min(640dp, 360dp) = 360dp -> cell stays 344dp/3.
-        val layout = EInkLibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
+        val layout = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         assertEquals(344.dp / 3, layout.cellWidth)
         // floor((640dp - 4dp) / (cell + 4dp)) = 5 columns.
@@ -48,7 +48,7 @@ class EInkLibraryGridCalculatorTest {
         // portraitWidth = min(640dp, 150dp) = 150dp: idealCell = (150dp - 4*4dp)/3 = 134dp/3,
         // maxCell = (150dp - 100dp - 4dp)/1.5 = 46dp/1.5 < idealCell -> clamping engages.
         val bottomInset = 100.dp
-        val layout = EInkLibraryGridCalculator().calculate(640.dp, 150.dp, bottomInset)
+        val layout = LibraryGridCalculator().calculate(640.dp, 150.dp, bottomInset)
 
         assertEquals(46.dp / 1.5f, layout.cellWidth)
         assertTrue(layout.cellWidth < 134.dp / 3, "cell smaller than idealCell: clamping engages")
@@ -60,8 +60,8 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `Rows only fully with minimum spacing - portrait 360x640 and landscape 640x360`() {
-        val portrait = EInkLibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
-        val landscape = EInkLibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
+        val portrait = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val landscape = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         for ((maxHeight, layout) in listOf(640.dp to portrait, 360.dp to landscape)) {
             val availableHeight = maxHeight // bottomInset = 0.dp
@@ -77,8 +77,8 @@ class EInkLibraryGridCalculatorTest {
     @Test
     fun `Rotation - portrait 360x640 and landscape 640x360 produce the same cell width`() {
         // portraitWidth = min(w, h) in both orientations is 360dp -> exactly the same tile (R6/R10).
-        val portrait = EInkLibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
-        val landscape = EInkLibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
+        val portrait = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val landscape = LibraryGridCalculator().calculate(640.dp, 360.dp, 0.dp)
 
         assertEquals(portrait.cellWidth, landscape.cellWidth)
         assertEquals(344.dp / 3, landscape.cellWidth)
@@ -86,13 +86,13 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `Degenerate - very narrow width yields at least 1dp cell, one column, one row`() {
-        val layout = EInkLibraryGridCalculator().calculate(2.dp, 640.dp, 0.dp)
+        val layout = LibraryGridCalculator().calculate(2.dp, 640.dp, 0.dp)
 
         assertEquals(1.dp, layout.cellWidth)
         assertEquals(1, layout.columns)
         assertTrue(layout.rows >= 1)
 
-        val zero = EInkLibraryGridCalculator().calculate(0.dp, 0.dp, 0.dp)
+        val zero = LibraryGridCalculator().calculate(0.dp, 0.dp, 0.dp)
         assertEquals(1.dp, zero.cellWidth)
         assertEquals(1, zero.columns)
         assertEquals(1, zero.rows)
@@ -100,7 +100,7 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 1f parity - 360x640 returns expected cell, 3 cols, 3 rows`() {
-        val layout = EInkLibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
+        val layout = LibraryGridCalculator().calculate(360.dp, 640.dp, 0.dp)
 
         assertEquals(344.dp / 3, layout.cellWidth)
         assertEquals(3, layout.columns)
@@ -110,7 +110,7 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 2f on 360x640 - cell doubled, one column and one row fit`() {
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 2f)
+        val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(360.dp, 640.dp, 0.dp)
 
         // ideal = 344/3 dp ≈ 114.67dp; zoomedCell = 2 * ideal = 688/3 dp ≈ 229.33dp
@@ -136,7 +136,7 @@ class EInkLibraryGridCalculatorTest {
 
     @Test
     fun `zoom = 0_5f on 360x640 - more columns fit, invariants hold`() {
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 0.5f)
+        val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 0.5f)
             .calculate(360.dp, 640.dp, 0.dp)
 
         // zoomedCell = 0.5 * ideal = 57.33dp, which allows more columns
@@ -156,7 +156,7 @@ class EInkLibraryGridCalculatorTest {
         // portraitWidth=160, ideal=(160-16)/3=48dp, zoomed=96dp, rowMaxHeight=(160-4)/1.5=104dp, width-clamp=156dp
         // cell=96dp; columns = floor((160-4)/(96+4)) = 1
         // rowHeight = 96*1.5+4 = 148dp; rows = floor((640-4)/148) = 4
-        val layout = EInkLibraryGridCalculator(portraitColumns = 3, minSpacing = 4.dp, zoom = 2f)
+        val layout = LibraryGridCalculator(idealNumColumns = 3, minSpacing = 4.dp, zoom = 2f)
             .calculate(160.dp, 640.dp, 0.dp)
 
         assertEquals(96.dp, layout.cellWidth)

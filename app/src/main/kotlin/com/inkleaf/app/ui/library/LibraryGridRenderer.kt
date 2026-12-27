@@ -1,18 +1,28 @@
 package com.inkleaf.app.ui.library
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-
-import com.inkleaf.domain.model.Series
+import androidx.compose.ui.unit.Dp
+import com.inkleaf.app.ui.components.LocalContentBottomInset
+import com.inkleaf.app.ui.components.SeriesTile
+import com.inkleaf.app.ui.library.LibraryGridCalculator.Companion.SPACING
 import com.inkleaf.app.ui.library.eink.EinkPagedGridRenderer
 import com.inkleaf.app.ui.library.smartphone.SmartphoneScrollGridRenderer
+import com.inkleaf.domain.model.Series
 
 /**
- * Interface for library grid rendering strategies.
+ * Base class for library grid rendering strategies. Owns the shared layout calculation
+ * ([LibraryGridCalculator]) and page drawing ([DrawPage]); subclasses only decide how pages
+ * are presented.
  * Implementations live in the [com.inkleaf.app.ui.library.eink] and [com.inkleaf.app.ui.library.smartphone]
  * subpackages: [EinkPagedGridRenderer] for E-Ink devices and [SmartphoneScrollGridRenderer] for smartphones.
  */
-internal interface LibraryGridRenderer {
+internal abstract class LibraryGridRenderer {
+    abstract val scrollEnabled: Boolean
 
     /**
      * Renders the library grid.
@@ -21,7 +31,7 @@ internal interface LibraryGridRenderer {
      * @param localSeriesIds Set of series IDs that are downloaded locally
      * @param onOpenSeries Callback for when a series is opened: (seriesId, sourceId)
      * @param onLongClick Callback for when a series is long-clicked
-     * @param zoom Zoom multiplier for book tile size (E-Ink only, default 1.0f)
+     * @param zoom Zoom multiplier for book tile size (default 1.0f)
      * @param modifier Optional modifier for the grid container
      */
     @Composable
@@ -32,6 +42,52 @@ internal interface LibraryGridRenderer {
         onLongClick: (Series) -> Unit,
         zoom: Float = 1f,
         modifier: Modifier = Modifier,
+    ) {
+        BoxWithConstraints(modifier) {
+            val bottomInset = LocalContentBottomInset.current + SPACING
+            val layout = LibraryGridCalculator(zoom = zoom).calculate(
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                bottomInset = bottomInset,
+            )
+            Render(series, layout, bottomInset, localSeriesIds, onOpenSeries, onLongClick)
+        }
+    }
+
+    @Composable
+    protected fun DrawPage(
+        items: List<Series>,
+        localSeriesIds: Set<String>,
+        onOpenSeries: (String, Long) -> Unit,
+        onLongClick: (Series) -> Unit,
+        itemWidth: Dp
+    ) {
+        LazyVerticalGrid(
+            columns = FixedSizeMinGap(itemWidth, SPACING),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = ArrangementEvenlyMinGap(),
+            verticalArrangement = ArrangementEvenlyMinGap(),
+            userScrollEnabled = scrollEnabled,
+        ) {
+            items(items) { seriesItem ->
+                SeriesTile(
+                    series = seriesItem,
+                    isLocal = seriesItem.remoteId in localSeriesIds,
+                    onClick = { onOpenSeries(seriesItem.remoteId, seriesItem.sourceId) },
+                    onLongClick = { onLongClick(seriesItem) },
+                )
+            }
+        }
+    }
+
+    @Composable
+    protected abstract fun Render(
+        series: List<Series>,
+        layout: LibraryGridLayout,
+        bottomInset: Dp,
+        localSeriesIds: Set<String>,
+        onOpenSeries: (String, Long) -> Unit,
+        onLongClick: (Series) -> Unit
     )
 }
 
@@ -48,3 +104,4 @@ internal fun libraryGridRenderer(eink: Boolean): LibraryGridRenderer =
     } else {
         SmartphoneScrollGridRenderer
     }
+
