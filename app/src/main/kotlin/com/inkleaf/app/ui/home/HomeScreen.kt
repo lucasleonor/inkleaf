@@ -1,18 +1,14 @@
 package com.inkleaf.app.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.fillMaxWidth
-import com.inkleaf.app.ui.components.LocalEinkMode
-import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.markdownAnimations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,51 +34,53 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.inkleaf.app.data.AppUpdateState
+import com.inkleaf.app.data.hasUpdate
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.localizedContentType
 import com.inkleaf.app.ui.collections.CollectionDetailScreen
 import com.inkleaf.app.ui.collections.CollectionsScreen
+import com.inkleaf.app.ui.components.EinkInfoDialog
+import com.inkleaf.app.ui.components.LocalEinkMode
+import com.inkleaf.app.ui.components.PluginFilterMenu
 import com.inkleaf.app.ui.components.RotatingViewModeButton
 import com.inkleaf.app.ui.components.StatusCluster
 import com.inkleaf.app.ui.components.SyncIconButton
 import com.inkleaf.app.ui.components.TileViewMode
-import com.inkleaf.app.ui.components.PluginFilterMenu
 import com.inkleaf.app.ui.components.TypeFilterMenu
 import com.inkleaf.app.ui.components.tileViewModeOf
 import com.inkleaf.app.ui.groups.GroupsScreen
-import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.app.ui.library.LibraryScreen
 import com.inkleaf.app.ui.library.LibraryViewModel
+import com.inkleaf.app.ui.pack.shellOverride
 import com.inkleaf.app.ui.plugins.PluginsScreen
+import com.inkleaf.app.ui.reader.EinkContextEffect
+import com.inkleaf.app.ui.settings.AppUpdateViewModel
 import com.inkleaf.app.ui.settings.SettingsScreen
 import com.inkleaf.app.ui.settings.SettingsViewModel
-import com.inkleaf.app.ui.settings.AppUpdateViewModel
-import com.inkleaf.app.data.AppUpdateState
-import com.inkleaf.app.data.hasUpdate
-import com.inkleaf.app.ui.components.EinkInfoDialog
+import com.inkleaf.app.ui.shell.ShellPackRegistry
+import com.inkleaf.app.ui.shell.auroraShellOverride
 import com.inkleaf.data.update.ReleaseInfo
-import com.inkleaf.ui.theme.EinkTokens
-import kotlinx.coroutines.delay
+import com.inkleaf.domain.eink.EinkContext
+import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.DisplayMode
+import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.shell.AppShellState
 import com.inkleaf.ui.shell.ShellDestination
 import com.inkleaf.ui.shell.ShellDestinationId
-import com.inkleaf.app.ui.pack.shellOverride
-import com.inkleaf.app.ui.shell.ShellPackRegistry
 import com.inkleaf.ui.shell.resolveFormFactor
 import com.inkleaf.ui.slots.HomeHeaderFilter
 import com.inkleaf.ui.slots.HomeHeaderSearch
 import com.inkleaf.ui.slots.HomeHeaderState
 import com.inkleaf.ui.slots.SettingsSectionId
-import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
-import com.inkleaf.data.plugin.repo.PluginTypeFilter
-import com.inkleaf.app.ui.shell.auroraShellOverride
-import com.inkleaf.domain.model.ContentType
-import com.inkleaf.domain.model.DisplayMode
-import com.inkleaf.app.ui.reader.EinkContextEffect
-import com.inkleaf.domain.eink.EinkContext
+import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.markdownAnimations
+import kotlinx.coroutines.delay
 
 private const val TAB_LIBRARY = 0
 private const val TAB_COLLECTIONS = 1
@@ -91,9 +89,9 @@ private const val TAB_PLUGINS = 3
 private const val TAB_SETTINGS = 4
 
 /**
- * App-Gerüst mit Onyx-Bottom-Menubar und persistenter Suchzeile in der TopBar.
- * Die Suche durchsucht standardmäßig die Bibliothek (Ergebnisse erscheinen dort);
- * auf dem Einstellungs-Tab durchsucht sie stattdessen die Einstellungen.
+ * App shell with Onyx bottom menu bar and a persistent search field in the top bar.
+ * Search defaults to the library (results appear there);
+ * on the settings tab it searches the settings instead.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,12 +116,12 @@ fun HomeScreen(
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var showCreateGroup by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
-    // Collections-Tab: Liste ⇄ Detail als interner Zustand (hochgezogen, damit die TopBar-Aktionen
-    // wissen, ob die Liste oder ein Detail sichtbar ist).
+    // Collections tab: list ↔ detailed view as internal state (hoisted so top bar actions
+    // know whether to show the list or a detail screen).
     var openCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val libraryVm: LibraryViewModel = hiltViewModel()
-    // Dieselbe VM-Instanz wie in den Tab-Screens (gemeinsamer NavBackStackEntry) — die TopBar
-    // liest/setzt den persistierten Ansichtsmodus, die Screens rendern danach.
+    // Same VM instance as in the tab screens (shared NavBackStackEntry) — the top bar
+    // reads/sets the persisted display mode, while the screens render accordingly.
     val groupsVm: com.inkleaf.app.ui.groups.GroupsViewModel = hiltViewModel()
     val collectionsVm: com.inkleaf.app.ui.collections.CollectionsViewModel = hiltViewModel()
     val pluginsVm: com.inkleaf.app.ui.plugins.PluginsViewModel = hiltViewModel()
@@ -166,12 +164,12 @@ fun HomeScreen(
 
     fun submitSearch() {
         submitted = query
-        // Medien-Suche zeigt ihre Treffer in der Bibliothek — dorthin wechseln.
+        // Media search shows its results in the library — switch there.
         if (!onSettingsTab) selected = TAB_LIBRARY
     }
 
-    // Geteilte Such-Capability — auf allen Tabs gleich (Placeholder/Clear je Tab variiert), genau wie
-    // der bisherige eine HomeHeaderState in der TopBar. Wird in jeden Tab-Header eingesetzt.
+    // Shared search capability — same on every tab (placeholder/clear vary by tab), matching
+    // the existing single HomeHeaderState in the top bar. Used in each tab's header.
     val sharedSearch = HomeHeaderSearch(
         query = query,
         onQueryChange = {
@@ -243,6 +241,7 @@ fun HomeScreen(
             }
         },
         actions = {
+            GridSizeButton(libraryVm)
             SyncIconButton(
                 onClick = { libraryVm.refresh() },
                 syncing = libraryRefreshing,
@@ -251,7 +250,7 @@ fun HomeScreen(
         },
     )
 
-    // Sammlungen-Liste: „+" (neue Sammlung) + rotierender Ansichts-Button + manueller Voll-Sync.
+    // Collections list: "+" (new collection) + rotating view mode button + manual full sync.
     val collectionsHeader = headerOf(
         title = s.collections,
         actions = {
@@ -265,8 +264,8 @@ fun HomeScreen(
                 tileLabel = s.viewTile,
                 largeTileLabel = s.viewLargeTile,
             )
-            // Ganz rechts: manueller bidirektionaler Sync (push + pull) — dieselbe
-            // Refresh-Mechanik wie der Bibliotheks-Reload, ruft den Voll-Sync.
+            // Far right: manual bidirectional sync (push + pull) — the same
+            // refresh mechanics as the library reload, triggers the full sync.
             SyncIconButton(
                 onClick = { collectionsVm.syncNow() },
                 syncing = collectionsSyncing,
@@ -275,7 +274,7 @@ fun HomeScreen(
         },
     )
 
-    // Bibliotheken: „+" (neue Bibliothek) + rotierender Ansichts-Button.
+    // Libraries: "+" (new library) + rotating view-mode button.
     val groupsHeader = headerOf(
         title = s.tabGroups,
         actions = {
@@ -292,7 +291,7 @@ fun HomeScreen(
         },
     )
 
-    // Plugins: „+" (externe Repos verwalten/hinzufügen) + manueller Reload (Repo-Fetch + Re-Scan).
+    // Plugins: "+" (manage/add external repos) + manual reload (repo fetch + re-scan).
     val pluginsHeader = headerOf(
         title = s.navPlugins,
         filter = HomeHeaderFilter(
@@ -325,8 +324,8 @@ fun HomeScreen(
 
     val settingsHeader = headerOf(title = s.settingsTitle)
 
-    // Im Sammlungs-Detail liefert CollectionDetailScreen seine EIGENE TopBar (Titel/Suche +
-    // Aktionen) → die COLLECTIONS-Destination bekommt dort header = null (kein Shell-Header).
+    // In collection detail, CollectionDetailScreen provides its OWN top bar (title/search +
+    // actions) → the COLLECTIONS destination gets header = null there (no shell header).
     val collectionDetailOpen = openCollectionId != null
 
     val destinations = listOf(
@@ -411,7 +410,7 @@ fun HomeScreen(
         ),
     )
 
-    // Tab-Wechsel: Index setzen + Such-/Filter-/Dialog-Zustand zurücksetzen (unverändert übernommen).
+    // Tab switch: set index + reset search/filter/dialog state (carried over unchanged).
     fun selectTab(idx: Int) {
         selected = idx
         query = ""
@@ -428,15 +427,15 @@ fun HomeScreen(
         requestedSettingsSection = null
     }
 
-    // Form-Faktor wählt das Skelett (compact → Drawer-Deskriptor, sonst Bottom-Bar-Deskriptor);
-    // orthogonal zur Geräteklasse (die das Theme wählt). Die DeclarativeShell ordnet DIESELBE AppShellState an.
-    // Der User-Override (ShellLayoutMode) schlägt die breitenbasierte Ableitung (AUTO).
+    // Form factor picks the shell (compact → drawer descriptor, otherwise bottom-bar descriptor);
+    // orthogonal to the device class (which picks the theme). DeclarativeShell arranges the SAME AppShellState.
+    // The user override (ShellLayoutMode) wins over the width-based derivation (AUTO).
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val shellLayoutModeStr by settingsVm.shellLayoutMode.collectAsState()
-    // `layoutMode` statt `shellLayoutMode`, um Shadowing des Enum-Typs [ShellLayoutMode] zu vermeiden.
+    // `layoutMode` instead of `shellLayoutMode` to avoid shadowing the enum type [ShellLayoutMode].
     val layoutMode = runCatching { ShellLayoutMode.valueOf(shellLayoutModeStr) }.getOrDefault(ShellLayoutMode.AUTO)
-    // Externer UI-Pack (L2): ein gesetzter navStyle-Override SCHLÄGT den Form-Faktor-Default
-    // (z. B. Drawer auch auf Boox-Breite). Fehlt der Pack/navStyle → Form-Faktor-Default.
+    // External UI pack (L2): a set navStyle override WINS over the form-factor default
+    // (e.g. drawer even at Boox width). If the pack/navStyle is missing → form-factor default.
     val activeUiPackId by settingsVm.activeUiPack.collectAsState()
     val uiPacks by settingsVm.availableUiPacks.collectAsState()
     val shellOverride = remember(activeUiPackId, uiPacks) {
@@ -444,7 +443,7 @@ fun HomeScreen(
     }
     val displayModeStr by settingsVm.displayMode.collectAsState()
     val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
-    // L2-UI-Pack-Override schlägt den Aurora-Default; ohne beides → Form-Faktor-Default.
+    // L2 UI-pack override wins over the Aurora default; with neither → form-factor default.
     val effectiveOverride = shellOverride ?: auroraShellOverride(displayMode)
     val pack = ShellPackRegistry.forFormFactor(
         resolveFormFactor(layoutMode, configuration.screenWidthDp),
@@ -533,7 +532,7 @@ private fun ReleaseNotesBody(body: String) {
     )
 }
 
-/** Kompakter Filter-Chip im Suchfeld: aktiv gesetzter Filter (Label + ✕ zum Entfernen). Akzentfarbe = aktiv. */
+/** Compact filter chip in the search field: active filter (label + ✕ to remove). Accent color = active. */
 @Composable
 private fun TypeFilterChip(label: String, onRemove: () -> Unit) {
     val tokens = LocalDesignTokens.current

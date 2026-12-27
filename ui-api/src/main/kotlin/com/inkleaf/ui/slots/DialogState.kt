@@ -4,12 +4,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 
 /**
- * Capability-Surface des Dialogs: ein **benannter Satz** der Dialog-Fähigkeiten, den ein
- * [DialogSlot]-Pack arrangiert. Spiegelt die echten `EinkModal`-Parameter
- * 1:1 (kein Funktionsverlust) — bis auf das reine Layout-Detail `modifier`, das nie eine Aufrufstelle
- * setzt und deshalb dem Default-Renderer gehört, nicht der Surface. Die E-Ink-Invarianten
- * (keine Animation, Akzent/Bewegung über `LocalEinkMode` & Co.) sind **host-erzwungen**, nicht Teil
- * dieser Surface — ein Pack liefert nur Inhalt/Struktur.
+ * Capability surface of the dialog: a **named set** of the dialog capabilities that a
+ * [DialogSlot] pack arranges. Mirrors the real `EinkModal` parameters 1:1 (no loss of function) —
+ * except the pure layout detail `modifier`, which no call site sets and which therefore belongs
+ * to the default renderer, not the surface. The E-Ink invariants (no animation, accent/motion via
+ * `LocalEinkMode` & co.) are **host-enforced**, not part of this surface — a pack only supplies
+ * content/structure.
  */
 data class DialogState(
     val title: String,
@@ -20,4 +20,6 @@ data class DialogState(
     val confirmEnabled: Boolean = true,
     val headerAction: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
+    /** When true, the renderer shows a single full-width action button (confirm) instead of the dismiss+confirm pair. */
+    val singleAction: Boolean = false,
 )

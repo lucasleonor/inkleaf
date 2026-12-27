@@ -74,6 +74,15 @@ class LibraryViewModel @Inject constructor(
             .getOrDefault(com.inkleaf.domain.model.DisplayMode.EINK) == com.inkleaf.domain.model.DisplayMode.EINK }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    val gridZoom: StateFlow<Float> = settings.libraryGridZoom
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
+
+    fun setGridZoom(value: Float) {
+        viewModelScope.launch {
+            settings.setLibraryGridZoom(value.coerceIn(0.5f, 2.0f))
+        }
+    }
+
     private val refreshTrigger = MutableStateFlow(0)
     private val resolveShelfContentType = ResolveShelfContentType()
 
