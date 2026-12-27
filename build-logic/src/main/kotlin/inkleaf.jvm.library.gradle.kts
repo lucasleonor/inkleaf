@@ -2,7 +2,6 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
     id("java-library")
     id("java-test-fixtures")
-    id("inkleaf.check-test-fixtures")
 }
 
 java {

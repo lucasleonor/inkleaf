@@ -135,4 +135,3 @@ shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 inkleaf-android-library = { id = "inkleaf.android.library", version = "unspecified" }
 inkleaf-android-app = { id = "inkleaf.android.app", version = "unspecified" }
 inkleaf-jvm-library = { id = "inkleaf.jvm.library", version = "unspecified" }
-inkleaf-check-test-fixtures = { id = "inkleaf.check-test-fixtures", version = "unspecified" }

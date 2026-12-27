@@ -4,7 +4,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("java-test-fixtures")
-    id("inkleaf.check-test-fixtures")
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
