@@ -7,8 +7,10 @@ plugins {
 
 android {
     namespace = "com.inkleaf.data"
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildFeatures { buildConfig = false }
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 }
 
 dependencies {

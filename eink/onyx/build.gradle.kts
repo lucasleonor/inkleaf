@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "com.inkleaf.eink.onyx"
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    buildFeatures { buildConfig = true }
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 }
 
 dependencies {
