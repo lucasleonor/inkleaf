@@ -1,18 +1,27 @@
-tasks.register("checkTestFixtures") {
-    group = "verification"
-    description = "Fails if a module has src/main code but lacks the java-test-fixtures plugin"
+import inkleaf.buildlogic.CheckTestFixturesTask
 
-    doLast {
-        val mainSrcExists = file("src/main/kotlin").exists() || file("src/main/java").exists()
-        val hasTestFixturesPlugin = plugins.any { it is org.gradle.api.plugins.JavaTestFixturesPlugin }
+// Guard task: fails the build if a module has src/main code but lacks the java-test-fixtures plugin.
+// Applied by the inkleaf.* conventions (plugins block, AFTER id("java-test-fixtures")) and by plugins/sdk.
+// Register only once, typically from root project to avoid per-module circular task registration issues.
+if (gradle.parent == null) {
+    tasks.register<CheckTestFixturesTask>("globalCheckTestFixturesAggregation") {
+        group = "verification"
+        description = "Aggregates checkTestFixtures across modules"
+    }
+}
 
-        // Parents and aggregated modules without main code are automatically exempt
-        // (they have no src/main/kotlin or src/main/java)
-        if (mainSrcExists && !hasTestFixturesPlugin) {
-            throw GradleException(
-                "Module ${project.path} has src/main code but lacks the java-test-fixtures plugin. " +
-                "Apply org.gradle.api.plugins.JavaTestFixturesPlugin or infra flags this as ok."
-            )
-        }
+// Provide a per-project checkTestFixtures task when not already registered to satisfy any consumers.
+if (!tasks.names.contains("checkTestFixtures")) {
+    val mainSrcExists = file("src/main/kotlin").exists() || file("src/main/java").exists()
+    val hasTestFixturesPlugin = plugins.hasPlugin("java-test-fixtures")
+    tasks.register<CheckTestFixturesTask>("checkTestFixtures") {
+        group = "verification"
+        description = "Fails if a module has src/main code but lacks the java-test-fixtures plugin"
+        this.mainSrcExists.set(mainSrcExists)
+        this.hasTestFixturesPlugin.set(hasTestFixturesPlugin)
+        // modulePath is @Internal and initialized eagerly by subclass constructor from project
+    }
+    tasks.named("check") {
+        dependsOn("checkTestFixtures")
     }
 }
