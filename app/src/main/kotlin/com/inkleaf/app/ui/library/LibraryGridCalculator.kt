@@ -63,8 +63,9 @@ internal class LibraryGridCalculator(
         bottomInset: Dp
     ): Int {
         val rowHeight = cellWidth * (3f / 2f) + minSpacing
-        // Small tolerance: at an exact fit the float division can land a hair below the integer
-        // (e.g. 2.9999998) and truncate one row/column away
+        // +0.001f tolerance (dp level, unlike the px-level 0.01f in FixedSizeMinGap): at an exact
+        // fit the float division can land a hair below the integer (e.g. 2.9999998) and truncate
+        // one row/column away
         val rowsFit = ((maxHeight - bottomInset - minSpacing) / rowHeight + 0.001f).toInt()
         val rows = maxOf(1, rowsFit)
         return rows
@@ -80,6 +81,8 @@ internal class LibraryGridCalculator(
     }
 
     private fun idealCellWidth(portraitWidth: Dp): Dp {
+        // Degenerate narrow screen: even the minimum gaps alone don't fit -> 0 cell, clamped
+        // to 1.dp by the caller so the grid never disappears
         if (totalMinSpacing >= portraitWidth.value) return 0.dp
 
         return ((portraitWidth.value - totalMinSpacing) / idealNumColumns).dp

@@ -31,7 +31,9 @@ internal class FixedSizeMinGap(
         val gap = maxOf(minGap.toPx(), spacing.toFloat()).toInt()
         val cellPx = size.toPx()
         if (availableSize <= 0) return List(1) { cellPx.toInt().coerceAtLeast(1) }
-        // Count of cells that fit with at least the minimum gap, with sub-pixel tolerance
+        // Count of cells that fit with at least the minimum gap. The +0.01f tolerance is in count
+        // units and covers the dp-to-px rounding of an exact fit (up to a few px at high density,
+        // i.e. 0.01 * (cell+gap) px) — far below what a real additional column would need.
         val count = maxOf(1, ((availableSize - gap) / (cellPx + gap) + 0.01f).toInt())
         // Shrink cells (never grow) so count cells + count+1 gaps fit exactly, no cropping
         val fitCellPx = ((availableSize - (count + 1) * gap).toFloat() / count).toInt()
