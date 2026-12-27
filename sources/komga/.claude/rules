@@ -1,0 +1,27 @@
+# .claude/rules for :sources:komga
+
+## Guidelines
+
+- **Scope:** Komga REST client only. Do not mix concerns with metadata storage or presentation.
+- **Do:** Treat Komga API version as runtime check; fail gracefully on unsupported features.
+- **Do:** Use structured logging for API rate limiting and retry events (important on mobile networks).
+- **Don’t:** Cache server data longer than the server’s `Cache-Control`; delegate invalidation to the server when possible.
+- **Don’t:** Bring in UI or Android-specific code unless it’s unavoidable (e.g., WorkManager).
+
+## API surface hygiene
+
+- Every public top-level function/class should mirror a Komga REST endpoint or DTO field exactly.
+- Deprecate old endpoints early; provide migration paths (e.g., renamed field with `@Deprecated("use otherField")`).
+
+## Testing
+
+- Integration tests start a local Komga instance using the upstream Docker image.
+- Use test tags: `@Tag("e2e")` for long-running; keep unit tests fast (<5s).
+- Avoid mocking the entire client; prefer light HTTP server stub for pagination tests.
+
+## Review checklist
+
+- [ ] PR title starts with `sources/komga: ...`.
+- [ ] CI green with real API tests (`./gradlew :sources:komga:test`).
+- [ ] API version upgraded if new endpoint added.
+- [ ] Docs/comments updated if behavior changed.

@@ -1,0 +1,32 @@
+# .claude/rules for :sources:local
+
+## Guidelines
+
+- **Scope:** SAF folder scanning and local file handling only. No UI beyond a settings prompt to pick a folder.
+- **Do:** Prefer SAF `DocumentFile` APIs; avoid raw `File` on Android 11+ scoped storage.
+- **Do:** Normalize paths to lowercase and strip accents for consistent metadata lookups.
+- **Don’t:** Assume filenames are clean ASCII; escape/URL-encode cautiously for Uris.
+- **Don’t:** Open files or caches outside the cache dir; use `context.cacheDir` or SAF persistence.
+
+## Format detection order
+
+1. Extension lowercased (.cbz/.cbr/.epub/.pdf/.rar)
+2. ZIP header sniff (.zip with rar-specific header → treat as CBR)
+3. EPUB container sniff (`META-INF/container.xml`)
+
+## Scanning batching
+
+- Use WorkManager with backoff for large folders; mark folders as scanned on completion.
+- Provide user toggle for scan frequency (daily/weekly/manual).
+
+## Testing
+
+- Unit tests with small ZIP/EPUB/RAR archive samples; ensure deterministic ordering.
+- Android instrumented tests with SAF permission; use `ActivityScenario` to verify UI flow (outside this module; verify in `:app` tests).
+
+## Review checklist
+
+- [ ] PR title starts with `sources/local: ...`.
+- [ ] CI green on `:sources:local:test`.
+- [ ] Docs cover folder naming restrictions and permissions loop.
+- [ ] No regressions in thumbnail extraction speed (<1s per book on mid-tier device).

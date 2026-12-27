@@ -1,0 +1,31 @@
+# .claude/rules for :plugins:sdk
+
+## Guidelines
+
+- **Scope:** Shadow packaging and publishing only. Do not add new logic here.
+- **Do:** Keep the shadowJar task minimal; avoid task logic beyond include(project(...)).
+- **Do:** Ensure no external libs are pulled into the shadow JAR (guarantee via `configurations.shadow.exclude`).
+- **Don’t:** Add Android dependencies or platform-specific code; this module is pure JVM/Kotlin.
+
+## Publishing
+
+- Requires GitHub token with `packages: write`. Provide via CI secret `GITHUB_TOKEN`.
+- Artifact is uploaded as `com.inkleaf:plugin-sdk:<version>`.
+- Version schema must align with the aggregated modules. Bump together when any included module publishes a new version.
+
+## Shadow versioning
+
+- Until v1.0.0, this module uses the same version as `:plugins:api`.
+- If the shadow JAR itself never changes, but upstream modules do, bump the version and republish.
+
+## Testing
+
+- `:plugins:sdk` has no tests of its own (the shadow contains aggregated classes).
+- Validate indirectly via `:plugins:host:test` and `:domain:test` builds.
+
+## Review checklist
+
+- [ ] PR title starts with `plugins/sdk: ...`.
+- [ ] `publish` task succeeds and artifact is uploaded to GitHub Packages.
+- [ ] Version in `build.gradle.kts` reflects a bump unless no change to included classes.
+- [ ] Docs (README) updated if publish process changed.

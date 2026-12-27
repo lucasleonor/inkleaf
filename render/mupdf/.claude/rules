@@ -1,0 +1,27 @@
+# .claude/rules for :render:mupdf
+
+## Guidelines
+
+- **Scope:** Minimal MuPDF Kotlin bindings; avoid exposing MuPDF internals outside `Renderable`/`Document` contracts.
+- **Do:** Keep public API surface small and immutable; prefer sealed interfaces for modes (paged/webtoon).
+- **Do:** Provide compile-time flags for enabling/disabling MuPDF features per build type (grayscale, annotations).
+- **Don't:** Introduce manual memory management or arena allocations. Use existing `Closeable` usage in Kotlin.
+- **Don't:** Pull platform-specific code here; keep JNI bindings in a single directory.
+
+## Build notes
+
+- Native libs are provided by Maven artifact `com.artifex.mupdf:mupdf-android:1.24.1` plus compatible companion AARs. Do not repackage natives.
+- JNI signature hygiene: use `external fun` with `@Keep` only where necessary for compat.
+
+## Testing conventions
+
+- Android instrumented tests load sample files from `androidTest/assets/`. Keep assets small (<5MB total).
+- Benchmark native code changes separately (see `render/mupdf/benchmark/` if ever added).
+- Final assertions should validate rendered pixels/strips vs golden images in both normal and low-memory scenarios.
+
+## Review checklist
+
+- [ ] PR title starts with `render/mupdf: ...`.
+- [ ] CI green on `:render:mupdf:build` and `:app:connectedAndroidTest` if natives upgraded.
+- [ ] Native dependency pin updated in `gradle/libs.versions.toml`.
+- [ ] Documentation updated in module README.

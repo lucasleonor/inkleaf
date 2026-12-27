@@ -1,0 +1,30 @@
+# .claude/rules for :ui:api
+
+## Guidelines
+
+- **Scope:** Pure Compose/JVM contracts. No rendering implementations.
+- **Do:** Keep slot contracts minimal; prefer interfaces to concrete classes. Each slot should have at most 2–3 state fields.
+- **Do:** Theme contracts (`DesignTokens`, `EinkTokens`) should remain limited to color, typography, and sizing; avoid layout logic.
+- **Do:** Icon packs must provide vector-like image assets with clear license info.
+- **Don’t:** Implement inline rendering helpers; those go in `:app` or future `:ui:catalog`.
+
+## Slot best practices
+
+- Use `SlotState classes with a single `value: T?` and `() -> Unit` for dismiss/navigate events.
+- Provide Compose function extensions for stable identity where necessary.
+
+## Testing
+
+- Contract tests only. Rendering fidelity tested in `:app` instrumented tests.
+- Use `SlotFallbackTest.kt` to ensure fallback when a slot pack’s content is empty.
+
+## Versioning
+
+- This module is internal-only; no Maven publish. Versioning is tied to Android APK versionCode if ever published accidentally.
+
+## Review checklist
+
+- [ ] PR title starts with `ui/api: ...`.
+- [ ] All public classes have KDoc with purpose and usage notes.
+- [ ] No Android dependencies in JUnit tests (pure JVM module).
+- [ ] Config schema (if any) hard-coded as enums or objects, not JSON.

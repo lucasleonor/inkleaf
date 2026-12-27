@@ -1,0 +1,31 @@
+# .claude/rules for :plugins:api
+
+## Guidelines
+
+- **Scope:** Stable plugin contracts; must never break downstream plugin authors.
+- **Do:** Treat every public type/sealed class as part of public API. Review changes with plugin authors.
+- **Do:** Ensure config schema has clear semantics; prefer enums for constrained values.
+- **Don’t:** Bring in Android APIs here; keep the module pure Kotlin/JVM.
+- **Don’t:** Change serialized names or field names without deprecation cycle.
+
+## Versioning
+
+- This module follows semver: `MAJOR.MINOR.PATCH`.
+- Before v1.0.0, breaking changes require `0.2.0` or `0.X.0`.
+
+## Publishing
+
+- GitHub Packages secret required: add `GITHUB_TOKEN` with `packages: write` scope.
+- Run `./gradlew :plugins:api:publish` to publish a release version. Use `-Pversion=X.Y.Z` to override.
+
+## Testing
+
+- Provides mock `SourcePlugin` for `:plugins:host` integration tests.
+- Plugin author samples (in `docs/examples/`) show idiomatic usage patterns.
+
+## Review checklist
+
+- [ ] PR title starts with `plugins/api: ...`.
+- [ ] All public classes have KDoc exposing purpose.
+- [ ] Serialized schemas are tested for round-trip (JSON).
+- [ ] If adding a new public top-level class/enum, bump `version` in `gradle.properties` and open an issue to bump plugin-sdk shadow version.

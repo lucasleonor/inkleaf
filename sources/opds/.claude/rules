@@ -1,0 +1,28 @@
+# .claude/rules for :sources:opds
+
+## Guidelines
+
+- **Scope:** OPDS feed parser and client only.
+- **Do:** Support OPDS 1.x XML and OPDS 2.x JSON; detect format from `profile`/`type`.
+- **Do:** Keep acquisition parsing simple: map to supported formats and schedule download in background.
+- **Don’t:** Implement complex caching; rely on HTTP caching headers (`ETag`, `Last-Modified`).
+- **Don’t:** Expose raw XML/JSON in public APIs; always map to internal models (`MediaSource`, `Book`).
+
+## Format quirks
+
+- OPDS 1.x: Entry IDs are URIs; navigate using `atom:link[@rel='alternate']`.
+- OPDS 2.x: `items` vs `publications` arrays; acquire via `acquisition.href`.
+
+## Testing
+
+- Use sample feeds from spec repository:
+  - `spec/examples/feed-1.xml` (OPDS 1.x)
+  - `spec/examples/feed-2.json` (OPDS 2.x with CBZ acquisition)
+- Test pagination edge cases (empty `atom:link[@rel='next']`, recursive feeds).
+
+## Review checklist
+
+- [ ] PR title starts with `sources/opds: ...`.
+- [ ] CI green including JSON/XML parser tests.
+- [ ] No new third-party libs without content-filtered Maven repo approval.
+- [ ] Docs cover acquisition support matrix.
