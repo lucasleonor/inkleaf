@@ -8,7 +8,7 @@
   - Screen size & PPI
   - User preferences (e.g., grayscale vs color-16)
 - **Do:** Add MD5/SHA-256 of vendor SDK JAR to `gradle/verification-metadata.xml` when updated.
-- **Don’t:** Target non-B oox devices here. If another vendor is ever added, create a new subtree.
+- **Don’t:** Target non-Boox devices here. If another vendor is ever added, create a new subtree.
 - **Don’t:** Modify screen content or apply filters; refreshing should only change the display
   refresh sequence, not alter pixels.
 
