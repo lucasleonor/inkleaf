@@ -18,8 +18,8 @@ android {
 }
 
 dependencies {
-    api(project(":plugin-api"))
-    implementation(project(":source-api"))
+    api(project(":plugins:api"))
+    implementation(project(":sources:api"))
     implementation(project(":domain"))
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)

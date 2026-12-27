@@ -11,7 +11,7 @@ android {
 }
 dependencies {
     implementation(project(":domain"))
-    implementation(project(":source-api"))
+    implementation(project(":sources:api"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.documentfile)
     testImplementation(kotlin("test"))
