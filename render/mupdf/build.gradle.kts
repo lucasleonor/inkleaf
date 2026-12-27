@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain"))
     api(project(":domain"))
     implementation(libs.mupdf.fitz)
     androidTestImplementation(libs.androidx.test.runner)

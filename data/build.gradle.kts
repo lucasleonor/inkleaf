@@ -14,6 +14,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain"))
     api(project(":domain"))
     implementation(project(":plugins:api"))
     implementation(libs.kotlinx.coroutines.core)

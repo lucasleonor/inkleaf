@@ -13,6 +13,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain"))
     api(project(":domain"))
     // Onyx Boox SDK – E-Ink-Steuern auf echten BOOX-Geräten
     implementation(libs.onyx.android.sdk)
