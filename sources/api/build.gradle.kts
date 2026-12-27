@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
-    `java-library`
+    alias(libs.plugins.inkleaf.jvm.library)
 }
 
 // Naht-A-Quellen-Vertrag (MediaSource, BrowsableSource, SyncingSource, SourceId, PageRefs …).
@@ -14,5 +13,3 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(kotlin("test"))
 }
-tasks.test { useJUnitPlatform() }
-kotlin { jvmToolchain(21) }

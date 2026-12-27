@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
-    `java-library`
+    alias(libs.plugins.inkleaf.jvm.library)
 }
 
 // Plugin-Vertrag (SourcePlugin, ConfigSchema, PluginMetadata, PluginAbi, ColorPresetSpec).
@@ -12,5 +11,3 @@ dependencies {
     api(project(":sources:api"))
     testImplementation(kotlin("test"))
 }
-tasks.test { useJUnitPlatform() }
-kotlin { jvmToolchain(21) }

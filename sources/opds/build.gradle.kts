@@ -1,9 +1,9 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.inkleaf.jvm.library)
 }
 dependencies {
-    implementation(project(":domain"))
-    implementation(project(":sources:api"))
+    api(project(":domain"))
+    api(project(":sources:api"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.okhttp)
 
@@ -12,5 +12,3 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
 }
-tasks.test { useJUnitPlatform() }
-kotlin { jvmToolchain(21) }
