@@ -14,7 +14,7 @@ version = "0.1.0"
 
 dependencies {
     // Bringt :source-api und :domain transitiv mit
-    implementation(project(":plugin-api"))
+    implementation(project(":plugins:api"))
 }
 
 tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
@@ -24,8 +24,8 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
     // Shadow-dependencies-Block schränkt ein, welche aufgelösten Artefakte gemergt werden.
     dependencies {
         include(project(":domain"))
-        include(project(":source-api"))
-        include(project(":plugin-api"))
+        include(project(":sources:api"))
+        include(project(":plugins:api"))
     }
 }
 

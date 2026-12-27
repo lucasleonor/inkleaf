@@ -96,16 +96,16 @@ android {
 dependencies {
     implementation(project(":data"))
     implementation(project(":domain"))
-    implementation(project(":ui-api"))
-    implementation(project(":source-api"))
-    implementation(project(":plugin-api"))
-    implementation(project(":plugin-host"))
-    implementation(project(":eink-onyx"))
-    implementation(project(":source-komga"))
-    implementation(project(":source-opds"))
-    implementation(project(":source-local"))
-    implementation(project(":render-core"))
-    implementation(project(":render-crengine"))
+    implementation(project(":ui:api"))
+    implementation(project(":sources:api"))
+    implementation(project(":plugins:api"))
+    implementation(project(":plugins:host"))
+    implementation(project(":eink:onyx"))
+    implementation(project(":sources:komga"))
+    implementation(project(":sources:opds"))
+    implementation(project(":sources:local"))
+    implementation(project(":render:mupdf"))
+    implementation(project(":render:crengine"))
     // Comic panel detection: comic-cutter (geometric + ML) as a published library (JitPack) + ONNX
     // runtime for the ML path. The -jvm artifact is linked directly (the KMP root publishes only
     // jvm/js variants, no android); it is pure Kotlin/JVM so Android consumes it. onnx-jvm pulls the

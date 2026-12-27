@@ -17,7 +17,7 @@ android {
 }
 dependencies {
     implementation(project(":domain"))
-    implementation(project(":plugin-api"))
+    implementation(project(":plugins:api"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.room.runtime)
