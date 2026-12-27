@@ -65,7 +65,7 @@ extern "C" {
  * — instead of only the generic @algorithm fallback.
  */
 JNIEXPORT jboolean JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeInit(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeInit(
         JNIEnv* env, jobject /*thiz*/, jobjectArray jFontPaths, jstring jHyphDir) {
     CRLog::setLogLevel(CRLog::LL_ERROR);
 
@@ -105,7 +105,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeInit(
  * time after InitFontManager (which nativeInit ran).
  */
 JNIEXPORT jboolean JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeAddFont(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeAddFont(
         JNIEnv* env, jobject /*thiz*/, jstring jPath) {
     // Font manager must be booted (InitFontManager ran in nativeInit).
     if (fontMan == nullptr)
@@ -124,7 +124,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeAddFont(
  * assert that all bundled families (e.g. "Literata", "Bitter") are registered.
  */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeFontFaces(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeFontFaces(
         JNIEnv* env, jobject /*thiz*/) {
     lString32Collection faces;
     if (fontMan != nullptr)
@@ -144,7 +144,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeFontFaces(
  * dictionaries are reachable at runtime.
  */
 JNIEXPORT jboolean JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeActivateDictionary(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeActivateDictionary(
         JNIEnv* env, jobject /*thiz*/, jstring jId) {
     const char* id = env->GetStringUTFChars(jId, nullptr);
     bool ok = HyphMan::activateDictionary(Utf8ToUnicode(lString8(id)));
@@ -157,7 +157,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeActivateDictionary(
  * heap-allocated LVDocView, or 0 on failure.
  */
 JNIEXPORT jlong JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeOpen(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeOpen(
         JNIEnv* env, jobject /*thiz*/, jbyteArray jBytes, jstring jFormatHint) {
     jsize len = env->GetArrayLength(jBytes);
     jbyte* raw = env->GetByteArrayElements(jBytes, nullptr);
@@ -192,7 +192,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeOpen(
  * this the page count reflects the new layout.
  */
 JNIEXPORT void JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeApplyLayout(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeApplyLayout(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jint width, jint height,
         jint fontSizePx, jobjectArray jKeys, jobjectArray jVals, jstring jUserCss) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
@@ -244,7 +244,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeApplyLayout(
 
 /* Page count of the currently laid-out document. */
 JNIEXPORT jint JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativePageCount(
+Java_com_inkleaf_render_crengine_CrengineNative_nativePageCount(
         JNIEnv* /*env*/, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -258,7 +258,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativePageCount(
  * ARGB_8888 Bitmap of exactly width x height (the layout viewport).
  */
 JNIEXPORT void JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeRenderPage(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeRenderPage(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jint pageIndex, jint width,
         jint height, jobject dst) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
@@ -282,7 +282,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeRenderPage(
  * Empty string if there is no TOC.
  */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeChapters(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeChapters(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -315,7 +315,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeChapters(
 
 /* EPUB-Metadaten für den eigenen Page-Header: Werktitel ("" falls unbekannt). */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeTitle(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeTitle(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -325,7 +325,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeTitle(
 
 /* EPUB-Metadaten für den eigenen Page-Header: Autor(en) ("" falls unbekannt). */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeAuthors(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeAuthors(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -335,7 +335,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeAuthors(
 
 /* EPUB document language from dc:language / xml:lang ("" if unknown). */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeLanguage(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeLanguage(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -345,7 +345,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeLanguage(
 
 /* Stable xpointer of the top of the current page ("" if unavailable). */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeCurrentAnchor(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeCurrentAnchor(
         JNIEnv* env, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -363,7 +363,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeCurrentAnchor(
  * seeked back to a saved anchor, so the reading position is preserved.
  */
 JNIEXPORT jint JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeCurrentPage(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeCurrentPage(
         JNIEnv* /*env*/, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -374,7 +374,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeCurrentPage(
 
 /* Navigate to the position named by [jXPointer] (no-op if it doesn't resolve). */
 JNIEXPORT void JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeSeekToAnchor(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeSeekToAnchor(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jstring jXPointer) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -390,7 +390,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeSeekToAnchor(
 
 /* Navigate to relative position [fraction] (0..1) via the permille percent API. */
 JNIEXPORT void JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeSeekToProgress(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeSeekToProgress(
         JNIEnv* /*env*/, jobject /*thiz*/, jlong handle, jfloat fraction) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -410,7 +410,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeSeekToProgress(
  * Full-text search. Serialized as: xpointer<US>snippet<RS>... ("" if no hits).
  */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeSearch(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeSearch(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jstring jQuery, jint maxCount) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -457,7 +457,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeSearch(
  * file's LOG_TAG so an on-device run can pinpoint which step missed:  adb logcat -s cr3bridge
  */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeXPointerAtPoint(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeXPointerAtPoint(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jint page, jint x, jint y) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -522,7 +522,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeXPointerAtPoint(
  * first (same coordinate-base reason as nativeXPointerAtPoint).
  */
 JNIEXPORT jstring JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeRectsForXPointers(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeRectsForXPointers(
         JNIEnv* env, jobject /*thiz*/, jlong handle, jint page, jobjectArray xpointers) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     if (view == nullptr)
@@ -580,7 +580,7 @@ Java_com_komgareader_render_crengine_CrengineNative_nativeRectsForXPointers(
 }
 
 JNIEXPORT void JNICALL
-Java_com_komgareader_render_crengine_CrengineNative_nativeClose(
+Java_com_inkleaf_render_crengine_CrengineNative_nativeClose(
         JNIEnv* /*env*/, jobject /*thiz*/, jlong handle) {
     auto* view = reinterpret_cast<LVDocView*>(handle);
     delete view;
