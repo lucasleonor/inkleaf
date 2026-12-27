@@ -9,14 +9,14 @@ version = "1.0"
 // These are resolved via the included build's dependencyResolutionManagement.
 
 dependencies {
-    implementation(libs.android.gradlePlugin)
-    implementation(libs.android.library.gradlePlugin)
-    implementation(libs.android.application.gradlePlugin)
-    implementation(libs.kotlin.gradlePlugin)
-    implementation(libs.kotlin.compose.gradlePlugin)
-    implementation(libs.ksp.gradlePlugin)
-    implementation(libs.hilt.gradlePlugin)
-    implementation(libs.shadow.gradlePlugin)
+    implementation(libs.androidGradlePlugin)
+    implementation(libs.androidLibraryGradlePlugin)
+    implementation(libs.androidApplicationGradlePlugin)
+    implementation(libs.kotlinGradlePlugin)
+    implementation(libs.kotlinComposeGradlePlugin)
+    implementation(libs.kspGradlePlugin)
+    implementation(libs.hiltGradlePlugin)
+    implementation(libs.shadowGradlePlugin)
 }
 
 repositories {
