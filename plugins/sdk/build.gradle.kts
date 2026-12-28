@@ -1,8 +1,7 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
-    id("com.gradleup.shadow") version "8.3.11"
+    alias(libs.plugins.inkleaf.jvm.library)
+    alias(libs.plugins.shadow)
     `maven-publish`
-    `java-library`
 }
 
 // Geshadetes Single-Jar-SDK für externe Plugin-Autoren.

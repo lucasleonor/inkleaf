@@ -1,26 +1,19 @@
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.inkleaf.android.library)
 }
 
 android {
     namespace = "com.inkleaf.plugin.host"
-    compileSdk = 34
+    buildFeatures { buildConfig = false }
     defaultConfig {
-        minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
     api(project(":plugins:api"))
-    implementation(project(":sources:api"))
-    implementation(project(":domain"))
+    api(project(":sources:api"))
+    api(project(":domain"))
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.org.json)

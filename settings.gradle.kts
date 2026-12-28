@@ -2,6 +2,7 @@ pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         // MuPDF (Render-Engine). Single-purpose Repo → auf die MuPDF-Gruppe content-gefiltert
         // (verhindert Dependency-Confusion: dieser Repo kann nichts anderes ausliefern).
@@ -29,7 +30,7 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "komga-reader"
+rootProject.name = "inkleaf"
 include(":domain")
 include(":data")
 include(":app")
@@ -50,3 +51,4 @@ include(":ui:catalog")
 include(":plugins:api")
 include(":plugins:sdk")
 include(":plugins:host")
+includeBuild("build-logic")

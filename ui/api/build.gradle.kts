@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.inkleaf.android.library)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -12,14 +11,8 @@ plugins {
 // Noch NICHT eingefroren (kein ABI-Gate) — das kommt mit dem Pack-Lader (L1/L2).
 android {
     namespace = "com.inkleaf.ui"
-    compileSdk = 34
-    defaultConfig { minSdk = 28 }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    composeOptions { kotlinCompilerExtensionVersion = libs.versions.kotlin.get() }
 }
 
 dependencies {
@@ -32,6 +25,3 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test"))
 }
-
-// JUnit5 für die reinen Vertrags-Tests (SlotFallback/ShellSelection/IconPack).
-tasks.withType<Test> { useJUnitPlatform() }

@@ -1,8 +1,7 @@
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.inkleaf.android.app)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -24,22 +23,11 @@ val komgaTestBaseUrl: String =
         ?: System.getenv("KOMGA_TEST_BASE_URL")?.takeIf { it.isNotBlank() }
         ?: "http://10.0.2.2:25600/api/v1/"
 
-// Release signing. Credentials live in the gitignored `keystore.properties` (never committed); the
-// keystore itself is also gitignored. If the file is absent (CI / fresh clones), the release build is
-// left unsigned rather than failing — only local release builds with the keystore are installable.
-val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
-}
-
 android {
     namespace = "com.inkleaf.app"
-    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.inkleaf.app"
-        minSdk = 28
-        targetSdk = 34
         // Version can be overridden from the command line. The release CI passes only
         // `-PversionName=<tag without v>` and lets the derivation below compute versionCode, so a
         // tag build never drifts from the hardcoded default. Fallbacks are used for local/dev builds.
@@ -58,39 +46,13 @@ android {
         buildConfigField("String", "KOMGA_TEST_API_KEY", "\"$komgaTestApiKey\"")
         buildConfigField("String", "KOMGA_TEST_BASE_URL", "\"$komgaTestBaseUrl\"")
     }
-    signingConfigs {
-        if (keystorePropsFile.exists()) {
-            create("release") {
-                storeFile = file(keystoreProps.getProperty("storeFile"))
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
-            }
-        }
-    }
+
     buildTypes {
-        release {
-            isMinifyEnabled = false
-            if (keystorePropsFile.exists()) signingConfig = signingConfigs.getByName("release")
-        }
         debug {
-            // Distinct applicationId so a debug/test build installs ALONGSIDE the release build on a
-            // real device instead of replacing it (release is release-signed, debug debug-signed —
-            // reinstalling over it would force an uninstall and wipe the user's data). Never overwrite
-            // the on-device release build when testing.
             applicationIdSuffix = ".debug"
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true; buildConfig = true }
-    // Prebuilt JNI-Libs (MuPDF/crengine + libz/androidx-graphics-path) lassen sich nicht strippen;
-    // AGP packt sie ohnehin „as they are" und warnt dabei. Strip-Versuch hier bewusst überspringen
-    // → keine „Unable to strip"-Warnung, identisches Ergebnis (die .so bleiben unverändert).
-    packaging { jniLibs { keepDebugSymbols += setOf("**/libmupdf_java.so", "**/libcr3bridge.so", "**/libz.so", "**/libandroidx.graphics.path.so") } }
+    buildFeatures { buildConfig = true }
 }
 
 dependencies {
@@ -107,16 +69,12 @@ dependencies {
     implementation(project(":sources:local"))
     implementation(project(":render:mupdf"))
     implementation(project(":render:crengine"))
-    // Comic panel detection: comic-cutter (geometric + ML) as a published library (JitPack) + ONNX
-    // runtime for the ML path. The -jvm artifact is linked directly (the KMP root publishes only
-    // jvm/js variants, no android); it is pure Kotlin/JVM so Android consumes it. onnx-jvm pulls the
-    // desktop onnxruntime transitively — excluded and replaced by onnxruntime-android (the ML path
-    // degrades gracefully to the geometric detector on ABIs/devices without the native runtime).
-    implementation("com.github.Gabriel-Graf.ComicCutter:comic-cutter-jvm:0.4.0")
-    implementation("com.github.Gabriel-Graf.ComicCutter:comic-cutter-onnx-jvm:0.4.0") {
+    // Comic panel detection libraries
+    implementation(libs.comic.cutter.jvm)
+    implementation(libs.comic.cutter.onnx.jvm) {
         exclude(group = "com.microsoft.onnxruntime", module = "onnxruntime")
     }
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation(libs.onnxruntime.android)
     implementation(libs.coil.compose)
     implementation(libs.markdown.renderer.android)
     implementation(libs.markdown.renderer.m3)
@@ -160,5 +118,3 @@ dependencies {
     kspAndroidTest(libs.hilt.compiler)
     debugImplementation(libs.compose.ui.test.manifest)
 }
-
-tasks.withType<Test> { useJUnitPlatform() }
