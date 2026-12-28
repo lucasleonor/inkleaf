@@ -46,12 +46,21 @@ fun ReaderRoute(
     onSettings: () -> Unit,
     onAdvanceToBook: (bookId: String, pageCount: Int, format: String) -> Unit = { _, _, _ -> },
     viewModel: ReaderViewModel = hiltViewModel(),
+    mangaVm: MangaReaderViewModel = hiltViewModel(),
+    webtoonVm: WebtoonReaderViewModel = hiltViewModel(),
 ) {
     val content by viewModel.content.collectAsState()
     val mode by viewModel.viewerMode.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
+
+    // Host-Brücke der typ-spezifischen VMs: Navigation/Settle (Pager-Zustand, Progress)
+    // bleiben Host-Aufgaben und werden über den [Viewer]-Vertrag an den Host delegiert.
+    LaunchedEffect(viewModel) {
+        mangaVm.host = viewModel
+        webtoonVm.host = viewModel
+    }
 
     // Buch-Wechsel an den Kanten (#18): next-at-end → nächstes Buch (Auto-Advance),
     // prev-at-start → vorheriges Buch — beides über dieselbe Reader-Route.
@@ -130,6 +139,7 @@ fun ReaderRoute(
                     onSettings = onSettings,
                     onToggleMode = viewModel::toggleViewerMode,
                     viewModel = viewModel,
+                    mangaVm = mangaVm,
                 )
                 ViewerMode.WEBTOON -> WebtoonReaderScreen(
                     pages = c.pages,
@@ -138,13 +148,12 @@ fun ReaderRoute(
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
                     displayMode = displayMode,
-                    frameSteps = viewModel.frameStep,
-                    chrome = viewModel,
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onPageVisible = viewModel::onPageSettled,
+                    onPageVisible = webtoonVm::onPageSettled,
                     onToggleMode = viewModel::toggleViewerMode,
+                    webtoonVm = webtoonVm,
                 )
                 ViewerMode.COMIC -> ComicReaderScreen(
                     pages = c.pages,
@@ -172,6 +181,7 @@ fun ReaderRoute(
                     onSettings = onSettings,
                     onToggleMode = viewModel::toggleViewerMode,
                     viewModel = viewModel,
+                    mangaVm = mangaVm,
                 )
                 ViewerMode.WEBTOON -> WebtoonReaderScreen(
                     pages = c.pages,
@@ -180,13 +190,12 @@ fun ReaderRoute(
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
                     displayMode = displayMode,
-                    frameSteps = viewModel.frameStep,
-                    chrome = viewModel,
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onPageVisible = viewModel::onPageSettled,
+                    onPageVisible = webtoonVm::onPageSettled,
                     onToggleMode = viewModel::toggleViewerMode,
+                    webtoonVm = webtoonVm,
                 )
                 ViewerMode.COMIC -> ComicReaderScreen(
                     pages = c.pages,

@@ -27,3 +27,17 @@ interface Viewer {
     /** Der Viewer hat eine Seite final eingenommen (Pager-/Scroll-Settle). */
     fun onPageSettled(page: Int)
 }
+
+/**
+ * **Host-Brücke**: die Host-Aufgaben, die die typ-spezifischen Reader-ViewModels (paged/webtoon)
+ * ansprechen — Pager-Navigation und Seiten-Settle (Progress-Push). Der [ReaderViewModel] erfüllt
+ * diesen Vertrag; die typ-spezifischen VMs delegieren daran, bis die Navigation vollständig in die
+ * VMs wandert (T8).
+ */
+interface ReaderHost {
+    /** Tap-Zone links/rechts: gezielt eine Seite ansteuern. */
+    fun navigateTo(page: Int)
+
+    /** Der Viewer hat eine Seite final eingenommen (Pager-/Scroll-Settle). */
+    fun onPageSettled(page: Int)
+}

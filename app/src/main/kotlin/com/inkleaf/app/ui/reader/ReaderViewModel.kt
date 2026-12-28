@@ -47,11 +47,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-data class ReaderUiState(
-    // Reader startet im Vollbild; das Overlay erscheint erst auf Tipp.
-    val chromeVisible: Boolean = false,
-)
-
+/**
+ * **Reader-Host**: lädt das Buch, verwaltet Buch-Wechsel an den Kanten (Auto-Advance), die
+ * Hardware-Tasten (Paged-Modus), den Fortschritt (Progress-Push) und die geteilten
+ * Pager-Zustand (`requestedPage`/`currentPage`). Typ-spezifischer Zustand liegt in den
+ * eigenen ViewModels: [MangaReaderViewModel] (Spread), [WebtoonReaderViewModel] (Frame-Sprünge),
+ * [ComicReaderViewModel], [NovelReaderViewModel].
+ */
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -65,7 +67,7 @@ class ReaderViewModel @Inject constructor(
     private val autoTypeRepository: SeriesAutoTypeRepository,
     private val screenSaverScheduler: ScreenSaverScheduler,
     @ApplicationScope private val appScope: CoroutineScope,
-) : ViewModel(), Viewer {
+) : ViewModel(), ReaderHost {
 
     private val resolveShelfContentType = ResolveShelfContentType()
 
@@ -95,14 +97,6 @@ class ReaderViewModel @Inject constructor(
 
     private val _content = MutableStateFlow<ReaderContent>(ReaderContent.Loading)
     val content: StateFlow<ReaderContent> = _content.asStateFlow()
-
-    private val _uiState = MutableStateFlow(ReaderUiState())
-    val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
-
-    /** Overlay-Sichtbarkeit als eigener Flow für das geteilte [ReaderScaffold]. */
-    override val chromeVisible: StateFlow<Boolean> = _uiState
-        .map { it.chromeVisible }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value.chromeVisible)
 
     /** Von Buttons angeforderte Seite; Pager beobachtet dies und scrollt. */
     private val _requestedPage = MutableStateFlow(-1)
@@ -147,31 +141,6 @@ class ReaderViewModel @Inject constructor(
 
     val viewerMode = MutableStateFlow(initialViewerMode)
 
-    /** Spread mode in the PAGED reader: "OFF" | "AUTO" | "ON". */
-    val pagedSpreadMode: StateFlow<String> = settings.pagedSpreadMode
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
-
-    /** true = cover (page 0) stands alone, pairing starts at page 1. */
-    val pagedSpreadOffset: StateFlow<Boolean> = settings.pagedSpreadOffset
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
-
-    /** Session override for the paged spread mode: "OFF" | "AUTO" | "ON" (null = global mode applies). */
-    private val _spreadModeOverride = MutableStateFlow<String?>(null)
-    val spreadModeOverride: StateFlow<String?> = _spreadModeOverride.asStateFlow()
-
-    /**
-     * Cycles the session spread mode OFF → AUTO → ON → OFF.
-     * [currentEffective] is passed by the screen, which knows the orientation: in AUTO
-     * mode spreads are only active in landscape, so deriving the current mode here from
-     * `pagedSpreadMode` alone would misplace the first tap in portrait (AUTO must
-     * advance to ON, not toggle a boolean).
-     */
-    fun cycleSpreadMode(currentEffective: String) {
-        val order = listOf("OFF", "AUTO", "ON")
-        val current = _spreadModeOverride.value ?: currentEffective
-        _spreadModeOverride.value = order[(order.indexOf(current).coerceAtLeast(0) + 1) % order.size]
-    }
-
     /** RTL for this title: drives reverseLayout, tap zones and spread order in the paged reader. */
     private val _isRtl = MutableStateFlow(false)
     val isRtl: StateFlow<Boolean> = _isRtl.asStateFlow()
@@ -212,21 +181,13 @@ class ReaderViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, DisplayMode.EINK)
 
     /**
-     * Frame-Sprünge im Webtoon-Modus (Hardware-/Lautstärke-Tasten): +1 = vorwärts,
-     * -1 = rückwärts. Der WebtoonReaderScreen scrollt darauf um ~1 Bildschirmhöhe.
-     */
-    private val _frameStep = MutableSharedFlow<Int>(extraBufferCapacity = 8)
-    val frameStep: SharedFlow<Int> = _frameStep.asSharedFlow()
-
-    /**
      * Schaltet den **Anzeige**-Modus paged⟷webtoon (bzw. comic⟷webtoon) auf demselben bereits
      * geladenen [ReaderContent] um — kein Neuladen, nur ein anderes Layout über dieselbe
      * `pages`-Liste. Dieser Toggle bleibt **bewusst** in diesem VM (kein Zwei-VM-Split): beide
-     * Layouts teilen `_currentPage` (Scroll-/Seitenposition über den Wechsel hinweg) und [frameStep].
-     * Ein separates `WebtoonReaderViewModel` müsste diesen geteilten Zustand entweder duplizieren,
-     * die Position beim Toggle verlieren oder den Inhalt neu laden (Lade-Sturm + Verhaltensänderung).
-     * Die genuin webtoon-spezifische *Lade-Logik* ist stattdessen in den puren [buildWebtoonStrip]
-     * ausgelagert und einzeln getestet.
+     * Layouts teilen `_currentPage` (Scroll-/Seitenposition über den Wechsel hinweg).
+     * Die genuin typ-spezifischen Zustände liegen in den eigenen ViewModels
+     * ([MangaReaderViewModel], [WebtoonReaderViewModel]); die webtoon-spezifische
+     * *Lade-Logik* ist in den puren [buildWebtoonStrip] ausgelagert und einzeln getestet.
      */
     fun toggleViewerMode() {
         viewerMode.value = if (viewerMode.value == ViewerMode.WEBTOON) pagedFamilyMode else ViewerMode.WEBTOON
@@ -369,16 +330,9 @@ class ReaderViewModel @Inject constructor(
         bus.events.collect { event ->
             // Im Comic-Modus übernimmt der ComicReaderViewModel die Tasten.
             if (viewerMode.value == ViewerMode.COMIC) return@collect
-            // Im Webtoon-Modus bedeutet eine Taste einen Frame-Sprung (Pixel-Scroll),
-            // nicht einen Seitenindex.
-            if (viewerMode.value == ViewerMode.WEBTOON) {
-                val dir = when (event.button) {
-                    HardwareButton.PAGE_NEXT -> 1
-                    HardwareButton.PAGE_PREV -> -1
-                }
-                _frameStep.tryEmit(dir)
-                return@collect
-            }
+            // Im Webtoon-Modus übernimmt der WebtoonReaderViewModel die Tasten (Frame-Sprünge,
+            // nicht Seitenindizes) — hier nicht zusätzlich Seiten blättern.
+            if (viewerMode.value == ViewerMode.WEBTOON) return@collect
             val current = _currentPage.value
             val pageCount = when (val c = _content.value) {
                 is ReaderContent.Pages -> c.pages.size
@@ -503,10 +457,6 @@ class ReaderViewModel @Inject constructor(
             _currentPage.value = page
             _requestedPage.value = page
         }
-    }
-
-    override fun toggleChrome() {
-        _uiState.value = _uiState.value.copy(chromeVisible = !_uiState.value.chromeVisible)
     }
 
     override fun onCleared() {

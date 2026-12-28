@@ -769,23 +769,6 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `spread cycle derives from the effective mode - AUTO+portrait first tap turns spreads ON`() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        try {
-            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
-            vm.content.first { it !is ReaderContent.Loading }
-
-            // Default AUTO in portrait: spreads are currently OFF (only the screen knows the
-            // orientation) → the first tap must advance AUTO → ON, not stay dead.
-            assertEquals(null, vm.spreadModeOverride.value)
-            vm.cycleSpreadMode(currentEffective = "AUTO")
-            assertEquals("ON", vm.spreadModeOverride.value)
-        } finally {
-            Dispatchers.resetMain()
-        }
-    }
-
-    @Test
     fun `jump to current page does not record previous`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
@@ -911,22 +894,4 @@ class ReaderViewModelTest {
         }
     }
 
-    @Test
-    fun `spread button cycles ON → OFF → AUTO → ON`() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        try {
-            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
-            vm.content.first { it !is ReaderContent.Loading }
-
-            assertEquals(null, vm.spreadModeOverride.value)
-            vm.cycleSpreadMode(currentEffective = "ON")
-            assertEquals("OFF", vm.spreadModeOverride.value)
-            vm.cycleSpreadMode(currentEffective = "ON") // override wins over the passed effective mode
-            assertEquals("AUTO", vm.spreadModeOverride.value)
-            vm.cycleSpreadMode(currentEffective = "ON")
-            assertEquals("ON", vm.spreadModeOverride.value)
-        } finally {
-            Dispatchers.resetMain()
-        }
-    }
 }

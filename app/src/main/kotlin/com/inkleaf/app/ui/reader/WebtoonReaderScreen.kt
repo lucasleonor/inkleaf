@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import coil.compose.AsyncImagePainter
@@ -31,7 +33,6 @@ import coil.request.ImageRequest
 import com.inkleaf.domain.model.DisplayMode
 import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.ui.slots.ReaderTapZones
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /** Anteil eines Bildschirms, der beim Frame-Sprung als Überlappung erhalten bleibt (≈30%). */
@@ -50,6 +51,9 @@ private const val FRAME_OVERLAP = 0.30f
  * Overlay/Footer laufen über [ReaderScaffold]; die Tap-Zonen sind deklarativ über `tapZones`
  * mit bespoke Aktionen belegt (E-Ink-gegatete Frame-Sprünge statt Seiten-Navigation) — die
  * Host-Drittel-Geometrie bleibt, nur die Zonen-Aktionen sind hier andere.
+ *
+ * Typ-spezifischer Zustand (Frame-Sprünge, Chrome) kommt aus dem [WebtoonReaderViewModel];
+ * Fortschritt (onPageVisible) bleibt Host-Aufgabe.
  */
 @Composable
 fun WebtoonReaderScreen(
@@ -59,15 +63,19 @@ fun WebtoonReaderScreen(
     bookRemoteId: String,
     sourceId: Long,
     displayMode: DisplayMode,
-    frameSteps: Flow<Int>,
-    chrome: Viewer,
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
     onPageVisible: (Int) -> Unit,
     onToggleMode: () -> Unit,
+    webtoonVm: WebtoonReaderViewModel = hiltViewModel(),
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPage)
+    // Nur während dieser Screen komponiert ist, sind Hardware-Tasten Frame-Sprünge.
+    DisposableEffect(Unit) {
+        webtoonVm.startListening()
+        onDispose { webtoonVm.stopListening() }
+    }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageCount = pages.size
@@ -90,8 +98,8 @@ fun WebtoonReaderScreen(
     }
 
     // Hardware-/Lautstärke-Tasten → Frame-Sprung
-    LaunchedEffect(frameSteps, eink) {
-        frameSteps.collect { jumpFrame(it) }
+    LaunchedEffect(webtoonVm.frameStep, eink) {
+        webtoonVm.frameStep.collect { jumpFrame(it) }
     }
 
     // Track progress (chapter-accurate in ViewModel).
@@ -101,7 +109,7 @@ fun WebtoonReaderScreen(
 
     ReaderScaffold(
         modifier = Modifier.testTag("reader_webtoon"),
-        chrome = chrome,
+        chrome = webtoonVm,
         title = "${listState.firstVisibleItemIndex + 1} / $pageCount",
         onBack = onBack,
         onHome = onHome,
@@ -115,14 +123,14 @@ fun WebtoonReaderScreen(
         tapZones = if (eink) {
             ReaderTapZones.HorizontalThirds(
                 left = { scope.launch { jumpFrame(-1) } },
-                center = { chrome.toggleChrome() },
+                center = { webtoonVm.toggleChrome() },
                 right = { scope.launch { jumpFrame(1) } },
             )
         } else {
             ReaderTapZones.HorizontalThirds(
-                left = { chrome.toggleChrome() },
-                center = { chrome.toggleChrome() },
-                right = { chrome.toggleChrome() },
+                left = { webtoonVm.toggleChrome() },
+                center = { webtoonVm.toggleChrome() },
+                right = { webtoonVm.toggleChrome() },
             )
         },
         showTapZoneHints = false,

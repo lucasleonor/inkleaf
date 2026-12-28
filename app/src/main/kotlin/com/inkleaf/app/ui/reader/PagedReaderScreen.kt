@@ -73,11 +73,12 @@ fun PagedReaderScreen(
     onSettings: () -> Unit,
     onToggleMode: () -> Unit = {},
     viewModel: ReaderViewModel = hiltViewModel(),
+    mangaVm: MangaReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
-    val spreadMode by viewModel.pagedSpreadMode.collectAsState()
-    val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
-    val spreadModeOverride by viewModel.spreadModeOverride.collectAsState()
+    val spreadMode by mangaVm.pagedSpreadMode.collectAsState()
+    val spreadOffset by mangaVm.pagedSpreadOffset.collectAsState()
+    val spreadModeOverride by mangaVm.spreadModeOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
     val s = LocalStrings.current
@@ -144,7 +145,7 @@ fun PagedReaderScreen(
             val page = slots[slot].firstPage
             currentPage = page
             viewModel.updateEdgeState(atStart = slot == 0, atEnd = slot == slots.lastIndex)
-            viewModel.onPageSettled(page)
+            mangaVm.onPageSettled(page)
         }
 
         // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
@@ -204,20 +205,20 @@ fun PagedReaderScreen(
             if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
             else {
                 val s = pagerState.currentPage - 1
-                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+                mangaVm.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
             }
         }
         val nextSlot = {
             if (pagerState.currentPage >= slots.lastIndex) viewModel.requestNextAtEnd()
             else {
                 val s = pagerState.currentPage + 1
-                viewModel.navigateTo(slots[s].firstPage)
+                mangaVm.navigateTo(slots[s].firstPage)
             }
         }
 
         ReaderScaffold(
             modifier = Modifier.testTag("reader_paged"),
-            chrome = viewModel,
+            chrome = mangaVm,
             title = title,
             onBack = onBack,
             onHome = onHome,
@@ -230,13 +231,13 @@ fun PagedReaderScreen(
                     "AUTO" -> AppIcons.SpreadAuto
                     else -> AppIcons.SpreadSingle
                 }
-                ReaderModeAction({ viewModel.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
+                ReaderModeAction({ mangaVm.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
                 ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is
             // physically on the LEFT — swap the tap zones so taps follow the pager. The hint
             // arrows are drawn LTR-only, so they are suppressed in RTL instead of mirrored.
-            tapZones = pagedTapZones(isRtl, prev = prevSlot, center = viewModel::toggleChrome, next = nextSlot),
+            tapZones = pagedTapZones(isRtl, prev = prevSlot, center = mangaVm::toggleChrome, next = nextSlot),
             showTapZoneHints = !isRtl,
             footer = {
             val s = LocalStrings.current
