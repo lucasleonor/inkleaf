@@ -73,11 +73,12 @@ fun PagedReaderScreen(
     onSettings: () -> Unit,
     onToggleMode: () -> Unit = {},
     viewModel: ReaderViewModel = hiltViewModel(),
+    mangaVm: MangaReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
-    val spreadMode by viewModel.pagedSpreadMode.collectAsState()
-    val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
-    val spreadModeOverride by viewModel.spreadModeOverride.collectAsState()
+    val spreadMode by mangaVm.pagedSpreadMode.collectAsState()
+    val spreadOffset by mangaVm.pagedSpreadOffset.collectAsState()
+    val spreadModeOverride by mangaVm.spreadModeOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
     val s = LocalStrings.current
@@ -133,7 +134,7 @@ fun PagedReaderScreen(
                     requestedPage > slots[current].firstPage -> (current + 1).coerceAtMost(slots.lastIndex)
                     else -> current
                 }
-                // E-Ink: ohne Animation direkt zur Seite (scrollToPage statt animateScrollToPage).
+                // E-Ink: jump straight to the page without animation (scrollToPage instead of animateScrollToPage).
                 if (target != current) pagerState.goToPage(target, eink)
             }
         }
@@ -144,7 +145,7 @@ fun PagedReaderScreen(
             val page = slots[slot].firstPage
             currentPage = page
             viewModel.updateEdgeState(atStart = slot == 0, atEnd = slot == slots.lastIndex)
-            viewModel.onPageSettled(page)
+            mangaVm.onPageSettled(page)
         }
 
         // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
@@ -156,9 +157,9 @@ fun PagedReaderScreen(
             if (target != pagerState.currentPage) pagerState.scrollToPage(target)
         }
 
-        // Swipe-Versuch an der Kante (#18): endet eine Scroll-Session ohne Seitenwechsel, während
-        // der Pager am letzten/ersten Slot steht, war das ein Vorwärts-/Rückwärts-Versuch —
-        // Tap-Zonen und Tasten laufen über prevSlot/nextSlot bzw. updateEdgeState.
+        // Swipe attempt at the edge (#18): if a scroll session ends without a page change while
+        // the pager sits on the last/first slot, that was a forward/backward attempt —
+        // tap zones and buttons go through prevSlot/nextSlot or updateEdgeState.
         LaunchedEffect(pagerState, slots) {
             var scrolled = false
             var pageAtScrollStart = pagerState.currentPage
@@ -198,26 +199,26 @@ fun PagedReaderScreen(
         val currentSlot = slots[pagerState.currentPage.coerceIn(0, slots.lastIndex)]
         val title = "${currentSlot.firstPage + 1} / $pageCount"
 
-        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. An der
-        // Kante (erster/letzter Slot) ist der Tap ein Buch-Wechsel bzw. eine Warnung (#18).
+        // Slot-aware prev/next: navigate to the first page of the neighbouring slot. At the
+        // edge (first/last slot) the tap is a book change or a warning (#18).
         val prevSlot = {
             if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
             else {
                 val s = pagerState.currentPage - 1
-                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+                mangaVm.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
             }
         }
         val nextSlot = {
             if (pagerState.currentPage >= slots.lastIndex) viewModel.requestNextAtEnd()
             else {
                 val s = pagerState.currentPage + 1
-                viewModel.navigateTo(slots[s].firstPage)
+                mangaVm.navigateTo(slots[s].firstPage)
             }
         }
 
         ReaderScaffold(
             modifier = Modifier.testTag("reader_paged"),
-            chrome = viewModel,
+            chrome = mangaVm,
             title = title,
             onBack = onBack,
             onHome = onHome,
@@ -230,13 +231,13 @@ fun PagedReaderScreen(
                     "AUTO" -> AppIcons.SpreadAuto
                     else -> AppIcons.SpreadSingle
                 }
-                ReaderModeAction({ viewModel.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
-                ReaderModeAction(onToggleMode, "Zu Webtoon-Modus wechseln")
+                ReaderModeAction({ mangaVm.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
+                ReaderModeAction(onToggleMode, "Switch to webtoon mode")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is
             // physically on the LEFT — swap the tap zones so taps follow the pager. The hint
             // arrows are drawn LTR-only, so they are suppressed in RTL instead of mirrored.
-            tapZones = pagedTapZones(isRtl, prev = prevSlot, center = viewModel::toggleChrome, next = nextSlot),
+            tapZones = pagedTapZones(isRtl, prev = prevSlot, center = mangaVm::toggleChrome, next = nextSlot),
             showTapZoneHints = !isRtl,
             footer = {
             val s = LocalStrings.current
@@ -248,9 +249,9 @@ fun PagedReaderScreen(
             // recompose/redraw per tick — no ghosting while scrubbing); commit on release/tap.
             val interactionSource = remember { MutableInteractionSource() }
             val dragging by interactionSource.collectIsDraggedAsState()
-            // Slider läuft im Seitenraum, nicht im Slotraum: bei aktivierten Spreads ist ein
-            // Slot zwei Seiten — ein Slot-Index als Seitenzahl landet nach jedem Sprung auf
-            // einer anderen Seite und der Slider driftet auseinander.
+            // The slider works in page space, not slot space: with spreads active one slot is
+            // two pages — a slot index used as the page number lands on a different page after
+            // every jump and the slider drifts out of sync.
             var sliderValue by remember { mutableStateOf(currentPage.toFloat()) }
             var pendingValue by remember { mutableStateOf(currentPage.toFloat()) }
             LaunchedEffect(pagerState.currentPage, slots) {
@@ -308,7 +309,7 @@ fun PagedReaderScreen(
             HorizontalPager(
                 state = pagerState,
                 reverseLayout = isRtl,
-                // E-Ink: Wischen snapped sofort auf die Zielseite (kein animiertes Settle/Ghosting).
+                // E-Ink: swipes snap straight to the target page (no animated settle/ghosting).
                 flingBehavior = pagerFlingBehavior(pagerState, eink),
                 modifier = Modifier.fillMaxSize(),
             ) { slotIndex ->
@@ -409,7 +410,7 @@ private fun PageImage(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         FilteredReaderAsyncImage(
             model = request,
-            contentDescription = "Seite ${pageIndex + 1}",
+            contentDescription = "Page ${pageIndex + 1}",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
             onState = { state ->

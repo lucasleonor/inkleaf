@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import coil.compose.AsyncImagePainter
@@ -31,25 +33,27 @@ import coil.request.ImageRequest
 import com.inkleaf.domain.model.DisplayMode
 import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.ui.slots.ReaderTapZones
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-/** Anteil eines Bildschirms, der beim Frame-Sprung als Überlappung erhalten bleibt (≈30%). */
+/** Fraction of one screen kept as overlap during a frame jump (≈30%). */
 private const val FRAME_OVERLAP = 0.30f
 
 /**
- * Webtoon-Reader: alle Kapitel nahtlos untereinander (FillWidth, volle Breite),
- * immer im Vollbild. Ein Tipp in die Mitte blendet ein durchscheinendes Overlay
- * mit Zurück-Button ein/aus — ohne die Scrollposition zu verändern.
+ * Webtoon reader: all chapters seamlessly stacked (FillWidth, full width),
+ * always fullscreen. A tap in the center toggles a translucent overlay
+ * with a back button on/off — without changing the scroll position.
  *
- * - [DisplayMode.SMARTPHONE]: frei scrollbar mit Smooth-Scroll; Frame-Tasten animiert.
- * - [DisplayMode.EINK]: kein Free-Scroll. „Blättern“ = Frame-Sprung um ~1 Bildschirm
- *   über die Tap-Zonen **links/rechts** sowie Hardware-/Lautstärke-Tasten ([frameSteps]),
- *   ohne Animation und mit einem GC-Full-Refresh pro Frame.
+ * - [DisplayMode.SMARTPHONE]: freely scrollable with smooth scrolling; frame buttons animated.
+ * - [DisplayMode.EINK]: no free scroll. "Paging" = frame jump of ~1 screen
+ *   via the **left/right** tap zones as well as hardware/volume buttons ([frameSteps]),
+ *   without animation and with one GC full refresh per frame.
  *
- * Overlay/Footer laufen über [ReaderScaffold]; die Tap-Zonen sind deklarativ über `tapZones`
- * mit bespoke Aktionen belegt (E-Ink-gegatete Frame-Sprünge statt Seiten-Navigation) — die
- * Host-Drittel-Geometrie bleibt, nur die Zonen-Aktionen sind hier andere.
+ * Overlay/footer run via [ReaderScaffold]; the tap zones are declared via `tapZones`
+ * with bespoke actions (E-Ink-gated frame jumps instead of page navigation) — the
+ * host thirds geometry stays, only the zone actions differ here.
+ *
+ * Type-specific state (frame jumps, chrome) comes from the [WebtoonReaderViewModel];
+ * progress (onPageVisible) remains a host task.
  */
 @Composable
 fun WebtoonReaderScreen(
@@ -59,15 +63,19 @@ fun WebtoonReaderScreen(
     bookRemoteId: String,
     sourceId: Long,
     displayMode: DisplayMode,
-    frameSteps: Flow<Int>,
-    chrome: Viewer,
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
     onPageVisible: (Int) -> Unit,
     onToggleMode: () -> Unit,
+    webtoonVm: WebtoonReaderViewModel = hiltViewModel(),
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPage)
+    // Only while this screen is composed are the hardware buttons frame jumps.
+    DisposableEffect(Unit) {
+        webtoonVm.startListening()
+        onDispose { webtoonVm.stopListening() }
+    }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageCount = pages.size
@@ -75,13 +83,13 @@ fun WebtoonReaderScreen(
 
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, listState.firstVisibleItemIndex)
 
-    // Platzhalter-Höhe für noch nicht geladene Seiten: ≈ ein Bildschirm. Damit
-    // reserviert jedes Item Platz, bevor das Bild da ist — die LazyColumn
-    // komponiert nur die sichtbaren + nächsten Items und löst nicht Hunderte
-    // gleichzeitiger Bild-Requests aus (sonst Lade-Sturm bei langen Strips).
+    // Placeholder height for pages not yet loaded: ≈ one screen. That way each item
+    // reserves space before the image arrives — the LazyColumn composes only the visible
+    // + next items and doesn't fire hundreds of simultaneous image requests (otherwise
+    // a loading storm on long strips).
     val placeholderHeight = LocalConfiguration.current.screenHeightDp.dp
 
-    // Frame-Sprung: ~1 Bildschirmhöhe (mit Überlappung). E-Ink ohne Animation; Smartphone animiert.
+    // Frame jump: ~1 screen height (with overlap). E-Ink without animation; smartphone animated.
     suspend fun jumpFrame(direction: Int) {
         val viewport = listState.layoutInfo.viewportSize.height
         if (viewport <= 0) return
@@ -89,9 +97,9 @@ fun WebtoonReaderScreen(
         if (eink) listState.scrollBy(delta) else listState.animateScrollBy(delta)
     }
 
-    // Hardware-/Lautstärke-Tasten → Frame-Sprung
-    LaunchedEffect(frameSteps, eink) {
-        frameSteps.collect { jumpFrame(it) }
+    // Hardware/volume buttons → frame jump
+    LaunchedEffect(webtoonVm.frameStep, eink) {
+        webtoonVm.frameStep.collect { jumpFrame(it) }
     }
 
     // Track progress (chapter-accurate in ViewModel).
@@ -101,28 +109,28 @@ fun WebtoonReaderScreen(
 
     ReaderScaffold(
         modifier = Modifier.testTag("reader_webtoon"),
-        chrome = chrome,
+        chrome = webtoonVm,
         title = "${listState.firstVisibleItemIndex + 1} / $pageCount",
         onBack = onBack,
         onHome = onHome,
         onSettings = onSettings,
-        // Tap-Navigation läuft hier über jumpFrame (siehe tapZones), nicht über Seiten.
+        // Tap navigation here goes through jumpFrame (see tapZones), not through pages.
         onPrev = {},
         onNext = {},
-        actions = { ReaderModeAction(onToggleMode, "Zu Paged-Modus wechseln") },
-        // Deklarative Tap-Zonen (Geometrie host-eigen). E-Ink: links/rechts = Frame zurück/vor,
-        // Mitte = Overlay. Smartphone: jede Zone togglet das Overlay, Drags gehen an die LazyColumn.
+        actions = { ReaderModeAction(onToggleMode, "Switch to paged mode") },
+        // Declarative tap zones (geometry owned by the host). E-Ink: left/right = frame back/forward,
+        // center = overlay. Smartphone: every zone toggles the overlay, drags go to the LazyColumn.
         tapZones = if (eink) {
             ReaderTapZones.HorizontalThirds(
                 left = { scope.launch { jumpFrame(-1) } },
-                center = { chrome.toggleChrome() },
+                center = { webtoonVm.toggleChrome() },
                 right = { scope.launch { jumpFrame(1) } },
             )
         } else {
             ReaderTapZones.HorizontalThirds(
-                left = { chrome.toggleChrome() },
-                center = { chrome.toggleChrome() },
-                right = { chrome.toggleChrome() },
+                left = { webtoonVm.toggleChrome() },
+                center = { webtoonVm.toggleChrome() },
+                right = { webtoonVm.toggleChrome() },
             )
         },
         showTapZoneHints = false,
@@ -144,16 +152,16 @@ fun WebtoonReaderScreen(
                         .crossfade(false)
                         .build()
                 }
-                // Solange das Bild lädt: volle Platzhalterhöhe reservieren (damit die
-                // LazyColumn nur sichtbare + nächste Items komponiert, kein Lade-Sturm).
-                // Nach dem Laden die exakte Bild-Ratio per aspectRatio erzwingen — sonst
-                // bliebe das Item bildschirmhoch und kurze Seiten (Banner/Spacer) erschienen
-                // zentriert mit schwarzen Balken darüber/darunter. (FillWidth allein lässt
-                // AsyncImage bei unbegrenzter Höhe NICHT auf die Bildhöhe wrappen.)
+                // While the image is loading: reserve the full placeholder height (so the
+                // LazyColumn only composes visible + next items, no loading storm).
+                // Once loaded, enforce the exact image ratio via aspectRatio — otherwise
+                // the item would stay screen-high and short pages (banners/spacers) would show
+                // centered with black bars above/below. (FillWidth alone does NOT make
+                // AsyncImage wrap to the image height when height is unbounded.)
                 var aspect by remember(pageImage) { mutableStateOf(0f) }
                 FilteredReaderAsyncImage(
                     model = request,
-                    contentDescription = "Seite ${index + 1}",
+                    contentDescription = "Page ${index + 1}",
                     contentScale = ContentScale.FillWidth,
                     onState = { state ->
                         val size = (state as? AsyncImagePainter.State.Success)?.painter?.intrinsicSize

@@ -3,27 +3,41 @@ package com.inkleaf.app.ui.reader
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * **Viewer-Naht (Reader-Vertrag).** Der eine gemeinsame Vertrag, den **jeder** Reader-ViewModel
- * (paged/webtoon, comic, novel) erfüllt — und gegen den das geteilte [ReaderScaffold] sowie der
- * Reader-Host arbeiten. Ein fünfter Reader (oder später eine deklarative UI-View) implementiert
- * **diesen** Vertrag, statt einen weiteren `when`-Zweig + eine Parallel-Linie danebenzustellen
- * (siehe `shared-structure-before-variants`).
+ * **Viewer seam (reader contract).** The one shared contract that **every** reader ViewModel
+ * (paged/webtoon, comic, novel) implements — and that the shared [ReaderScaffold] and the
+ * reader host work against. A fifth reader (or later a declarative UI view) implements
+ * **this** contract instead of adding another `when` branch + a parallel line next to it
+ * (see `shared-structure-before-variants`).
  *
- * Bewusst eine **Compose-Zustands**-Naht (Sichtbarkeit als `StateFlow`, Settle-/Tap-Callbacks),
- * nicht das OO-`bind/onButton/teardown` aus der alten Spec — Compose verwaltet den Lifecycle
- * deklarativ. Hier liegt nur das, was die Reader **wirklich** teilen: Chrome, Navigation und
- * Seiten-Settle-Callbacks.
+ * Deliberately a **Compose state** seam (visibility as `StateFlow`, settle/tap callbacks),
+ * not the OO `bind/onButton/teardown` from the old spec — Compose manages the lifecycle
+ * declaratively. Only what the readers **really** share lives here: chrome, navigation and
+ * page-settle callbacks.
  */
 interface Viewer {
-    /** Sichtbarkeit des durchscheinenden Reader-Overlays (Bars ein/aus). */
+    /** Visibility of the translucent reader overlay (bars on/off). */
     val chromeVisible: StateFlow<Boolean>
 
-    /** Mitte-Tap: Overlay ein-/ausblenden. */
+    /** Center tap: toggle the overlay on/off. */
     fun toggleChrome()
 
-    /** Tap-Zone links/rechts: gezielt eine Seite ansteuern. */
+    /** Left/right tap zone: navigate to a specific page. */
     fun navigateTo(page: Int)
 
-    /** Der Viewer hat eine Seite final eingenommen (Pager-/Scroll-Settle). */
+    /** The viewer has finally settled on a page (pager/scroll settle). */
+    fun onPageSettled(page: Int)
+}
+
+/**
+ * **Host bridge**: the host tasks that the type-specific reader ViewModels (paged/webtoon)
+ * call — pager navigation and page settle (progress push). [ReaderViewModel] implements
+ * this contract; the type-specific VMs delegate to it until navigation has fully moved into
+ * the VMs (T8).
+ */
+interface ReaderHost {
+    /** Left/right tap zone: navigate to a specific page. */
+    fun navigateTo(page: Int)
+
+    /** The viewer has finally settled on a page (pager/scroll settle). */
     fun onPageSettled(page: Int)
 }
