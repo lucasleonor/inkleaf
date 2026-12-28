@@ -1,7 +1,25 @@
 # Plan: Split the reader into independent per-type views
 
-Status: **Gate 3 (draft) — full architecture + tasks below, pending user confirmation**
-Branch: TBD (new branch off `main` at implementation time)
+Status: **Execution — tasks recalculated after T7 merged (`main` @ 2a6d422e)**
+Branch: per-task branches off `main` (see Progress)
+
+## Progress (recalculated @ 2a6d422e)
+
+- **T0 + T1 — done** (#74): parent module groups + `:ui:catalog` scaffold, READMEs, `.claude` rules.
+- **T12 + T13 — done** (#82, #81, issue #76): Gradle standards (convention plugins, version
+  catalog, test-fixtures guard in root `allProjects`, Java 21 single source, version bumps).
+  Not part of the original T-list; done alongside.
+- **T7 — done** (#83): `MangaReaderViewModel` (spread mode/offset/override, chrome) and
+  `WebtoonReaderViewModel` (frameStep gated on screen visibility, chrome) exist and implement
+  `Viewer`; `ReaderViewModel` is host-only (loading, advance, paged buttons, progress, pager
+  state) and no longer implements `Viewer`. New narrow `ReaderHost` interface bridges
+  `navigateTo`/`onPageSettled` from the per-type VMs to the host (wired in `ReaderRoute`).
+  `ReaderViewModelTest` split into per-VM files (27 + 5 + 3 green).
+  Residual deliberately left for T8: the `ReaderHost` bridge, the in-reader `toggleViewerMode`,
+  the duplicated `when(mode)` branches in `ReaderRoute`.
+- **T2 — in progress, not merged**: branch `feat/reader-type-split` @ `748f0a1d` has the
+  `AdaptiveDialog` contract tests; the dialog impl is in local `stash@{0}`
+  ("T2 dialog WIP - hold until PR-A reviewed"). Recover from there when resuming T2.
 
 ## Goal (user's words)
 
@@ -18,7 +36,7 @@ series type. If the type is unknown, open a pop-up asking the user what the seri
 | Q4 | MANGA vs COMIC: **separate screens**; shared logic (pager, chrome, tap zones) stays as reusable components. Per-type chrome actions differ: **manga loses the webtoon toggle button, webtoon loses the double-spread button** | "Q4 - separate screens, shared components for things that are used on both. Manga should lose the webtoon button and webtoon should drop the double spread button" |
 | Q5 | Unknown type: **possible today** — `effectiveType = libraryDefault ?: manualType` (both nullable) and auto-detect may have no verdict; all null → silently falls back to PAGED via format default. Popup fires **when the user taps "read" on the series screen, before navigating to the reader**; answer persisted via `SeriesOverrideRepository` | "let's ask when the user wants tries to read but before opening the reader" |
 
-## Current state (recon, branch `main` @ 33ade448, subagent `reader-recon`)
+## Current state (recon, branch `main` @ 33ade448, subagent `reader-recon` — pre-T7; see Progress for the post-#83 delta)
 
 - Dispatch today lives in two places: nav arg `viewerMode` computed in
   `SeriesDetailViewModel` via `ResolveViewerType` (7-level priority,
@@ -361,43 +379,52 @@ directly), so the catalog's internal-impl structure buys them nothing. If `ui/ap
 big later, split it into `ui/api` (slots/shell) + `ui/theme` + `ui/icons` leaves — not into
 catalog.
 
-## Tasks
+## Tasks (recalculated @ 2a6d422e — T7 done, see Progress)
 
-0. **T0 — repository restructure**: move source-*/render-*/eink-onyx/ui-api/plugin-*
-   under `sources/`, `render/`, `eink/`, `ui/`, `plugins/` as above; update
-   `settings.gradle.kts` + every `project(...)` reference; write parent READMEs+docs,
-   per-module READMEs, and per-module `.claude/` rule dirs (root `.claude` = global).
-   Acceptance: full build + test suite green, `grep -r '":source-'` etc. finds nothing,
-   `git log` shows renames, every module dir has README.md.
-1. **T1 — `:ui:catalog` module scaffold** (after T0): `settings.gradle.kts` include
-   `:ui:catalog`, `ui/catalog/build.gradle.kts`
-   (android library, namespace `com.inkleaf.ui.catalog`, deps: `:ui:api`, `:domain`, compose),
-   `UiType` + `LocalUiType`, root wiring in `:app`. Acceptance: module builds, app compiles.
-2. **T2 — dialog primitive**: `AdaptiveDialog` (public) + internal `DialogElement` /
-   `EinkDialogElement` / `SmartphoneDialogElement`; migrate `EinkModal` call sites to
-   `AdaptiveDialog` (BoyScout) or leave as slot-based path — decision: migrate, `EinkModal`
-   becomes the EInk impl's renderer. Acceptance: all existing dialogs render identically on
-   both UI types; unit test for delegation.
-3. **T3 — `ImageReaderModeDialog`** (reader package): wrapper over `AdaptiveDialog`,
-   options = ImageReaderMode values, used for the invalid-combo case (non-EPUB +
-   ContentType NOVEL). Acceptance: dialog shows, pick persists.
-4. **T4 — format-first resolution**: `contentType` nav arg (Q6-A), `ViewerMode`→
-   `ImageReaderMode` rename, resolution function `BookFormat → ContentType → ImageReaderMode`
-   in domain (`ResolveReaderForBook`), EPUB→NOVEL rule, non-EPUB+NOVEL→invalid flag,
-   unknown→popup event. Acceptance: unit tests for all branches.
-5. **T5 — unknown-type popup**: `UnknownTypeDialog` in series UI (wrapper over
-   `AdaptiveDialog`), triggered at tap-read when ContentType null; persists via
-   `SeriesOverrideRepository`. Acceptance: popup once per series.
-6. **T6 — `ReaderRoute` thin host**: dispatch `when(bookFormat/contentType)` to the 4
-   readers; delete duplicated Pages/Webtoon `when(mode)` branches. Acceptance: reader
-   tests + navigation smoke.
-7. **T7 — per-type VMs**: move PAGED-ONLY state → `MangaReaderViewModel`, WEBTOON-ONLY →
-   `WebtoonReaderViewModel`; `ReaderViewModel` slimmed to host duties. Acceptance:
-   `ReaderViewModelTest` split into per-VM files, all green.
-8. **T8 — per-type screens + buttons**: `PagedReaderScreen`→`MangaReaderScreen` (spread
-   button, NO webtoon toggle), webtoon screen (NO spread button), remove in-reader mode
-   toggle. Acceptance: UI tests / device check.
-9. **T9 — per-type settings keys** (`manga_*`, `webtoon_*`, `comic_*`, `novel_*`),
+Statuses: **[done]** merged, **[wip]** branch exists, **[todo]** not started.
+Suggested order respects dependencies; each task = one branch + one PR off `main`
+(review stop points).
+
+0. **T0 — repository restructure** — **[done #74]** (acceptance met: build+tests green,
+   renames in git log, READMEs per module).
+1. **T1 — `:ui:catalog` scaffold** — **[done #74]** (`UiType` + `LocalUiType`, root wiring).
+2. **T2 — dialog primitive** — **[wip]**: resume `feat/reader-type-split` @ `748f0a1d`
+   (contract tests committed; impl in `stash@{0}`). `AdaptiveDialog` (public) + internal
+   `DialogElement` / `EinkDialogElement` / `SmartphoneDialogElement` in `:ui:catalog`;
+   migrate `EinkModal` call sites BoyScout-style. Acceptance: existing dialogs render
+   identically on both UI types; unit test for delegation.
+3. **T3 — `ImageReaderModeDialog`** — **[todo]** (needs T2 + T4): wrapper over
+   `AdaptiveDialog` in the reader package, options = `ImageReaderMode` values, for the
+   invalid combo (non-EPUB + ContentType NOVEL). Acceptance: dialog shows, pick persists.
+4. **T4 — format-first resolution** — **[todo]**: `contentType` nav arg (Q6-A, both reader
+   routes + auto-advance forwarding), `ViewerMode`→`ImageReaderMode` rename (now also touches
+   `MangaReaderViewModel`/`WebtoonReaderViewModel` call sites + screen-saver policy),
+   `ResolveReaderForBook` in domain (`BookFormat → ContentType → ImageReaderMode`;
+   EPUB→NOVEL rule, non-EPUB+NOVEL→invalid flag, unknown→popup event).
+   Acceptance: unit tests for all branches.
+5. **T5 — unknown-type popup** — **[todo]** (needs T2 + T4): `UnknownTypeDialog` in series
+   UI, fires on tap-read when `ContentType == null` on a non-EPUB book, persists via
+   `SeriesOverrideRepository`. Acceptance: popup once per series, then navigate.
+6. **T6 — `ReaderRoute` thin host** — **[todo]** (needs T4 for full dispatch): single
+   `when(bookFormat, contentType)` dispatch to the 4 readers; delete the duplicated
+   Pages/Webtoon `when(mode)` branches. Acceptance: reader tests + navigation smoke green.
+7. **T7 — per-type VMs** — **[done #83]**: `MangaReaderViewModel` + `WebtoonReaderViewModel`
+   (both implement `Viewer`), host slimmed, `ReaderHost` bridge added, tests split
+   (27+5+3 green). Carried to T8: removing the `ReaderHost` bridge and `toggleViewerMode`.
+8. **T8 — per-type screens, no toggle, no bridge** — **[todo]** (needs T6): rename
+   `PagedReaderScreen`→`MangaReaderScreen`; each image screen talks only to its own VM +
+   shared components — drop the `ReaderHost` delegate (navigation/settle/progress either
+   move into the per-type VMs or stay explicit host calls from the route); remove the
+   in-reader `toggleViewerMode`; per-type chrome actions (manga: no webtoon toggle button,
+   webtoon: no spread button). Acceptance: `grep -r toggleViewerMode` finds only the
+   removal; UI/device check; all unit tests green.
+9. **T9 — per-type settings keys** — **[todo]**: `manga_*`/`webtoon_*`/`comic_*`/`novel_*`
+   replacing the shared keys (defaults = today's globals); `MangaReaderViewModel` already
+   reads `pagedSpreadMode` — it switches to `manga_spread_mode` here.
    `ReaderSettingsContent` scopes keyed by ContentType. Acceptance: settings persist per type.
-10. **T10 — cleanup + docs**: enum dedup (`ViewerType`/`ReaderKind`), ARCHITECTURE.md §4,
-    delete dead toggle path, plan doc closed. Acceptance: full build + test suite green.
+10. **T10 — cleanup + docs** — **[todo]**: enum dedup (`ViewerType`/`ReaderKind`;
+    `ImageReaderMode` rename lands in T4), ARCHITECTURE.md §4, delete dead toggle path,
+    close this plan doc. Acceptance: full build + test suite green.
+11. **T11 — plugin render/eink loading path** — **[todo, low, issue #73]**: `plugins:host`
+    discovery/registration for plugin `DocumentFactory`/`EinkController` (no module moves;
+    contracts stay in `:domain`).
