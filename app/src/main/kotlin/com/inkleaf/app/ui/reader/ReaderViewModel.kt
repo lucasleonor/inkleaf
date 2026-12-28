@@ -79,7 +79,7 @@ class ReaderViewModel @Inject constructor(
     private val autoTypeRepository: SeriesAutoTypeRepository,
     private val screenSaverScheduler: ScreenSaverScheduler,
     @ApplicationScope private val appScope: CoroutineScope,
-) : ViewModel(), ReaderHost {
+) : ViewModel() {
 
     private val resolveShelfContentType = ResolveShelfContentType()
 
@@ -121,10 +121,6 @@ class ReaderViewModel @Inject constructor(
     private val _typePrompt = MutableStateFlow<TypePrompt?>(null)
     val typePrompt: StateFlow<TypePrompt?> = _typePrompt.asStateFlow()
 
-    /** The non-webtoon mode the reader was opened in (PAGED or COMIC); the target when toggling back. */
-    private val pagedFamilyMode: ImageReaderMode =
-        if (initialViewerMode == ImageReaderMode.WEBTOON) ImageReaderMode.PAGED else initialViewerMode
-
     private val _content = MutableStateFlow<ReaderContent>(ReaderContent.Loading)
     val content: StateFlow<ReaderContent> = _content.asStateFlow()
 
@@ -165,7 +161,7 @@ class ReaderViewModel @Inject constructor(
     val autoAdvance: StateFlow<Boolean> = settings.readerAutoAdvance
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    /** Slot edges of the pager, reported by the PagedReaderScreen (only the screen knows the spread layout). */
+    /** Slot edges of the pager, reported by the MangaReaderScreen (only the screen knows the spread layout). */
     private var atStart = false
     private var atEnd = false
 
@@ -210,19 +206,6 @@ class ReaderViewModel @Inject constructor(
         .map { runCatching { DisplayMode.valueOf(it) }.getOrDefault(DisplayMode.EINK) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DisplayMode.EINK)
 
-    /**
-     * Switches the **display** mode paged⟷webtoon (or comic⟷webtoon) on the same already
-     * loaded [ReaderContent] — no reload, just a different layout over the same
-     * `pages` list. This toggle deliberately stays in this VM (no two-VM split): both
-     * layouts share `_currentPage` (scroll/page position across the switch).
-     * The genuinely type-specific state lives in the dedicated ViewModels
-     * ([MangaReaderViewModel], [WebtoonReaderViewModel]); the webtoon-specific
-     * *loading logic* is factored out into the pure [buildWebtoonStrip] and unit-tested.
-     */
-    fun toggleViewerMode() {
-        viewerMode.value = if (viewerMode.value == ImageReaderMode.WEBTOON) pagedFamilyMode else ImageReaderMode.WEBTOON
-    }
-
     init {
         _typePrompt.value = when (resolution) {
             ReaderResolution.UnknownContentType -> TypePrompt.UnknownContentType
@@ -240,7 +223,7 @@ class ReaderViewModel @Inject constructor(
             // the NovelReaderViewModel loads the bytes itself via the same mechanism
             // (local download or stream). No MuPDF.
             if (format == BookFormat.EPUB) {
-                // No resolveSeriesMeta in novel mode: only the PagedReaderScreen reads
+                // No resolveSeriesMeta in novel mode: only the MangaReaderScreen reads
                 // _readingDirection, and _nextBook/advanceToNext are only reachable from the
                 // ReaderContent.Pages branch of onPageSettled — here the three source requests
                 // (seriesIdOf/seriesDetail/books) per open would be wasted.
@@ -395,7 +378,7 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    override fun onPageSettled(page: Int) {
+    fun onPageSettled(page: Int) {
         val index = page
         _currentPage.value = index
         // No auto-advance on settle: merely reaching the last page does not switch the
@@ -444,7 +427,7 @@ class ReaderViewModel @Inject constructor(
         _goToPrevious.tryEmit(prev)
     }
 
-    /** Set by the PagedReaderScreen: the current slot is the first or the last one. */
+    /** Set by the MangaReaderScreen: the current slot is the first or the last one. */
     fun updateEdgeState(atStart: Boolean, atEnd: Boolean) {
         this.atStart = atStart
         this.atEnd = atEnd
@@ -487,7 +470,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     /** Tap-zone navigation: navigate to a page (the pager observes requestedPage). */
-    override fun navigateTo(page: Int) {
+    fun navigateTo(page: Int) {
         if (page != _currentPage.value) {
             _currentPage.value = page
             _requestedPage.value = page

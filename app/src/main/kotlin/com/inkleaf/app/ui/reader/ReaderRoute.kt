@@ -56,13 +56,6 @@ fun ReaderRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
 
-    // Host bridge for the type-specific VMs: navigation/settle (pager state, progress)
-    // remain host tasks and are delegated to the host via the [Viewer] contract.
-    LaunchedEffect(viewModel) {
-        mangaVm.host = viewModel
-        webtoonVm.host = viewModel
-    }
-
     // Book change at the edges (#18): next-at-end → next book (auto-advance),
     // prev-at-start → previous book — both via the same reader route.
     LaunchedEffect(Unit) {
@@ -141,7 +134,7 @@ fun ReaderRoute(
                 else -> 0
             }
             when (mode) {
-                ImageReaderMode.PAGED -> PagedReaderScreen(
+                ImageReaderMode.PAGED -> MangaReaderScreen(
                     pages = pages,
                     initialPage = initialPage,
                     readerKind = ReaderKind.PAGED,
@@ -150,7 +143,6 @@ fun ReaderRoute(
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
                     viewModel = viewModel,
                     mangaVm = mangaVm,
                 )
@@ -164,8 +156,7 @@ fun ReaderRoute(
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onPageVisible = webtoonVm::onPageSettled,
-                    onToggleMode = viewModel::toggleViewerMode,
+                    onPageVisible = viewModel::onPageSettled,
                     webtoonVm = webtoonVm,
                 )
                 ImageReaderMode.COMIC -> ComicReaderScreen(
@@ -177,7 +168,6 @@ fun ReaderRoute(
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
                 )
             }
         }

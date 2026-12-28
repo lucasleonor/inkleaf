@@ -68,7 +68,6 @@ fun WebtoonReaderScreen(
     onHome: () -> Unit,
     onSettings: () -> Unit,
     onPageVisible: (Int) -> Unit,
-    onToggleMode: () -> Unit,
     webtoonVm: WebtoonReaderViewModel = hiltViewModel(),
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPage)
@@ -118,7 +117,6 @@ fun WebtoonReaderScreen(
         // Tap navigation here goes through jumpFrame (see tapZones), not through pages.
         onPrev = {},
         onNext = {},
-        actions = { ReaderModeAction(onToggleMode, "Switch to paged mode") },
         // Declarative tap zones (geometry owned by the host). E-Ink: left/right = frame back/forward,
         // center = overlay. Smartphone: every zone toggles the overlay, drags go to the LazyColumn.
         tapZones = if (eink) {

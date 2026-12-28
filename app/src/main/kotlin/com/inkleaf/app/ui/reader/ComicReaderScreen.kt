@@ -65,7 +65,6 @@ fun ComicReaderScreen(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
-    onToggleMode: () -> Unit = {},
     comicVm: ComicReaderViewModel = hiltViewModel(),
 ) {
     val ctx = LocalContext.current
@@ -139,7 +138,6 @@ fun ComicReaderScreen(
                     tint = if (state.guidedEnabled) Color.White else Color.Gray,
                 )
             }
-            ReaderModeAction(onToggleMode, "Switch to webtoon mode")
         },
     ) {
         // Small margin: the panel fills the viewport as much as possible (without cropping). Larger value = more breathing room.

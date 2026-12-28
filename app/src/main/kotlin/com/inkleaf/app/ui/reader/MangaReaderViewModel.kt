@@ -17,18 +17,14 @@ import javax.inject.Inject
  * used to live in the god-[ReaderViewModel]: spread mode (double pages) including the session
  * override, and the screen's chrome visibility.
  *
- * It fulfills the [Viewer] contract so the screen can pass it directly as `chrome` to the shared
- * [ReaderScaffold]. Navigation ([navigateTo]) and settle ([onPageSettled]) remain host tasks
- * (pager state + progress push live in [ReaderViewModel]) and are delegated to [host] — the
- * bridge goes away in T8 once navigation moves into the type-specific VMs.
+ * It fulfills the [Viewer] chrome contract so the screen can pass it directly as `chrome` to the
+ * shared [ReaderScaffold]. Navigation and page settle are host tasks (pager state + progress push
+ * live in [ReaderViewModel]) — the MangaReaderScreen calls them on the host directly.
  */
 @HiltViewModel
 class MangaReaderViewModel @Inject constructor(
     settings: SettingsRepository,
 ) : ViewModel(), Viewer {
-
-    /** Host bridge for navigation/settle (see KDoc). */
-    var host: ReaderHost? = null
 
     private val _chromeVisible = MutableStateFlow(false)
 
@@ -63,15 +59,5 @@ class MangaReaderViewModel @Inject constructor(
         val order = listOf("OFF", "AUTO", "ON")
         val current = _spreadModeOverride.value ?: currentEffective
         _spreadModeOverride.value = order[(order.indexOf(current).coerceAtLeast(0) + 1) % order.size]
-    }
-
-    /** Tap-zone navigation: delegated to the host (pager state lives there). */
-    override fun navigateTo(page: Int) {
-        host?.navigateTo(page)
-    }
-
-    /** Page settle: delegated to the host (progress push lives there). */
-    override fun onPageSettled(page: Int) {
-        host?.onPageSettled(page)
     }
 }
