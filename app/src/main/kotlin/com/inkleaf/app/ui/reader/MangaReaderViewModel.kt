@@ -12,30 +12,29 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /**
- * ViewModel des **Paged/Manga-Readers** (ViewerMode.PAGED) — der typ-spezifische Zustand, der
- * früher im God-[ReaderViewModel] lag: Spread-Modus (Doppelseiten) samt Session-Override und
- * die Chrome-Sichtbarkeit des Screens.
+ * ViewModel of the **paged/manga reader** (ViewerMode.PAGED) — the type-specific state that
+ * used to live in the god-[ReaderViewModel]: spread mode (double pages) including the session
+ * override, and the screen's chrome visibility.
  *
- * Er erfüllt den [Viewer]-Vertrag, damit der Screen ihn direkt als `chrome` an das geteilte
- * [ReaderScaffold] geben kann. Navigation ([navigateTo]) und Settle ([onPageSettled]) sind
- * weiterhin Host-Aufgaben (Pager-Zustand + Progress-Push leben im [ReaderViewModel]) und werden
- * an [host] delegiert — die Brücke fällt in T8 weg, sobald die Navigation in die typ-spezifischen
- * VMs wandert.
+ * It fulfills the [Viewer] contract so the screen can pass it directly as `chrome` to the shared
+ * [ReaderScaffold]. Navigation ([navigateTo]) and settle ([onPageSettled]) remain host tasks
+ * (pager state + progress push live in [ReaderViewModel]) and are delegated to [host] — the
+ * bridge goes away in T8 once navigation moves into the type-specific VMs.
  */
 @HiltViewModel
 class MangaReaderViewModel @Inject constructor(
     settings: SettingsRepository,
 ) : ViewModel(), Viewer {
 
-    /** Host-Brücke für Navigation/Settle (siehe KDoc). */
+    /** Host bridge for navigation/settle (see KDoc). */
     var host: ReaderHost? = null
 
     private val _chromeVisible = MutableStateFlow(false)
 
-    /** Sichtbarkeit des durchscheinenden Reader-Overlays (Bars ein/aus). */
+    /** Visibility of the translucent reader overlay (bars on/off). */
     override val chromeVisible: StateFlow<Boolean> = _chromeVisible.asStateFlow()
 
-    /** Mitte-Tap: Overlay ein-/ausblenden. */
+    /** Center tap: toggle the overlay. */
     override fun toggleChrome() {
         _chromeVisible.value = !_chromeVisible.value
     }
@@ -65,12 +64,12 @@ class MangaReaderViewModel @Inject constructor(
         _spreadModeOverride.value = order[(order.indexOf(current).coerceAtLeast(0) + 1) % order.size]
     }
 
-    /** Tap-Zonen-Navigation: an den Host delegiert (Pager-Zustand liegt dort). */
+    /** Tap-zone navigation: delegated to the host (pager state lives there). */
     override fun navigateTo(page: Int) {
         host?.navigateTo(page)
     }
 
-    /** Seiten-Settle: an den Host delegiert (Progress-Push liegt dort). */
+    /** Page settle: delegated to the host (progress push lives there). */
     override fun onPageSettled(page: Int) {
         host?.onPageSettled(page)
     }

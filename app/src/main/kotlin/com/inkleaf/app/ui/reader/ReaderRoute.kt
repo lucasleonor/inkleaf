@@ -55,15 +55,15 @@ fun ReaderRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
 
-    // Host-Brücke der typ-spezifischen VMs: Navigation/Settle (Pager-Zustand, Progress)
-    // bleiben Host-Aufgaben und werden über den [Viewer]-Vertrag an den Host delegiert.
+    // Host bridge for the type-specific VMs: navigation/settle (pager state, progress)
+    // remain host tasks and are delegated to the host via the [Viewer] contract.
     LaunchedEffect(viewModel) {
         mangaVm.host = viewModel
         webtoonVm.host = viewModel
     }
 
-    // Buch-Wechsel an den Kanten (#18): next-at-end → nächstes Buch (Auto-Advance),
-    // prev-at-start → vorheriges Buch — beides über dieselbe Reader-Route.
+    // Book change at the edges (#18): next-at-end → next book (auto-advance),
+    // prev-at-start → previous book — both via the same reader route.
     LaunchedEffect(Unit) {
         viewModel.advanceToNext.collect { book ->
             onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
@@ -74,7 +74,7 @@ fun ReaderRoute(
             onAdvanceToBook(book.remoteId, book.pageCount, book.format.name)
         }
     }
-    // Kanten-Warnungen (kein nächstes/vorheriges Buch) als Snackbar.
+    // Edge warnings (no next/previous book) shown as a snackbar.
     LaunchedEffect(Unit) {
         viewModel.notice.collect { n ->
             snackbarHostState.showSnackbar(

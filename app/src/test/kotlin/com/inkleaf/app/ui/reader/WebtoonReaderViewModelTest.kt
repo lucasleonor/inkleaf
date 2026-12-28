@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Tests für den [WebtoonReaderViewModel]: Frame-Sprünge aus den Hardware-Tasten (nur während
- * der Screen aktiv ist) plus Chrome und die Host-Delegation des [Viewer]-Vertrags.
+ * Tests for [WebtoonReaderViewModel]: frame jumps from the hardware buttons (only while
+ * the screen is active) plus chrome and the host delegation of the [Viewer] contract.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebtoonReaderViewModelTest {
@@ -32,9 +32,9 @@ class WebtoonReaderViewModelTest {
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 vm.frameStep.collect { steps.add(it) }
             }
-            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            testScheduler.advanceUntilIdle() // Collector subscribes BEFORE an event fires
 
-            // Noch nicht aktiv (Screen nicht komponiert): Taste darf keinen Frame-Sprung puffern.
+            // Not active yet (screen not composed): the button must not buffer a frame step.
             bus.emit(ButtonEvent(HardwareButton.PAGE_NEXT))
             testScheduler.advanceUntilIdle()
             assertEquals(emptyList<Int>(), steps)

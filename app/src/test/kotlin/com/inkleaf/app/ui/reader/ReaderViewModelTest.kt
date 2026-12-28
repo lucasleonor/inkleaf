@@ -59,9 +59,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 /**
- * Beweist, dass der [ReaderViewModel] **quellen-agnostisch** lädt: er kennt nur
- * [ActiveSource]/[BrowsableSource], baut [SourceImage]-Seiten (kein url/authHeaders)
- * und der Webtoon-Strip entsteht über `seriesIdOf` + `books` + `buildPageRefs`.
+ * Proves that [ReaderViewModel] loads **source-agnostically**: it only knows
+ * [ActiveSource]/[BrowsableSource], builds [SourceImage] pages (no url/authHeaders),
+ * and the webtoon strip is created via `seriesIdOf` + `books` + `buildPageRefs`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModelTest {
@@ -106,7 +106,7 @@ class ReaderViewModelTest {
         override suspend fun clear() = error("not used")
     }
 
-    /** Multi-source-fähig: löst Quellen per `id` auf, genau wie der echte [ActiveSource]. */
+    /** Multi-source capable: resolves sources by `id`, exactly like the real [ActiveSource]. */
     private class FakeActiveSource(private val sources: List<BrowsableSource>) : ActiveSource(
         sources = SourceManager(),
         servers = FakeServerRepository(),
@@ -151,7 +151,7 @@ class ReaderViewModelTest {
         override fun close() = Unit
     }
 
-    /** Beweist, dass der VM die **injizierte** [DocumentFactory] (DIP) nutzt, nicht eine selbst gebaute. */
+    /** Proves that the VM uses the **injected** [DocumentFactory] (DIP), not a self-built one. */
     private class FakeDocumentFactory(private val doc: Document) : DocumentFactory {
         var openedPath: String? = null
         override fun openFile(path: String, formatHint: String): Document {
@@ -286,7 +286,7 @@ class ReaderViewModelTest {
     )
 
     @Test
-    fun `paged-laden nutzt active source und liefert SourceImage-seiten`() = runTest {
+    fun `paged load uses active source and returns SourceImage pages`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED")
@@ -301,7 +301,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `webtoon-strip baut refs ueber seriesIdOf + books + buildPageRefs`() = runTest {
+    fun `webtoon strip builds refs via seriesIdOf + books + buildPageRefs`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -320,11 +320,11 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `paged-laden loest bei mehreren quellen die per sourceId auf - nicht die erste`() = runTest {
+    fun `paged load resolves by sourceId among multiple sources - not the first one`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
-            // Zwei aktive Quellen; geöffnet wird das Werk der ZWEITEN (id 99). Greift der Reader
-            // fälschlich auf „die erste/aktive" zu, lädt er 5 statt 2 Seiten.
+            // Two active sources; the work of the SECOND one (id 99) is opened. If the reader
+            // mistakenly reaches for "the first/active" one, it loads 5 instead of 2 pages.
             val first = FakeSource(id = 42L, pageCount = 5)
             val second = FakeSource(id = 99L, pageCount = 2)
             val vm = readerVm(
@@ -341,7 +341,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `rendered-pfad oeffnet lokalen download als RenderedPageImage-seiten ueber den RenderedPageStore`() = runTest {
+    fun `rendered path opens local download as RenderedPageImage pages via the RenderedPageStore`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val factory = FakeDocumentFactory(FakeDocument(pages = 3))
@@ -369,7 +369,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `fehlende lokale datei faellt auf den server-download zurueck`() = runTest {
+    fun `missing local file falls back to the server download`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val factory = FakeDocumentFactory(FakeDocument(pages = 3))
@@ -391,7 +391,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `fehlende lokale datei und server ohne datei wird als NOT_FOUND gemeldet`() = runTest {
+    fun `missing local file and server without file is reported as NOT_FOUND`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val vm = readerVm(
@@ -409,7 +409,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `nicht oeffnenbare lokale datei wird als FILE_ERROR gemeldet`() = runTest {
+    fun `unopenable local file is reported as FILE_ERROR`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val file = createTempFile(suffix = ".cbz")
@@ -433,7 +433,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `rtl wird aus den serien-metadaten der quelle aufgeloest`() = runTest {
+    fun `rtl is resolved from the source series metadata`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val vm = readerVm(FakeSource(pageCount = 5, readingDirection = ReadingDirection.RTL), mode = "PAGED")
@@ -546,8 +546,8 @@ class ReaderViewModelTest {
         }
     }
 
-    /** Sammelt Events im Hintergrund (SharedFlow mit replay=0 — wer zu spät
-     *  subscribt, verpasst das Event; daher vor dem Auslöser collecten). */
+    /** Collects events in the background (SharedFlow with replay=0 — whoever
+     *  subscribes too late misses the event; therefore collect before the trigger). */
     private fun CoroutineScope.collectAdvances(vm: ReaderViewModel, advances: MutableList<Book>, scheduler: kotlinx.coroutines.test.TestCoroutineScheduler) =
         launch(UnconfinedTestDispatcher(scheduler)) { vm.advanceToNext.collect { advances.add(it) } }
 
@@ -558,12 +558,12 @@ class ReaderViewModelTest {
         launch(UnconfinedTestDispatcher(scheduler)) { vm.notice.collect { out.add(it) } }
 
     @Test
-    fun `erreichen der letzten seite durch setteln loest keinen auto-advance aus`() = runTest {
+    fun `reaching the last page by settling never triggers auto-advance`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
-            // Weder das initiale Settle der wiederhergestellten letzten Seite noch ein
-            // Vorwärts-Settle auf die letzte Seite darf advancen — erst ein Vorwärts-Versuch
-            // AN der Kante (requestNextAtEnd) wechselt das Buch (#18).
+            // Neither the initial settle of the restored last page nor a
+            // forward-settle onto the last page may advance — only a forward attempt
+            // AT the edge (requestNextAtEnd) switches the book (#18).
             val source = FakeSource(
                 pageCount = 5,
                 seriesId = "s1",
@@ -577,21 +577,21 @@ class ReaderViewModelTest {
 
             val advances = mutableListOf<Book>()
             backgroundScope.collectAdvances(vm, advances, testScheduler)
-            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
-            vm.onPageSettled(content.initialPage) // initiales Settle der wiederhergestellten letzten Seite
+            testScheduler.advanceUntilIdle() // Collector subscribes BEFORE an event fires
+            vm.onPageSettled(content.initialPage) // initial settle of the restored last page
             vm.onPageSettled(3)
-            vm.onPageSettled(4) // Vorwärts-Settle auf die letzte Seite
-            vm.onPageSettled(4) // erneutes Settle derselben Seite
+            vm.onPageSettled(4) // forward-settle onto the last page
+            vm.onPageSettled(4) // repeated settle of the same page
             testScheduler.advanceUntilIdle()
 
-            assertEquals(emptyList<Book>(), advances, "Setteln darf nie auto-advancen")
+            assertEquals(emptyList<Book>(), advances, "settling must never auto-advance")
         } finally {
             Dispatchers.resetMain()
         }
     }
 
     @Test
-    fun `requestNextAtEnd loest auto-advance zum naechsten buch aus`() = runTest {
+    fun `requestNextAtEnd triggers auto-advance to the next book`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -604,9 +604,9 @@ class ReaderViewModelTest {
 
             val advances = mutableListOf<Book>()
             backgroundScope.collectAdvances(vm, advances, testScheduler)
-            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
+            testScheduler.advanceUntilIdle() // Collector subscribes BEFORE an event fires
             vm.updateEdgeState(atStart = false, atEnd = true)
-            vm.requestNextAtEnd() // Vorwärts-Versuch an der letzten Seite
+            vm.requestNextAtEnd() // forward attempt at the last page
             testScheduler.advanceUntilIdle()
 
             assertEquals(listOf("b2"), advances.map { it.remoteId })
@@ -616,7 +616,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `hardware-taste next an der letzten seite loest auto-advance aus`() = runTest {
+    fun `hardware next button on the last page triggers auto-advance`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val bus = HardwareButtonBus()
@@ -631,19 +631,19 @@ class ReaderViewModelTest {
             val advances = mutableListOf<Book>()
             backgroundScope.collectAdvances(vm, advances, testScheduler)
             testScheduler.advanceUntilIdle()
-            vm.updateEdgeState(atStart = false, atEnd = true) // letzter Slot (z. B. letzte Doppelseite)
+            vm.updateEdgeState(atStart = false, atEnd = true) // last slot (e.g. last spread)
             bus.emit(ButtonEvent(HardwareButton.PAGE_NEXT))
             testScheduler.advanceUntilIdle()
 
             assertEquals(listOf("b2"), advances.map { it.remoteId })
-            assertEquals(-1, vm.requestedPage.value, "an der Kante darf keine Seite angefordert werden")
+            assertEquals(-1, vm.requestedPage.value, "no page may be requested at the edge")
         } finally {
             Dispatchers.resetMain()
         }
     }
 
     @Test
-    fun `requestNextAtEnd ohne naechstes buch meldet warnung statt advance`() = runTest {
+    fun `requestNextAtEnd without a next book reports a warning instead of advancing`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -670,7 +670,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `requestNextAtEnd bei deaktiviertem auto-advance wechselt nicht und warnt nicht`() = runTest {
+    fun `requestNextAtEnd with auto-advance disabled neither switches nor warns`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -689,15 +689,15 @@ class ReaderViewModelTest {
             vm.requestNextAtEnd()
             testScheduler.advanceUntilIdle()
 
-            assertEquals(emptyList<Book>(), advances, "Auto-Advance deaktiviert → kein Wechsel")
-            assertEquals(emptyList<ReaderNotice>(), notices, "nächstes Buch existiert → keine Warnung")
+            assertEquals(emptyList<Book>(), advances, "auto-advance disabled -> no switch")
+            assertEquals(emptyList<ReaderNotice>(), notices, "next book exists -> no warning")
         } finally {
             Dispatchers.resetMain()
         }
     }
 
     @Test
-    fun `requestPreviousAtStart wechselt zum vorherigen buch`() = runTest {
+    fun `requestPreviousAtStart switches to the previous book`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -712,7 +712,7 @@ class ReaderViewModelTest {
             backgroundScope.collectPrevious(vm, previous, testScheduler)
             testScheduler.advanceUntilIdle()
             vm.updateEdgeState(atStart = true, atEnd = false)
-            vm.requestPreviousAtStart() // Rückwärts-Versuch an der ersten Seite
+            vm.requestPreviousAtStart() // backward attempt at the first page
             testScheduler.advanceUntilIdle()
 
             assertEquals(listOf("b1"), previous.map { it.remoteId })
@@ -722,7 +722,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `requestPreviousAtStart ohne vorheriges buch meldet warnung`() = runTest {
+    fun `requestPreviousAtStart without a previous book reports a warning`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -730,7 +730,7 @@ class ReaderViewModelTest {
                 seriesId = "s1",
                 booksInSeries = listOf(book("b1", 5), book("b2", 3)),
             )
-            val vm = readerVm(source, mode = "PAGED") // bookId = "b1" → kein vorheriges Buch
+            val vm = readerVm(source, mode = "PAGED") // bookId = "b1" → no previous book
             vm.content.first { it !is ReaderContent.Loading }
 
             val previous = mutableListOf<Book>()
@@ -869,7 +869,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `webtoon-kapitelgrenze loest keinen auto-advance aus`() = runTest {
+    fun `webtoon chapter boundary does not trigger auto-advance`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val source = FakeSource(
@@ -881,11 +881,11 @@ class ReaderViewModelTest {
 
             val advances = mutableListOf<Book>()
             backgroundScope.collectAdvances(vm, advances, testScheduler)
-            testScheduler.advanceUntilIdle() // Collector subscribt, BEVOR ein Event feuert
-            // Webtoon: _nextBook bleibt null (kein resolveSeriesMeta auf diesem Pfad) und eine
-            // Kapitelgrenze ist nicht das Buchende — es darf nie advanceToNext feuern.
-            vm.onPageSettled(1) // letzte Seite von Kapitel 1
-            vm.onPageSettled(4) // letzter globaler Index des Strips
+            testScheduler.advanceUntilIdle() // Collector subscribes BEFORE an event fires
+            // Webtoon: _nextBook stays null (no resolveSeriesMeta on this path) and a
+            // chapter boundary is not the end of the book — advanceToNext must never fire.
+            vm.onPageSettled(1) // last page of chapter 1
+            vm.onPageSettled(4) // last global index of the strip
             testScheduler.advanceUntilIdle()
 
             assertEquals(emptyList<Book>(), advances)

@@ -15,53 +15,52 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel des **Webtoon-Readers** (ViewerMode.WEBTOON) — der typ-spezifische Zustand, der
- * früher im God-[ReaderViewModel] lag: Frame-Sprünge (Hardware-/Lautstärke-Tasten) und die
- * Chrome-Sichtbarkeit des Screens.
+ * ViewModel of the **webtoon reader** (ViewerMode.WEBTOON) — the type-specific state that used
+ * to live in the god-[ReaderViewModel]: frame steps (hardware/volume buttons) and the screen's
+ * chrome visibility.
  *
- * Er erfüllt den [Viewer]-Vertrag, damit der Screen ihn direkt als `chrome` an das geteilte
- * [ReaderScaffold] geben kann. Wie [MangaReaderViewModel] delegiert er Navigation/Settle an
- * [host] (Host-Aufgaben: Fortschritt im Strip, Buch-Wechsel).
+ * It fulfills the [Viewer] contract so the screen can pass it directly as `chrome` to the shared
+ * [ReaderScaffold]. Like [MangaReaderViewModel], it delegates navigation/settle to [host]
+ * (host tasks: progress within the strip, book change).
  *
- * Die Hardware-Tasten werden hier selbst collected (wie beim [ComicReaderViewModel]): nur
- * während der Webtoon-Screen komponiert ist ([startListening]/[stopListening]), ist eine
- * Taste ein Frame-Sprung — sonst würde der Puffer beim Modus-Wechsel alte Tastendrücke als
- * Phantom-Sprünge ausspielen.
+ * The hardware buttons are collected here itself (as in [ComicReaderViewModel]): only while the
+ * webtoon screen is composed ([startListening]/[stopListening]) does a button count as a frame
+ * step — otherwise the buffer would replay old button presses as phantom jumps on mode switches.
  */
 @HiltViewModel
 class WebtoonReaderViewModel @Inject constructor(
     private val bus: HardwareButtonBus,
 ) : ViewModel(), Viewer {
 
-    /** Host-Brücke für Navigation/Settle (siehe KDoc). */
+    /** Host bridge for navigation/settle (see KDoc). */
     var host: ReaderHost? = null
 
     private val _chromeVisible = MutableStateFlow(false)
 
-    /** Sichtbarkeit des durchscheinenden Reader-Overlays (Bars ein/aus). */
+    /** Visibility of the translucent reader overlay (bars on/off). */
     override val chromeVisible: StateFlow<Boolean> = _chromeVisible.asStateFlow()
 
-    /** Mitte-Tap: Overlay ein-/ausblenden. */
+    /** Center tap: toggle the overlay. */
     override fun toggleChrome() {
         _chromeVisible.value = !_chromeVisible.value
     }
 
     /**
-     * Frame-Sprünge im Webtoon-Modus (Hardware-/Lautstärke-Tasten): +1 = vorwärts,
-     * -1 = rückwärts. Der WebtoonReaderScreen scrollt darauf um ~1 Bildschirmhöhe.
+     * Frame steps in webtoon mode (hardware/volume buttons): +1 = forward,
+     * -1 = backward. The WebtoonReaderScreen scrolls by ~1 screen height in response.
      */
     private val _frameStep = MutableSharedFlow<Int>(extraBufferCapacity = 8)
     val frameStep: SharedFlow<Int> = _frameStep.asSharedFlow()
 
-    /** true während der Webtoon-Screen komponiert ist — nur dann sind Tasten Frame-Sprünge. */
+    /** true while the webtoon screen is composed — only then do buttons count as frame steps. */
     private var listening = false
 
-    /** Vom Webtoon-Screen beim Komponieren gesetzt: Tasten zählen ab jetzt als Frame-Sprünge. */
+    /** Set by the webtoon screen when composing: buttons count as frame steps from now on. */
     fun startListening() {
         listening = true
     }
 
-    /** Vom Webtoon-Screen beim Verlassen gesetzt: Tasten sind keine Frame-Sprünge mehr. */
+    /** Set by the webtoon screen when leaving: buttons are no longer frame steps. */
     fun stopListening() {
         listening = false
     }
@@ -79,12 +78,12 @@ class WebtoonReaderViewModel @Inject constructor(
         }
     }
 
-    /** Im Webtoon gibt es keine Seiten-Navigation (Frame-Sprünge statt Pager) — an Host delegiert. */
+    /** In webtoon there is no page navigation (frame steps instead of a pager) — delegated to the host. */
     override fun navigateTo(page: Int) {
         host?.navigateTo(page)
     }
 
-    /** Settle der sichtbaren Seite: an den Host delegiert (chapter-genauer Progress liegt dort). */
+    /** Settle of the visible page: delegated to the host (chapter-accurate progress lives there). */
     override fun onPageSettled(page: Int) {
         host?.onPageSettled(page)
     }

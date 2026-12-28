@@ -17,9 +17,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Tests für den [MangaReaderViewModel]: der paged-spezifische Zustand (Spread-Modus +
- * Session-Override), der zuvor im God-[ReaderViewModel] lag, plus Chrome und die
- * Host-Delegation des [Viewer]-Vertrags.
+ * Tests for [MangaReaderViewModel]: the paged-specific state (spread mode +
+ * session override) that previously lived in the god-[ReaderViewModel], plus chrome and the
+ * host delegation of the [Viewer] contract.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MangaReaderViewModelTest {
