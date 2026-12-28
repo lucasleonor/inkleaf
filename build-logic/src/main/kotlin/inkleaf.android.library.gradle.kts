@@ -7,6 +7,7 @@ plugins {
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 val sdkCompile: Int = libs.findVersion("androidCompileSdk").get().requiredVersion.toInt()
 val sdkMin: Int = libs.findVersion("androidMinSdk").get().requiredVersion.toInt()
+val javaVer: JavaVersion = JavaVersion.toVersion(libs.findVersion("java").get().requiredVersion)
 
 android {
     compileSdk = sdkCompile
@@ -17,10 +18,10 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = javaVer
+        targetCompatibility = javaVer
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = javaVer.toString() }
     testOptions { unitTests { isIncludeAndroidResources = false } }
 }
 

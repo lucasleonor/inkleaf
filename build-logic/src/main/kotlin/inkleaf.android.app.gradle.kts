@@ -11,6 +11,7 @@ val sdkCompile: Int = libs.findVersion("androidCompileSdk").get().requiredVersio
 val sdkMin: Int = libs.findVersion("androidMinSdk").get().requiredVersion.toInt()
 val sdkTarget: Int = libs.findVersion("androidTargetSdk").get().requiredVersion.toInt()
 val composeCompilerVer: String = libs.findVersion("kotlin").get().requiredVersion
+val javaVer: JavaVersion = JavaVersion.toVersion(libs.findVersion("java").get().requiredVersion)
 
 android {
     compileSdk = sdkCompile
@@ -46,10 +47,10 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = javaVer
+        targetCompatibility = javaVer
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = javaVer.toString() }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = composeCompilerVer }
     packaging {
