@@ -1,6 +1,6 @@
 package com.inkleaf.app.data
 
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -9,12 +9,12 @@ import org.junit.jupiter.api.Test
 class ScreenSaverCoverPolicyTest {
 
     @Test fun `webtoon uses the series cover`() {
-        assertEquals(ScreenSaverCoverKind.SERIES, coverKindFor(ViewerMode.WEBTOON))
+        assertEquals(ScreenSaverCoverKind.SERIES, coverKindFor(ImageReaderMode.WEBTOON))
     }
 
     @Test fun `paged and comic use the work cover`() {
-        assertEquals(ScreenSaverCoverKind.WORK, coverKindFor(ViewerMode.PAGED))
-        assertEquals(ScreenSaverCoverKind.WORK, coverKindFor(ViewerMode.COMIC))
+        assertEquals(ScreenSaverCoverKind.WORK, coverKindFor(ImageReaderMode.PAGED))
+        assertEquals(ScreenSaverCoverKind.WORK, coverKindFor(ImageReaderMode.COMIC))
     }
 
     @Test fun `cover far below screen needs upgrade`() {

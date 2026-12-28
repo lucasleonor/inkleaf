@@ -5,7 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.inkleaf.app.data.ScreenSaverCoverResolver
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 import com.inkleaf.domain.model.BookFormat
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -27,8 +27,8 @@ class ScreenSaverCoverWorker @AssistedInject constructor(
         val sourceId = inputData.getLong(KEY_SOURCE_ID, -1L)
         val bookId = inputData.getString(KEY_BOOK_ID) ?: return Result.success()
         if (sourceId < 0L) return Result.success()
-        val viewerMode = runCatching { ViewerMode.valueOf(inputData.getString(KEY_VIEWER_MODE) ?: "PAGED") }
-            .getOrDefault(ViewerMode.PAGED)
+        val viewerMode = runCatching { ImageReaderMode.valueOf(inputData.getString(KEY_VIEWER_MODE) ?: "PAGED") }
+            .getOrDefault(ImageReaderMode.PAGED)
         val format = runCatching { BookFormat.valueOf(inputData.getString(KEY_FORMAT) ?: "CBZ") }
             .getOrDefault(BookFormat.CBZ)
         runCatching { resolver.refresh(sourceId, bookId, viewerMode, format) }

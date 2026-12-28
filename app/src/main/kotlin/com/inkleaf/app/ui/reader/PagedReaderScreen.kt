@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource

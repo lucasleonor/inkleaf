@@ -81,14 +81,14 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var buttonBus: HardwareButtonBus
 
-    /** Geräte-Naht (Boox vs. No-Op) — liefert die [com.inkleaf.domain.eink.EinkCapabilities]. */
+    /** Device seam (Boox vs. no-op) — provides the [com.inkleaf.domain.eink.EinkCapabilities]. */
     @Inject lateinit var einkController: EinkController
 
     /**
-     * Der per Hilt gebaute [coil.ImageLoader] mit den Quellen-Naht-Fetchern
+     * The [coil.ImageLoader] built by Hilt with the source-seam fetchers
      * ([com.inkleaf.app.data.coil.SourcePageFetcher]/[com.inkleaf.app.data.coil.SourceCoverFetcher]).
-     * Wird in [onCreate] als Coils prozessweiter Loader gesetzt — sonst nutzen die Compose-`AsyncImage`
-     * Coils Default-Singleton, der `SourceImage`/`SourceCover` NICHT auflöst (Cover blank, Seiten schwarz).
+     * Set as Coil's process-wide loader in [onCreate] — otherwise the Compose `AsyncImage`s use
+     * Coil's default singleton, which does NOT resolve `SourceImage`/`SourceCover` (cover blank, pages black).
      */
     @Inject lateinit var imageLoader: ImageLoader
 
@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Blendet Status- UND Navigationsleiste dauerhaft aus → echtes Vollbild ohne weiße System-Streifen. */
+    /** Permanently hides the status AND navigation bars → true fullscreen without white system stripes. */
     private fun enterFullscreen() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -166,9 +166,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Navigiert zur Reader-Route und räumt einen bereits offenen Reader aus dem Back-Stack
-     * (inkl. dessen Eintrag) — sonst landet der alte Book im Back-Stack (Zurück landet im alten
-     * Buch statt in der Bibliothek) und sein Composable/ViewModel lebt weiter (#45).
+     * Navigates to the reader route and clears an already-open reader from the back stack
+     * (including its entry) — otherwise the old book stays in the back stack (Back lands in the old
+     * book instead of the library) and its composable/ViewModel keeps living (#45).
      */
     private fun NavController.navigateToReader(route: String) {
         val current = currentBackStackEntry?.destination?.route
@@ -179,10 +179,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Reader route with the viewer mode path arg + optional contentType query arg. */
+    private fun readerRoute(
+        bookId: String,
+        sourceId: Long,
+        pageCount: Int,
+        format: String,
+        stream: Boolean,
+        viewerMode: String,
+        contentType: String?,
+    ): String = "reader/$bookId/$sourceId/$pageCount/$format/$stream/$viewerMode" +
+        (contentType?.let { "?contentType=$it" } ?: "")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Den Naht-fähigen ImageLoader als Coils prozessweiten Loader setzen, BEVOR irgendein
-        // AsyncImage komponiert — sonst lädt Coils Default-Singleton SourceImage/SourceCover nicht.
+        // Set the seam-capable ImageLoader as Coil's process-wide loader BEFORE any
+        // AsyncImage composes — otherwise Coil's default singleton won't load SourceImage/SourceCover.
         Coil.setImageLoader(imageLoader)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enterFullscreen()
@@ -198,30 +210,30 @@ class MainActivity : ComponentActivity() {
             val themeMode = runCatching { ThemeMode.valueOf(themeModeStr) }.getOrDefault(ThemeMode.SYSTEM)
             val installedLanguages by settingsViewModel.availableLanguages.collectAsState()
 
-            // Externer UI-Pack (L2): aktives Paket auflösen. Icons (prozess-global) + Theme-Token
-            // werden hier zentral angewandt (wie resolveStrings); Shell-Override macht HomeScreen selbst.
+            // External UI pack (L2): resolve the active pack. Icons (process-global) + theme tokens
+            // are applied centrally here (like resolveStrings); HomeScreen does the shell override itself.
             val activeUiPackId by settingsViewModel.activeUiPack.collectAsState()
             val uiPacks by settingsViewModel.availableUiPacks.collectAsState()
             val activeUiPack = remember(activeUiPackId, uiPacks) {
                 uiPacks.firstOrNull { it.packageName == activeUiPackId }
             }
-            // ActiveIconPack ist prozess-global (I1) und NICHT recompose-reaktiv: beim App-Start mit
-            // persistiertem Pack greift es, bevor die Screens komponieren; ein LIVE gewechselter Pack
-            // greift erst, wenn die icon-lesenden Screens neu komponieren (Tab-Wechsel) bzw. nach Neustart.
+            // ActiveIconPack is process-global (I1) and NOT recomposition-reactive: at app start with a
+            // persisted pack it applies before the screens compose; a LIVE-switched pack only takes effect
+            // when the icon-reading screens recompose (tab switch) or after a restart.
             LaunchedEffect(activeUiPack) {
                 ActiveIconPack.current = activeUiPack?.toIconPack() ?: DefaultIconPack
             }
             val tokenOverride = remember(activeUiPack) { activeUiPack?.tokenOverride() }
             val externalPack = remember(activeUiPack) { activeUiPack?.toUiPackOrNull() }
-            // remember: LocalStrings ist ein staticCompositionLocalOf (kein Gleichheits-Check) — ohne
-            // remember alloziert resolveStrings bei jeder Recomposition (z.B. Color-Profile-Wechsel) eine
-            // neue MapBackedStrings-Instanz und recomposed bei aktivem Sprach-Plugin den ganzen Baum.
+            // remember: LocalStrings is a staticCompositionLocalOf (no equality check) — without
+            // remember, resolveStrings allocates a new MapBackedStrings instance on every recomposition
+            // (e.g. color-profile change) and recomposes the whole tree when a language plugin is active.
             val activeStrings = remember(languageStr, installedLanguages) {
                 resolveStrings(languageStr, installedLanguages)
             }
-            // Geräteklasse auf zwei orthogonalen Achsen ableiten (Bewegung ⟂ Akzentfarbe):
-            // Bewegung folgt der User-Wahl, Akzentfarbe der Hardware (Kaleido). LocalEinkMode
-            // bleibt die abgeleitete Brücke (!allowsMotion) für bestehende Animations-Gates.
+            // Derive the device class on two orthogonal axes (motion ⟂ accent color):
+            // motion follows the user's choice, accent color the hardware (Kaleido). LocalEinkMode
+            // remains the derived bridge (!allowsMotion) for existing animation gates.
             val displayMode = runCatching { DisplayMode.valueOf(displayModeStr) }.getOrDefault(DisplayMode.EINK)
             val displayBehavior = displayBehaviorFor(displayMode, einkController.capabilities)
             val uiType = UiType.fromDisplayMode(displayMode)
@@ -236,7 +248,7 @@ class MainActivity : ComponentActivity() {
                     LocalImageFilter provides activeColorProfile.toColorFilterOrNull(),
                     LocalColorProfile provides activeColorProfile,
                 ) {
-                    // Aurora-Card-Kacheln nur im Smartphone-Modus (LCD); E-Ink behält die Default-Kachel.
+                    // Aurora card tiles only in smartphone mode (LCD); E-Ink keeps the default tile.
                     val slotPack = remember(displayMode) {
                         if (displayMode == DisplayMode.SMARTPHONE) {
                             UiSlotPack(tiles = { s, m -> AuroraSeriesTile(s, m) })
@@ -247,8 +259,8 @@ class MainActivity : ComponentActivity() {
                     KomgaReaderTheme(themeMode = themeMode, slotPack = slotPack, tokenOverride = tokenOverride, externalPack = externalPack) {
                         val nav = rememberNavController()
                         LaunchedEffect(Unit) { syncCoordinator.onAppStart() }
-                        // „Zur Bibliothek" app-weit verfügbar (Home-Button im Detail-Header u. a.):
-                        // räumt bis zur Graph-Wurzel ab, sodass Home wieder oben liegt statt sich zu stapeln.
+                        // "Go to library" available app-wide (home button in the detail header, among others):
+                        // pops up to the graph root so Home is on top again instead of stacking.
                         val onHome: () -> Unit = {
                             nav.navigate("home") {
                                 popUpTo(nav.graph.startDestinationId) { inclusive = false }
@@ -272,8 +284,8 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     SeriesDetailScreen(
                                         onBack = { nav.popBackStack() },
-                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                            nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType ->
+                                            nav.navigateToReader(readerRoute(bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType))
                                         },
                                     )
                                 }
@@ -300,58 +312,60 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     SeriesDetailScreen(
                                         onBack = { nav.popBackStack() },
-                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode ->
-                                            nav.navigateToReader("reader/$bookId/$sourceId/$pageCount/$format/$forceStream/$viewerMode")
+                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType ->
+                                            nav.navigateToReader(readerRoute(bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType))
                                         },
                                     )
                                 }
                                 composable(
-                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}",
+                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}?contentType={contentType}",
                                     arguments = listOf(
                                         navArgument("bookId") { type = NavType.StringType },
                                         navArgument("sourceId") { type = NavType.LongType },
                                         navArgument("pageCount") { type = NavType.IntType },
                                         navArgument("format") { type = NavType.StringType },
                                         navArgument("stream") { type = NavType.BoolType; defaultValue = false },
+                                        navArgument("contentType") { type = NavType.StringType; defaultValue = null },
                                     ),
                                 ) { backStackEntry ->
                                     ReaderRoute(
                                         onAdvanceToBook = { bookId, pageCount, format ->
-                                            // Eigenen BackStackEntry des Composables lesen, nicht
-                                            // nav.currentBackStackEntry: Der Callback feuert asynchron aus
-                                            // dem advanceToNext-Collector und kann laufen, nachdem der Reader
-                                            // bereits verlassen wurde (z. B. über „Einstellungen") — dann
-                                            // wäre currentBackStackEntry schon der neue Eintrag.
+                                            // Read the composable's OWN back stack entry, not
+                                            // nav.currentBackStackEntry: the callback fires asynchronously from
+                                            // the advanceToNext collector and can run after the reader
+                                            // was already left (e.g. via "Settings") — then
+                                            // currentBackStackEntry would already be the new entry.
                                             val entry = backStackEntry
-                                            // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
-                                            // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                            // sourceId is a mandatory path parameter of the reader route — if it's
+                                            // missing, that's a bug and must not silently fall back to source 0.
                                             val src = entry?.arguments?.getLong("sourceId")
                                                 ?: error("no sourceId on reader entry")
-                                            // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
-                                            // statt stillschweigend auf PAGED/false zurückzufallen.
+                                            // Carry over the current reader's viewer mode + stream flag
+                                            // instead of silently falling back to PAGED/false.
                                             val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
                                             val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                            nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                            val contentType = entry?.arguments?.getString("contentType")
+                                            nav.navigateToReader(readerRoute(bookId, src, pageCount, format, stream, mode, contentType))
                                         },
                                         onBack = { nav.popBackStack() },
-                                        // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
-                                        // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
+                                        // Go to library: clear the reader stack up to 'home' (inclusive=false),
+                                        // so the library is on top again instead of stacking.
                                         onHome = {
                                             nav.navigate("home") {
-                                                // Auf die Graph-Wurzel räumen statt auf den String "home":
-                                                // robust, falls der Reader je ohne home darunter erreicht wird
-                                                // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
+                                                // Pop to the graph root instead of the "home" string:
+                                                // robust in case the reader is ever reached without home underneath
+                                                // (deep link/notification) — popUpTo("home") would then be a no-op.
                                                 popUpTo(nav.graph.startDestinationId) { inclusive = false }
                                                 launchSingleTop = true
                                             }
                                         },
-                                        // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
-                                        // den Reader darunter, sodass SettingsRoute.onBack genau dorthin zurückführt.
+                                        // Settings: push ON TOP of the current reader — the back stack keeps
+                                        // the reader underneath, so SettingsRoute.onBack returns exactly there.
                                         onSettings = { nav.navigate("settings") },
                                     )
                                 }
                                 composable(
-                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}/{viewerMode}",
+                                    route = "reader/{bookId}/{sourceId}/{pageCount}/{format}/{stream}/{viewerMode}?contentType={contentType}",
                                     arguments = listOf(
                                         navArgument("bookId") { type = NavType.StringType },
                                         navArgument("sourceId") { type = NavType.LongType },
@@ -359,45 +373,47 @@ class MainActivity : ComponentActivity() {
                                         navArgument("format") { type = NavType.StringType },
                                         navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                                         navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
+                                        navArgument("contentType") { type = NavType.StringType; defaultValue = null },
                                     ),
                                 ) { backStackEntry ->
                                     ReaderRoute(
                                         onAdvanceToBook = { bookId, pageCount, format ->
-                                            // Eigenen BackStackEntry des Composables lesen, nicht
-                                            // nav.currentBackStackEntry: Der Callback feuert asynchron aus
-                                            // dem advanceToNext-Collector und kann laufen, nachdem der Reader
-                                            // bereits verlassen wurde (z. B. über „Einstellungen") — dann
-                                            // wäre currentBackStackEntry schon der neue Eintrag.
+                                            // Read the composable's OWN back stack entry, not
+                                            // nav.currentBackStackEntry: the callback fires asynchronously from
+                                            // the advanceToNext collector and can run after the reader
+                                            // was already left (e.g. via "Settings") — then
+                                            // currentBackStackEntry would already be the new entry.
                                             val entry = backStackEntry
-                                            // sourceId ist Pflicht-Pfadparameter der Reader-Route — fehlt er,
-                                            // ist das ein Bug und darf nicht still auf Quelle 0 fallen.
+                                            // sourceId is a mandatory path parameter of the reader route — if it's
+                                            // missing, that's a bug and must not silently fall back to source 0.
                                             val src = entry?.arguments?.getLong("sourceId")
                                                 ?: error("no sourceId on reader entry")
-                                            // Viewer-Modus + Stream-Flag des aktuellen Readers mitnehmen,
-                                            // statt stillschweigend auf PAGED/false zurückzufallen.
+                                            // Carry over the current reader's viewer mode + stream flag
+                                            // instead of silently falling back to PAGED/false.
                                             val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
                                             val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                            nav.navigateToReader("reader/$bookId/$src/$pageCount/$format/$stream/$mode")
+                                            val contentType = entry?.arguments?.getString("contentType")
+                                            nav.navigateToReader(readerRoute(bookId, src, pageCount, format, stream, mode, contentType))
                                         },
                                         onBack = { nav.popBackStack() },
-                                        // Zur Bibliothek: den Reader-Stack bis 'home' (inklusiv-false) abräumen,
-                                        // sodass die Bibliothek wieder oben liegt statt sich zu stapeln.
+                                        // Go to library: clear the reader stack up to 'home' (inclusive=false),
+                                        // so the library is on top again instead of stacking.
                                         onHome = {
                                             nav.navigate("home") {
-                                                // Auf die Graph-Wurzel räumen statt auf den String "home":
-                                                // robust, falls der Reader je ohne home darunter erreicht wird
-                                                // (Deep-Link/Notification) — popUpTo("home") wäre dann ein No-Op.
+                                                // Pop to the graph root instead of the "home" string:
+                                                // robust in case the reader is ever reached without home underneath
+                                                // (deep link/notification) — popUpTo("home") would then be a no-op.
                                                 popUpTo(nav.graph.startDestinationId) { inclusive = false }
                                                 launchSingleTop = true
                                             }
                                         },
-                                        // Einstellungen: ÜBER dem aktuellen Reader pushen — der Back-Stack hält
-                                        // den Reader darunter, sodass SettingsRoute.onBack genau dorthink zurückführt.
+                                        // Settings: push ON TOP of the current reader — the back stack keeps
+                                        // the reader underneath, so SettingsRoute.onBack returns exactly there.
                                         onSettings = { nav.navigate("settings") },
                                     )
                                 }
-                                // Settings als volle Seite über dem Reader (DRY: derselbe SettingsScreen wie der
-                                // Bibliotheks-Tab). Über den Reader gepusht → Zurück landet im selben Reader.
+                                // Settings as a full page above the reader (DRY: same SettingsScreen as the
+                                // library tab). Pushed above the reader → Back lands in the same reader.
                                 composable("settings") {
                                     SettingsRoute(onBack = { nav.popBackStack() })
                                 }
@@ -446,9 +462,9 @@ class MainActivity : ComponentActivity() {
                                             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                                     )
                                     settingsViewModel.setBothFolders(
-                                        tree.lastPathSegment?.substringAfterLast('/') ?: "Ordner", tree.toString(),
+                                        tree.lastPathSegment?.substringAfterLast('/') ?: "Folder", tree.toString(),
                                     )
-                                    val fileName = promptTarget?.fileName ?: "buch"
+                                    val fileName = promptTarget?.fileName ?: "book"
                                     promptTarget = null
                                     promptUri = null
                                     externalScope.launch {

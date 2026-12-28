@@ -16,6 +16,8 @@ import com.inkleaf.domain.eink.HardwareButton
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.ImageReaderMode
+import com.inkleaf.domain.usecase.ReaderResolution
 import com.inkleaf.domain.model.DownloadState
 import com.inkleaf.domain.model.ReadProgress
 import com.inkleaf.domain.model.ReadingDirection
@@ -256,13 +258,17 @@ class ReaderViewModelTest {
         shelves: List<Shelf> = emptyList(),
         overrides: Map<String, ContentType> = emptyMap(),
         autoTypes: Map<String, ContentType> = emptyMap(),
+        format: String = "CBZ",
+        contentType: String? = null,
     ): ReaderViewModel {
         val downloads = FakeDownloads(downloadBook)
         val sourceManager = SourceManager().apply { source?.let { register(it) } }
+        val args = mutableMapOf<String, Any?>(
+            "bookId" to bookId, "sourceId" to sourceId, "format" to format, "viewerMode" to mode, "stream" to stream,
+        )
+        contentType?.let { args["contentType"] = it }
         return ReaderViewModel(
-            savedStateHandle = SavedStateHandle(
-                mapOf("bookId" to bookId, "sourceId" to sourceId, "format" to "CBZ", "viewerMode" to mode, "stream" to stream),
-            ),
+            savedStateHandle = SavedStateHandle(args),
             active = active,
             bus = bus,
             downloadRepository = downloads,
@@ -889,6 +895,59 @@ class ReaderViewModelTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(emptyList<Book>(), advances)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `content type arg wins over the viewerMode arg when resolving the reader`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON", contentType = "MANGA")
+            assertEquals(ReaderResolution.Image(ImageReaderMode.PAGED), vm.resolution)
+            assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `unknown content type falls back to the viewerMode arg and emits a prompt`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON")
+
+            assertEquals(ReaderResolution.UnknownContentType, vm.resolution)
+            assertEquals(ImageReaderMode.WEBTOON, vm.viewerMode.value)
+            assertEquals(TypePrompt.UnknownContentType, vm.typePrompt.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `novel content type on a cbz is invalid, falls back and emits a prompt`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED", contentType = "NOVEL")
+
+            assertEquals(ReaderResolution.InvalidNovel, vm.resolution)
+            assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
+            assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `epub always resolves to the novel reader regardless of content type`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED", format = "EPUB", contentType = "COMIC")
+            assertEquals(ReaderResolution.Novel, vm.resolution)
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(ReaderContent.Novel, vm.content.value)
         } finally {
             Dispatchers.resetMain()
         }

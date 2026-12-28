@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues

@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,6 +28,8 @@ import com.inkleaf.domain.repository.SeriesAutoTypeRepository
 import com.inkleaf.domain.repository.SeriesOverrideRepository
 import com.inkleaf.domain.repository.SettingsRepository
 import com.inkleaf.domain.repository.ShelfRepository
+import com.inkleaf.domain.usecase.ResolveReaderForBook
+import com.inkleaf.domain.usecase.ReaderResolution
 import com.inkleaf.domain.usecase.ResolveShelfContentType
 import com.inkleaf.domain.source.BrowsableSource
 import com.inkleaf.domain.source.SyncingSource
@@ -54,6 +57,15 @@ import javax.inject.Inject
  * dedicated ViewModels: [MangaReaderViewModel] (spreads), [WebtoonReaderViewModel] (frame jumps),
  * [ComicReaderViewModel], [NovelReaderViewModel].
  */
+/** One-shot prompt event: the reader resolution needs a user decision (dialogs land in T5/T3). */
+sealed interface TypePrompt {
+    /** Content type unknown -> ask what the series is. */
+    data object UnknownContentType : TypePrompt
+
+    /** Non-EPUB file + ContentType NOVEL -> pick an image reader mode. */
+    data object InvalidNovel : TypePrompt
+}
+
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -87,13 +99,31 @@ class ReaderViewModel @Inject constructor(
     /** If true, ignore the local download and always stream. */
     private val forceStream: Boolean = savedStateHandle.get<Boolean>("stream") ?: false
 
-    private val initialViewerMode: ViewerMode = runCatching {
-        ViewerMode.valueOf(savedStateHandle.get<String>("viewerMode") ?: "PAGED")
-    }.getOrDefault(ViewerMode.PAGED)
+    /** Series content type from the nav route (nullable); preferred over the viewerMode arg. */
+    private val contentTypeArg: ContentType? =
+        savedStateHandle.get<String>("contentType")
+            ?.let { runCatching { ContentType.valueOf(it) }.getOrNull() }
+
+    /** Format-first resolution (BookFormat -> ContentType -> ImageReaderMode). */
+    val resolution: ReaderResolution = ResolveReaderForBook()(format, contentTypeArg)
+
+    /** Fallback viewer mode from the nav arg, used while the resolution needs a user prompt. */
+    private val fallbackViewerMode: ImageReaderMode = runCatching {
+        ImageReaderMode.valueOf(savedStateHandle.get<String>("viewerMode") ?: "PAGED")
+    }.getOrDefault(ImageReaderMode.PAGED)
+
+    private val initialViewerMode: ImageReaderMode = when (val r = resolution) {
+        is ReaderResolution.Image -> r.mode
+        else -> fallbackViewerMode
+    }
+
+    /** Prompt state, set once when the resolution cannot pick a reader on its own (dialogs land in T5/T3). */
+    private val _typePrompt = MutableStateFlow<TypePrompt?>(null)
+    val typePrompt: StateFlow<TypePrompt?> = _typePrompt.asStateFlow()
 
     /** The non-webtoon mode the reader was opened in (PAGED or COMIC); the target when toggling back. */
-    private val pagedFamilyMode: ViewerMode =
-        if (initialViewerMode == ViewerMode.WEBTOON) ViewerMode.PAGED else initialViewerMode
+    private val pagedFamilyMode: ImageReaderMode =
+        if (initialViewerMode == ImageReaderMode.WEBTOON) ImageReaderMode.PAGED else initialViewerMode
 
     private val _content = MutableStateFlow<ReaderContent>(ReaderContent.Loading)
     val content: StateFlow<ReaderContent> = _content.asStateFlow()
@@ -190,10 +220,15 @@ class ReaderViewModel @Inject constructor(
      * *loading logic* is factored out into the pure [buildWebtoonStrip] and unit-tested.
      */
     fun toggleViewerMode() {
-        viewerMode.value = if (viewerMode.value == ViewerMode.WEBTOON) pagedFamilyMode else ViewerMode.WEBTOON
+        viewerMode.value = if (viewerMode.value == ImageReaderMode.WEBTOON) pagedFamilyMode else ImageReaderMode.WEBTOON
     }
 
     init {
+        _typePrompt.value = when (resolution) {
+            ReaderResolution.UnknownContentType -> TypePrompt.UnknownContentType
+            ReaderResolution.InvalidNovel -> TypePrompt.InvalidNovel
+            else -> null
+        }
         loadBook()
         collectButtonEvents()
         screenSaverScheduler.schedule(routeSourceId, bookId, initialViewerMode, format)
@@ -230,7 +265,7 @@ class ReaderViewModel @Inject constructor(
                 return@launch
             }
 
-            if (initialViewerMode == ViewerMode.WEBTOON) {
+            if (initialViewerMode == ImageReaderMode.WEBTOON) {
                 loadWebtoonStrip(source)
             } else {
                 val pages = source.pages(bookId)
@@ -276,7 +311,7 @@ class ReaderViewModel @Inject constructor(
     /**
      * Whole-file path (downloaded book, local PDF/CBR, OPDS without PSE): MuPDF renders each page
      * via the shared [RenderedPageStore], exposed as a list of [RenderedPageImage] so the reader
-     * host can dispatch paged/comic/webtoon on the resolved [ViewerMode] — the same as a streamed
+     * host can dispatch paged/comic/webtoon on the resolved [ImageReaderMode] — the same as a streamed
      * book. [source] may be null for a purely local/offline download (progress then starts at 0).
      */
     private suspend fun loadRendered(source: BrowsableSource?) {
@@ -329,10 +364,10 @@ class ReaderViewModel @Inject constructor(
     private fun collectButtonEvents() = viewModelScope.launch {
         bus.events.collect { event ->
             // In comic mode the ComicReaderViewModel handles the buttons.
-            if (viewerMode.value == ViewerMode.COMIC) return@collect
+            if (viewerMode.value == ImageReaderMode.COMIC) return@collect
             // In webtoon mode the WebtoonReaderViewModel handles the buttons (frame jumps,
             // not page indices) — don't additionally flip pages here.
-            if (viewerMode.value == ViewerMode.WEBTOON) return@collect
+            if (viewerMode.value == ImageReaderMode.WEBTOON) return@collect
             val current = _currentPage.value
             val pageCount = when (val c = _content.value) {
                 is ReaderContent.Pages -> c.pages.size

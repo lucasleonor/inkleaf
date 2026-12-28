@@ -11,7 +11,7 @@ import com.inkleaf.app.data.localSeriesDetail
 import com.inkleaf.app.ui.common.ErrorKind
 import com.inkleaf.app.ui.common.UiError
 import com.inkleaf.app.ui.common.uiErrorOf
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 import com.inkleaf.data.download.DownloadManager
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.ContentType
@@ -62,38 +62,38 @@ sealed interface SeriesDetailUiState {
         val seriesStatus: String? = null,
         val seriesGenres: List<String> = emptyList(),
         val viewerModes: Map<String, String> = emptyMap(),
-        /** Wirksamer Typ (Bibliothek ?: manuell); `null` = unbekannt → für den Chip. */
+        /** Effective type (library ?: manual); `null` = unknown → for the chip. */
         val effectiveContentType: ContentType? = null,
-        /** Manuell gesetzter Typ — preselektiert das Burger-Menü. */
+        /** Manually set type — preselects the burger menu. */
         val manualContentType: ContentType? = null,
-        /** Auto-erkannter Typ (Pixel-Heuristik) — Hero-Chip, wenn kein wirksamer Typ existiert. */
+        /** Auto-detected type (pixel heuristic) — hero chip when no effective type exists. */
         val autoContentType: ContentType? = null,
-        /** Bibliotheks-Default (Vorrang vor manuell) — für optimistische Neuberechnung. */
+        /** Library default (takes precedence over manual) — for optimistic recomputation. */
         val libraryDefault: ContentType? = null,
-        /** Leserichtung der Serie — für optimistische Viewer-Neuberechnung bei Typwechsel. */
+        /** Reading direction of the series — for optimistic viewer recomputation on type change. */
         val readingDirection: ReadingDirection? = null,
     ) : SeriesDetailUiState
     data class Error(val error: UiError) : SeriesDetailUiState
 }
 
-/** Einmalige Rückmeldung an die UI (Snackbar). */
+/** One-time feedback to the UI (snackbar). */
 sealed interface SeriesDetailEvent {
     data class DownloadError(val error: UiError) : SeriesDetailEvent
-    /** Serien-Download abgebrochen — genau eine Meldung, nicht pro Kapitel. */
+    /** Series download cancelled — exactly one message, not per chapter. */
     data object DownloadCancelled : SeriesDetailEvent
 }
 
-/** Download-Fortschritt pro Buch: bookRemoteId → Zustand. */
+/** Download progress per book: bookRemoteId → state. */
 enum class BookDownloadStatus { REMOTE, DOWNLOADING, LOCAL }
 
 /**
- * Fortschritt eines Serien-Downloads für die Button-Anzeige: [current]/[total] Kapitel
- * fertig, [bytesPerSec] aktuelle Geschwindigkeit (0 = noch unbekannt). Wird höchstens
- * einmal pro Sekunde aktualisiert, damit E-Ink nicht flackert.
+ * Progress of a series download for the button display: [current]/[total] chapters
+ * done, [bytesPerSec] current speed (0 = not yet known). Updated at most once per
+ * second so E-Ink doesn't flicker.
  */
 data class DownloadProgress(val current: Int, val total: Int, val bytesPerSec: Long)
 
-/** Box für eine optimistische Typ-Zuweisung; [type] == null bedeutet „Auto" (kein Override). */
+/** Box for an optimistic type assignment; [type] == null means "Auto" (no override). */
 private data class TypeOverride(val type: ContentType?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -114,22 +114,22 @@ class SeriesDetailViewModel @Inject constructor(
 ) : ViewModel() {
 
     init {
-        // Beim Öffnen offen gebliebene (dirty) Fortschritte zum Server nachziehen.
+        // On open, catch up on leftover (dirty) progress to the server.
         viewModelScope.launch { syncDirtyProgress() }
     }
 
     private val seriesId: String = checkNotNull(savedStateHandle["seriesId"])
     private val shelfId: Long? = savedStateHandle.get<Long>("shelfId")
 
-    /** Quelle dieser Serie (Naht A) — aus der Navigation, nicht „die erste/aktive". */
+    /** Source of this series (seam A) — from navigation, not "the first/active" one. */
     private val sourceId: Long = checkNotNull(savedStateHandle["sourceId"])
     private val resolveViewerType = ResolveViewerType()
     private val resolveShelfContentType = ResolveShelfContentType()
 
-    /** Optimistische Read-Status-Änderungen (bookRemoteId → gelesen), ohne Voll-Reload. */
+    /** Optimistic read-status changes (bookRemoteId → read), without a full reload. */
     private val _readOverrides = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
-    /** Optimistischer manueller Typ (Box, da `null` ein gültiger Wert „Auto" ist). */
+    /** Optimistic manual type (boxed, since `null` is a valid value "Auto"). */
     private val _typeOverride = MutableStateFlow<TypeOverride?>(null)
 
     /**
@@ -145,8 +145,8 @@ class SeriesDetailViewModel @Inject constructor(
             flow {
                 emit(SeriesDetailUiState.Loading)
                 val source = active.get(sourceId)
-                // Online: die Serie über die Quelle (Naht A) laden. Offline / keine Quelle: bewusst als
-                // Fehlschlag behandeln, damit der Offline-Fallback unten greift (lokale Downloads zeigen).
+                // Online: load the series via the source (seam A). Offline / no source: deliberately treat
+                // as a failure so the offline fallback below kicks in (show local downloads).
                 val booksResult = if (config != null && source != null) {
                     runCatching { source.books(seriesId) }
                 } else {
@@ -155,20 +155,20 @@ class SeriesDetailViewModel @Inject constructor(
                 emit(
                     booksResult.fold(
                         { books ->
-                            // Reichhaltige Serien-Metadaten optional nachladen (Naht A).
-                            // Ältere/abweichende Quellen können das nicht — dann Fallback.
+                            // Optionally load rich series metadata (seam A).
+                            // Older/divergent sources can't do that — then fallback.
                             val detail = runCatching { source!!.seriesDetail(seriesId) }.getOrNull()
                             buildContent(books, detail, source)
                         },
                         { err ->
-                            // Offline / Quelle nicht erreichbar: die lokal heruntergeladenen Bände dieser
-                            // Serie zeigen, statt zu blockieren — der Reader liest sie über den Download-Pfad.
-                            // Sonst: ohne Server „kein Server", mit Server aber unerreichbar ein echter Fehler.
+                            // Offline / source unreachable: show this series' locally downloaded volumes
+                            // instead of blocking — the reader reads them via the download path.
+                            // Otherwise: no server → "no server", but server present yet unreachable → a real error.
                             val allDownloads = downloadRepository.downloads.first()
                             val downloaded = allDownloads.localBooks(seriesId, sourceId)
                             when {
-                                // Offline: Bände + die beim Download gecachten Serien-Metadaten
-                                // (Beschreibung/Status/Genres) zeigen, statt einer leeren Detailseite.
+                                // Offline: show volumes + the series metadata cached during download
+                                // (description/status/genres) instead of an empty detail page.
                                 downloaded.isNotEmpty() -> buildContent(
                                     downloaded,
                                     detail = allDownloads.localSeriesDetail(seriesId, sourceId),
@@ -185,10 +185,10 @@ class SeriesDetailViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SeriesDetailUiState.Loading)
 
     /**
-     * Baut den [SeriesDetailUiState.Content] aus einer Bücher-Liste — online aus der Quelle, offline
-     * aus den lokal heruntergeladenen Bänden ([source] == null, [detail] == null). Typ-/Viewer-Auflösung
-     * und die persistierten Overrides/Auto-Typen gelten in beiden Fällen; die Pixel-Auto-Erkennung läuft
-     * nur online (sie braucht die Quelle).
+     * Builds the [SeriesDetailUiState.Content] from a book list — online from the source, offline
+     * from the locally downloaded volumes ([source] == null, [detail] == null). Type/viewer resolution
+     * and the persisted overrides/auto types apply in both cases; pixel auto-detection only runs
+     * online (it needs the source).
      */
     private suspend fun buildContent(
         books: List<Book>,
@@ -196,22 +196,22 @@ class SeriesDetailViewModel @Inject constructor(
         source: BrowsableSource?,
     ): SeriesDetailUiState.Content {
         val sid = source?.id ?: sourceId
-        // Serientitel: Serien-Detail > erstes Buch (seriesTitle) > seriesId
+        // Series title: series detail > first book (seriesTitle) > seriesId
         val resolvedTitle = detail?.title?.takeIf { it.isNotBlank() }
             ?: books.firstOrNull()?.seriesTitle?.takeIf { it.isNotBlank() }
             ?: seriesId
         val seriesForResolve: Series = detail
             ?: Series(id = 0, sourceId = 0, remoteId = seriesId, title = resolvedTitle)
-        // Regal-Tag pfad-unabhängig anwenden: explizite shelfId (durchs Regal geöffnet) ODER — bei
-        // Öffnen über Stöbern/Suche ohne shelfId — das Regal über die Library-Zugehörigkeit der Serie.
+        // Apply the shelf tag path-independently: explicit shelfId (opened via the shelf) OR — when
+        // opened via browse/search without shelfId — the shelf via the series' library membership.
         val allShelves = shelfRepository.shelves.first()
         val libraryDefault: ContentType? =
             shelfId?.let { id -> allShelves.firstOrNull { it.id == id } }?.defaultContentType
                 ?: resolveShelfContentType(seriesForResolve, allShelves)
         val manualType: ContentType? = overrideRepository.get(sid, seriesId)
-        // Bibliothek hat Vorrang vor manuell; beide speisen den Stufe-4-Fallback.
+        // Library takes precedence over manual; both feed the tier-4 fallback.
         val effectiveType: ContentType? = libraryDefault ?: manualType
-        // Stufe 5: persistierter Pixel-Vorschlag — schlägt nur den Format-Default.
+        // Tier 5: persisted pixel suggestion — only beats the format default.
         val autoType: ContentType? = autoTypeRepository.get(sid, seriesId)
         val viewerModes = books.associate { book ->
             book.remoteId to mapViewerMode(
@@ -243,9 +243,9 @@ class SeriesDetailViewModel @Inject constructor(
     }
 
     /**
-     * Öffentlicher State = geladene Bücher + optimistische Read-/Typ-Änderungen. So aktualisieren
-     * „gelesen markieren" und „Typ zuweisen" sofort nur den betroffenen Teil — ohne Voll-Reload
-     * (Loading-Flash / E-Ink-Ghosting). Voll-Reload nur bei echtem Seitenwechsel (Server/Serie).
+     * Public state = loaded books + optimistic read/type changes. So "mark as read"
+     * and "assign type" update only the affected part immediately — without a full reload
+     * (loading flash / E-Ink ghosting). Full reload only on a real page change (server/series).
      */
     val state: StateFlow<SeriesDetailUiState> =
         combine(
@@ -253,7 +253,7 @@ class SeriesDetailViewModel @Inject constructor(
         ) { base, readOv, typeOv, localProgress ->
             if (base !is SeriesDetailUiState.Content) return@combine base
             var content = base
-            // Typ optimistisch: Chip + Viewer-Modi neu berechnen (Bibliothek behält Vorrang).
+            // Type optimistic: recompute chip + viewer modes (library keeps precedence).
             if (typeOv != null) {
                 val manual = typeOv.type
                 val effective = content.libraryDefault ?: manual
@@ -264,8 +264,8 @@ class SeriesDetailViewModel @Inject constructor(
                 content = content.copy(
                     manualContentType = manual,
                     effectiveContentType = effective,
-                    // Auto-Vorschlag mitführen, sonst fiele die Stufe-5-Auflösung nach einem manuellen
-                    // setType auf den Format-Default (paged) zurück, obwohl effective null bleibt.
+                    // Carry the auto suggestion along, otherwise the tier-5 resolution would fall back to
+                    // the format default (paged) after a manual setType even though effective stays null.
                     viewerModes = content.books.associate { book ->
                         book.remoteId to mapViewerMode(
                             resolveViewerType(series, book, effective, content.autoContentType),
@@ -273,8 +273,8 @@ class SeriesDetailViewModel @Inject constructor(
                     },
                 )
             }
-            // Lokalen Fortschritt über den Server-Stand legen (höhere Seite gewinnt, kein Regress)
-            // — so erscheint das Lesezeichen sofort/offline.
+            // Overlay local progress on top of the server state (higher page wins, no regression)
+            // — so the bookmark appears immediately/offline.
             if (localProgress.isNotEmpty()) {
                 content = content.copy(
                     books = content.books.map { b ->
@@ -288,7 +288,7 @@ class SeriesDetailViewModel @Inject constructor(
                     },
                 )
             }
-            // Read-Status optimistisch einblenden (explizite Aktion gewinnt).
+            // Show read status optimistically (explicit action wins).
             if (readOv.isNotEmpty()) {
                 content = content.copy(
                     books = content.books.map { b ->
@@ -301,47 +301,47 @@ class SeriesDetailViewModel @Inject constructor(
             content
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SeriesDetailUiState.Loading)
 
-    /** Menge der lokal vorhandenen bookRemoteIds (aus DB). Reaktiv — aktualisiert sich sofort nach Download. */
+    /** Set of locally present bookRemoteIds (from the DB). Reactive — updates immediately after a download. */
     val localBookIds: StateFlow<Set<String>> = downloadRepository.downloads
         .map { list -> list.map { it.bookRemoteId }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    /** Globaler Kapitel-Anzeigemodus ("LIST"|"GRID") — unabhängig vom Content-State (kein Reload). */
+    /** Global chapter display mode ("LIST"|"GRID") — independent of the content state (no reload). */
     val chapterViewMode: StateFlow<String> = settings.chapterViewMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, "GRID")
 
-    /** Schaltet den globalen Kapitel-Anzeigemodus um und persistiert ihn. */
+    /** Toggles the global chapter display mode and persists it. */
     fun setChapterViewMode(mode: String) {
         viewModelScope.launch { settings.setChapterViewMode(mode) }
     }
 
-    /** Bücher die gerade heruntergeladen werden (lokal verwaltet). */
+    /** Books currently being downloaded (managed locally). */
     private val _downloadingIds = MutableStateFlow<Set<String>>(emptySet())
     val downloadingIds: StateFlow<Set<String>> = _downloadingIds
 
-    /** Download-Fortschritt einzelner Kapitel in Prozent (bookRemoteId → 0..100), ≤1×/s aktualisiert. */
+    /** Download progress of individual chapters in percent (bookRemoteId → 0..100), updated ≤1×/s. */
     private val _bookDownloadPercent = MutableStateFlow<Map<String, Int>>(emptyMap())
     val bookDownloadPercent: StateFlow<Map<String, Int>> = _bookDownloadPercent
 
-    /** Einmalige Fehlermeldungen an die UI. */
+    /** One-time error messages to the UI. */
     private val _events = MutableSharedFlow<SeriesDetailEvent>(extraBufferCapacity = 4)
     val events = _events.asSharedFlow()
 
-    /** Aktiver Serien-Download (null = keiner läuft). */
+    /** Active series download (null = none running). */
     private val _downloadProgress = MutableStateFlow<DownloadProgress?>(null)
     val downloadProgress: StateFlow<DownloadProgress?> = _downloadProgress
 
-    /** Laufender Serien-Download — für Abbrechen. */
+    /** Running series download — for cancellation. */
     private var downloadJob: Job? = null
 
-    /** True ab „Abbrechen" gedrückt bis das laufende Kapitel beendet ist (Button zeigt Laden). */
+    /** True from "Cancel" pressed until the running chapter finishes (button shows a spinner). */
     private val _cancelling = MutableStateFlow(false)
     val cancelling: StateFlow<Boolean> = _cancelling
 
     /**
-     * Lädt ALLE noch nicht lokal vorhandenen Kapitel der Serie nacheinander herunter und
-     * meldet Fortschritt (Kapitel x/y) + Geschwindigkeit über [downloadProgress]. Die
-     * Geschwindigkeit wird ≤1×/s neu berechnet, aber zwischen Kapiteln gehalten (kein Blinken).
+     * Downloads ALL not-yet-local chapters of the series one after another and
+     * reports progress (chapter x/y) + speed via [downloadProgress]. The speed is
+     * recomputed ≤1×/s but kept between chapters (no blinking).
      */
     fun downloadAll(books: List<Book>) {
         if (downloadJob?.isActive == true) return
@@ -350,17 +350,17 @@ class SeriesDetailViewModel @Inject constructor(
                 _events.emit(SeriesDetailEvent.DownloadError(UiError(ErrorKind.NO_CONNECTION, ""))); return@launch
             }
             val source = active.get(sourceId) ?: run {
-                _events.emit(SeriesDetailEvent.DownloadError(UiError(ErrorKind.UNKNOWN, "Quelle nicht verfügbar"))); return@launch
+                _events.emit(SeriesDetailEvent.DownloadError(UiError(ErrorKind.UNKNOWN, "Source unavailable"))); return@launch
             }
             val total = books.size
             val pending = books.filter { it.remoteId !in localBookIds.value }
             var done = total - pending.size
-            // Online geladene Serien-Metadaten mitspeichern → Offline-Detailseite zeigt sie ohne Server.
+            // Persist the online-loaded series metadata → the offline detail page shows it without a server.
             val content = state.value as? SeriesDetailUiState.Content
             val seriesTitle = content?.seriesTitle ?: seriesId
             val seriesCover = "${config.baseUrl}series/$seriesId/thumbnail"
-            // Geschwindigkeit über ein gleitendes 1-Sekunden-Fenster, das über Kapitelgrenzen
-            // hinweg weiterläuft — der zuletzt berechnete Wert bleibt sichtbar, bis ein neuer kommt.
+            // Speed over a sliding 1-second window that continues across chapter boundaries —
+            // the last computed value stays visible until a new one arrives.
             var windowStart = android.os.SystemClock.elapsedRealtime()
             var windowBytes = 0L
             var speed = 0L
@@ -405,24 +405,24 @@ class SeriesDetailViewModel @Inject constructor(
                             }
                         }
                     }.onFailure { e ->
-                        // Abbruch nicht als Fehler melden — propagieren, damit das finally einmalig greift.
+                        // Don't report cancellation as an error — rethrow so the finally triggers exactly once.
                         if (e is CancellationException) throw e
-                        Log.e(TAG, "Download fehlgeschlagen: ${book.title}", e)
+                        Log.e(TAG, "Download failed: ${book.title}", e)
                         _events.emit(SeriesDetailEvent.DownloadError(uiErrorOf(e)))
                     }
                     _downloadingIds.update { it - book.remoteId }
                     _bookDownloadPercent.update { it - book.remoteId }
                     done++
-                    // Kapitelgrenze: Zähler hochsetzen, zuletzt bekannte Geschwindigkeit halten.
+                    // Chapter boundary: increment the counter, keep the last known speed.
                     _downloadProgress.value = DownloadProgress(done, total, speed)
                 }
             } finally {
                 _downloadingIds.value = emptySet()
                 _bookDownloadPercent.value = emptyMap()
                 _downloadProgress.value = null
-                coverPrewarmer.prewarm()  // Cover der frisch geladenen Bände offline schnell.
+                coverPrewarmer.prewarm()  // Covers of the freshly downloaded volumes fast offline.
                 if (_cancelling.value) {
-                    // Genau EINE Abbruch-Meldung (tryEmit, da der Scope hier evtl. abgebrochen ist).
+                    // Exactly ONE cancellation message (tryEmit, since the scope may already be cancelled here).
                     _events.tryEmit(SeriesDetailEvent.DownloadCancelled)
                     _cancelling.value = false
                 }
@@ -430,19 +430,19 @@ class SeriesDetailViewModel @Inject constructor(
         }
     }
 
-    /** Bricht den laufenden Serien-Download ab (kein weiteres Kapitel). */
+    /** Cancels the running series download (no further chapter). */
     fun cancelDownloadAll() {
         if (downloadJob?.isActive != true) return
         _cancelling.value = true
         downloadJob?.cancel()
     }
 
-    /** Entfernt alle lokalen Downloads der Serie. */
+    /** Removes all local downloads of the series. */
     fun removeAll(books: List<Book>) {
         viewModelScope.launch {
             books.forEach { book ->
                 runCatching { downloadManager.delete(book.remoteId) }
-                    .onFailure { Log.e(TAG, "Löschen fehlgeschlagen: ${book.remoteId}", it) }
+                    .onFailure { Log.e(TAG, "Delete failed: ${book.remoteId}", it) }
             }
         }
     }
@@ -455,13 +455,13 @@ class SeriesDetailViewModel @Inject constructor(
                 return@launch
             }
             val source = active.get(sourceId) ?: run {
-                _events.emit(SeriesDetailEvent.DownloadError(UiError(ErrorKind.UNKNOWN, "Quelle nicht verfügbar")))
+                _events.emit(SeriesDetailEvent.DownloadError(UiError(ErrorKind.UNKNOWN, "Source unavailable")))
                 return@launch
             }
             _downloadingIds.update { it + book.remoteId }
             _bookDownloadPercent.update { it + (book.remoteId to 0) }
             runCatching {
-                // Netzwerk + Datei-I/O explizit auf IO-Dispatcher ausführen
+                // Run network + file I/O explicitly on the IO dispatcher
                 withContext(Dispatchers.IO) {
                     var lastTick = 0L
                     val content = state.value as? SeriesDetailUiState.Content
@@ -483,7 +483,7 @@ class SeriesDetailViewModel @Inject constructor(
                             if (total > 0) {
                                 val now = android.os.SystemClock.elapsedRealtime()
                                 val pct = (read * 100 / total).toInt().coerceIn(0, 100)
-                                // ~1 fps: höchstens 1 Update/s, 100 % sofort (kein E-Ink-Flackern).
+                                // ~1 fps: at most 1 update/s, 100% immediately (no E-Ink flicker).
                                 if (pct >= 100 || now - lastTick >= 1000) {
                                     lastTick = now
                                     _bookDownloadPercent.update { it + (book.remoteId to pct) }
@@ -491,11 +491,11 @@ class SeriesDetailViewModel @Inject constructor(
                             }
                         }
                     }
-                    Log.i(TAG, "Download gespeichert: ${book.title}")
+                    Log.i(TAG, "Download saved: ${book.title}")
                 }
-                coverPrewarmer.prewarm()  // Cover offline schnell statt on-demand-Render.
+                coverPrewarmer.prewarm()  // Cover offline fast instead of on-demand render.
             }.onFailure { e ->
-                Log.e(TAG, "Download fehlgeschlagen: ${book.title}", e)
+                Log.e(TAG, "Download failed: ${book.title}", e)
                 _events.emit(SeriesDetailEvent.DownloadError(uiErrorOf(e)))
             }
             _downloadingIds.update { it - book.remoteId }
@@ -504,43 +504,43 @@ class SeriesDetailViewModel @Inject constructor(
     }
 
     /**
-     * Markiert ein Kapitel server-seitig als gelesen/ungelesen und lädt danach die Liste neu,
-     * damit Häkchen/Lesezeichen den neuen Server-Stand zeigen.
+     * Marks a chapter as read/unread server-side and reloads the list afterwards,
+     * so checkmarks/bookmarks show the new server state.
      */
     fun setRead(book: Book, read: Boolean) {
-        // Sofort optimistisch einblenden — kein Voll-Reload der Seite.
+        // Show optimistically right away — no full reload of the page.
         _readOverrides.update { it + (book.remoteId to read) }
         viewModelScope.launch {
             val source = active.get(sourceId) as? SyncingSource ?: return@launch
             runCatching { source.setRead(book.remoteId, read, book.pageCount) }
                 .onFailure { e ->
-                    Log.e(TAG, "Read-Status setzen fehlgeschlagen: ${book.remoteId}", e)
-                    _readOverrides.update { it - book.remoteId } // optimistisches Update zurücknehmen
+                    Log.e(TAG, "Setting read status failed: ${book.remoteId}", e)
+                    _readOverrides.update { it - book.remoteId } // roll back the optimistic update
                     _events.emit(SeriesDetailEvent.DownloadError(uiErrorOf(e)))
                 }
         }
     }
 
     /**
-     * Weist diesem Werk manuell einen Inhaltstyp zu ([type] == null löscht ihn) und lädt neu,
-     * damit Chip und Viewer-Auflösung den neuen Stand zeigen. Eine Bibliothek hat weiterhin Vorrang.
+     * Manually assigns a content type to this work ([type] == null deletes it) and reloads,
+     * so chip and viewer resolution show the new state. A library still takes precedence.
      */
     fun setType(type: ContentType?) {
-        // Sofort optimistisch (Chip + Viewer) — kein Voll-Reload.
+        // Optimistic immediately (chip + viewer) — no full reload.
         _typeOverride.value = TypeOverride(type)
         viewModelScope.launch {
             val source = active.get(sourceId) ?: return@launch
             runCatching { overrideRepository.set(source.id, seriesId, type) }
                 .onFailure {
-                    Log.e(TAG, "Typ setzen fehlgeschlagen", it)
-                    _typeOverride.value = null // optimistisches Update zurücknehmen
+                    Log.e(TAG, "Setting type failed", it)
+                    _typeOverride.value = null // roll back the optimistic update
                 }
         }
     }
 
     /**
-     * Wird beim Öffnen eines Kapitels zum Lesen gerufen: setzt den Fortschritt **lokal zuerst**
-     * (dirty) — so erscheint das Lesezeichen sofort, auch offline — und pusht ihn dann zum Server.
+     * Called when a chapter is opened for reading: sets the progress **locally first**
+     * (dirty) — so the bookmark appears immediately, even offline — and then pushes it to the server.
      */
     fun onOpenChapter(book: Book) {
         viewModelScope.launch {
@@ -555,7 +555,7 @@ class SeriesDetailViewModel @Inject constructor(
         }
     }
 
-    /** Pusht alle noch nicht synchronisierten lokalen Fortschritte zum Server (still bei Offline). */
+    /** Pushes all not-yet-synchronized local progress to the server (silent when offline). */
     private suspend fun syncDirtyProgress() {
         val source = active.get(sourceId) as? SyncingSource ?: return
         readProgressRepository.dirty().forEach { lp ->
@@ -571,7 +571,7 @@ class SeriesDetailViewModel @Inject constructor(
                     ),
                 )
             }.onSuccess { readProgressRepository.markSynced(lp.bookRemoteId) }
-                .onFailure { Log.w(TAG, "Fortschritt-Sync verschoben (offline?): ${lp.bookRemoteId}") }
+                .onFailure { Log.w(TAG, "Progress sync postponed (offline?): ${lp.bookRemoteId}") }
         }
     }
 
@@ -580,24 +580,24 @@ class SeriesDetailViewModel @Inject constructor(
             runCatching {
                 downloadManager.delete(bookRemoteId)
             }.onFailure { e ->
-                Log.e(TAG, "Löschen fehlgeschlagen: $bookRemoteId", e)
+                Log.e(TAG, "Delete failed: $bookRemoteId", e)
                 _events.emit(SeriesDetailEvent.DownloadError(uiErrorOf(e)))
             }
         }
     }
 
-    private fun mapViewerMode(type: ViewerType): ViewerMode = when (type) {
-        ViewerType.WEBTOON -> ViewerMode.WEBTOON
-        ViewerType.COMIC -> ViewerMode.COMIC
-        // PAGED und NOVEL liefern beide ViewerMode.PAGED; den Roman-Reader wählt der
-        // Reader-Host anhand des EPUB-Formats (ReaderContent.Novel), nicht über den Mode.
-        else -> ViewerMode.PAGED
+    private fun mapViewerMode(type: ViewerType): ImageReaderMode = when (type) {
+        ViewerType.WEBTOON -> ImageReaderMode.WEBTOON
+        ViewerType.COMIC -> ImageReaderMode.COMIC
+        // PAGED and NOVEL both yield ImageReaderMode.PAGED; the novel reader is chosen by the
+        // reader host based on the EPUB format (ReaderContent.Novel), not via the mode.
+        else -> ImageReaderMode.PAGED
     }
 
     companion object {
         private const val TAG = "SeriesDetailVM"
 
-        /** Wandelt Bytes in menschenlesbare Größenangabe (KiB/MiB) um. */
+        /** Converts bytes into a human-readable size (KiB/MiB). */
         fun humanReadableSize(bytes: Long): String = when {
             bytes <= 0L -> "–"
             bytes < 1024L * 1024L -> "${bytes / 1024} KiB"

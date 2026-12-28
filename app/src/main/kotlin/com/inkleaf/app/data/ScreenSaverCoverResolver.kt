@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.Log
 import com.inkleaf.app.data.coil.SourceCover
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 import com.inkleaf.data.cover.renderFirstPageCover
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.ScreenSaverMode
@@ -41,7 +41,7 @@ class ScreenSaverCoverResolver @Inject constructor(
     private val screenSaver: ScreenSaverManager,
     private val settings: SettingsRepository,
 ) {
-    suspend fun refresh(sourceId: Long, bookRemoteId: String, viewerMode: ViewerMode, format: BookFormat) {
+    suspend fun refresh(sourceId: Long, bookRemoteId: String, viewerMode: ImageReaderMode, format: BookFormat) {
         val mode = runCatching { ScreenSaverMode.valueOf(settings.screenSaverMode.first()) }
             .getOrDefault(ScreenSaverMode.OFF)
         if (mode != ScreenSaverMode.BOOK_COVER) return
