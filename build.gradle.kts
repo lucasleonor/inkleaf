@@ -1,33 +1,17 @@
 // Root-level build file. Convention plugins are defined in build-logic/src/main/kotlin/*.gradle.kts
-// and applied by every module; the root itself deliberately has no plugins {} block (a plugins
-// block here breaks version = "unspecified" catalog aliases in subprojects).
+// and applied by every module. The root applies inkleaf.root-conventions via the plugins DSL
+// (the only mechanism that can resolve included-build plugins); catalog plugin entries for
+// plugins on build-logic's classpath are versionless so a root plugins block does not break
+// them in subprojects.
+plugins {
+    id("inkleaf.root-conventions")
+}
 
 // Guard, applied unconditionally to every project (root included): a module with src/main code
-// must apply the java-test-fixtures plugin. Lives here in allProjects so it cannot be lost by
-// a module skipping a convention or a convention dropping it.
+// must apply the java-test-fixtures plugin. Pushed into allProjects here so it cannot be lost
+// by a module skipping a convention or a convention dropping it.
 allprojects {
-    val modulePath = path
-    val mainSrcExists = file("src/main/kotlin").exists() || file("src/main/java").exists()
-    // Read at configuration time (plugins are not reliably visible at execution time under
-    // the configuration cache), via callback so it works no matter when the module applies it.
-    var hasTestFixtures = false
-    plugins.withId("java-test-fixtures") { hasTestFixtures = true }
-    tasks.register("checkTestFixtures") {
-        group = "verification"
-        description = "Fails if this project has src/main code but lacks the java-test-fixtures plugin"
-        doLast {
-            if (mainSrcExists && !hasTestFixtures) {
-                throw GradleException(
-                    "Module $modulePath has src/main code but lacks the java-test-fixtures plugin (apply id(\"java-test-fixtures\"))."
-                )
-            }
-        }
-    }
-    pluginManager.withPlugin("base") {
-        tasks.named("check") {
-            dependsOn("checkTestFixtures")
-        }
-    }
+    apply(plugin = "inkleaf.root-conventions")
 }
 
 tasks.register("checkEnvAndPrint") {

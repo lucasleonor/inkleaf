@@ -123,15 +123,14 @@ androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref =
 hilt-android-testing = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 
 [plugins]
-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-android-application = { id = "com.android.application", version.ref = "agp" }
-android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
-inkleaf-android-library = { id = "inkleaf.android.library", version = "unspecified" }
-inkleaf-android-app = { id = "inkleaf.android.app", version = "unspecified" }
-inkleaf-jvm-library = { id = "inkleaf.jvm.library", version = "unspecified" }
+android-application = { id = "com.android.application" }
+android-library = { id = "com.android.library" }
+kotlin-android = { id = "org.jetbrains.kotlin.android" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose" }
+ksp = { id = "com.google.devtools.ksp" }
+hilt = { id = "com.google.dagger.hilt.android" }
+shadow = { id = "com.gradleup.shadow" }
+inkleaf-android-library = { id = "inkleaf.android.library" }
+inkleaf-android-app = { id = "inkleaf.android.app" }
+inkleaf-jvm-library = { id = "inkleaf.jvm.library" }
