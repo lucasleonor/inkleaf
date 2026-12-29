@@ -2,7 +2,7 @@ package com.inkleaf.ui.catalog.dialog
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import com.inkleaf.ui.catalog.LocalUiType
+import com.inkleaf.ui.catalog.uitype.LocalUiType
 
 /**
  * Parameters of [AdaptiveDialog], resolved by [adaptiveDialogSpec]: a null label means the button

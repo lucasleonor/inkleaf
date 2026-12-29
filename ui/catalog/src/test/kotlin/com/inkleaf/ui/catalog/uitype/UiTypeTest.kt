@@ -1,4 +1,4 @@
-package com.inkleaf.ui.catalog
+package com.inkleaf.ui.catalog.uitype
 
 import com.inkleaf.domain.model.DisplayMode
 import org.junit.jupiter.api.Assertions.assertEquals

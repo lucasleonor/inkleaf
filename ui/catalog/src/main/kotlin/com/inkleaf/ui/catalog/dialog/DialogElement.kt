@@ -1,7 +1,7 @@
 package com.inkleaf.ui.catalog.dialog
 
 import androidx.compose.runtime.Composable
-import com.inkleaf.ui.catalog.UiType
+import com.inkleaf.ui.catalog.uitype.UiType
 
 /**
  * Internal platform implementation behind [AdaptiveDialog]. One implementation per [UiType],

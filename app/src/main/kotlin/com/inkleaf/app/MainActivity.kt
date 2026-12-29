@@ -26,9 +26,9 @@ import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.inkleaf.ui.catalog.LocalUiType
-import com.inkleaf.ui.catalog.ProvideUiType
-import com.inkleaf.ui.catalog.UiType
+import com.inkleaf.ui.catalog.uitype.LocalUiType
+import com.inkleaf.ui.catalog.uitype.ProvideUiType
+import com.inkleaf.ui.catalog.uitype.UiType
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost

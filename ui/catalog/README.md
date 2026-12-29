@@ -20,10 +20,27 @@ Public API is one generic composable per primitive; internal implementations for
 - `:domain` – `DisplayMode` used to derive `UiType`
 - Compose stable API surface
 
+## Package structure
+
+One package per element, directly under the namespace: `com.inkleaf.ui.catalog.<element>/`.
+Shared form-factor plumbing lives in `com.inkleaf.ui.catalog.uitype/`. Each element package holds
+exactly one public `Adaptive<Name>` composable plus the `internal` contract and per-form-factor
+implementations, one file each:
+
+```
+com.inkleaf.ui.catalog
+├── uitype/    UiType, LocalUiType, ProvideUiType (shared plumbing, not an element)
+└── dialog/    AdaptiveDialog (public) + DialogElement, EinkDialogElement,
+               SmartphoneDialogElement (internal, separate files)
+```
+
+New elements follow the same layout: `catalog/<element>/Adaptive<Name>.kt` (public),
+`<Name>Element.kt`, `Eink<Name>Element.kt`, `Smartphone<Name>Element.kt` (all internal).
+
 ## Key classes/packages
 
-- `com.inkleaf.ui.catalog.UiType` – the enum, plus `fromDisplayMode()`.
-- `com.inkleaf.ui.catalog.LocalUiType` / `ProvideUiType()` – holder + root provider.
+- `com.inkleaf.ui.catalog.uitype.UiType` – the enum, plus `fromDisplayMode()`.
+- `com.inkleaf.ui.catalog.uitype.LocalUiType` / `ProvideUiType()` – holder + root provider.
 - `com.inkleaf.ui.catalog.dialog.AdaptiveDialog` – public generic dialog; `DialogElement` + `EinkDialogElement` / `SmartphoneDialogElement` are `internal` to this module (package `com.inkleaf.ui.catalog.dialog`, one file each).
 
 ## Build

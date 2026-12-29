@@ -1,6 +1,6 @@
 package com.inkleaf.ui.catalog.dialog
 
-import com.inkleaf.ui.catalog.UiType
+import com.inkleaf.ui.catalog.uitype.UiType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull

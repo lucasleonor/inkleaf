@@ -4,6 +4,7 @@
 
 - **Scope:** Generic UI elements that must branch by UI form-factor (E-Ink vs. smartphone) and therefore need internal platform-specific implementations. The public API is a single generic composable; internal constructors, interfaces, and platform impls live in the same module and are hidden via `internal`.
 - **Do:** Follow the pattern `Adaptive<Name>` (public generic) + `internal interface <Name>Element` + `internal Eink<Name>Element` / `internal Smartphone<Name>Element` (separate files).
+- **Do:** Organize packages per element, not per display type: each element gets its own package `com.inkleaf.ui.catalog.<element>/` containing the public `Adaptive<Name>` composable and its internal contract/impls. Shared form-factor plumbing (`UiType`, `LocalUiType`, `ProvideUiType`) lives in `com.inkleaf.ui.catalog.uitype`. Example: `dialog/` holds `AdaptiveDialog.kt`, `DialogElement.kt`, `EinkDialogElement.kt`, `SmartphoneDialogElement.kt`.
 - **Do:** Document in module README which primitives are wired into `app` at the root.
 - **Don't:** Put slottable/theme-driven UIs here (those are swappable packs and belong to `ui:api`).
 - **Don't:** Include feature-specific dialogs (e.g., `ImageReaderModeDialog`): these are wrappers in `app` over the generic `AdaptiveDialog`.
