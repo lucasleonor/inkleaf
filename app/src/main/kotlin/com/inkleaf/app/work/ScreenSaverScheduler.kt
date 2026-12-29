@@ -5,7 +5,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 import com.inkleaf.domain.model.BookFormat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -20,7 +20,7 @@ import javax.inject.Singleton
 class ScreenSaverScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    fun schedule(sourceId: Long, bookRemoteId: String, viewerMode: ViewerMode, format: BookFormat) {
+    fun schedule(sourceId: Long, bookRemoteId: String, viewerMode: ImageReaderMode, format: BookFormat) {
         val request = OneTimeWorkRequestBuilder<ScreenSaverCoverWorker>()
             .setInputData(
                 workDataOf(

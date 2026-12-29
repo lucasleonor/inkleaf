@@ -1,6 +1,8 @@
 package com.inkleaf.app.ui.reader
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.data.ActiveSource
 import com.inkleaf.app.data.KomgaSourceProvider
 import com.inkleaf.data.render.RenderedPageStore
@@ -16,6 +18,8 @@ import com.inkleaf.domain.eink.HardwareButton
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.ImageReaderMode
+import com.inkleaf.domain.usecase.ReaderResolution
 import com.inkleaf.domain.model.DownloadState
 import com.inkleaf.domain.model.ReadProgress
 import com.inkleaf.domain.model.ReadingDirection
@@ -49,6 +53,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -65,6 +70,37 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModelTest {
+
+    /**
+     * Every VM created by [readerVm] is registered here and cancelled in [tearDown] BEFORE
+     * Dispatchers.resetMain(): the VMs run viewModelScope coroutines that resume onto
+     * Dispatchers.Main from Dispatchers.IO (e.g. resolveSeriesMeta). If such a resume happens
+     * after resetMain it throws 'Dispatchers.Main was accessed after resetMain' as an
+     * uncaught exception, which surfaces as UncaughtExceptionsBeforeTest in whichever
+     * runTest happens to execute next in the same JVM (order-dependent flake).
+     * Cancelling alone is not enough - an in-flight Dispatchers.IO child can still complete
+     * after the reset - so tearDown also joins each VM scope, draining those resumes while
+     * Main is still set.
+     */
+    private val createdVms = mutableListOf<ViewModel>()
+
+    /** Cancels the VM's scope via onCleared (protected) so no coroutine touches Main after resetMain. */
+    private fun clearViewModel(vm: ViewModel) {
+        // lifecycle 2.9+: clear$lifecycle_viewmodel_release() cancels viewModelScope (onCleared()
+        // alone is an empty stub there). Fall back to onCleared() on older lifecycle versions.
+        val clear = runCatching { ViewModel::class.java.getDeclaredMethod("clear\$lifecycle_viewmodel_release") }.getOrNull()
+        if (clear != null) clear.invoke(vm)
+        else ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
+    }
+
+    private suspend fun tearDown() {
+        createdVms.forEach { clearViewModel(it) }
+        // Wait until every VM scope has fully finished (including in-flight Dispatchers.IO
+        // children and their resume onto Main) before unsetting the Main dispatcher.
+        createdVms.forEach { vm -> vm.viewModelScope.coroutineContext[Job]?.join() }
+        createdVms.clear()
+        Dispatchers.resetMain()
+    }
 
     private class FakeSource(
         override val id: Long = 42L,
@@ -256,13 +292,17 @@ class ReaderViewModelTest {
         shelves: List<Shelf> = emptyList(),
         overrides: Map<String, ContentType> = emptyMap(),
         autoTypes: Map<String, ContentType> = emptyMap(),
+        format: String = "CBZ",
+        contentType: String? = null,
     ): ReaderViewModel {
         val downloads = FakeDownloads(downloadBook)
         val sourceManager = SourceManager().apply { source?.let { register(it) } }
+        val args = mutableMapOf<String, Any?>(
+            "bookId" to bookId, "sourceId" to sourceId, "format" to format, "viewerMode" to mode, "stream" to stream,
+        )
+        contentType?.let { args["contentType"] = it }
         return ReaderViewModel(
-            savedStateHandle = SavedStateHandle(
-                mapOf("bookId" to bookId, "sourceId" to sourceId, "format" to "CBZ", "viewerMode" to mode, "stream" to stream),
-            ),
+            savedStateHandle = SavedStateHandle(args),
             active = active,
             bus = bus,
             downloadRepository = downloads,
@@ -277,7 +317,7 @@ class ReaderViewModelTest {
             autoTypeRepository = FakeAutoTypes(autoTypes),
             screenSaverScheduler = mockk(relaxed = true),
             appScope = CoroutineScope(Dispatchers.Unconfined),
-        )
+        ).also { createdVms += it }
     }
 
     private fun downloadedBook(localPath: String = "/tmp/x.cbz") = DownloadedBook(
@@ -296,7 +336,7 @@ class ReaderViewModelTest {
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 5), content.pages.last())
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -315,7 +355,7 @@ class ReaderViewModelTest {
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b2", pageNumber = 1), content.pages[2])
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -336,7 +376,7 @@ class ReaderViewModelTest {
             assertEquals(2, content.pages.size)
             assertEquals(SourceImage(sourceId = 99L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -364,7 +404,7 @@ class ReaderViewModelTest {
             )
             assertEquals(file.absolutePath, factory.openedPath)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -386,7 +426,7 @@ class ReaderViewModelTest {
             assertEquals(null, factory.openedPath)   // not opened from a file
             assertEquals("BYTES", factory.openedWith) // fell back to the source's bytes
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -404,7 +444,7 @@ class ReaderViewModelTest {
             val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
             assertEquals(ErrorKind.NOT_FOUND, content.error.kind)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -428,7 +468,7 @@ class ReaderViewModelTest {
             val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
             assertEquals(ErrorKind.FILE_ERROR, content.error.kind)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -440,7 +480,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -462,7 +502,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -483,7 +523,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(false, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -500,7 +540,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -522,7 +562,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(false, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -542,7 +582,7 @@ class ReaderViewModelTest {
 
             assertEquals(1, vm.requestedPage.value, "Short press must advance requestedPage")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -586,7 +626,7 @@ class ReaderViewModelTest {
 
             assertEquals(emptyList<Book>(), advances, "settling must never auto-advance")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -611,7 +651,7 @@ class ReaderViewModelTest {
 
             assertEquals(listOf("b2"), advances.map { it.remoteId })
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -638,7 +678,7 @@ class ReaderViewModelTest {
             assertEquals(listOf("b2"), advances.map { it.remoteId })
             assertEquals(-1, vm.requestedPage.value, "no page may be requested at the edge")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -665,7 +705,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), advances)
             assertEquals(listOf(ReaderNotice.NO_NEXT_BOOK), notices)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -692,7 +732,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), advances, "auto-advance disabled -> no switch")
             assertEquals(emptyList<ReaderNotice>(), notices, "next book exists -> no warning")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -717,7 +757,7 @@ class ReaderViewModelTest {
 
             assertEquals(listOf("b1"), previous.map { it.remoteId })
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -744,7 +784,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), previous)
             assertEquals(listOf(ReaderNotice.NO_PREVIOUS_BOOK), notices)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -764,7 +804,7 @@ class ReaderViewModelTest {
             assertNull(vm.previousPage.value, "restore must clear the memory")
             assertEquals(10, vm.requestedPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -780,7 +820,7 @@ class ReaderViewModelTest {
             assertNull(vm.previousPage.value, "no jump happened, so no previous may be recorded")
             assertEquals(10, vm.requestedPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -796,7 +836,7 @@ class ReaderViewModelTest {
             assertEquals(99, vm.requestedPage.value, "target must be coerced to pageCount - 1")
             assertEquals(10, vm.previousPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -814,7 +854,7 @@ class ReaderViewModelTest {
             assertEquals(49, vm.requestedPage.value)
             assertNull(vm.previousPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -839,7 +879,7 @@ class ReaderViewModelTest {
             vm.onPageSettled(10)
             assertNull(vm.previousPage.value, "settling on the remembered page must clear it")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -864,7 +904,7 @@ class ReaderViewModelTest {
             vm.jumpToPage(80, 100)
             assertEquals(10, vm.previousPage.value, "after clearing, the next jump records the current page again")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -890,7 +930,60 @@ class ReaderViewModelTest {
 
             assertEquals(emptyList<Book>(), advances)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `content type arg wins over the viewerMode arg when resolving the reader`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON", contentType = "MANGA")
+            assertEquals(ReaderResolution.Image(ImageReaderMode.PAGED), vm.resolution)
+            assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
+        } finally {
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `unknown content type falls back to the viewerMode arg and emits a prompt`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON")
+
+            assertEquals(ReaderResolution.UnknownContentType, vm.resolution)
+            assertEquals(ImageReaderMode.WEBTOON, vm.viewerMode.value)
+            assertEquals(TypePrompt.UnknownContentType, vm.typePrompt.value)
+        } finally {
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `novel content type on a cbz is invalid, falls back and emits a prompt`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED", contentType = "NOVEL")
+
+            assertEquals(ReaderResolution.InvalidNovel, vm.resolution)
+            assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
+            assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+        } finally {
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `epub always resolves to the novel reader regardless of content type`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED", format = "EPUB", contentType = "COMIC")
+            assertEquals(ReaderResolution.Novel, vm.resolution)
+            vm.content.first { it !is ReaderContent.Loading }
+            assertEquals(ReaderContent.Novel, vm.content.value)
+        } finally {
+            tearDown()
         }
     }
 

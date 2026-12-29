@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +28,15 @@ import com.inkleaf.app.ui.common.label
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.model.ReaderKind
 
-private fun einkContextFor(mode: ViewerMode, isNovel: Boolean): EinkContext = when {
+private fun einkContextFor(mode: ImageReaderMode, isNovel: Boolean): EinkContext = when {
     isNovel -> EinkContext.NOVEL
-    mode == ViewerMode.WEBTOON -> EinkContext.WEBTOON
-    mode == ViewerMode.COMIC -> EinkContext.COMIC
+    mode == ImageReaderMode.WEBTOON -> EinkContext.WEBTOON
+    mode == ImageReaderMode.COMIC -> EinkContext.COMIC
     else -> EinkContext.PAGED
 }
 
 /**
- * Reader-Host: selects the right reader screen based on [ReaderContent] and [ViewerMode].
+ * Reader-Host: selects the right reader screen based on [ReaderContent] and [ImageReaderMode].
  * Applies the appropriate [EinkContext] via [EinkContextEffect] so the E-Ink controller
  * automatically switches to the matching refresh profile (No-Op on non-Boox devices).
  */
@@ -128,7 +129,7 @@ fun ReaderRoute(
         }
         is ReaderContent.Pages -> {
             when (mode) {
-                ViewerMode.PAGED -> PagedReaderScreen(
+                ImageReaderMode.PAGED -> PagedReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.PAGED,
@@ -141,7 +142,7 @@ fun ReaderRoute(
                     viewModel = viewModel,
                     mangaVm = mangaVm,
                 )
-                ViewerMode.WEBTOON -> WebtoonReaderScreen(
+                ImageReaderMode.WEBTOON -> WebtoonReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.WEBTOON,
@@ -155,7 +156,7 @@ fun ReaderRoute(
                     onToggleMode = viewModel::toggleViewerMode,
                     webtoonVm = webtoonVm,
                 )
-                ViewerMode.COMIC -> ComicReaderScreen(
+                ImageReaderMode.COMIC -> ComicReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.COMIC,
@@ -170,7 +171,7 @@ fun ReaderRoute(
         }
         is ReaderContent.Webtoon -> {
             when (mode) {
-                ViewerMode.PAGED -> PagedReaderScreen(
+                ImageReaderMode.PAGED -> PagedReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.PAGED,
@@ -183,7 +184,7 @@ fun ReaderRoute(
                     viewModel = viewModel,
                     mangaVm = mangaVm,
                 )
-                ViewerMode.WEBTOON -> WebtoonReaderScreen(
+                ImageReaderMode.WEBTOON -> WebtoonReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.WEBTOON,
@@ -197,7 +198,7 @@ fun ReaderRoute(
                     onToggleMode = viewModel::toggleViewerMode,
                     webtoonVm = webtoonVm,
                 )
-                ViewerMode.COMIC -> ComicReaderScreen(
+                ImageReaderMode.COMIC -> ComicReaderScreen(
                     pages = c.pages,
                     initialPage = c.initialPage,
                     readerKind = ReaderKind.COMIC,

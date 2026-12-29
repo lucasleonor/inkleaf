@@ -1,6 +1,6 @@
 package com.inkleaf.app.data
 
-import com.inkleaf.app.ui.reader.ViewerMode
+import com.inkleaf.domain.model.ImageReaderMode
 
 /** Which cover the screensaver should use for a given reader type. */
 enum class ScreenSaverCoverKind { SERIES, WORK }
@@ -10,8 +10,8 @@ enum class ScreenSaverCoverKind { SERIES, WORK }
  * whole-series cover. Every other reader type (paged/comic, and EPUB/novel which opens as PAGED)
  * shows the current work's own cover.
  */
-fun coverKindFor(viewerMode: ViewerMode): ScreenSaverCoverKind =
-    if (viewerMode == ViewerMode.WEBTOON) ScreenSaverCoverKind.SERIES else ScreenSaverCoverKind.WORK
+fun coverKindFor(viewerMode: ImageReaderMode): ScreenSaverCoverKind =
+    if (viewerMode == ImageReaderMode.WEBTOON) ScreenSaverCoverKind.SERIES else ScreenSaverCoverKind.WORK
 
 /**
  * Whether the server cover is too low-resolution for the standby screen and a high-res upgrade

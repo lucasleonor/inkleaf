@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.eink.HardwareButtonBus
@@ -15,7 +16,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel of the **webtoon reader** (ViewerMode.WEBTOON) — the type-specific state that used
+ * ViewModel of the **webtoon reader** (ImageReaderMode.WEBTOON) — the type-specific state that used
  * to live in the god-[ReaderViewModel]: frame steps (hardware/volume buttons) and the screen's
  * chrome visibility.
  *

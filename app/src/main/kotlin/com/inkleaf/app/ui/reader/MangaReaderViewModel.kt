@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkleaf.domain.repository.SettingsRepository
@@ -12,7 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 /**
- * ViewModel of the **paged/manga reader** (ViewerMode.PAGED) — the type-specific state that
+ * ViewModel of the **paged/manga reader** (ImageReaderMode.PAGED) — the type-specific state that
  * used to live in the god-[ReaderViewModel]: spread mode (double pages) including the session
  * override, and the screen's chrome visibility.
  *
