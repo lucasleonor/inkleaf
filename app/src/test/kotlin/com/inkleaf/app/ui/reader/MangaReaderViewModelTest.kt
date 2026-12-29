@@ -20,7 +20,11 @@ import org.junit.jupiter.api.Test
 
 /** Cancels the VM's scope via onCleared (protected) so no coroutine touches Main after resetMain. */
 private fun clearViewModel(vm: ViewModel) {
-    ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
+    // lifecycle 2.9+: clear$lifecycle_viewmodel_release() cancels viewModelScope (onCleared()
+    // alone is an empty stub there). Fall back to onCleared() on older lifecycle versions.
+    val clear = runCatching { ViewModel::class.java.getDeclaredMethod("clear\$lifecycle_viewmodel_release") }.getOrNull()
+    if (clear != null) clear.invoke(vm)
+    else ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
 }
 
 /**

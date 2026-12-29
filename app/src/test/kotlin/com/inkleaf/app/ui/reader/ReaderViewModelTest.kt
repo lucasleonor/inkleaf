@@ -2,6 +2,7 @@ package com.inkleaf.app.ui.reader
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.data.ActiveSource
 import com.inkleaf.app.data.KomgaSourceProvider
 import com.inkleaf.data.render.RenderedPageStore
@@ -52,6 +53,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -72,20 +74,30 @@ class ReaderViewModelTest {
     /**
      * Every VM created by [readerVm] is registered here and cancelled in [tearDown] BEFORE
      * Dispatchers.resetMain(): the VMs run viewModelScope coroutines that resume onto
-     * Dispatchers.Main from Dispatchers.IO (e.g. resolveSeriesMeta). If the scope is still
-     * alive after resetMain, that resume throws 'Dispatchers.Main was accessed after
-     * resetMain' as an uncaught exception, which surfaces as UncaughtExceptionsBeforeTest
-     * in whichever runTest happens to execute next in the same JVM (order-dependent flake).
+     * Dispatchers.Main from Dispatchers.IO (e.g. resolveSeriesMeta). If such a resume happens
+     * after resetMain it throws 'Dispatchers.Main was accessed after resetMain' as an
+     * uncaught exception, which surfaces as UncaughtExceptionsBeforeTest in whichever
+     * runTest happens to execute next in the same JVM (order-dependent flake).
+     * Cancelling alone is not enough - an in-flight Dispatchers.IO child can still complete
+     * after the reset - so tearDown also joins each VM scope, draining those resumes while
+     * Main is still set.
      */
     private val createdVms = mutableListOf<ViewModel>()
 
     /** Cancels the VM's scope via onCleared (protected) so no coroutine touches Main after resetMain. */
     private fun clearViewModel(vm: ViewModel) {
-        ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
+        // lifecycle 2.9+: clear$lifecycle_viewmodel_release() cancels viewModelScope (onCleared()
+        // alone is an empty stub there). Fall back to onCleared() on older lifecycle versions.
+        val clear = runCatching { ViewModel::class.java.getDeclaredMethod("clear\$lifecycle_viewmodel_release") }.getOrNull()
+        if (clear != null) clear.invoke(vm)
+        else ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
     }
 
-    private fun tearDown() {
+    private suspend fun tearDown() {
         createdVms.forEach { clearViewModel(it) }
+        // Wait until every VM scope has fully finished (including in-flight Dispatchers.IO
+        // children and their resume onto Main) before unsetting the Main dispatcher.
+        createdVms.forEach { vm -> vm.viewModelScope.coroutineContext[Job]?.join() }
         createdVms.clear()
         Dispatchers.resetMain()
     }
