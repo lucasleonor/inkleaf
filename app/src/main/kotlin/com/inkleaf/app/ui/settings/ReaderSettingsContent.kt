@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
+import com.inkleaf.app.i18n.Strings
 import com.inkleaf.app.ui.components.ChoiceRow
 import com.inkleaf.app.ui.components.CompactStepperRow
 import com.inkleaf.app.ui.components.EinkModal
@@ -38,22 +39,31 @@ import com.inkleaf.app.ui.components.StepperRow
 import com.inkleaf.app.ui.components.SwitchRow
 import com.inkleaf.app.ui.reader.HyphenationPicker
 import com.inkleaf.domain.model.BookmarkMarkerStyle
+import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.ReaderPreset
 import com.inkleaf.domain.model.ShellLayoutMode
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.render.NovelSettings
 import com.inkleaf.ui.theme.EinkTokens
 
-/** Schrittweite und Grenzen der Webtoon-Überlappung (in Prozent). */
+/** Step size and bounds of the webtoon overlap (in percent). */
 private const val OVERLAP_STEP = 5
 private const val OVERLAP_MIN = 0
 private const val OVERLAP_MAX = 50
 
+/** Scope header label keyed by the [ContentType] whose per-type settings the scope edits. */
+private fun scopeHeaderLabel(s: Strings, type: ContentType): String = when (type) {
+    ContentType.NOVEL -> s.settingsScopeNovel
+    ContentType.MANGA -> s.settingsScopeManga
+    ContentType.WEBTOON -> s.settingsScopeWebtoon
+    ContentType.COMIC -> s.settingsScopeComic
+}
+
 /**
- * Reader-Einstellungen als **scope-gruppierte Hierarchie**: dominante [ScopeHeader]
- * gliedern nach Lese-Kontext (Allgemein · Roman-Reader · Webtoon · Comic) statt nach
- * neun gleichrangigen Flach-Gruppen. Jeder Scope rendert seine Zeilen über die geteilten,
- * wiederverwendbaren Settings-Bausteine — kein Inline-Sonderwidget.
+ * Reader settings as a **scope-grouped hierarchy**: prominent [ScopeHeader]s structure by
+ * reading context (General · Novel · Webtoon · Manga · Comic) instead of nine flat equal
+ * groups. Each scope is keyed by its [ContentType] (see [scopeHeaderLabel]) and renders its
+ * rows with the shared, reusable settings building blocks — no inline special widgets.
  */
 @Composable
 fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
@@ -61,12 +71,12 @@ fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
         GeneralScope(viewModel, query)
         NovelScope(viewModel, query)
         WebtoonScope(viewModel, query)
-        PagedScope(viewModel, query)
+        MangaScope(viewModel, query)
         ComicScope(viewModel, query)
     }
 }
 
-/** Scope „Allgemein": Anzeige-Modus (Wert + Picker-Modal) und Reader-Presets. */
+/** Scope "General": display mode (value + picker modal) and reader presets. */
 @Composable
 private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
@@ -89,23 +99,23 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     Column {
         ScopeHeader(s.settingsScopeGeneral)
         Column(Modifier.padding(start = SettingsGroupIndent)) {
-            // Form-Faktor des Home-Skeletts (Override). Der Anzeige-Modus lebt jetzt in der Darstellung.
+            // Form factor of the home skeleton (override). The display mode now lives in Appearance.
             PickerRow(
                 label = s.settingsShellLayout,
                 value = shellLayoutLabel(shellLayoutMode),
                 onClick = { showShellLayoutPicker = true },
                 query = query,
             )
-            // Auto-Advance feuert nur im gepagten Reader (ReaderContent.Pages-Zweig von
-            // onPageSettled) — Comic- und Webtoon-Reader feuern nie → Scope „Allgemein“.
+            // Auto-advance only fires in the paged reader (ReaderContent.Pages branch of
+            // onPageSettled) — comic and webtoon readers never fire → scope "General".
             SwitchRow(
                 label = s.readerAutoAdvance,
                 checked = readerAutoAdvance,
                 onCheckedChange = { viewModel.setReaderAutoAdvance(it) },
                 query = query,
             )
-            // Reader-Presets: je installierten Preset eine ChoiceRow (analog Sprach-Picker).
-            // Auswahl setzt confirmPreset → Bestätigungs-Modal → applyReaderPreset.
+            // Reader presets: one ChoiceRow per installed preset (like the language picker).
+            // Selection sets confirmPreset → confirmation modal → applyReaderPreset.
             if (presets.isEmpty()) {
                 SettingsRow(label = s.readerPresetApply, query = query, helper = s.readerPresetNone) {}
             } else {
@@ -149,11 +159,11 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
 }
 
 /**
- * Scope „Roman-Reader": die Roman-Typografie im nativen Settings-Stil. Stepper für Schrift,
- * Segment-Selektoren für Ränder/Ausrichtung/Silbentrennung, Wert+Picker-Modal für die
- * (lange) Schriftart-Liste. Gleiche Ranges/Presets/Fonts wie das In-Reader-Panel
- * ([NovelTypographyControls]) — alle aus [NovelSettings]/[NovelFonts] (SSOT). Das In-Reader-
- * Panel bleibt unberührt.
+ * Scope [ContentType.NOVEL]: the novel typography in native settings style. Steppers for
+ * font, segment selectors for margins/alignment/hyphenation, value+picker modal for the
+ * (long) font list. Same ranges/presets/fonts as the in-reader panel
+ * ([NovelTypographyControls]) — all from [NovelSettings]/[NovelFonts] (SSOT). The in-reader
+ * panel stays untouched.
  */
 @Composable
 private fun NovelScope(viewModel: SettingsViewModel, query: String) {
@@ -176,13 +186,13 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
         }
     }
 
-    // Genau EIN Modal gleichzeitig (E-Ink-Invariante).
+    // Exactly ONE modal at a time (E-Ink invariant).
     var showFontPicker by remember { mutableStateOf(false) }
 
     Column {
-        ScopeHeader(s.settingsScopeNovel)
+        ScopeHeader(scopeHeaderLabel(s, ContentType.NOVEL))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
-            // Schrift: Größe, Zeilenabstand, Gewicht — identisches Format zum In-Reader-Panel.
+            // Font: size, line height, weight — same format as the in-reader panel.
             FieldCaption(s.novelTextHeading)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 CompactStepperRow(
@@ -204,7 +214,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                     onIncrement = { viewModel.setNovelFontWeight((fontWeight + NovelSettings.FONT_WEIGHT_STEP).coerceAtMost(NovelSettings.FONT_WEIGHT_MAX)) },
                 )
             }
-            // Ränder/Ausrichtung/Silbentrennung als Inline-Segment-Selektoren.
+            // Margins/alignment/hyphenation as inline segment selectors.
             SegmentedChoiceRow(
                 label = s.novelMargin,
                 options = listOf(
@@ -245,7 +255,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                 onSelect = { viewModel.setBookmarkMarkerStyle(it) },
                 query = query,
             )
-            // Schriftart: lange Liste → Wert+Chevron → Picker-Modal.
+            // Font family: long list → value+chevron → picker modal.
             // Use availableNovelFonts for label lookup so plugin fonts show their real name.
             val currentFontLabel = availableNovelFonts.firstOrNull { it.family == fontFamily }?.label
                 ?: NovelFonts.byFamily(fontFamily).label
@@ -273,13 +283,13 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope „Webtoon": die Streifen-Überlappung. */
+/** Scope [ContentType.WEBTOON]: the strip overlap. */
 @Composable
 private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
     val overlap by viewModel.webtoonOverlapPercent.collectAsState()
     Column {
-        ScopeHeader(s.settingsScopeWebtoon)
+        ScopeHeader(scopeHeaderLabel(s, ContentType.WEBTOON))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
             StepperRow(
                 label = s.webtoonOverlap,
@@ -294,14 +304,14 @@ private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     }
 }
 
-/** Scope "Comic/Manga (Paged)": spread mode + cover offset. */
+/** Scope [ContentType.MANGA]: spread mode + cover offset (per-type `manga_*` keys). */
 @Composable
-private fun PagedScope(viewModel: SettingsViewModel, query: String) {
+private fun MangaScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
-    val spreadMode by viewModel.pagedSpreadMode.collectAsState()
-    val spreadOffset by viewModel.pagedSpreadOffset.collectAsState()
+    val spreadMode by viewModel.mangaSpreadMode.collectAsState()
+    val spreadOffset by viewModel.mangaSpreadOffset.collectAsState()
     Column {
-        ScopeHeader(s.settingsScopePaged)
+        ScopeHeader(scopeHeaderLabel(s, ContentType.MANGA))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
             SegmentedChoiceRow(
                 label = s.pagedSpreadMode,
@@ -311,26 +321,26 @@ private fun PagedScope(viewModel: SettingsViewModel, query: String) {
                     SegmentOption("ON", s.pagedSpreadOn),
                 ),
                 selectedKey = spreadMode,
-                onSelect = { viewModel.setPagedSpreadMode(it) },
+                onSelect = { viewModel.setMangaSpreadMode(it) },
                 query = query,
             )
             SwitchRow(
                 label = s.pagedSpreadOffset,
                 checked = spreadOffset,
-                onCheckedChange = { viewModel.setPagedSpreadOffset(it) },
+                onCheckedChange = { viewModel.setMangaSpreadOffset(it) },
                 query = query,
             )
         }
     }
 }
 
-/** Scope „Comic (Guided)": ML-Erkennung + Panel-Rahmen einblenden + Misdetection-Capture-Ordner. */
+/** Scope [ContentType.COMIC]: ML detection + show panel frames + misdetection capture folder. */
 @Composable
 private fun ComicScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
     val ctx = LocalContext.current
-    val useMlDetection by viewModel.useMlDetection.collectAsState()
-    val panelOverlay by viewModel.guidedPanelOverlay.collectAsState()
+    val useMlDetection by viewModel.comicUseMlDetection.collectAsState()
+    val panelOverlay by viewModel.comicGuidedPanelOverlay.collectAsState()
     val misdetectionUri by viewModel.misdetectionDir.collectAsState()
 
     val misdetectionPicker = rememberLauncherForActivityResult(
@@ -350,18 +360,18 @@ private fun ComicScope(viewModel: SettingsViewModel, query: String) {
     val misdetectionPath = misdetectionUri?.let { treeUriToDisplayPath(it) }
 
     Column {
-        ScopeHeader(s.settingsScopeComic)
+        ScopeHeader(scopeHeaderLabel(s, ContentType.COMIC))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
             SwitchRow(
                 label = s.readerUseMlDetection,
                 checked = useMlDetection,
-                onCheckedChange = { viewModel.setUseMlDetection(it) },
+                onCheckedChange = { viewModel.setComicUseMlDetection(it) },
                 query = query,
             )
             SwitchRow(
                 label = s.readerPanelOverlay,
                 checked = panelOverlay,
-                onCheckedChange = { viewModel.setGuidedPanelOverlay(it) },
+                onCheckedChange = { viewModel.setComicGuidedPanelOverlay(it) },
                 query = query,
             )
             SettingsGroup(s.misdetectionDirLabel, query) {

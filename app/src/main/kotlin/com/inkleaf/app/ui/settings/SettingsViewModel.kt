@@ -80,8 +80,8 @@ class SettingsViewModel @Inject constructor(
     val localFolderUri = servers.configs
         .map { list -> list.firstOrNull { it.kind == SourceKind.LOCAL }?.baseUrl }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val guidedPanelOverlay = settings.guidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val useMlDetection = settings.useMlDetection.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val comicGuidedPanelOverlay = settings.comicGuidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val comicUseMlDetection = settings.comicUseMlDetection.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     // E-Ink Dynamics: device capabilities (static) + per-context overrides (persistent).
     val einkRefreshModes: List<EinkModeOption> = einkController.capabilities.refreshModes
@@ -99,10 +99,10 @@ class SettingsViewModel @Inject constructor(
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
     val readerAutoAdvance =
         settings.readerAutoAdvance.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    val pagedSpreadMode =
-        settings.pagedSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
-    val pagedSpreadOffset =
-        settings.pagedSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val mangaSpreadMode =
+        settings.mangaSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
+    val mangaSpreadOffset =
+        settings.mangaSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     // Novel typography (global). Mirrored from the same SettingsRepository as the in-reader panel
     // — one source, both mount points write here (DRY). Defaults = SettingsRepository defaults.
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
@@ -211,7 +211,7 @@ class SettingsViewModel @Inject constructor(
                 setNovelTextAlign = ::setNovelTextAlign,
                 setNovelHyphenationLang = ::setNovelHyphenationLang,
                 setNovelFontWeight = ::setNovelFontWeight,
-                setGuidedPanelOverlay = ::setGuidedPanelOverlay,
+                setGuidedPanelOverlay = ::setComicGuidedPanelOverlay,
             ),
         )
     }
@@ -254,8 +254,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setActiveUiPack(packageName) }.let {}
     fun setDownloadDir(uri: String?) = viewModelScope.launch { settings.setDownloadDir(uri) }.let {}
     fun setMisdetectionDir(uri: String?) = viewModelScope.launch { settings.setMisdetectionDir(uri) }.let {}
-    fun setGuidedPanelOverlay(value: Boolean) = viewModelScope.launch { settings.setGuidedPanelOverlay(value) }.let {}
-    fun setUseMlDetection(value: Boolean) = viewModelScope.launch { settings.setUseMlDetection(value) }.let {}
+    fun setComicGuidedPanelOverlay(value: Boolean) = viewModelScope.launch { settings.setComicGuidedPanelOverlay(value) }.let {}
+    fun setComicUseMlDetection(value: Boolean) = viewModelScope.launch { settings.setComicUseMlDetection(value) }.let {}
 
     fun setEinkRefreshMode(context: EinkContext, id: String?) {
         val current = einkContextProfiles.value[context] ?: EinkContextProfile()
@@ -275,10 +275,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
     fun setReaderAutoAdvance(enabled: Boolean) =
         viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}
-    fun setPagedSpreadMode(mode: String) =
-        viewModelScope.launch { settings.setPagedSpreadMode(mode) }.let {}
-    fun setPagedSpreadOffset(offset: Boolean) =
-        viewModelScope.launch { settings.setPagedSpreadOffset(offset) }.let {}
+    fun setMangaSpreadMode(mode: String) =
+        viewModelScope.launch { settings.setMangaSpreadMode(mode) }.let {}
+    fun setMangaSpreadOffset(offset: Boolean) =
+        viewModelScope.launch { settings.setMangaSpreadOffset(offset) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}

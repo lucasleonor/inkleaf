@@ -17,24 +17,25 @@ interface SettingsRepository {
     val downloadDir: Flow<String?>   // SAF tree URI or null (= internal app storage)
     /** SAF tree URI of the misdetection capture folder, null = not set (capture button hidden). */
     val misdetectionDir: Flow<String?>
-    val guidedPanelOverlay: Flow<Boolean>   // Debug: show detected panel frames in comic reader
-    /** Comic-Guided: panel detection via ML model plugin (PANEL_MODEL); disabled = geometry fallback. Default true. */
-    val useMlDetection: Flow<Boolean>
+    /** Comic reader (debug): show detected panel frames. */
+    val comicGuidedPanelOverlay: Flow<Boolean>
+    /** Comic reader: panel detection via ML model plugin (PANEL_MODEL); disabled = geometry fallback. Default true. */
+    val comicUseMlDetection: Flow<Boolean>
     val activeColorProfileId: Flow<Long?>  // ID of the active color filter profile, null = none set
     val webtoonOverlapPercent: Flow<Int>  // Overlap between webtoon stripes in percent (0–50)
-    /** Spread mode in the PAGED reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
-    val pagedSpreadMode: Flow<String>
+    /** Spread mode in the manga (paged) reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
+    val mangaSpreadMode: Flow<String>
     /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
-    val pagedSpreadOffset: Flow<Boolean>
-    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — Kapitel als Textliste oder Cover-Gitter
-    val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — Bibliotheken-Tab (Default LIST)
-    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — Sammlungen-Tab (Default LARGE_TILE)
+    val mangaSpreadOffset: Flow<Boolean>
+    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — chapters as a text list or cover grid
+    val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — libraries tab (default LIST)
+    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — collections tab (default LARGE_TILE)
     /** Book tile zoom multiplier for the E-Ink library grid (1.0 = calculated default). */
     val libraryGridZoom: Flow<Float>
-    // Roman reader typography (global, applies to all novels). Strings/floats are UI-neutral;
+    // Novel reader typography (global, applies to all novels). Strings/floats are UI-neutral;
     // the mapper NovelSettings.toReflowConfig() translates them into a ReflowConfig.
-    val novelFontSizeEm: Flow<Float>          // Schriftgröße in em (1.0 = Basis)
-    val novelLineHeight: Flow<Float>          // Zeilenhöhe als Faktor (1.0 = einfach)
+    val novelFontSizeEm: Flow<Float>          // Font size in em (1.0 = base)
+    val novelLineHeight: Flow<Float>          // Line height as a factor (1.0 = single)
     val novelMarginPreset: Flow<String>       // "NARROW" | "NORMAL" | "WIDE"
     val novelFontFamily: Flow<String>         // Registered family name (bundled, e.g. "DejaVu Sans")
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
@@ -68,12 +69,12 @@ interface SettingsRepository {
     suspend fun setDownloadDir(uri: String?)
     /** Sets (or clears) the SAF-Tree-URI of the misdetection-capture folder. */
     suspend fun setMisdetectionDir(uri: String?)
-    suspend fun setGuidedPanelOverlay(value: Boolean)
-    suspend fun setUseMlDetection(value: Boolean)
+    suspend fun setComicGuidedPanelOverlay(value: Boolean)
+    suspend fun setComicUseMlDetection(value: Boolean)
     suspend fun setActiveColorProfileId(id: Long)
     suspend fun setWebtoonOverlapPercent(percent: Int)
-    suspend fun setPagedSpreadMode(mode: String)
-    suspend fun setPagedSpreadOffset(offset: Boolean)
+    suspend fun setMangaSpreadMode(mode: String)
+    suspend fun setMangaSpreadOffset(offset: Boolean)
     suspend fun setChapterViewMode(mode: String)
     suspend fun setLibrariesViewMode(mode: String)
     suspend fun setCollectionsViewMode(mode: String)

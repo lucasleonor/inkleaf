@@ -44,7 +44,7 @@ internal fun resolveMinConfidence(stored: String?): Float =
 
 /**
  * Provides the [PanelSource] the comic reader uses to detect panels: the ML detector
- * (a PANEL_MODEL plugin's ONNX model) when [SettingsRepository.useMlDetection] is on and such a
+ * (a PANEL_MODEL plugin's ONNX model) when [SettingsRepository.comicUseMlDetection] is on and such a
  * plugin is installed, otherwise the geometric fallback. The reader is agnostic to the choice; only
  * the raw panel detection differs. The chosen source is cached (model loading is expensive) and
  * invalidated when [SettingsRepository.pluginConfig] for [PANEL_YOLO_PKG]'s `min_confidence` changes.
@@ -68,7 +68,7 @@ class PanelSourceProvider @Inject constructor(
     }
 
     private suspend fun build(minConfidence: Float): PanelSource {
-        if (!settings.useMlDetection.first()) return GeometricPanelSource()
+        if (!settings.comicUseMlDetection.first()) return GeometricPanelSource()
         val bytes = pluginHost.binaryDataPluginBytes(PluginCategory.PANEL_MODEL) ?: return GeometricPanelSource()
         return runCatching {
             MlPanelSource(OnnxModelRunner(bytes), MlFilter(minConfidence, 0.7f, 0.0f, null))

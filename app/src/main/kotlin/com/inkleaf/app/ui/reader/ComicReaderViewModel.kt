@@ -63,7 +63,7 @@ class ComicReaderViewModel @Inject constructor(
 
     /** Debug: draw detected panel frames as colored rectangles over the page. */
     val showPanelOverlay: StateFlow<Boolean> =
-        settings.guidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        settings.comicGuidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** SAF folder URI for misdetection captures; `null` = not set, capture button hidden. */
     val misdetectionDir: StateFlow<String?> =

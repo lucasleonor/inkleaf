@@ -36,12 +36,12 @@ class MangaReaderViewModel @Inject constructor(
         _chromeVisible.value = !_chromeVisible.value
     }
 
-    /** Spread mode in the PAGED reader: "OFF" | "AUTO" | "ON". */
-    val pagedSpreadMode: StateFlow<String> = settings.pagedSpreadMode
+    /** Spread mode in the manga reader: "OFF" | "AUTO" | "ON" (per-type setting `manga_spread_mode`). */
+    val spreadMode: StateFlow<String> = settings.mangaSpreadMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
 
-    /** true = cover (page 0) stands alone, pairing starts at page 1. */
-    val pagedSpreadOffset: StateFlow<Boolean> = settings.pagedSpreadOffset
+    /** true = cover (page 0) stands alone, pairing starts at page 1 (`manga_spread_offset`). */
+    val spreadOffset: StateFlow<Boolean> = settings.mangaSpreadOffset
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** Session override for the paged spread mode: "OFF" | "AUTO" | "ON" (null = global mode applies). */
@@ -52,7 +52,7 @@ class MangaReaderViewModel @Inject constructor(
      * Cycles the session spread mode OFF → AUTO → ON → OFF.
      * [currentEffective] is passed by the screen, which knows the orientation: in AUTO
      * mode spreads are only active in landscape, so deriving the current mode here from
-     * `pagedSpreadMode` alone would misplace the first tap in portrait (AUTO must
+     * `spreadMode` alone would misplace the first tap in portrait (AUTO must
      * advance to ON, not toggle a boolean).
      */
     fun cycleSpreadMode(currentEffective: String) {
