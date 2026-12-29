@@ -11,7 +11,8 @@ Public API is one generic composable per primitive; internal implementations for
 
 - **`UiType { EINK, SMARTPHONE }`** – app-wide UI form-factor.
 - **`LocalUiType`** – CompositionLocal providing the current `UiType`; set once at the root composition via `ProvideUiType`. Defaults to `UiType.EINK`.
-- Future: dialog primitives (`AdaptiveDialog`, `DialogElement`, `EinkDialogElement`, `SmartphoneDialogElement`), sheet/picker primitives, etc.
+- **`AdaptiveDialog`** – generic dialog primitive (title, optional dismiss/confirm buttons, fully custom body). Reads `LocalUiType` and delegates rendering to the internal platform element. Feature-specific dialogs in `app` are wrappers over this, never parallel dialog types.
+- Future: sheet/picker primitives, etc.
 
 ## Dependencies
 
@@ -23,6 +24,7 @@ Public API is one generic composable per primitive; internal implementations for
 
 - `com.inkleaf.ui.catalog.UiType` – the enum, plus `fromDisplayMode()`.
 - `com.inkleaf.ui.catalog.LocalUiType` / `ProvideUiType()` – holder + root provider.
+- `com.inkleaf.ui.catalog.dialog.AdaptiveDialog` – public generic dialog; `DialogElement` + `EinkDialogElement` / `SmartphoneDialogElement` are `internal` to this module (package `com.inkleaf.ui.catalog.dialog`, one file each).
 
 ## Build
 
