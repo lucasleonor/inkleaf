@@ -387,6 +387,8 @@ interface Strings {
     val readerAutoAdvance: String
     val readerNoticeNoNextBook: String
     val readerNoticeNoPreviousBook: String
+    val unknownTypeDialogTitle: String
+    val unknownTypeDialogBody: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -859,6 +861,8 @@ object StringsDe : Strings {
     override val readerAutoAdvance = "Automatisch zum nächsten Buch wechseln"
     override val readerNoticeNoNextBook = "Kein nächstes Buch in dieser Serie"
     override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
+    override val unknownTypeDialogTitle = "Was ist diese Serie?"
+    override val unknownTypeDialogBody = "Der Typ dieser Serie ist unbekannt. Wähle, um welchen Inhalt es sich handelt:"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1314,6 +1318,8 @@ object StringsEn : Strings {
     override val readerAutoAdvance = "Auto-advance to next book"
     override val readerNoticeNoNextBook = "No next book in this series"
     override val readerNoticeNoPreviousBook = "No previous book in this series"
+    override val unknownTypeDialogTitle = "What is this series?"
+    override val unknownTypeDialogBody = "The type of this series is unknown. Choose what kind of content it is:"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"

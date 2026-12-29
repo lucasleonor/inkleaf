@@ -78,6 +78,19 @@ fun SeriesDetailScreen(
     var showAddToCollection by remember { mutableStateOf(false) }
     // Removing a LOCAL work deletes the REAL file on the device → confirm via warning modal first.
     var pendingLocalDelete by remember { mutableStateOf<LocalDelete?>(null) }
+    // Tap-to-read on a non-EPUB book with unknown series type: ask first (the pick is
+    // persisted as the series override, so the popup fires only once per series).
+    var pendingUnknownType by remember { mutableStateOf<Book?>(null) }
+    val contentState = state as? SeriesDetailUiState.Content
+    val openBook: (bookId: String, sourceId: Long, pageCount: Int, format: String, forceStream: Boolean, viewerMode: String, contentType: String?) -> Unit =
+        { bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType ->
+            val book = contentState?.books?.firstOrNull { it.remoteId == bookId }
+            if (book != null && needsUnknownTypePrompt(format, contentType)) {
+                pendingUnknownType = book
+            } else {
+                onOpenBook(bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType)
+            }
+        }
 
     // Show error events as a snackbar
     LaunchedEffect(Unit) {
@@ -153,7 +166,7 @@ fun SeriesDetailScreen(
                             downloadPercents = downloadPercents,
                             downloadProgress = downloadProgress,
                             cancelling = cancelling,
-                            onOpenBook = onOpenBook,
+                            onOpenBook = openBook,
                             onOpenChapter = viewModel::onOpenChapter,
                             onDownload = viewModel::download,
                             onRemoveDownload = { id ->
@@ -199,6 +212,23 @@ fun SeriesDetailScreen(
                 typeMenuOpen = false
             },
             onDismiss = { typeMenuOpen = false },
+        )
+    }
+
+    // Unknown series type on a non-EPUB book: ask once, persist the pick as the series
+    // override, then open the reader with the chosen type.
+    pendingUnknownType?.let { book ->
+        UnknownTypeDialog(
+            onSelect = { type ->
+                viewModel.setType(type)
+                pendingUnknownType = null
+                onOpenBook(
+                    book.remoteId, book.sourceId, book.pageCount, book.format.name, false,
+                    content?.viewerModes?.get(book.remoteId) ?: "PAGED",
+                    type.name,
+                )
+            },
+            onDismiss = { pendingUnknownType = null },
         )
     }
 
