@@ -206,6 +206,30 @@ class ReaderViewModel @Inject constructor(
         .map { runCatching { DisplayMode.valueOf(it) }.getOrDefault(DisplayMode.EINK) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DisplayMode.EINK)
 
+    /**
+     * User picked an image viewer in the `ImageReaderModeDialog` (InvalidNovel case: image file
+     * with ContentType NOVEL). Applies the mode immediately and persists the choice as the
+     * series content-type override, so the dialog does not reappear on the next open.
+     */
+    fun selectImageReaderMode(mode: ImageReaderMode) {
+        viewerMode.value = mode
+        _typePrompt.value = null
+        viewModelScope.launch {
+            val contentType = when (mode) {
+                ImageReaderMode.PAGED -> ContentType.MANGA
+                ImageReaderMode.WEBTOON -> ContentType.WEBTOON
+                ImageReaderMode.COMIC -> ContentType.COMIC
+            }
+            val source = active.get(routeSourceId) ?: return@launch
+            overrideRepository.set(routeSourceId, source.seriesIdOf(bookId), contentType)
+        }
+    }
+
+    /** Dismisses the type prompt without a pick; the fallback viewer mode stays active. */
+    fun dismissTypePrompt() {
+        _typePrompt.value = null
+    }
+
     init {
         _typePrompt.value = when (resolution) {
             ReaderResolution.UnknownContentType -> TypePrompt.UnknownContentType

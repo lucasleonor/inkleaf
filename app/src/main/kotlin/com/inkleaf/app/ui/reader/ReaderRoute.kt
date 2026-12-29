@@ -53,6 +53,7 @@ fun ReaderRoute(
     val content by viewModel.content.collectAsState()
     val mode by viewModel.viewerMode.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
+    val typePrompt by viewModel.typePrompt.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
 
@@ -171,5 +172,14 @@ fun ReaderRoute(
         }
     }
     SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
+
+    // InvalidNovel: image file + series marked NOVEL -> let the user pick the image viewer.
+    // (UnknownContentType is handled before opening the reader, in the series UI — T5.)
+    if (typePrompt is TypePrompt.InvalidNovel) {
+        ImageReaderModeDialog(
+            onSelect = viewModel::selectImageReaderMode,
+            onDismiss = viewModel::dismissTypePrompt,
+        )
+    }
     }
 }

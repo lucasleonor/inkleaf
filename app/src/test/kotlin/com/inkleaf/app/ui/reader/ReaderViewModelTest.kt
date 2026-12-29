@@ -169,9 +169,12 @@ class ReaderViewModelTest {
     }
 
     private class FakeOverrides(private val bySeries: Map<String, ContentType> = emptyMap()) : SeriesOverrideRepository {
+        val setCalls = mutableListOf<Triple<Long, String, ContentType?>>()
         override suspend fun get(sourceId: Long, seriesRemoteId: String): ContentType? = bySeries[seriesRemoteId]
         override suspend fun all(sourceId: Long): Map<String, ContentType> = emptyMap()
-        override suspend fun set(sourceId: Long, seriesRemoteId: String, type: ContentType?) = error("not used")
+        override suspend fun set(sourceId: Long, seriesRemoteId: String, type: ContentType?) {
+            setCalls += Triple(sourceId, seriesRemoteId, type)
+        }
     }
 
     private class FakeAutoTypes(private val bySeries: Map<String, ContentType> = emptyMap()) : SeriesAutoTypeRepository {
@@ -291,6 +294,7 @@ class ReaderViewModelTest {
         autoAdvance: Boolean = true,
         shelves: List<Shelf> = emptyList(),
         overrides: Map<String, ContentType> = emptyMap(),
+        overridesFake: FakeOverrides? = null,
         autoTypes: Map<String, ContentType> = emptyMap(),
         format: String = "CBZ",
         contentType: String? = null,
@@ -313,7 +317,7 @@ class ReaderViewModelTest {
             ),
             settings = FakeSettings(autoAdvance),
             shelfRepository = FakeShelves(shelves),
-            overrideRepository = FakeOverrides(overrides),
+            overrideRepository = overridesFake ?: FakeOverrides(overrides),
             autoTypeRepository = FakeAutoTypes(autoTypes),
             screenSaverScheduler = mockk(relaxed = true),
             appScope = CoroutineScope(Dispatchers.Unconfined),
@@ -969,6 +973,43 @@ class ReaderViewModelTest {
             assertEquals(ReaderResolution.InvalidNovel, vm.resolution)
             assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
             assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+        } finally {
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `selectImageReaderMode applies the mode, clears the prompt and persists the override`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val overrides = FakeOverrides()
+            val vm = readerVm(
+                FakeSource(pageCount = 5, seriesId = "s1"), mode = "PAGED", contentType = "NOVEL", overridesFake = overrides,
+            )
+
+            assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+            vm.selectImageReaderMode(ImageReaderMode.COMIC)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(ImageReaderMode.COMIC, vm.viewerMode.value)
+            assertNull(vm.typePrompt.value)
+            assertEquals(listOf(Triple(42L, "s1", ContentType.COMIC)), overrides.setCalls)
+        } finally {
+            tearDown()
+        }
+    }
+
+    @Test
+    fun `dismissTypePrompt clears the prompt and keeps the fallback mode`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON", contentType = "NOVEL")
+
+            assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+            vm.dismissTypePrompt()
+
+            assertNull(vm.typePrompt.value)
+            assertEquals(ImageReaderMode.WEBTOON, vm.viewerMode.value)
         } finally {
             tearDown()
         }

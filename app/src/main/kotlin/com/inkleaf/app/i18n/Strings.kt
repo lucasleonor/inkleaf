@@ -387,6 +387,8 @@ interface Strings {
     val readerAutoAdvance: String
     val readerNoticeNoNextBook: String
     val readerNoticeNoPreviousBook: String
+    val readerModeDialogTitle: String
+    val readerModeDialogBody: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -859,6 +861,8 @@ object StringsDe : Strings {
     override val readerAutoAdvance = "Automatisch zum nächsten Buch wechseln"
     override val readerNoticeNoNextBook = "Kein nächstes Buch in dieser Serie"
     override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
+    override val readerModeDialogTitle = "Wie soll dieses Buch gelesen werden?"
+    override val readerModeDialogBody = "Diese Datei ist ein Bildarchiv (CBZ/CBR/PDF), die Serie ist aber als Roman markiert. Wähle einen Leser:"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1314,6 +1318,8 @@ object StringsEn : Strings {
     override val readerAutoAdvance = "Auto-advance to next book"
     override val readerNoticeNoNextBook = "No next book in this series"
     override val readerNoticeNoPreviousBook = "No previous book in this series"
+    override val readerModeDialogTitle = "How should this book be read?"
+    override val readerModeDialogBody = "This file is an image archive (CBZ/CBR/PDF), but the series is marked as a novel. Choose a reader:"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"
