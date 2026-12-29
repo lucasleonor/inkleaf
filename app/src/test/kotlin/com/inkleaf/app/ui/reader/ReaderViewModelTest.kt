@@ -1,6 +1,7 @@
 package com.inkleaf.app.ui.reader
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import com.inkleaf.app.data.ActiveSource
 import com.inkleaf.app.data.KomgaSourceProvider
 import com.inkleaf.data.render.RenderedPageStore
@@ -67,6 +68,27 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderViewModelTest {
+
+    /**
+     * Every VM created by [readerVm] is registered here and cancelled in [tearDown] BEFORE
+     * Dispatchers.resetMain(): the VMs run viewModelScope coroutines that resume onto
+     * Dispatchers.Main from Dispatchers.IO (e.g. resolveSeriesMeta). If the scope is still
+     * alive after resetMain, that resume throws 'Dispatchers.Main was accessed after
+     * resetMain' as an uncaught exception, which surfaces as UncaughtExceptionsBeforeTest
+     * in whichever runTest happens to execute next in the same JVM (order-dependent flake).
+     */
+    private val createdVms = mutableListOf<ViewModel>()
+
+    /** Cancels the VM's scope via onCleared (protected) so no coroutine touches Main after resetMain. */
+    private fun clearViewModel(vm: ViewModel) {
+        ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
+    }
+
+    private fun tearDown() {
+        createdVms.forEach { clearViewModel(it) }
+        createdVms.clear()
+        Dispatchers.resetMain()
+    }
 
     private class FakeSource(
         override val id: Long = 42L,
@@ -283,7 +305,7 @@ class ReaderViewModelTest {
             autoTypeRepository = FakeAutoTypes(autoTypes),
             screenSaverScheduler = mockk(relaxed = true),
             appScope = CoroutineScope(Dispatchers.Unconfined),
-        )
+        ).also { createdVms += it }
     }
 
     private fun downloadedBook(localPath: String = "/tmp/x.cbz") = DownloadedBook(
@@ -302,7 +324,7 @@ class ReaderViewModelTest {
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 5), content.pages.last())
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -321,7 +343,7 @@ class ReaderViewModelTest {
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
             assertEquals(SourceImage(sourceId = 42L, bookRemoteId = "b2", pageNumber = 1), content.pages[2])
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -342,7 +364,7 @@ class ReaderViewModelTest {
             assertEquals(2, content.pages.size)
             assertEquals(SourceImage(sourceId = 99L, bookRemoteId = "b1", pageNumber = 1), content.pages.first())
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -370,7 +392,7 @@ class ReaderViewModelTest {
             )
             assertEquals(file.absolutePath, factory.openedPath)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -392,7 +414,7 @@ class ReaderViewModelTest {
             assertEquals(null, factory.openedPath)   // not opened from a file
             assertEquals("BYTES", factory.openedWith) // fell back to the source's bytes
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -410,7 +432,7 @@ class ReaderViewModelTest {
             val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
             assertEquals(ErrorKind.NOT_FOUND, content.error.kind)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -434,7 +456,7 @@ class ReaderViewModelTest {
             val content = vm.content.first { it !is ReaderContent.Loading } as ReaderContent.Error
             assertEquals(ErrorKind.FILE_ERROR, content.error.kind)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -446,7 +468,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -468,7 +490,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -489,7 +511,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(false, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -506,7 +528,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(true, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -528,7 +550,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(false, vm.isRtl.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -548,7 +570,7 @@ class ReaderViewModelTest {
 
             assertEquals(1, vm.requestedPage.value, "Short press must advance requestedPage")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -592,7 +614,7 @@ class ReaderViewModelTest {
 
             assertEquals(emptyList<Book>(), advances, "settling must never auto-advance")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -617,7 +639,7 @@ class ReaderViewModelTest {
 
             assertEquals(listOf("b2"), advances.map { it.remoteId })
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -644,7 +666,7 @@ class ReaderViewModelTest {
             assertEquals(listOf("b2"), advances.map { it.remoteId })
             assertEquals(-1, vm.requestedPage.value, "no page may be requested at the edge")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -671,7 +693,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), advances)
             assertEquals(listOf(ReaderNotice.NO_NEXT_BOOK), notices)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -698,7 +720,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), advances, "auto-advance disabled -> no switch")
             assertEquals(emptyList<ReaderNotice>(), notices, "next book exists -> no warning")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -723,7 +745,7 @@ class ReaderViewModelTest {
 
             assertEquals(listOf("b1"), previous.map { it.remoteId })
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -750,7 +772,7 @@ class ReaderViewModelTest {
             assertEquals(emptyList<Book>(), previous)
             assertEquals(listOf(ReaderNotice.NO_PREVIOUS_BOOK), notices)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -770,7 +792,7 @@ class ReaderViewModelTest {
             assertNull(vm.previousPage.value, "restore must clear the memory")
             assertEquals(10, vm.requestedPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -786,7 +808,7 @@ class ReaderViewModelTest {
             assertNull(vm.previousPage.value, "no jump happened, so no previous may be recorded")
             assertEquals(10, vm.requestedPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -802,7 +824,7 @@ class ReaderViewModelTest {
             assertEquals(99, vm.requestedPage.value, "target must be coerced to pageCount - 1")
             assertEquals(10, vm.previousPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -820,7 +842,7 @@ class ReaderViewModelTest {
             assertEquals(49, vm.requestedPage.value)
             assertNull(vm.previousPage.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -845,7 +867,7 @@ class ReaderViewModelTest {
             vm.onPageSettled(10)
             assertNull(vm.previousPage.value, "settling on the remembered page must clear it")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -870,7 +892,7 @@ class ReaderViewModelTest {
             vm.jumpToPage(80, 100)
             assertEquals(10, vm.previousPage.value, "after clearing, the next jump records the current page again")
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -896,7 +918,7 @@ class ReaderViewModelTest {
 
             assertEquals(emptyList<Book>(), advances)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -908,7 +930,7 @@ class ReaderViewModelTest {
             assertEquals(ReaderResolution.Image(ImageReaderMode.PAGED), vm.resolution)
             assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -922,7 +944,7 @@ class ReaderViewModelTest {
             assertEquals(ImageReaderMode.WEBTOON, vm.viewerMode.value)
             assertEquals(TypePrompt.UnknownContentType, vm.typePrompt.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -936,7 +958,7 @@ class ReaderViewModelTest {
             assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
             assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
@@ -949,7 +971,7 @@ class ReaderViewModelTest {
             vm.content.first { it !is ReaderContent.Loading }
             assertEquals(ReaderContent.Novel, vm.content.value)
         } finally {
-            Dispatchers.resetMain()
+            tearDown()
         }
     }
 
