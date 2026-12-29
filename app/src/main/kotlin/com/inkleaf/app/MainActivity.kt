@@ -25,7 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.ui.catalog.LocalUiType
 import com.inkleaf.ui.catalog.ProvideUiType
 import com.inkleaf.ui.catalog.UiType

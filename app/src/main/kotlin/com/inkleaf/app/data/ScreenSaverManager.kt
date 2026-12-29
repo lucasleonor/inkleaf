@@ -36,7 +36,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class ScreenSaverManager @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val eink: EinkController,
     private val settings: SettingsRepository,
 ) {

@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.UiErrorText
 import com.inkleaf.ui.slots.DetailScaffoldState
@@ -39,10 +39,10 @@ fun GroupBrowseRoute(
 
     val title = when (val s = state) {
         is GroupBrowseUiState.Content -> s.shelf.name
-        else -> "Gruppe"
+        else -> "Group"
     }
-    // Detail-Gerüst über die Slot-Naht (austauschbar durch UI-Packs): Scaffold + Header + Body.
-    // Kein Snackbar. Header-Aktion: Aktualisieren.
+    // Detail scaffold via the slot seam (replaceable by UI packs): Scaffold + Header + Body.
+    // No snackbar. Header action: Refresh.
     LocalResolvedSlots.current.detail(
         DetailScaffoldState(
             title = title,
@@ -63,7 +63,7 @@ fun GroupBrowseRoute(
                     }
                     is GroupBrowseUiState.NoServer -> {
                         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                            Text("Kein Server verbunden.", textAlign = TextAlign.Center)
+                            Text("No server connected.", textAlign = TextAlign.Center)
                         }
                     }
                     is GroupBrowseUiState.Error -> {

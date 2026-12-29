@@ -29,7 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.data.coil.ReaderPageImage
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import com.inkleaf.app.ui.components.LocalEinkMode

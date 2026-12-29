@@ -41,7 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.data.coil.SourceCover
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.ChoiceRow
@@ -60,10 +60,10 @@ import com.inkleaf.domain.model.SyncStatus
 import com.inkleaf.domain.model.UserCollection
 
 /**
- * Sammlungen-Tab. Drei Ansichten über den **rotierenden Button in der Home-TopBar** (Liste · Kachel ·
- * große Kachel, persistiert; Default große Kachel); das „+" (neue Sammlung) liegt ebenfalls oben.
- * Kachel-Mechanik aus [CollageTile], Listen-Zeile aus [EntityListRow] — beide geteilt mit den
- * Bibliotheken (DRY). Jeder Eintrag trägt Bearbeiten (umbenennen) + Löschen und öffnet das Detail.
+ * Collections tab. Three views via the **rotating button in the home top bar** (list · tile ·
+ * large tile, persisted; default large tile); the "+" (new collection) also sits at the top.
+ * Tile mechanics from [CollageTile], list row from [EntityListRow] — both shared with the
+ * libraries (DRY). Each entry carries Edit (rename) + Delete and opens the detail view.
  */
 @Composable
 fun CollectionsScreen(
@@ -81,7 +81,7 @@ fun CollectionsScreen(
     val viewModeStr by viewModel.viewMode.collectAsState()
     val viewMode = tileViewModeOf(viewModeStr, TileViewMode.LARGE_TILE)
 
-    // Sync-Info-Dialog auf Screen-Ebene (von Liste UND Kachel geteilt, statt je Tile dupliziert).
+    // Sync info dialog at screen level (shared by list AND tile instead of duplicated per tile).
     var syncInfoFor by remember { mutableStateOf<UserCollection?>(null) }
     var renaming by remember { mutableStateOf<UserCollection?>(null) }
     var deleting by remember { mutableStateOf<UserCollection?>(null) }
@@ -147,7 +147,7 @@ fun CollectionsScreen(
         }
     }
 
-    // Neue Sammlung (vom „+" in der TopBar bzw. Empty-State ausgelöst).
+    // New collection (triggered by the "+" in the top bar or the empty state).
     if (showCreateDialog) {
         key(showCreateDialog) {
             var name by remember { mutableStateOf("") }
@@ -184,7 +184,7 @@ fun CollectionsScreen(
         }
     }
 
-    // Umbenennen.
+    // Rename.
     renaming?.let { collection ->
         key(collection.id) {
             var name by remember { mutableStateOf(collection.name) }
@@ -210,7 +210,7 @@ fun CollectionsScreen(
         }
     }
 
-    // Löschen (mit optionalem Server-Löschen).
+    // Delete (with optional server-side deletion).
     deleting?.let { collection ->
         key(collection.id) {
             var serverToo by remember { mutableStateOf(false) }
@@ -234,7 +234,7 @@ fun CollectionsScreen(
         }
     }
 
-    // Am Server verschwundene Sammlungen: bestätigen, ob auch lokal gelöscht werden soll.
+    // Collections that vanished on the server: confirm whether they should also be deleted locally.
     val vanished by viewModel.vanished.collectAsState()
     if (vanished.isNotEmpty()) {
         EinkModal(
@@ -267,7 +267,7 @@ fun CollectionsScreen(
     }
 }
 
-/** Untertitel einer Sammlung: „N Serien" bzw. „N Bücher". */
+/** Subtitle of a collection: "N series" or "N books". */
 @Composable
 private fun collectionSubtitle(collection: UserCollection): String {
     val s = LocalStrings.current
@@ -278,13 +278,13 @@ private fun collectionSubtitle(collection: UserCollection): String {
     return "${collection.members.size} $kindLabel"
 }
 
-/** Erste bis zu vier Mitglieder-Cover der Sammlung für die Collage-Kachel. */
+/** First up to four member covers of the collection for the collage tile. */
 private fun collectionCovers(collection: UserCollection): List<SourceCover> =
     collection.members.take(4).map {
         SourceCover(it.sourceId, it.remoteId, isSeries = collection.kind == CollectionKind.SERIES)
     }
 
-/** Sammlungs-Zeile (Listen-Ansicht): geteiltes [EntityListRow], rechts Badge + Bearbeiten + Löschen. */
+/** Collection row (list view): shared [EntityListRow], on the right badge + Edit + Delete. */
 @Composable
 private fun CollectionRow(
     collection: UserCollection,
@@ -310,7 +310,7 @@ private fun CollectionRow(
     )
 }
 
-/** Sammlungs-Kachel (Kachel-Ansicht): geteiltes [CollageTile] + Aktionen (oben rechts), Badge (oben links). */
+/** Collection tile (tile view): shared [CollageTile] + actions (top right), badge (top left). */
 @Composable
 private fun CollectionGridTile(
     collection: UserCollection,
@@ -331,7 +331,7 @@ private fun CollectionGridTile(
     )
 }
 
-/** Aktions-Ecke (Bearbeiten + Löschen), an die Kachelecke geschmiegt — wie bei den Bibliotheken. */
+/** Action corner (Edit + Delete), snug against the tile corner — like with the libraries. */
 @Composable
 private fun CollectionCornerActions(onEdit: () -> Unit, onDelete: () -> Unit, s: com.inkleaf.app.i18n.Strings) {
     val shape = RoundedCornerShape(bottomStart = 10.dp)
@@ -347,7 +347,7 @@ private fun CollectionCornerActions(onEdit: () -> Unit, onDelete: () -> Unit, s:
     }
 }
 
-/** Einzel-Icon-Button (40 dp) — Kachelecke und Listen-Zeilen-Aktion. */
+/** Single icon button (40 dp) — tile corner and list-row action. */
 @Composable
 private fun ActionIcon(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
@@ -356,8 +356,8 @@ private fun ActionIcon(icon: ImageVector, contentDescription: String, onClick: (
 }
 
 /**
- * Badge-Chip „Nur lokal": Icon + Label, Hairline-Border, eigenständiger Click-Bereich (öffnet den
- * Sync-Erklär-Dialog), ohne den umgebenden Click auszulösen.
+ * Badge chip "Local only": icon + label, hairline border, own click area (opens the
+ * sync explanation dialog) without triggering the surrounding click.
  */
 @Composable
 private fun LocalOnlyBadge(

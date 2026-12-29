@@ -82,7 +82,7 @@ class NovelReaderViewModel @Inject constructor(
     private val novelProgress: NovelProgressRepository,
     private val bookmarks: NovelBookmarkRepository,
     private val catalog: PluginCatalog,
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel(), Viewer {
 
     private val bookId: String = checkNotNull(savedStateHandle["bookId"])
@@ -184,7 +184,7 @@ class NovelReaderViewModel @Inject constructor(
         .map { percentOf(it.currentPage, it.pageCount) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
-    /** Local-only bookmarks of this work (Naht A, never synced). */
+    /** Local-only bookmarks of this work (seam A, never synced). */
     val bookmarksFlow: StateFlow<List<NovelBookmark>> =
         bookmarks.observe(routeSourceId, bookId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

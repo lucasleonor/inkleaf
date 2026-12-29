@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.text.style.TextAlign
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
@@ -62,15 +62,15 @@ import com.inkleaf.ui.slots.ReaderBottomSheet
 import com.inkleaf.ui.slots.ReaderTapZones
 
 /**
- * Roman-Reader (ViewerType.NOVEL): zeigt eine **reflowte** EPUB-Seite, die der
- * [NovelReaderViewModel] über die crengine-Engine zur Pixel-Größe des Viewports
- * umschichtet. Baut auf dem geteilten [ReaderScaffold] auf (Drittel-Tap-Zonen,
- * Overlay, Status-Fuß) — keine Parallel-Linie (siehe `shared-structure-before-variants`).
+ * Novel reader (ViewerType.NOVEL): shows a **reflowed** EPUB page that the
+ * [NovelReaderViewModel] reflows via the crengine engine to the viewport's pixel size.
+ * Builds on the shared [ReaderScaffold] (third-tap zones,
+ * overlay, status footer) — no parallel line (see `shared-structure-before-variants`).
  *
- * **Keine Animation:** Der Seitenwechsel ist ein sofortiger State-Wechsel
- * (currentPage). Der Refresh läuft — wie im Paged-Reader — über den geteilten
- * Refresh-Verhalten wird dynamisch über den [com.inkleaf.data.eink.EinkContextController]
- * gesteuert (E-Ink, `animation-gating`).
+ * **No animation:** the page change is an immediate state change
+ * (currentPage). Refresh runs — like in the paged reader — via the shared
+ * refresh behaviour, dynamically controlled via the [com.inkleaf.data.eink.EinkContextController]
+ * (E-Ink, `animation-gating`).
  */
 @Composable
 fun NovelReaderScreen(
@@ -114,7 +114,7 @@ fun NovelReaderScreen(
         novelVm.onPageSettled(state.currentPage)
     }
 
-    // Max. ein Dialog gleichzeitig über dem Reader (E-Ink-Designsprache): exklusive Verzweigung.
+    // Max. one dialog at a time above the reader (E-Ink design language): exclusive branching.
     // The colour picker, rename dialog, search and TOC panels all share this single-modal discipline.
     val colorIds = colorPickerTargetIds
     when {
@@ -131,7 +131,7 @@ fun NovelReaderScreen(
             onChapterSelected = novelVm::goToAnchor,
             onDismiss = { tocPanelOpen = false },
         )
-        // Bookmark-Label umbenennen (E-Ink-Dialog mit einem Textfeld).
+        // Rename bookmark label (E-Ink dialog with a single text field).
         renameId != null -> {
             val id = renameId!!
             val existing = bookmarks.firstOrNull { it.id == id }
@@ -199,8 +199,8 @@ fun NovelReaderScreen(
                 )
             }
         },
-        // Dauerhafter, eigener Page-Header (Autor·Titel | Uhr) + Page-Footer (Kapitel | Seite·%) —
-        // ersetzt den abgeschalteten crengine-Streifen. Beide aus der geteilten ReaderInfoBar (DRY).
+        // Permanent, own page header (author·title | clock) + page footer (chapter | page·%) —
+        // replaces the disabled crengine strip. Both from the shared ReaderInfoBar (DRY).
         persistentBars = {
             NovelPageHeader(author = bookAuthor, title = bookTitle)
             NovelPageFooter(
@@ -242,8 +242,8 @@ fun NovelReaderScreen(
             },
         ),
     ) {
-        // Der Viewport gibt erst hier seine Pixel-Größe her: damit öffnet das VM das
-        // EPUB und schichtet es passend um (idempotent).
+        // The viewport only reveals its pixel size here: that is how the VM opens the
+        // EPUB and reflows it to fit (idempotent).
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val viewportW = constraints.maxWidth
             val viewportH = constraints.maxHeight
@@ -279,10 +279,10 @@ fun NovelReaderScreen(
                     LoadingIndicator()
                 }
                 else -> {
-                    // Auf Seite UND Layout-Generation keyen: nach einem Re-Layout
-                    // (Typo-Änderung) ist der Render-Cache geleert; ohne den
-                    // Generations-Key behielte produceState die alte Bitmap-Referenz,
-                    // selbst wenn der Seitenindex gleich bleibt -> frisch rendern.
+                    // Key on page AND layout generation: after a re-layout
+                    // (typography change) the render cache is cleared; without the
+                    // generation key produceState would keep the old bitmap reference,
+                    // even if the page index stays the same -> render fresh.
                     @SuppressLint("ProduceStateDoesNotAssignValue") // value is assigned in the producer (lint false positive)
                     val bmp by produceState<Bitmap?>(
                         initialValue = null,
@@ -310,7 +310,7 @@ fun NovelReaderScreen(
                         if (bmp != null) {
                             FilteredReaderImage(
                                 bitmap = bmp!!,
-                                contentDescription = "Seite ${state.currentPage + 1}",
+                                contentDescription = "Page ${state.currentPage + 1}",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize(),
                             )
@@ -333,9 +333,9 @@ fun NovelReaderScreen(
 }
 
 /**
- * Dauerhafter **Page-Header** oben (ersetzt den crengine-Streifen): links Autor·Titel,
- * rechts die laufende Uhrzeit. Aus der geteilten [ReaderInfoBar] (DRY mit dem Footer),
- * Hairline-Trennlinie nach unten zur Seite.
+ * Permanent **page header** at the top (replaces the crengine strip): author·title on the
+ * left, the current time on the right. From the shared [ReaderInfoBar] (DRY with the footer),
+ * hairline separator line down to the page.
  */
 @Composable
 private fun BoxScope.NovelPageHeader(author: String, title: String) {
@@ -349,10 +349,10 @@ private fun BoxScope.NovelPageHeader(author: String, title: String) {
 }
 
 /**
- * Dauerhafter **Page-Footer** unten: links das aktuelle Kapitel, **mittig** der
- * KOReader-artige Fortschrittsbalken (Pill mit Kapitel-Punkten), rechts Seite X / N.
- * Aus derselben geteilten [ReaderInfoBar] (DRY mit dem Header), Hairline-Trennlinie nach
- * oben zur Seite. Alle Texte lokalisiert ([LocalStrings]).
+ * Permanent **page footer** at the bottom: the current chapter on the left, **centered** the
+ * KOReader-style progress bar (pill with chapter dots), page X / N on the right.
+ * From the same shared [ReaderInfoBar] (DRY with the header), hairline separator line up
+ * to the page. All texts localized ([LocalStrings]).
  */
 @Composable
 private fun BoxScope.NovelPageFooter(
@@ -379,14 +379,14 @@ private fun BoxScope.NovelPageFooter(
 }
 
 /**
- * KOReader-artiger Fortschrittsbalken: ein längliches **Oval (Pill)** als **Umriss** (leer = weiß mit
- * dünnem Rand). Der Fortschritt ist eine **mittige dünne Linie**, die von links bis [progress] wächst
- * — oben und unten im Oval bleibt weiß, sodass es eine Linie *im* Oval ist, kein voll geschwärztes
- * Oval. Auf der Mittellinie sitzen **kleine Kapitel-Punkte** ([chapterFractions], je Startposition
- * 0–1): kommende heben sich auf dem Weiß ab, gelesene gehen in der Fortschritts-Linie unter.
+ * KOReader-style progress bar: an elongated **oval (pill)** as an **outline** (empty = white with
+ * a thin border). The progress is a **centered thin line** that grows from the left up to [progress]
+ * — above and below inside the oval stays white, so it is a line *in* the oval, not a fully blackened
+ * oval. On the center line sit **small chapter dots** ([chapterFractions], per start position
+ * 0–1): upcoming ones stand out against the white, read ones disappear into the progress line.
  *
- * Füllt die volle Breite seines Slots. **E-Ink (Pflicht):** monochrom schwarz, **keine Animation** —
- * der Füllstand folgt direkt der Seite (sofortiger State-Wechsel).
+ * Fills the full width of its slot. **E-Ink (mandatory):** monochrome black, **no animation** —
+ * the fill level follows the page directly (immediate state change).
  */
 @Composable
 private fun NovelProgressBar(
@@ -402,7 +402,7 @@ private fun NovelProgressBar(
         val w = size.width
         val r = h / 2f
         val strokePx = BAR_STROKE.toPx()
-        // Oval-Umriss (Pill): dünner schwarzer Rand, weißes Inneres.
+        // Oval outline (pill): thin black border, white interior.
         drawRoundRect(
             color = Color.Black,
             cornerRadius = CornerRadius(r, r),
@@ -410,7 +410,7 @@ private fun NovelProgressBar(
             topLeft = Offset(strokePx / 2f, strokePx / 2f),
             size = Size(w - strokePx, h - strokePx),
         )
-        // Fortschritt als mittige dünne Linie zwischen den Rundungen; oben/unten bleibt weiß.
+        // Progress as a centered thin line between the rounded ends; top/bottom stays white.
         val left = r
         val trackW = (w - 2f * r).coerceAtLeast(0f)
         val lineH = h * 0.30f
@@ -424,7 +424,7 @@ private fun NovelProgressBar(
                 cornerRadius = CornerRadius(lineR, lineR),
             )
         }
-        // Kleine Kapitel-Punkte auf der Mittellinie (dezente Ticks, gleiche Stärke wie die Linie).
+        // Small chapter dots on the center line (subtle ticks, same weight as the line).
         val dotR = lineR
         chapterFractions.forEach { f ->
             val cx = left + trackW * f.coerceIn(0f, 1f)
@@ -437,9 +437,9 @@ private val BAR_HEIGHT = 12.dp
 private val BAR_STROKE = 1.5.dp
 
 /**
- * Zeichnet die Bookmark-Marker über die gerenderte Seite. Die Rects kommen aus der
- * crengine-Engine ([NovelReaderViewModel.bookmarkRectsForCurrentPage]) im selben Pixel-Raum
- * wie die 1:1 dargestellte Seiten-Bitmap. **Keine Animation** (E-Ink). Each bookmark carries its
+ * Draws the bookmark markers over the rendered page. The rects come from the
+ * crengine engine ([NovelReaderViewModel.bookmarkRectsForCurrentPage]) in the same pixel space
+ * as the 1:1 displayed page bitmap. **No animation** (E-Ink). Each bookmark carries its
  * own [NovelBookmark.markerStyle] and [NovelBookmark.color], so the mark is drawn **per-bookmark**:
  * a margin bar, an underline or a numbered flag — in that bookmark's content colour (default black).
  */
@@ -560,9 +560,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlag(
 }
 
 /**
- * Umbenennen-Dialog für ein Bookmark-Label: ein einzelnes Textfeld im [EinkModal]
- * (gleiche E-Ink-Form wie das Sammlung-Umbenennen). Ein leerer Wert ist erlaubt
- * (= kein Label); das VM interpretiert `null`/leer als „kein Label".
+ * Rename dialog for a bookmark label: a single text field in the [EinkModal]
+ * (same E-Ink form as the collection rename). An empty value is allowed
+ * (= no label); the VM interprets `null`/empty as "no label".
  */
 @Composable
 private fun BookmarkRenameDialog(

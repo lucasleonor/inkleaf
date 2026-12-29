@@ -25,7 +25,7 @@ fun sourceCoverKey(sourceId: Long, remoteId: String, isSeries: Boolean): String 
  */
 @Singleton
 class SourceCoverCache @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     private val dir: File by lazy { File(context.filesDir, "source-covers").apply { mkdirs() } }
 

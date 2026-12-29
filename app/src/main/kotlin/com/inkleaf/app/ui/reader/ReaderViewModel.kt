@@ -78,7 +78,7 @@ class ReaderViewModel @Inject constructor(
     private val overrideRepository: SeriesOverrideRepository,
     private val autoTypeRepository: SeriesAutoTypeRepository,
     private val screenSaverScheduler: ScreenSaverScheduler,
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
     private val resolveShelfContentType = ResolveShelfContentType()

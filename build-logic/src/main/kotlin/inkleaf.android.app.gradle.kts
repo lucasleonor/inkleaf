@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -50,13 +51,18 @@ android {
         sourceCompatibility = javaVer
         targetCompatibility = javaVer
     }
-    kotlinOptions { jvmTarget = javaVer.toString() }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = composeCompilerVer }
     packaging {
         jniLibs { keepDebugSymbols += setOf("**/libmupdf_java.so", "**/libcr3bridge.so", "**/libz.so", "**/libandroidx.graphics.path.so") }
     }
     testOptions { unitTests { isIncludeAndroidResources = false } }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(javaVer.toString()))
+    }
 }
 
 // Apply standard test configurations

@@ -1,3 +1,8 @@
+// The AutofillNode/AutofillType API used by CredentialsFields is deprecated in favor of the
+// semantics-based contentType API; migrating is behavior-sensitive (needs on-device autofill
+// testing), so suppress file-wide (function-level suppress does not cover the imports).
+@file:Suppress("DEPRECATION")
+
 package com.inkleaf.app.ui.settings
 
 import androidx.compose.foundation.border
@@ -45,17 +50,17 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
 
 /**
- * Die Verbindungs-Modals des Einstellungs-Bereichs „Verbindung" (Server hinzufügen/bearbeiten,
- * Credentials-Felder, Server-Zeile). Aus [ConnectionSettingsContent] (SettingsContent.kt) heraus
- * extrahiert (R4: God-Screen-Split), `internal` weil dateiübergreifend genutzt. Reines
- * Verhaltens-erhaltendes Verschieben — die UI-Struktur ist unverändert.
+ * The connection modals of the settings section "Connection" (add/edit server,
+ * credential fields, server row). Extracted from [ConnectionSettingsContent] (SettingsContent.kt)
+ * (R4: god-screen split), `internal` because used across files. Purely
+ * behaviour-preserving move — the UI structure is unchanged.
  */
 
 /**
- * Modal „Server hinzufügen": Komga/OPDS-Formular (Segment-Selektor) plus „Plugin"-Segment
- * für entdeckte Quellen-Plugins. Im Plugin-Pfad ruft ein Tap auf eine Plugin-Zeile
- * [onPluginSelected] — das Modal schließt sich im Elternteil, bevor der TOFU→Config-Dialog
- * erscheint (E-Ink-Invariante: max. 1 Dialog gleichzeitig).
+ * Modal "Add server": Komga/OPDS form (segment selector) plus a "Plugin" segment
+ * for discovered source plugins. In the plugin path, a tap on a plugin row calls
+ * [onPluginSelected] — the modal closes in the parent before the TOFU→config dialog
+ * appears (E-Ink invariant: max. 1 dialog at a time).
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -85,12 +90,12 @@ internal fun AddConnectionModal(
             onSave(nameInput, urlInput, apiKeyInput, usernameInput, passwordInput, kindInput, 0L)
         },
         dismissLabel = s.cancel,
-        // Plugin-Pfad: kein Speichern über EinkModal-Button — onPluginSelected übernimmt das
-        // Speichern und Schließen. (Lokaler Ordner wird unter „Downloads" verwaltet, nicht hier.)
+        // Plugin path: no saving via the EinkModal button — onPluginSelected takes over the
+        // saving and closing. (The local folder is managed under "Downloads", not here.)
         confirmEnabled = kindInput != SourceKind.PLUGIN &&
             nameInput.isNotBlank() && urlInput.isNotBlank(),
     ) {
-        // Quellenart: Komga (REST), OPDS (Feed) oder Plugin als Segment-Selektor.
+        // Source kind: Komga (REST), OPDS (feed) or plugin as a segment selector.
         SegmentedChoiceRow(
             label = s.serverSectionKind,
             options = listOf(
@@ -103,7 +108,7 @@ internal fun AddConnectionModal(
         )
 
         if (kindInput == SourceKind.PLUGIN) {
-            // Plugin-Pfad: Liste entdeckter Quellen-Plugins; leer → Hinweis.
+            // Plugin path: list of discovered source plugins; empty → hint.
             if (sourcePlugins.isEmpty()) {
                 Text(
                     s.addServerNoSourcePlugins,
@@ -125,9 +130,9 @@ internal fun AddConnectionModal(
                 }
             }
         } else {
-            // Komga/OPDS-Pfad: normales Formular.
+            // Komga/OPDS path: normal form.
 
-            // Server-Identität: Name + URL gehören zusammen.
+            // Server identity: name + URL belong together.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldCaption(s.serverSectionServer)
                 EinkTextField(
@@ -145,7 +150,7 @@ internal fun AddConnectionModal(
                 )
             }
 
-            // Anmeldung (alle optional): Benutzer → Passwort → API-Schlüssel, schlicht gestapelt.
+            // Login (all optional): username → password → API key, plainly stacked.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FieldCaption(s.serverSectionAuth)
                 CredentialsFields(
@@ -168,9 +173,9 @@ internal fun AddConnectionModal(
 }
 
 /**
- * Modal „Verbindung bearbeiten" für **Komga/OPDS**. Plugin-Quellen bearbeitet stattdessen
- * [PluginConfigModal] über [ConnectionModal.EditPlugin] (vorbelegtes Plugin-Config-Form), da dieser
- * Komga/OPDS-Dialog die Plugin-`extras` nie schreibt und die URL Komga-normalisieren würde.
+ * Modal "Edit connection" for **Komga/OPDS**. Plugin sources are instead edited
+ * via [PluginConfigModal] through [ConnectionModal.EditPlugin] (prefilled plugin config form), because this
+ * Komga/OPDS dialog never writes the plugin `extras` and would Komga-normalize the URL.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -249,7 +254,7 @@ internal fun EditConnectionModal(
     }
 }
 
-/** Benutzername-/Passwort-Felder samt Autofill-Verdrahtung — als ein Block. */
+/** Username/password fields including the autofill wiring — as one block. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun CredentialsFields(
@@ -302,12 +307,12 @@ internal fun CredentialsFields(
 }
 
 /**
- * Eine Zeile der Server-Liste: Name + Quellenart + URL links, rechts zwei neutrale Icon-Aktionen
- * — Zahnrad (Bearbeiten) links vom Papierkorb (Entfernen). Flach mit 1.5px-Border
- * (E-Ink-Designsprache), kein Schatten. Aktions-Icons neutral (`onSurface`), kein Akzent.
+ * One row of the server list: name + source kind + URL on the left, on the right two neutral icon actions
+ * — gear (Edit) left of the trash can (Remove). Flat with 1.5px border
+ * (E-Ink design language), no shadow. Action icons neutral (`onSurface`), no accent.
  *
- * [onEdit] `null` = nicht bearbeitbar → kein Zahnrad (z.B. Plugin-Quelle, deren Plugin nicht mehr
- * installiert ist: ohne Schema gibt es kein Config-Form zum Bearbeiten).
+ * [onEdit] `null` = not editable → no gear (e.g. a plugin source whose plugin is no longer
+ * installed: without a schema there is no config form to edit).
  */
 @Composable
 internal fun ServerRow(

@@ -26,7 +26,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class CollectionCoverPrewarmer @Inject constructor(
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
     private val collections: CollectionRepository,
     private val active: ActiveSource,
     private val cache: SourceCoverCache,
