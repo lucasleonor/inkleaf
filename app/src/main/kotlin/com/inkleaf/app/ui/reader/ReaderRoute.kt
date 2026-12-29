@@ -127,53 +127,23 @@ fun ReaderRoute(
                 onSettings = onSettings,
             )
         }
-        is ReaderContent.Pages -> {
-            when (mode) {
-                ImageReaderMode.PAGED -> PagedReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.PAGED,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
-                    viewModel = viewModel,
-                    mangaVm = mangaVm,
-                )
-                ImageReaderMode.WEBTOON -> WebtoonReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.WEBTOON,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    displayMode = displayMode,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onPageVisible = webtoonVm::onPageSettled,
-                    onToggleMode = viewModel::toggleViewerMode,
-                    webtoonVm = webtoonVm,
-                )
-                ImageReaderMode.COMIC -> ComicReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.COMIC,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
-                )
+        // Pages (streamed/rendered) and Webtoon (strip) carry the same page list — one dispatch
+        // on the resolved ImageReaderMode serves both.
+        is ReaderContent.Pages, is ReaderContent.Webtoon -> {
+            val pages = when (c) {
+                is ReaderContent.Pages -> c.pages
+                is ReaderContent.Webtoon -> c.pages
+                else -> emptyList()
             }
-        }
-        is ReaderContent.Webtoon -> {
+            val initialPage = when (c) {
+                is ReaderContent.Pages -> c.initialPage
+                is ReaderContent.Webtoon -> c.initialPage
+                else -> 0
+            }
             when (mode) {
                 ImageReaderMode.PAGED -> PagedReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.PAGED,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
@@ -185,8 +155,8 @@ fun ReaderRoute(
                     mangaVm = mangaVm,
                 )
                 ImageReaderMode.WEBTOON -> WebtoonReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.WEBTOON,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
@@ -199,8 +169,8 @@ fun ReaderRoute(
                     webtoonVm = webtoonVm,
                 )
                 ImageReaderMode.COMIC -> ComicReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.COMIC,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
