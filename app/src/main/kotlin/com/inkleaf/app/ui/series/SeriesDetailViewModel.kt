@@ -18,7 +18,7 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.ReadProgress
 import com.inkleaf.domain.model.ReadingDirection
 import com.inkleaf.domain.model.Series
-import com.inkleaf.domain.model.ViewerType
+import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.domain.repository.DownloadRepository
 import com.inkleaf.domain.repository.ReadProgressRepository
 import com.inkleaf.domain.repository.SeriesAutoTypeRepository
@@ -586,9 +586,9 @@ class SeriesDetailViewModel @Inject constructor(
         }
     }
 
-    private fun mapViewerMode(type: ViewerType): ImageReaderMode = when (type) {
-        ViewerType.WEBTOON -> ImageReaderMode.WEBTOON
-        ViewerType.COMIC -> ImageReaderMode.COMIC
+    private fun mapViewerMode(type: ReaderKind): ImageReaderMode = when (type) {
+        ReaderKind.WEBTOON -> ImageReaderMode.WEBTOON
+        ReaderKind.COMIC -> ImageReaderMode.COMIC
         // PAGED and NOVEL both yield ImageReaderMode.PAGED; the novel reader is chosen by the
         // reader host based on the EPUB format (ReaderContent.Novel), not via the mode.
         else -> ImageReaderMode.PAGED

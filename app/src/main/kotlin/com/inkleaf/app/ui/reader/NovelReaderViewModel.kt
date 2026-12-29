@@ -62,7 +62,7 @@ data class NovelUiState(
 )
 
 /**
- * Novel reader ViewModel (ViewerType.NOVEL): opens the EPUB via the
+ * Novel reader ViewModel (ReaderKind.NOVEL): opens the EPUB via the
  * crengine reflow engine (seam B) and reflows it to the viewport's pixel size.
  * The bytes come through the same [EpubBytesLoader] as the paginated path
  * (local download or stream) — no separate fetch path.
