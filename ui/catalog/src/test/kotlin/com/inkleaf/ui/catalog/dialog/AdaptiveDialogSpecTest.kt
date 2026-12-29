@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Parameter contract of [AdaptiveDialog] via the pure [adaptiveDialogSpec] builder: which buttons
- * survive, when the footer collapses to a single full-width action, and the system-dismiss fallback.
+ * Normalization contract of [AdaptiveDialogSpec]: which buttons survive construction, when the
+ * footer collapses to a single full-width action, and the system-dismiss fallback.
  */
 class AdaptiveDialogSpecTest {
 
@@ -20,7 +20,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `dismiss and confirm together render two buttons`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "Delete?",
             onDismiss = noop,
             dismissLabel = "Cancel",
@@ -35,7 +35,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `null dismiss label collapses to a single full-width confirm`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "Info",
             confirmLabel = "OK",
             onConfirm = noop,
@@ -48,7 +48,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `null confirm label collapses to a single dismiss action`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "Notice",
             onDismiss = noop,
             dismissLabel = "Close",
@@ -61,7 +61,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `no labels at all omits the footer but keeps system dismiss working`() {
-        val spec = adaptiveDialogSpec(title = "Body only", onDismiss = noop, content = content)
+        val spec = AdaptiveDialogSpec(title = "Body only", onDismiss = noop, content = content)
         assertNull(spec.dismissLabel)
         assertNull(spec.confirmLabel)
         assertFalse(spec.singleAction)
@@ -70,7 +70,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `button without handler is dropped`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "T",
             confirmLabel = "OK", // no onConfirm -> confirm dropped
             onDismiss = noop,
@@ -84,7 +84,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `system dismiss falls back to confirm when no dismiss handler is given`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "T",
             confirmLabel = "OK",
             onConfirm = noop,
@@ -95,7 +95,7 @@ class AdaptiveDialogSpecTest {
 
     @Test
     fun `confirm enabled flag is carried through`() {
-        val spec = adaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec(
             title = "T",
             confirmLabel = "OK",
             onConfirm = noop,

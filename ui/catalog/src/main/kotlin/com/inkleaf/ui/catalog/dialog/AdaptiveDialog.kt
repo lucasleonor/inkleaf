@@ -3,99 +3,73 @@ package com.inkleaf.ui.catalog.dialog
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.inkleaf.ui.catalog.uitype.LocalUiType
+import com.inkleaf.ui.catalog.uitype.UiType
 
 /**
- * Parameters of [AdaptiveDialog], resolved by [adaptiveDialogSpec]: a null label means the button
- * is omitted; when exactly one of dismiss/confirm remains, [singleAction] is true and that button
- * takes the full footer width. [onDismissRequest] (system back / tap outside) falls back to the
- * confirm handler, then to the dismiss handler, so the dialog always closes.
+ * Parameters of [AdaptiveDialog], normalized at construction: a button is only kept when BOTH
+ * its label and its handler are present; a null label means the button is omitted; when exactly
+ * one of dismiss/confirm remains, [singleAction] is true and that button takes the full footer
+ * width. [onDismissRequest] (system back / tap outside) falls back to the confirm handler, then
+ * to the dismiss handler, so the dialog always closes.
  */
-class AdaptiveDialogSpec internal constructor(
+class AdaptiveDialogSpec(
     val title: String,
-    val onDismissRequest: () -> Unit,
-    val dismissLabel: String?,
-    val onDismiss: (() -> Unit)?,
-    val confirmLabel: String?,
-    val onConfirm: (() -> Unit)?,
-    val confirmEnabled: Boolean,
-    val headerAction: (@Composable () -> Unit)?,
+    onDismiss: (() -> Unit)? = null,
+    dismissLabel: String? = null,
+    confirmLabel: String? = null,
+    onConfirm: (() -> Unit)? = null,
+    val confirmEnabled: Boolean = true,
+    val headerAction: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 ) {
+    /** Handler for system dismiss (back / tap outside); falls back to confirm, then dismiss. */
+    val onDismissRequest: () -> Unit = onDismiss ?: onConfirm ?: {}
+
+    /** Kept only when both label and handler are present. */
+    val dismissLabel: String? = dismissLabel.takeIf { onDismiss != null }
+
+    /** Kept only when both label and handler are present. */
+    val onDismiss: (() -> Unit)? = onDismiss.takeIf { dismissLabel != null }
+
+    /** Kept only when both label and handler are present. */
+    val confirmLabel: String? = confirmLabel.takeIf { onConfirm != null }
+
+    /** Kept only when both label and handler are present. */
+    val onConfirm: (() -> Unit)? = onConfirm.takeIf { confirmLabel != null }
+
     /** True when exactly one footer button remains (it then takes the full row width). */
     val singleAction: Boolean
         get() = (dismissLabel == null) != (confirmLabel == null)
 }
 
 /**
- * Pure mapping from [AdaptiveDialog] parameters to [AdaptiveDialogSpec] — extracted so the
- * parameter contract is unit-testable without a compose runtime (this module runs plain JUnit).
- *
- * Contract: a button is only kept when BOTH its label and its handler are present; `onDismiss`
- * without a label is still used as the system-dismiss fallback.
- */
-internal fun adaptiveDialogSpec(
-    title: String,
-    onDismiss: (() -> Unit)? = null,
-    confirmLabel: String? = null,
-    onConfirm: (() -> Unit)? = null,
-    dismissLabel: String? = null,
-    confirmEnabled: Boolean = true,
-    headerAction: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-): AdaptiveDialogSpec {
-    val hasConfirm = confirmLabel != null && onConfirm != null
-    val hasDismiss = dismissLabel != null && onDismiss != null
-    return AdaptiveDialogSpec(
-        title = title,
-        onDismissRequest = onDismiss ?: onConfirm ?: {},
-        dismissLabel = dismissLabel.takeIf { hasDismiss },
-        onDismiss = onDismiss.takeIf { hasDismiss },
-        confirmLabel = confirmLabel.takeIf { hasConfirm },
-        onConfirm = onConfirm.takeIf { hasConfirm },
-        confirmEnabled = confirmEnabled,
-        headerAction = headerAction,
-        content = content,
-    )
-}
-
-/**
  * Generic dialog primitive: title, optional dismiss and confirm buttons (labels + handlers) and a
- * fully customizable [content] body. Reads [LocalUiType] and delegates rendering to the matching
- * internal [DialogElement] ([EinkDialogElement] / [SmartphoneDialogElement]) — callers never branch
- * on the UI form-factor themselves.
+ * fully customizable [AdaptiveDialogSpec.content] body. Reads [LocalUiType] and delegates rendering
+ * to the matching internal [DialogElement] ([EinkDialogElement] / [SmartphoneDialogElement]) —
+ * callers never branch on the UI form-factor themselves.
  *
  * Reusable for every dialog (confirmations, pickers, info): feature-specific wrappers (e.g. an
- * image-reader-mode dialog) build their [content] on top of this instead of adding parallel
+ * image-reader-mode dialog) build their spec's content on top of this instead of adding parallel
  * dialog types.
  *
- * @param onDismiss Handler for the dismiss button AND system dismiss (back / tap outside) when no
- *   separate handler is given. Optional: falls back to [onConfirm].
- * @param confirmLabel Label of the primary (confirm) button. Null (or null [onConfirm]) → no
- *   confirm button; if the dismiss button is also absent the footer is omitted entirely.
- * @param dismissLabel Label of the secondary (dismiss) button. Null → single full-width confirm
- *   button ([AdaptiveDialogSpec.singleAction]).
+ * ```kotlin
+ * AdaptiveDialog(
+ *     AdaptiveDialogSpec(
+ *         title = "Delete?",
+ *         dismissLabel = "Cancel",
+ *         onDismiss = onCancel,
+ *         confirmLabel = "Delete",
+ *         onConfirm = onDelete,
+ *         content = { Text("This cannot be undone.") },
+ *     )
+ * )
+ * ```
  */
 @Composable
-fun AdaptiveDialog(
-    title: String,
-    onDismiss: (() -> Unit)? = null,
-    confirmLabel: String? = null,
-    onConfirm: (() -> Unit)? = null,
-    dismissLabel: String? = null,
-    confirmEnabled: Boolean = true,
-    headerAction: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    DialogElement.forUiType(LocalUiType.current).Show(
-        adaptiveDialogSpec(
-            title = title,
-            onDismiss = onDismiss,
-            confirmLabel = confirmLabel,
-            onConfirm = onConfirm,
-            dismissLabel = dismissLabel,
-            confirmEnabled = confirmEnabled,
-            headerAction = headerAction,
-            content = content,
-        ),
-    )
+fun AdaptiveDialog(spec: AdaptiveDialogSpec) {
+    val element = when (LocalUiType.current) {
+        UiType.EINK -> EinkDialogElement
+        UiType.SMARTPHONE -> SmartphoneDialogElement
+    }
+    element.Show(spec)
 }

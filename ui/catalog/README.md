@@ -11,7 +11,7 @@ Public API is one generic composable per primitive; internal implementations for
 
 - **`UiType { EINK, SMARTPHONE }`** – app-wide UI form-factor.
 - **`LocalUiType`** – CompositionLocal providing the current `UiType`; set once at the root composition via `ProvideUiType`. Defaults to `UiType.EINK`.
-- **`AdaptiveDialog`** – generic dialog primitive (title, optional dismiss/confirm buttons, fully custom body). Reads `LocalUiType` and delegates rendering to the internal platform element. Feature-specific dialogs in `app` are wrappers over this, never parallel dialog types.
+- **`AdaptiveDialog(spec: AdaptiveDialogSpec)`** – generic dialog primitive; the spec carries title, optional dismiss/confirm buttons and the fully custom body. Reads `LocalUiType` and delegates rendering to the internal platform element. Feature-specific dialogs in `app` are wrappers over this, never parallel dialog types.
 - Future: sheet/picker primitives, etc.
 
 ## Dependencies
