@@ -325,7 +325,10 @@ class MainActivity : ComponentActivity() {
                                         navArgument("pageCount") { type = NavType.IntType },
                                         navArgument("format") { type = NavType.StringType },
                                         navArgument("stream") { type = NavType.BoolType; defaultValue = false },
-                                        navArgument("contentType") { type = NavType.StringType; defaultValue = null },
+                                        // Optional query arg: must be nullable, otherwise the nav graph
+                                        // fails to build when no contentType is present (a null defaultValue
+                                        // on a non-nullable StringType throws at NavHost creation).
+                                        navArgument("contentType") { type = NavType.StringType; nullable = true; defaultValue = null },
                                     ),
                                 ) { backStackEntry ->
                                     ReaderRoute(
@@ -373,7 +376,10 @@ class MainActivity : ComponentActivity() {
                                         navArgument("format") { type = NavType.StringType },
                                         navArgument("stream") { type = NavType.BoolType; defaultValue = false },
                                         navArgument("viewerMode") { type = NavType.StringType; defaultValue = "PAGED" },
-                                        navArgument("contentType") { type = NavType.StringType; defaultValue = null },
+                                        // Optional query arg: must be nullable, otherwise the nav graph
+                                        // fails to build when no contentType is present (a null defaultValue
+                                        // on a non-nullable StringType throws at NavHost creation).
+                                        navArgument("contentType") { type = NavType.StringType; nullable = true; defaultValue = null },
                                     ),
                                 ) { backStackEntry ->
                                     ReaderRoute(
