@@ -20,9 +20,9 @@ import javax.inject.Inject
  * to live in the god-[ReaderViewModel]: frame steps (hardware/volume buttons) and the screen's
  * chrome visibility.
  *
- * It fulfills the [Viewer] contract so the screen can pass it directly as `chrome` to the shared
- * [ReaderScaffold]. Like [MangaReaderViewModel], it delegates navigation/settle to [host]
- * (host tasks: progress within the strip, book change).
+ * It fulfills the [Viewer] chrome contract so the screen can pass it directly as `chrome` to the
+ * shared [ReaderScaffold]. Page settle (progress within the strip) is a host task — the
+ * WebtoonReaderScreen calls it on the host [ReaderViewModel] directly.
  *
  * The hardware buttons are collected here itself (as in [ComicReaderViewModel]): only while the
  * webtoon screen is composed ([startListening]/[stopListening]) does a button count as a frame
@@ -32,9 +32,6 @@ import javax.inject.Inject
 class WebtoonReaderViewModel @Inject constructor(
     private val bus: HardwareButtonBus,
 ) : ViewModel(), Viewer {
-
-    /** Host bridge for navigation/settle (see KDoc). */
-    var host: ReaderHost? = null
 
     private val _chromeVisible = MutableStateFlow(false)
 
@@ -77,15 +74,5 @@ class WebtoonReaderViewModel @Inject constructor(
                 _frameStep.tryEmit(dir)
             }
         }
-    }
-
-    /** In webtoon there is no page navigation (frame steps instead of a pager) — delegated to the host. */
-    override fun navigateTo(page: Int) {
-        host?.navigateTo(page)
-    }
-
-    /** Settle of the visible page: delegated to the host (chapter-accurate progress lives there). */
-    override fun onPageSettled(page: Int) {
-        host?.onPageSettled(page)
     }
 }

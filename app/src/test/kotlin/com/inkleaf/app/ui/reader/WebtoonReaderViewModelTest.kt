@@ -28,7 +28,7 @@ private fun clearViewModel(vm: ViewModel) {
 
 /**
  * Tests for [WebtoonReaderViewModel]: frame jumps from the hardware buttons (only while
- * the screen is active) plus chrome and the host delegation of the [Viewer] contract.
+ * the screen is active) plus chrome (the [Viewer] contract).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebtoonReaderViewModelTest {
@@ -61,8 +61,6 @@ class WebtoonReaderViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(listOf(1, -1), steps, "after stopListening no more frame steps may be buffered")
         } finally {
-            // Cancel the VM scope BEFORE resetMain: its bus collector runs on Dispatchers.Main
-            // and would otherwise touch Main after reset and fail the NEXT test.
             clearViewModel(vm)
             Dispatchers.resetMain()
         }
@@ -77,29 +75,6 @@ class WebtoonReaderViewModelTest {
             vm.toggleChrome()
             assertTrue(vm.chromeVisible.value)
         } finally {
-            // Cancel the VM scope BEFORE resetMain: its bus collector runs on Dispatchers.Main
-            // and would otherwise touch Main after reset and fail the NEXT test.
-            clearViewModel(vm)
-            Dispatchers.resetMain()
-        }
-    }
-
-    @Test
-    fun `settle delegates to the host viewer`() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        val vm = WebtoonReaderViewModel(HardwareButtonBus())
-        try {
-            val settled = mutableListOf<Int>()
-            vm.host = object : ReaderHost {
-                override fun navigateTo(page: Int) {}
-                override fun onPageSettled(page: Int) { settled.add(page) }
-            }
-
-            vm.onPageSettled(42)
-            assertEquals(listOf(42), settled)
-        } finally {
-            // Cancel the VM scope BEFORE resetMain: its bus collector runs on Dispatchers.Main
-            // and would otherwise touch Main after reset and fail the NEXT test.
             clearViewModel(vm)
             Dispatchers.resetMain()
         }

@@ -30,7 +30,7 @@ private fun clearViewModel(vm: ViewModel) {
 /**
  * Tests for [MangaReaderViewModel]: the paged-specific state (spread mode +
  * session override) that previously lived in the god-[ReaderViewModel], plus chrome and the
- * host delegation of the [Viewer] contract.
+ * chrome (the [Viewer] contract).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MangaReaderViewModelTest {
@@ -103,28 +103,6 @@ class MangaReaderViewModelTest {
             assertTrue(vm.chromeVisible.value)
             vm.toggleChrome()
             assertFalse(vm.chromeVisible.value)
-        } finally {
-            clearViewModel(vm)
-            Dispatchers.resetMain()
-        }
-    }
-
-    @Test
-    fun `navigation and settle delegate to the host viewer`() = runTest {
-        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        val vm = vm()
-        try {
-            val navigated = mutableListOf<Int>()
-            val settled = mutableListOf<Int>()
-            vm.host = object : ReaderHost {
-                override fun navigateTo(page: Int) { navigated.add(page) }
-                override fun onPageSettled(page: Int) { settled.add(page) }
-            }
-
-            vm.navigateTo(7)
-            vm.onPageSettled(3)
-            assertEquals(listOf(7), navigated)
-            assertEquals(listOf(3), settled)
         } finally {
             clearViewModel(vm)
             Dispatchers.resetMain()
