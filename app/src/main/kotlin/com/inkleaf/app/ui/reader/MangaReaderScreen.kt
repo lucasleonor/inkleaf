@@ -76,8 +76,8 @@ fun MangaReaderScreen(
     mangaVm: MangaReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
-    val spreadMode by mangaVm.pagedSpreadMode.collectAsState()
-    val spreadOffset by mangaVm.pagedSpreadOffset.collectAsState()
+    val spreadMode by mangaVm.spreadMode.collectAsState()
+    val spreadOffset by mangaVm.spreadOffset.collectAsState()
     val spreadModeOverride by mangaVm.spreadModeOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current

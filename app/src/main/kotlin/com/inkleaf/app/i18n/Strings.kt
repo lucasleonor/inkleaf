@@ -373,7 +373,7 @@ interface Strings {
     val settingsScopeNovel: String
     val settingsScopeWebtoon: String
     val settingsScopeComic: String
-    val settingsScopePaged: String
+    val settingsScopeManga: String
     val pagedSpreadMode: String
     val pagedSpreadOff: String
     val pagedSpreadOn: String
@@ -851,7 +851,7 @@ object StringsDe : Strings {
     override val settingsScopeNovel = "Roman-Reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (Guided)"
-    override val settingsScopePaged = "Comic/Manga (Paged)"
+    override val settingsScopeManga = "Manga (geblättert)"
     override val pagedSpreadMode = "Doppelseiten"
     override val pagedSpreadOff = "Aus"
     override val pagedSpreadOn = "An"
@@ -1310,7 +1310,7 @@ object StringsEn : Strings {
     override val settingsScopeNovel = "Novel reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (guided)"
-    override val settingsScopePaged = "Comic/Manga (paged)"
+    override val settingsScopeManga = "Manga (paged)"
     override val pagedSpreadMode = "Double-page spreads"
     override val pagedSpreadOff = "Off"
     override val pagedSpreadOn = "On"

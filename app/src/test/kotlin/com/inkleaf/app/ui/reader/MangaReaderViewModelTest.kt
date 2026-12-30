@@ -36,8 +36,8 @@ private fun clearViewModel(vm: ViewModel) {
 class MangaReaderViewModelTest {
 
     private fun settings(spreadMode: String = "AUTO", offset: Boolean = true) = mockk<SettingsRepository> {
-        every { pagedSpreadMode } returns flowOf(spreadMode)
-        every { pagedSpreadOffset } returns flowOf(offset)
+        every { mangaSpreadMode } returns flowOf(spreadMode)
+        every { mangaSpreadOffset } returns flowOf(offset)
     }
 
     private fun vm(spreadMode: String = "AUTO", offset: Boolean = true) =
@@ -48,8 +48,8 @@ class MangaReaderViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val vm = vm(spreadMode = "ON", offset = false)
         try {
-            assertEquals("ON", vm.pagedSpreadMode.value)
-            assertEquals(false, vm.pagedSpreadOffset.value)
+            assertEquals("ON", vm.spreadMode.value)
+            assertEquals(false, vm.spreadOffset.value)
             assertNull(vm.spreadModeOverride.value)
         } finally {
             clearViewModel(vm)

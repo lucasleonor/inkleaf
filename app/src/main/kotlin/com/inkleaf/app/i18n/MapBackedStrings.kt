@@ -364,7 +364,7 @@ class MapBackedStrings(
     override val settingsScopeNovel: String get() = overrides["settingsScopeNovel"] ?: fallback.settingsScopeNovel
     override val settingsScopeWebtoon: String get() = overrides["settingsScopeWebtoon"] ?: fallback.settingsScopeWebtoon
     override val settingsScopeComic: String get() = overrides["settingsScopeComic"] ?: fallback.settingsScopeComic
-    override val settingsScopePaged: String get() = overrides["settingsScopePaged"] ?: fallback.settingsScopePaged
+    override val settingsScopeManga: String get() = overrides["settingsScopeManga"] ?: fallback.settingsScopeManga
     override val pagedSpreadMode: String get() = overrides["pagedSpreadMode"] ?: fallback.pagedSpreadMode
     override val pagedSpreadOff: String get() = overrides["pagedSpreadOff"] ?: fallback.pagedSpreadOff
     override val pagedSpreadOn: String get() = overrides["pagedSpreadOn"] ?: fallback.pagedSpreadOn
