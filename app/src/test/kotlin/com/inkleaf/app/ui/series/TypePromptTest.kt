@@ -1,9 +1,13 @@
 package com.inkleaf.app.ui.series
 
+import com.inkleaf.app.i18n.StringsDe
+import com.inkleaf.app.i18n.StringsEn
 import com.inkleaf.app.ui.series.TypePromptKind.INVALID
 import com.inkleaf.app.ui.series.TypePromptKind.UNKNOWN
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TypePromptTest {
@@ -36,5 +40,18 @@ class TypePromptTest {
     @Test
     fun `epub with known type does not prompt`() {
         assertNull(typePromptFor("EPUB", "NOVEL"))
+    }
+
+    @Test
+    fun `invalid dialog body carries the format placeholder in both locales`() {
+        assertTrue(StringsDe.invalidTypeDialogBody.contains("{format}"))
+        assertTrue(StringsEn.invalidTypeDialogBody.contains("{format}"))
+    }
+
+    @Test
+    fun `invalid dialog body substitutes the real format instead of the hardcoded list`() {
+        val body = StringsEn.invalidTypeDialogBody.replace("{format}", "CBR")
+        assertTrue(body.contains("(CBR)"))
+        assertFalse(body.contains("CBZ/CBR/PDF"))
     }
 }
