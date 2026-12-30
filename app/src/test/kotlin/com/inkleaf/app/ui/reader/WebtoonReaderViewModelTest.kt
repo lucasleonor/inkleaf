@@ -3,8 +3,16 @@ package com.inkleaf.app.ui.reader
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.repository.SettingsRepository
 import androidx.lifecycle.ViewModel
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.Runs
+import io.mockk.coVerify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,11 +41,16 @@ private fun clearViewModel(vm: ViewModel) {
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebtoonReaderViewModelTest {
 
+    private fun navModeSettings(): SettingsRepository = mockk {
+        every { webtoonNavMode } returns MutableStateFlow<String?>(null)
+        coEvery { setWebtoonNavMode(any()) } just Runs
+    }
+
     @Test
     fun `frame steps are emitted only while listening`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val bus = HardwareButtonBus()
-        val vm = WebtoonReaderViewModel(bus)
+        val vm = WebtoonReaderViewModel(bus, navModeSettings())
         try {
             val steps = mutableListOf<Int>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -69,11 +82,31 @@ class WebtoonReaderViewModelTest {
     @Test
     fun `chrome starts hidden and toggles`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-        val vm = WebtoonReaderViewModel(HardwareButtonBus())
+        val vm = WebtoonReaderViewModel(HardwareButtonBus(), navModeSettings())
         try {
             assertFalse(vm.chromeVisible.value)
             vm.toggleChrome()
             assertTrue(vm.chromeVisible.value)
+        } finally {
+            clearViewModel(vm)
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun `toggleNavMode persists the opposite mode`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val settings = navModeSettings()
+        val stored = MutableStateFlow<String?>(null)
+        every { settings.webtoonNavMode } returns stored
+        val vm = WebtoonReaderViewModel(HardwareButtonBus(), settings)
+        try {
+            vm.toggleNavMode("PAGED")
+            testScheduler.advanceUntilIdle()
+            coVerify { settings.setWebtoonNavMode("SCROLL") }
+            vm.toggleNavMode("SCROLL")
+            testScheduler.advanceUntilIdle()
+            coVerify { settings.setWebtoonNavMode("PAGED") }
         } finally {
             clearViewModel(vm)
             Dispatchers.resetMain()

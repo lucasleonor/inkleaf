@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.isSpecified
@@ -28,11 +31,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.data.coil.ReaderPageImage
+import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import com.inkleaf.domain.model.DisplayMode
 import com.inkleaf.domain.model.ReaderKind
+import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.ReaderTapZones
 import kotlinx.coroutines.launch
 
@@ -44,10 +49,10 @@ private const val FRAME_OVERLAP = 0.30f
  * always fullscreen. A tap in the center toggles a translucent overlay
  * with a back button on/off — without changing the scroll position.
  *
- * - [DisplayMode.SMARTPHONE]: freely scrollable with smooth scrolling; frame buttons animated.
- * - [DisplayMode.EINK]: no free scroll. "Paging" = frame jump of ~1 screen
- *   via the **left/right** tap zones as well as hardware/volume buttons ([frameSteps]),
- *   without animation and with one GC full refresh per frame.
+ * Navigation mode ([webtoonVm.navMode], persisted in settings, device default E-Ink=PAGED /
+ * smartphone=SCROLL): PAGED = frame jump of ~1 screen via the **left/right** tap zones and
+ * hardware/volume buttons, no free scroll; SCROLL = free finger scroll, taps only toggle
+ * the overlay. The overlay action button toggles between the two.
  *
  * Overlay/footer run via [ReaderScaffold]; the tap zones are declared via `tapZones`
  * with bespoke actions (E-Ink-gated frame jumps instead of page navigation) — the
@@ -80,6 +85,10 @@ fun WebtoonReaderScreen(
     val scope = rememberCoroutineScope()
     val pageCount = pages.size
     val eink = displayMode == DisplayMode.EINK
+    val s = LocalStrings.current
+    val storedNavMode by webtoonVm.navMode.collectAsState()
+    // Null = device default: E-Ink pages (tap), smartphone scrolls.
+    val paged = (storedNavMode ?: if (eink) "PAGED" else "SCROLL") == "PAGED"
 
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, listState.firstVisibleItemIndex)
 
@@ -119,7 +128,7 @@ fun WebtoonReaderScreen(
         onNext = {},
         // Declarative tap zones (geometry owned by the host). E-Ink: left/right = frame back/forward,
         // center = overlay. Smartphone: every zone toggles the overlay, drags go to the LazyColumn.
-        tapZones = if (eink) {
+        tapZones = if (paged) {
             ReaderTapZones.HorizontalThirds(
                 left = { scope.launch { jumpFrame(-1) } },
                 center = { webtoonVm.toggleChrome() },
@@ -132,12 +141,17 @@ fun WebtoonReaderScreen(
                 right = { webtoonVm.toggleChrome() },
             )
         },
+        actions = {
+            IconButton(onClick = { webtoonVm.toggleNavMode(if (paged) "PAGED" else "SCROLL") }) {
+                Icon(AppIcons.ReaderMode, contentDescription = s.readerToggleWebtoonNav, tint = androidx.compose.ui.graphics.Color.White)
+            }
+        },
         showTapZoneHints = false,
         footer = { ReaderStatusBar("${listState.firstVisibleItemIndex + 1} / $pageCount", dark = true) },
     ) {
         LazyColumn(
             state = listState,
-            userScrollEnabled = !eink,
+            userScrollEnabled = !paged,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(0.dp),
         ) {

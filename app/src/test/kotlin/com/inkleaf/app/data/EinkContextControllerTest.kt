@@ -38,6 +38,7 @@ class EinkContextControllerTest {
         override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
         override val activeColorProfileId: Flow<Long?> = flowOf(null)
         override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
+        override val webtoonNavMode: Flow<String?> = flowOf(null)
         override val chapterViewMode: Flow<String> = flowOf("LIST")
         override val librariesViewMode: Flow<String> = flowOf("LIST")
         override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -69,6 +70,7 @@ class EinkContextControllerTest {
         override suspend fun setComicUseMlDetection(value: Boolean) {}
         override suspend fun setActiveColorProfileId(id: Long) {}
         override suspend fun setWebtoonOverlapPercent(percent: Int) {}
+        override suspend fun setWebtoonNavMode(mode: String?) {}
         override suspend fun setMangaSpreadMode(mode: String) {}
         override suspend fun setMangaSpreadOffset(offset: Boolean) {}
         override suspend fun setChapterViewMode(mode: String) {}

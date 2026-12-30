@@ -288,9 +288,23 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
 private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
     val overlap by viewModel.webtoonOverlapPercent.collectAsState()
+    val navModeStored by viewModel.webtoonNavMode.collectAsState()
+    val displayMode by viewModel.displayMode.collectAsState()
+    // Null = device default: E-Ink pages (tap), smartphone scrolls.
+    val navMode = navModeStored ?: if (displayMode == "EINK") "PAGED" else "SCROLL"
     Column {
         ScopeHeader(scopeHeaderLabel(s, ContentType.WEBTOON))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
+            SegmentedChoiceRow(
+                label = s.webtoonNavMode,
+                options = listOf(
+                    SegmentOption("PAGED", s.webtoonNavModePaged),
+                    SegmentOption("SCROLL", s.webtoonNavModeScroll),
+                ),
+                selectedKey = navMode,
+                onSelect = { viewModel.setWebtoonNavMode(it) },
+                query = query,
+            )
             StepperRow(
                 label = s.webtoonOverlap,
                 value = overlap,

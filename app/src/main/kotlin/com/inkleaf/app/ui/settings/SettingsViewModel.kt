@@ -97,6 +97,8 @@ class SettingsViewModel @Inject constructor(
 
     val webtoonOverlapPercent =
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val webtoonNavMode =
+        settings.webtoonNavMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val readerAutoAdvance =
         settings.readerAutoAdvance.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val mangaSpreadMode =
@@ -273,6 +275,9 @@ class SettingsViewModel @Inject constructor(
 
     fun setWebtoonOverlap(percent: Int) =
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
+
+    fun setWebtoonNavMode(mode: String?) =
+        viewModelScope.launch { settings.setWebtoonNavMode(mode) }.let {}
     fun setReaderAutoAdvance(enabled: Boolean) =
         viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}
     fun setMangaSpreadMode(mode: String) =

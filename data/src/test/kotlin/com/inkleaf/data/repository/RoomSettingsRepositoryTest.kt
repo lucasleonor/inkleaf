@@ -39,6 +39,28 @@ class RoomSettingsRepositoryTest {
     }
 
     @Test
+    fun `webtoonNavMode defaults to null (device default) without a set value`() = runTest {
+        val repo = RoomSettingsRepository(FakeSettingsDao())
+        assertEquals(null, repo.webtoonNavMode.first())
+    }
+
+    @Test
+    fun `setWebtoonNavMode persists and the flow delivers the new value`() = runTest {
+        val repo = RoomSettingsRepository(FakeSettingsDao())
+        repo.setWebtoonNavMode("SCROLL")
+        assertEquals("SCROLL", repo.webtoonNavMode.first())
+    }
+
+    @Test
+    fun `setWebtoonNavMode with null clears the key back to the device default`() = runTest {
+        val repo = RoomSettingsRepository(FakeSettingsDao())
+        repo.setWebtoonNavMode("PAGED")
+        assertEquals("PAGED", repo.webtoonNavMode.first())
+        repo.setWebtoonNavMode(null)
+        assertEquals(null, repo.webtoonNavMode.first())
+    }
+
+    @Test
     fun `novelFontSizeEm defaults to 1_0 without a set value`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         assertEquals(1.0f, repo.novelFontSizeEm.first())
@@ -58,20 +80,20 @@ class RoomSettingsRepositoryTest {
     }
 
     @Test
-    fun `setNovelLineHeight persistiert und Flow liefert neuen Wert`() = runTest {
+    fun `setNovelLineHeight persists and the flow delivers the new value`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         repo.setNovelLineHeight(1.5f)
         assertEquals(1.5f, repo.novelLineHeight.first())
     }
 
     @Test
-    fun `novelMarginPreset default ist NORMAL ohne gesetzten Wert`() = runTest {
+    fun `novelMarginPreset defaults to NORMAL without a set value`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         assertEquals("NORMAL", repo.novelMarginPreset.first())
     }
 
     @Test
-    fun `setNovelMarginPreset persistiert und Flow liefert neuen Wert`() = runTest {
+    fun `setNovelMarginPreset persists and the flow delivers the new value`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
         repo.setNovelMarginPreset("WIDE")
         assertEquals("WIDE", repo.novelMarginPreset.first())

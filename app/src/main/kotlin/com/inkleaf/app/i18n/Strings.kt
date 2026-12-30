@@ -340,6 +340,10 @@ interface Strings {
     val settingsWebtoon: String
     val webtoonOverlapHelper: String
     val webtoonOverlap: String
+    val webtoonNavMode: String
+    val webtoonNavModePaged: String
+    val webtoonNavModeScroll: String
+    val readerToggleWebtoonNav: String
     // E-Ink Dynamics — per-context refresh/colour mode section
     val settingsEinkDynamics: String
     val settingsEinkDynamicsDesc: String
@@ -821,6 +825,10 @@ object StringsDe : Strings {
     override val settingsWebtoon = "Webtoon"
     override val webtoonOverlapHelper = "Überlappung zwischen Streifen (verhindert sichtbare Lücken beim Blättern)."
     override val webtoonOverlap = "Überlappung"
+    override val webtoonNavMode = "Navigationsmodus"
+    override val webtoonNavModePaged = "Tippen"
+    override val webtoonNavModeScroll = "Scrollen"
+    override val readerToggleWebtoonNav = "Zwischen Tippen und Scrollen wechseln"
     override val settingsEinkDynamics = "E-Ink Dynamik"
     override val settingsEinkDynamicsDesc = "Refresh- und Farbmodus je Lese-Kontext automatisch schalten."
     override val einkContextHome = "Startseite"
@@ -1280,6 +1288,10 @@ object StringsEn : Strings {
     override val settingsWebtoon = "Webtoon"
     override val webtoonOverlapHelper = "Overlap between strips (prevents visible gaps when scrolling)."
     override val webtoonOverlap = "Overlap"
+    override val webtoonNavMode = "Navigation mode"
+    override val webtoonNavModePaged = "Tap"
+    override val webtoonNavModeScroll = "Scroll"
+    override val readerToggleWebtoonNav = "Switch between tap and scroll"
     override val settingsEinkDynamics = "E-Ink dynamics"
     override val settingsEinkDynamicsDesc = "Switch refresh and colour mode automatically per reading context."
     override val einkContextHome = "Home"
