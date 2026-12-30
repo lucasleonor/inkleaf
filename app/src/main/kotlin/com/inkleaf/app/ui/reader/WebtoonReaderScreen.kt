@@ -2,6 +2,7 @@ package com.inkleaf.app.ui.reader
 
 import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -27,6 +28,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -128,8 +130,9 @@ fun WebtoonReaderScreen(
         onPrev = {},
         onNext = {},
         // Declarative tap zones (geometry owned by the host). PAGED: left/right frame-jump,
-        // center toggles the overlay, no free scroll. SCROLL: free finger scroll, all taps
-        // only toggle the overlay — the two modes stay clearly distinct.
+        // center toggles the overlay, no free scroll. SCROLL: no host tap layer at all
+        // (tapZones = null, like the comic reader) so nothing can block finger scrolling;
+        // a tap on the strip itself toggles the overlay (see the LazyColumn modifier below).
         tapZones = if (paged) {
             ReaderTapZones.HorizontalThirds(
                 left = { scope.launch { jumpFrame(-1) } },
@@ -137,11 +140,7 @@ fun WebtoonReaderScreen(
                 right = { scope.launch { jumpFrame(1) } },
             )
         } else {
-            ReaderTapZones.HorizontalThirds(
-                left = { webtoonVm.toggleChrome() },
-                center = { webtoonVm.toggleChrome() },
-                right = { webtoonVm.toggleChrome() },
-            )
+            null
         },
         actions = {
             IconButton(onClick = { webtoonVm.toggleNavMode(if (paged) "PAGED" else "SCROLL") }) {
@@ -158,7 +157,16 @@ fun WebtoonReaderScreen(
         LazyColumn(
             state = listState,
             userScrollEnabled = !paged,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                // SCROLL mode: no host tap layer; a tap on the strip toggles the overlay.
+                // detectTapGestures does not consume drags, so finger scrolling stays free.
+                .then(
+                    if (paged) Modifier
+                    else Modifier.pointerInput(Unit) {
+                        detectTapGestures { webtoonVm.toggleChrome() }
+                    },
+                ),
             contentPadding = PaddingValues(0.dp),
         ) {
             itemsIndexed(
