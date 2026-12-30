@@ -125,9 +125,9 @@ class OnyxEinkController(
     // Screensaver (seam B — device standby image). PoC: does the SDK path stick?
     // ---------------------------------------------------------------
 
-    // UPDATE_STANDBY_PIC_ACTION is deprecated in onyxSDK 1.3.5 but remains the only broadcast
-    // constant for reloading the standby image — suppress until the SDK offers a replacement.
-    @Suppress("DEPRECATION")
+    // NOTE: UPDATE_STANDBY_PIC_ACTION is deprecated in onyxSDK 1.3.5 but remains the only
+    // broadcast constant for reloading the standby image. The DEPRECATION warning below is known
+    // and intentional — no suppression; it can only go away when the Onyx SDK offers a replacement.
     override fun setScreenSaverImage(absolutePath: String): Boolean {
         // ScreenSaverUtils.setScreenResource broadcasts ONYX_SCREENSAVER_ACTION to the system, which
         // installs the file as the standby image (TYPE_SCREENSAVER). showResultHint=false: BOOK_COVER
