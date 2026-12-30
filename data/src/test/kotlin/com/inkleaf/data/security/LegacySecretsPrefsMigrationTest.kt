@@ -77,10 +77,11 @@ class LegacySecretsPrefsMigrationTest {
     }
 
     @Test
-    fun `should return NotNeeded and delete the leftover legacy file on a second run when the marker exists`() {
+    fun `should return NotNeeded and touch nothing on a second run when the marker exists`() {
         // Given — a completed migration: new file, marker, and leftover legacy file
         val newContent = randomContent()
-        legacyFile.writeBytes(randomContent())
+        val legacyContent = randomContent()
+        legacyFile.writeBytes(legacyContent)
         newFile.writeBytes(newContent)
         marker.writeBytes(byteArrayOf(1))
         // When
@@ -88,7 +89,7 @@ class LegacySecretsPrefsMigrationTest {
         // Then
         assertEquals(MigrationResult.NotNeeded, result)
         assertContentEquals(newContent, newFile.readBytes())
-        assertFalse(legacyFile.exists())
+        assertContentEquals(legacyContent, legacyFile.readBytes())
     }
 
     @Test

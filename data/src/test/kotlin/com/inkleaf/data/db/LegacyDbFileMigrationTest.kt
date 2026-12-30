@@ -102,18 +102,19 @@ class LegacyDbFileMigrationTest {
     }
 
     @Test
-    fun `should return NotNeeded and delete the leftover legacy db when the marker already exists (idempotent second run)`() {
+    fun `should return NotNeeded and touch nothing when the marker already exists (idempotent second run)`() {
         // Given — a completed migration: new db, marker, and leftover legacy db
         val newContent = randomContent()
+        val legacyContent = randomContent()
         newDb.writeBytes(newContent)
-        legacyDb.writeBytes(randomContent())
+        legacyDb.writeBytes(legacyContent)
         marker.writeBytes(byteArrayOf(1))
         // When
         val result = sut.migrate(databasesDir)
         // Then
         assertEquals(MigrationResult.NotNeeded, result)
         assertContentEquals(newContent, newDb.readBytes())
-        assertFalse(legacyDb.exists())
+        assertContentEquals(legacyContent, legacyDb.readBytes())
         assertTrue(marker.isFile)
     }
 

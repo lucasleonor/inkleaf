@@ -19,14 +19,7 @@ object LegacyFileMigration {
 
     fun migrate(main: FilePair, supporting: List<FilePair> = emptyList()): MigrationResult {
         val marker = File(main.new.path + MARKER_SUFFIX)
-        if (marker.exists()) {
-            // Already migrated. If the new file is there too, leftover legacy files are
-            // stale — remove them best-effort. If the new file is missing (corner case),
-            // keep the legacy files: they are the only real data.
-            if (main.new.exists()) deleteLegacy(main, supporting)
-            return MigrationResult.NotNeeded
-        }
-        if (!main.legacy.exists()) {
+        if (marker.exists() || !main.legacy.exists()) {
             return MigrationResult.NotNeeded
         }
 
