@@ -22,16 +22,20 @@ import com.inkleaf.ui.theme.EinkTokens
 /**
  * E-Ink rendering of [AdaptiveDialog]: strict black border (strongBorder), white surface, large
  * radius, no animation — the host-enforced E-Ink invariants. Title row with optional header action
- * on the right, scroll-free custom body, footer with the two actions (or one full-width action when
- * [AdaptiveDialogSpec.singleAction]).
+ * on the right, scroll-free custom body, footer from [AdaptiveDialogSpec.buttons] (one full-width
+ * action for single-button specs, two side-by-side otherwise).
  */
 internal object EinkDialogElement : DialogElement {
 
     @Composable
     override fun Show(spec: AdaptiveDialogSpec) {
         Dialog(
-            onDismissRequest = spec.onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            onDismissRequest = spec.onSystemDismiss,
+            properties = DialogProperties(
+                dismissOnBackPress = spec.dismissOnSystemAction,
+                dismissOnClickOutside = spec.dismissOnSystemAction,
+                usePlatformDefaultWidth = false,
+            ),
         ) {
             Surface(
                 modifier = Modifier
@@ -51,26 +55,20 @@ internal object EinkDialogElement : DialogElement {
                         }
                     }
                     spec.content(this)
-                    if (spec.dismissLabel != null || spec.confirmLabel != null) {
+                    if (spec.singleAction) {
+                        val button = spec.buttons.first()
+                        Button(onClick = button.onClick, modifier = Modifier.fillMaxWidth()) {
+                            Text(button.label)
+                        }
+                    } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (!spec.singleAction) {
-                                OutlinedButton(
-                                    onClick = { spec.onDismiss?.invoke() },
-                                    modifier = Modifier.weight(1f),
-                                ) { Text(spec.dismissLabel.orEmpty()) }
+                            val dismiss = spec.buttons[0]
+                            val confirm = spec.buttons[1]
+                            OutlinedButton(onClick = dismiss.onClick, modifier = Modifier.weight(1f)) {
+                                Text(dismiss.label)
                             }
-                            if (spec.confirmLabel != null) {
-                                Button(
-                                    onClick = { spec.onConfirm?.invoke() },
-                                    enabled = spec.confirmEnabled,
-                                    modifier = Modifier.weight(1f),
-                                ) { Text(spec.confirmLabel.orEmpty()) }
-                            } else {
-                                // Only a dismiss button: it becomes the single full-width action.
-                                OutlinedButton(
-                                    onClick = { spec.onDismiss?.invoke() },
-                                    modifier = Modifier.weight(1f),
-                                ) { Text(spec.dismissLabel.orEmpty()) }
+                            Button(onClick = confirm.onClick, enabled = spec.confirmEnabled, modifier = Modifier.weight(1f)) {
+                                Text(confirm.label)
                             }
                         }
                     }

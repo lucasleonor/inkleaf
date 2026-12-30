@@ -4,104 +4,80 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Normalization contract of [AdaptiveDialogSpec]: which buttons survive construction, when the
- * footer collapses to a single full-width action, and the system-dismiss fallback.
+ * Contract of the sealed [AdaptiveDialogSpec]: button lists per dialog kind, and the explicit
+ * system-dismiss behavior (back / outside tap) of each kind.
  */
 class AdaptiveDialogSpecTest {
 
-    private val noop: () -> Unit = {}
     private val content: @Composable ColumnScope.() -> Unit = {}
 
     @Test
-    fun `dismiss and confirm together render two buttons`() {
-        val spec = AdaptiveDialogSpec(
-            title = "Delete?",
-            onDismiss = noop,
-            dismissLabel = "Cancel",
-            confirmLabel = "Delete",
-            onConfirm = noop,
-            content = content,
-        )
-        assertEquals("Cancel", spec.dismissLabel)
-        assertEquals("Delete", spec.confirmLabel)
-        assertFalse(spec.singleAction)
-    }
-
-    @Test
-    fun `null dismiss label collapses to a single full-width confirm`() {
-        val spec = AdaptiveDialogSpec(
+    fun `info has a single full-width button and system dismiss does not fire the button`() {
+        var fired = false
+        val spec = AdaptiveDialogSpec.Info(
             title = "Info",
-            confirmLabel = "OK",
-            onConfirm = noop,
+            button = DialogButtonSpec("OK") { fired = true },
             content = content,
         )
-        assertNull(spec.dismissLabel)
-        assertEquals("OK", spec.confirmLabel)
+        assertEquals(1, spec.buttons.size)
         assertTrue(spec.singleAction)
+        assertTrue(spec.dismissOnSystemAction)
+        spec.onSystemDismiss()
+        assertFalse(fired, "system dismiss on Info must only close, never fire the button")
     }
 
     @Test
-    fun `null confirm label collapses to a single dismiss action`() {
-        val spec = AdaptiveDialogSpec(
-            title = "Notice",
-            onDismiss = noop,
-            dismissLabel = "Close",
+    fun `choice has two buttons and system dismiss acts as the dismiss button`() {
+        var dismissed = false
+        var confirmed = false
+        val spec = AdaptiveDialogSpec.Choice(
+            title = "Delete?",
+            dismissButton = DialogButtonSpec("Cancel") { dismissed = true },
+            confirmButton = DialogButtonSpec("Delete") { confirmed = true },
             content = content,
         )
-        assertEquals("Close", spec.dismissLabel)
-        assertNull(spec.confirmLabel)
-        assertTrue(spec.singleAction)
-    }
-
-    @Test
-    fun `no labels at all omits the footer but keeps system dismiss working`() {
-        val spec = AdaptiveDialogSpec(title = "Body only", onDismiss = noop, content = content)
-        assertNull(spec.dismissLabel)
-        assertNull(spec.confirmLabel)
+        assertEquals(listOf("Cancel", "Delete"), spec.buttons.map { it.label })
         assertFalse(spec.singleAction)
-        assertSame(noop, spec.onDismissRequest)
+        assertTrue(spec.dismissOnSystemAction)
+        spec.onSystemDismiss()
+        assertTrue(dismissed)
+        assertFalse(confirmed, "system dismiss must never fire the confirm action")
     }
 
     @Test
-    fun `button without handler is dropped`() {
-        val spec = AdaptiveDialogSpec(
-            title = "T",
-            confirmLabel = "OK", // no onConfirm -> confirm dropped
-            onDismiss = noop,
-            dismissLabel = "Cancel",
+    fun `forced choice disables system dismiss entirely`() {
+        var dismissed = false
+        val spec = AdaptiveDialogSpec.ForcedChoice(
+            title = "Delete?",
+            dismissButton = DialogButtonSpec("Cancel") { dismissed = true },
+            confirmButton = DialogButtonSpec("Delete") {},
             content = content,
         )
-        assertNull(spec.confirmLabel)
-        assertEquals("Cancel", spec.dismissLabel)
-        assertTrue(spec.singleAction)
-    }
-
-    @Test
-    fun `system dismiss falls back to confirm when no dismiss handler is given`() {
-        val spec = AdaptiveDialogSpec(
-            title = "T",
-            confirmLabel = "OK",
-            onConfirm = noop,
-            content = content,
-        )
-        assertSame(noop, spec.onDismissRequest)
+        assertFalse(spec.dismissOnSystemAction)
+        spec.onSystemDismiss()
+        assertFalse(dismissed)
+        assertEquals(2, spec.buttons.size)
     }
 
     @Test
     fun `confirm enabled flag is carried through`() {
-        val spec = AdaptiveDialogSpec(
+        val spec = AdaptiveDialogSpec.Choice(
             title = "T",
-            confirmLabel = "OK",
-            onConfirm = noop,
+            dismissButton = DialogButtonSpec("Cancel") {},
+            confirmButton = DialogButtonSpec("OK") {},
             confirmEnabled = false,
             content = content,
         )
         assertFalse(spec.confirmEnabled)
+    }
+
+    @Test
+    fun `button spec requires both label and action`() {
+        val button = DialogButtonSpec(label = "OK", onClick = {})
+        assertEquals("OK", button.label)
     }
 }
