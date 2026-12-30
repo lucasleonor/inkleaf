@@ -11,6 +11,8 @@ import com.inkleaf.app.i18n.Strings
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * True when a tap-to-read must first ask the user what the series is: a non-EPUB file
@@ -24,8 +26,9 @@ internal fun needsUnknownTypePrompt(format: String, contentType: String?): Boole
  * Hyper-specific dialog (lives next to the series UI, not reusable): shown on tap-to-read
  * when [needsUnknownTypePrompt] is true. The pick is persisted as the series content-type
  * override by the ViewModel, so the popup fires only once per series. Built on the generic
- * [AdaptiveDialog] from `:ui:catalog`, which delegates rendering to the E-Ink or smartphone
- * variant based on the current UI type.
+ * [AdaptiveDialog] from `:ui:catalog` with an [AdaptiveDialogSpec.Info] spec (single Cancel
+ * button; back/outside tap also just closes), which delegates rendering to the E-Ink or
+ * smartphone variant based on the current UI type.
  */
 @Composable
 fun UnknownTypeDialog(
@@ -34,20 +37,21 @@ fun UnknownTypeDialog(
 ) {
     val s = LocalStrings.current
     AdaptiveDialog(
-        title = s.unknownTypeDialogTitle,
-        onDismiss = onDismiss,
-        dismissLabel = s.cancel,
-        content = {
-            Text(s.unknownTypeDialogBody, style = MaterialTheme.typography.bodyMedium)
-            ContentType.entries.forEach { type ->
-                OutlinedButton(
-                    onClick = { onSelect(type) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(contentTypeLabel(s, type))
+        AdaptiveDialogSpec.Info(
+            title = s.unknownTypeDialogTitle,
+            button = DialogButtonSpec(label = s.cancel, onClick = onDismiss),
+            content = {
+                Text(s.unknownTypeDialogBody, style = MaterialTheme.typography.bodyMedium)
+                ContentType.entries.forEach { type ->
+                    OutlinedButton(
+                        onClick = { onSelect(type) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(contentTypeLabel(s, type))
+                    }
                 }
-            }
-        },
+            },
+        ),
     )
 }
 
