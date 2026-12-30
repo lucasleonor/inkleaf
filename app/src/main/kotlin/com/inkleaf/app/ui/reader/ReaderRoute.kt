@@ -126,12 +126,10 @@ fun ReaderRoute(
             val pages = when (c) {
                 is ReaderContent.Pages -> c.pages
                 is ReaderContent.Webtoon -> c.pages
-                else -> emptyList()
             }
             val initialPage = when (c) {
                 is ReaderContent.Pages -> c.initialPage
                 is ReaderContent.Webtoon -> c.initialPage
-                else -> 0
             }
             when (mode) {
                 ImageReaderMode.PAGED -> MangaReaderScreen(
