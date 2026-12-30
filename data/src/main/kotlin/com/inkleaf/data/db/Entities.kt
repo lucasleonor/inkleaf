@@ -16,12 +16,12 @@ data class SettingEntity(@PrimaryKey val key: String, val value: String)
  */
 @Entity(tableName = "server")
 data class ServerEntity(
-    // Rowid (Long). Formerly fixed 1 (single server); now multiple connections. Int→Long has the
-    // same INTEGER affinity in SQLite → NO schema change, no migration needed.
+    // Rowid (Long). Formerly fixed 1 (single server); now multiple connections. Int->Long has the
+    // same INTEGER affinity in SQLite -> NO schema change, no migration needed.
     @PrimaryKey val id: Long = 0,
     val name: String,
     val baseUrl: String,
-    /** Source kind (`SourceKind` name: "KOMGA" | "OPDS" | …); default KOMGA for existing data. */
+    /** Source kind (`SourceKind` name: "KOMGA" | "OPDS" | ...); default KOMGA for existing data. */
     @ColumnInfo(defaultValue = "KOMGA") val kind: String = "KOMGA",
     val username: String? = null,
     /** Base64-encoded AES/GCM ciphertext of the API key, or null when not set. */
@@ -141,9 +141,9 @@ data class DownloadEntity(
     val totalPages: Int,
     val seriesTitle: String = "",
     val seriesCoverUrl: String? = null,
-    /** Volume number for offline sorting; null = unknown (before migration 21→22). */
+    /** Volume number for offline sorting; null = unknown (before migration 21->22). */
     val number: String? = null,
-    /** Offline series metadata (migration 21→22); `genres` newline-separated (tags without newlines). */
+    /** Offline series metadata (migration 21->22); `genres` newline-separated (tags without newlines). */
     val seriesSummary: String? = null,
     val seriesStatus: String? = null,
     val seriesGenres: String? = null,
@@ -179,7 +179,7 @@ data class PluginRepoEntity(
 /**
  * One finished reading session (append-only log). [readerKind] is a
  * [com.inkleaf.domain.model.ReaderKind] name; time aggregates are derived from these rows.
- * Local-only — never synced to a server.
+ * Local-only - never synced to a server.
  */
 @Entity(tableName = "reading_session")
 data class ReadingSessionEntity(

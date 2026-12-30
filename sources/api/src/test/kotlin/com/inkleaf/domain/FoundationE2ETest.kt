@@ -23,8 +23,8 @@ private class FakeKomga(override val id: Long, override val name: String) : Medi
 }
 
 /**
- * End-to-end wiring of the foundation: deterministic source ID → registry →
- * viewer resolution via a shelf → offline sync conflict rule. Proves that the
+ * End-to-end wiring of the foundation: deterministic source ID -> registry ->
+ * viewer resolution via a shelf -> offline sync conflict rule. Proves that the
  * domain building blocks work as a pipeline, not just in isolation.
  */
 class FoundationE2ETest {
@@ -40,11 +40,11 @@ class FoundationE2ETest {
         manager.register(FakeKomga(id = komgaId, name = "My Komga"))
         assertEquals("My Komga", manager.get(komgaId)?.name)
 
-        // A missing source does not break the library — stub instead of null
+        // A missing source does not break the library - stub instead of null
         val missing = manager.getOrStub(id = 999, name = "Gone")
         assertTrue(missing is StubSource)
 
-        // 3. Shelf declares COMIC → viewer is deterministically COMIC
+        // 3. Shelf declares COMIC -> viewer is deterministically COMIC
         val shelf = Shelf(id = 1, name = "Comics", sources = emptyList(), defaultContentType = ContentType.COMIC)
         val series = Series(id = 10, sourceId = komgaId, remoteId = "s-1", title = "Berserk")
         val defaultBook = Book(id = 0, sourceId = komgaId, seriesId = 10, remoteId = "b-1", title = "Berserk #1", format = BookFormat.CBZ, pageCount = 200)

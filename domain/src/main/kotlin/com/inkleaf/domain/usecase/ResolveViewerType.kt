@@ -21,13 +21,13 @@ import com.inkleaf.domain.model.Series
  *
  * The library default (step 4) deliberately comes BEFORE the format default:
  * webtoons are almost always CBZ, so an explicit WEBTOON library tag must beat
- * the format default (PAGED) — otherwise the library default would be
+ * the format default (PAGED) - otherwise the library default would be
  * ineffective for comics.
  *
  * The auto suggestion (step 5) is a persisted pixel heuristic
  * (B/W-vs-color -> MANGA/COMIC, long strips -> WEBTOON). It only fills the gap
  * when neither manual override nor server reading direction nor library
- * default apply — all three deliberately beat it.
+ * default apply - all three deliberately beat it.
  */
 class ResolveViewerType {
 

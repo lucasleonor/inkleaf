@@ -17,7 +17,7 @@ data class NovelProgress(
 /**
  * Persists the novel progress **locally first** (`dirty`) until the coarse share has been
  * pushed to the server. The local XPointer is the only source of truth for the
- * exact resume — the server only knows the coarse percentage.
+ * exact resume - the server only knows the coarse percentage.
  */
 interface NovelProgressRepository {
 
