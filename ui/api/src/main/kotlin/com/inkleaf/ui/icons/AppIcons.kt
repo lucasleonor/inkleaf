@@ -58,6 +58,8 @@ object AppIcons {
     val Language: ImageVector get() = ActiveIconPack.resolve(IconKey.Language)
     val Connection: ImageVector get() = ActiveIconPack.resolve(IconKey.Connection)
     val ReaderMode: ImageVector get() = ActiveIconPack.resolve(IconKey.ReaderMode)
+    val Tap: ImageVector get() = ActiveIconPack.resolve(IconKey.Tap)
+    val Scroll: ImageVector get() = ActiveIconPack.resolve(IconKey.Scroll)
     val PanelMode: ImageVector get() = ActiveIconPack.resolve(IconKey.PanelMode)
     val Typography: ImageVector get() = ActiveIconPack.resolve(IconKey.Typography)
     val TableOfContents: ImageVector get() = ActiveIconPack.resolve(IconKey.TableOfContents)

@@ -40,6 +40,7 @@ import com.inkleaf.app.ui.components.SwitchRow
 import com.inkleaf.app.ui.reader.HyphenationPicker
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.ReaderPreset
 import com.inkleaf.domain.model.ShellLayoutMode
 import com.inkleaf.domain.render.NovelFonts
@@ -288,9 +289,23 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
 private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     val s = LocalStrings.current
     val overlap by viewModel.webtoonOverlapPercent.collectAsState()
+    val navModeStored by viewModel.webtoonNavMode.collectAsState()
+    val displayMode by viewModel.displayMode.collectAsState()
+    // Null = device default: E-Ink pages (tap), smartphone scrolls.
+    val navMode = navModeStored ?: if (displayMode == "EINK") WebtoonNavMode.PAGED else WebtoonNavMode.SCROLL
     Column {
         ScopeHeader(scopeHeaderLabel(s, ContentType.WEBTOON))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
+            SegmentedChoiceRow(
+                label = s.webtoonNavMode,
+                options = listOf(
+                    SegmentOption(WebtoonNavMode.PAGED.name, s.webtoonNavModePaged),
+                    SegmentOption(WebtoonNavMode.SCROLL.name, s.webtoonNavModeScroll),
+                ),
+                selectedKey = navMode.name,
+                onSelect = { viewModel.setWebtoonNavMode(WebtoonNavMode.valueOf(it)) },
+                query = query,
+            )
             StepperRow(
                 label = s.webtoonOverlap,
                 value = overlap,

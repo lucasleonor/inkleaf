@@ -334,6 +334,10 @@ class MapBackedStrings(
     override val settingsWebtoon: String get() = overrides["settingsWebtoon"] ?: fallback.settingsWebtoon
     override val webtoonOverlapHelper: String get() = overrides["webtoonOverlapHelper"] ?: fallback.webtoonOverlapHelper
     override val webtoonOverlap: String get() = overrides["webtoonOverlap"] ?: fallback.webtoonOverlap
+    override val webtoonNavMode: String get() = overrides["webtoonNavMode"] ?: fallback.webtoonNavMode
+    override val webtoonNavModePaged: String get() = overrides["webtoonNavModePaged"] ?: fallback.webtoonNavModePaged
+    override val webtoonNavModeScroll: String get() = overrides["webtoonNavModeScroll"] ?: fallback.webtoonNavModeScroll
+    override val readerToggleWebtoonNav: String get() = overrides["readerToggleWebtoonNav"] ?: fallback.readerToggleWebtoonNav
     override val settingsEinkDynamics: String get() = overrides["settingsEinkDynamics"] ?: fallback.settingsEinkDynamics
     override val settingsEinkDynamicsDesc: String get() = overrides["settingsEinkDynamicsDesc"] ?: fallback.settingsEinkDynamicsDesc
     override val einkContextHome: String get() = overrides["einkContextHome"] ?: fallback.einkContextHome

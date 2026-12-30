@@ -1,17 +1,21 @@
 package com.inkleaf.app.ui.reader
 
 import com.inkleaf.domain.model.ImageReaderMode
+import com.inkleaf.domain.model.WebtoonNavMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -31,7 +35,21 @@ import javax.inject.Inject
 @HiltViewModel
 class WebtoonReaderViewModel @Inject constructor(
     private val bus: HardwareButtonBus,
+    private val settings: SettingsRepository,
 ) : ViewModel(), Viewer {
+
+    /** Stored webtoon navigation mode: null = device default. */
+    val navMode: StateFlow<WebtoonNavMode?> =
+        settings.webtoonNavMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Persists the opposite of [current]. */
+    fun toggleNavMode(current: WebtoonNavMode) {
+        viewModelScope.launch {
+            settings.setWebtoonNavMode(
+                if (current == WebtoonNavMode.PAGED) WebtoonNavMode.SCROLL else WebtoonNavMode.PAGED,
+            )
+        }
+    }
 
     private val _chromeVisible = MutableStateFlow(false)
 

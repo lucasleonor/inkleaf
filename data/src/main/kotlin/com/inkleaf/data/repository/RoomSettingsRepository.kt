@@ -11,6 +11,7 @@ import com.inkleaf.domain.model.ExternalOpenBehavior
 import com.inkleaf.domain.model.ScreenSaverMode
 import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +49,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         .map { it?.toLongOrNull() }
     override val webtoonOverlapPercent: Flow<Int> =
         dao.observe(KEY_WEBTOON_OVERLAP).map { it?.toIntOrNull() ?: 25 }
+    override val webtoonNavMode: Flow<WebtoonNavMode?> =
+        dao.observe(KEY_WEBTOON_NAV_MODE).map { it?.let { v -> runCatching { WebtoonNavMode.valueOf(v) }.getOrNull() } }
     // Per-type key with legacy fallback: manga_spread_mode wins, else the old global
     // paged_spread_mode, else AUTO (spreads active on large/landscape screens).
     override val mangaSpreadMode: Flow<String> =
@@ -123,6 +126,10 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
     override suspend fun setComicUseMlDetection(value: Boolean) = dao.put(SettingEntity(KEY_COMIC_USE_ML, value.toString()))
     override suspend fun setWebtoonOverlapPercent(percent: Int) =
         dao.put(SettingEntity(KEY_WEBTOON_OVERLAP, percent.toString()))
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {
+        if (mode == null) dao.delete(KEY_WEBTOON_NAV_MODE)
+        else dao.put(SettingEntity(KEY_WEBTOON_NAV_MODE, mode.name))
+    }
     override suspend fun setMangaSpreadMode(mode: String) =
         dao.put(SettingEntity(KEY_MANGA_SPREAD_MODE, mode))
     override suspend fun setMangaSpreadOffset(offset: Boolean) =
@@ -192,6 +199,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_COMIC_USE_ML = "comic_use_ml_detection"
         const val KEY_ACTIVE_COLOR_PROFILE = "active_color_profile_id"
         const val KEY_WEBTOON_OVERLAP = "webtoon_overlap_percent"
+        const val KEY_WEBTOON_NAV_MODE = "webtoon_nav_mode"
         const val KEY_PAGED_SPREAD_MODE = "paged_spread_mode" // legacy global key (read fallback only)
         const val KEY_PAGED_SPREAD_OFFSET = "paged_spread_offset" // legacy global key (read fallback only)
         const val KEY_MANGA_SPREAD_MODE = "manga_spread_mode"
