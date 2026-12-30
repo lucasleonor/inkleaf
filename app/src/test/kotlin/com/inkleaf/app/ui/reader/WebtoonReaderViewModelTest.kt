@@ -3,6 +3,7 @@ package com.inkleaf.app.ui.reader
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.repository.SettingsRepository
 import androidx.lifecycle.ViewModel
 import io.mockk.coEvery
@@ -42,7 +43,7 @@ private fun clearViewModel(vm: ViewModel) {
 class WebtoonReaderViewModelTest {
 
     private fun navModeSettings(): SettingsRepository = mockk {
-        every { webtoonNavMode } returns MutableStateFlow<String?>(null)
+        every { webtoonNavMode } returns MutableStateFlow<WebtoonNavMode?>(null)
         coEvery { setWebtoonNavMode(any()) } just Runs
     }
 
@@ -97,16 +98,16 @@ class WebtoonReaderViewModelTest {
     fun `toggleNavMode persists the opposite mode`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         val settings = navModeSettings()
-        val stored = MutableStateFlow<String?>(null)
+        val stored = MutableStateFlow<WebtoonNavMode?>(null)
         every { settings.webtoonNavMode } returns stored
         val vm = WebtoonReaderViewModel(HardwareButtonBus(), settings)
         try {
-            vm.toggleNavMode("PAGED")
+            vm.toggleNavMode(WebtoonNavMode.PAGED)
             testScheduler.advanceUntilIdle()
-            coVerify { settings.setWebtoonNavMode("SCROLL") }
-            vm.toggleNavMode("SCROLL")
+            coVerify { settings.setWebtoonNavMode(WebtoonNavMode.SCROLL) }
+            vm.toggleNavMode(WebtoonNavMode.SCROLL)
             testScheduler.advanceUntilIdle()
-            coVerify { settings.setWebtoonNavMode("PAGED") }
+            coVerify { settings.setWebtoonNavMode(WebtoonNavMode.PAGED) }
         } finally {
             clearViewModel(vm)
             Dispatchers.resetMain()

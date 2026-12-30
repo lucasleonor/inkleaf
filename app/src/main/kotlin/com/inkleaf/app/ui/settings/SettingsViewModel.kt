@@ -14,6 +14,7 @@ import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.eink.EinkController
 import com.inkleaf.domain.eink.EinkModeOption
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ColorProfile
 import com.inkleaf.domain.model.ScreenSaverMode
@@ -276,7 +277,7 @@ class SettingsViewModel @Inject constructor(
     fun setWebtoonOverlap(percent: Int) =
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
 
-    fun setWebtoonNavMode(mode: String?) =
+    fun setWebtoonNavMode(mode: WebtoonNavMode?) =
         viewModelScope.launch { settings.setWebtoonNavMode(mode) }.let {}
     fun setReaderAutoAdvance(enabled: Boolean) =
         viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}

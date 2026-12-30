@@ -39,6 +39,7 @@ import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import com.inkleaf.domain.model.DisplayMode
 import com.inkleaf.domain.model.ReaderKind
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.ReaderTapZones
 import kotlinx.coroutines.launch
@@ -91,7 +92,7 @@ fun WebtoonReaderScreen(
     val s = LocalStrings.current
     val storedNavMode by webtoonVm.navMode.collectAsState()
     // Null = device default: E-Ink pages (tap), smartphone scrolls.
-    val paged = (storedNavMode ?: if (eink) "PAGED" else "SCROLL") == "PAGED"
+    val paged = (storedNavMode ?: if (eink) WebtoonNavMode.PAGED else WebtoonNavMode.SCROLL) == WebtoonNavMode.PAGED
 
     ReadingSessionEffect(readerKind, bookRemoteId, sourceId, listState.firstVisibleItemIndex)
 
@@ -143,7 +144,7 @@ fun WebtoonReaderScreen(
             null
         },
         actions = {
-            IconButton(onClick = { webtoonVm.toggleNavMode(if (paged) "PAGED" else "SCROLL") }) {
+            IconButton(onClick = { webtoonVm.toggleNavMode(if (paged) WebtoonNavMode.PAGED else WebtoonNavMode.SCROLL) }) {
                 Icon(
                     if (paged) AppIcons.Tap else AppIcons.Scroll,
                     contentDescription = s.readerToggleWebtoonNav,

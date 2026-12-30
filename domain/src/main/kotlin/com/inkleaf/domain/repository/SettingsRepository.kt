@@ -1,5 +1,7 @@
 package com.inkleaf.domain.repository
 
+import com.inkleaf.domain.model.WebtoonNavMode
+
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import kotlinx.coroutines.flow.Flow
@@ -23,8 +25,8 @@ interface SettingsRepository {
     val comicUseMlDetection: Flow<Boolean>
     val activeColorProfileId: Flow<Long?>  // ID of the active color filter profile, null = none set
     val webtoonOverlapPercent: Flow<Int>  // Overlap between webtoon stripes in percent (0-50)
-    /** Webtoon navigation mode: "PAGED" (tap advances one frame) | "SCROLL" (finger scroll). Null = device default (E-Ink PAGED, smartphone SCROLL). */
-    val webtoonNavMode: Flow<String?>
+    /** Webtoon navigation mode. Null = device default (E-Ink [WebtoonNavMode.PAGED], smartphone [WebtoonNavMode.SCROLL]). */
+    val webtoonNavMode: Flow<WebtoonNavMode?>
     /** Spread mode in the manga (paged) reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
     val mangaSpreadMode: Flow<String>
     /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
@@ -76,7 +78,7 @@ interface SettingsRepository {
     suspend fun setActiveColorProfileId(id: Long)
     suspend fun setWebtoonOverlapPercent(percent: Int)
     /** Sets the webtoon navigation mode, or clears it (null) to restore the device default. */
-    suspend fun setWebtoonNavMode(mode: String?)
+    suspend fun setWebtoonNavMode(mode: WebtoonNavMode?)
     suspend fun setMangaSpreadMode(mode: String)
     suspend fun setMangaSpreadOffset(offset: Boolean)
     suspend fun setChapterViewMode(mode: String)

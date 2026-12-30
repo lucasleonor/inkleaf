@@ -2,6 +2,7 @@ package com.inkleaf.data.repository
 
 import com.inkleaf.data.db.SettingEntity
 import com.inkleaf.data.db.SettingsDao
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.render.NovelFonts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,15 +48,15 @@ class RoomSettingsRepositoryTest {
     @Test
     fun `setWebtoonNavMode persists and the flow delivers the new value`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
-        repo.setWebtoonNavMode("SCROLL")
-        assertEquals("SCROLL", repo.webtoonNavMode.first())
+        repo.setWebtoonNavMode(WebtoonNavMode.SCROLL)
+        assertEquals(WebtoonNavMode.SCROLL, repo.webtoonNavMode.first())
     }
 
     @Test
     fun `setWebtoonNavMode with null clears the key back to the device default`() = runTest {
         val repo = RoomSettingsRepository(FakeSettingsDao())
-        repo.setWebtoonNavMode("PAGED")
-        assertEquals("PAGED", repo.webtoonNavMode.first())
+        repo.setWebtoonNavMode(WebtoonNavMode.PAGED)
+        assertEquals(WebtoonNavMode.PAGED, repo.webtoonNavMode.first())
         repo.setWebtoonNavMode(null)
         assertEquals(null, repo.webtoonNavMode.first())
     }

@@ -1,6 +1,7 @@
 package com.inkleaf.app.ui.reader
 
 import com.inkleaf.domain.model.ImageReaderMode
+import com.inkleaf.domain.model.WebtoonNavMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.eink.HardwareButtonBus
@@ -37,14 +38,16 @@ class WebtoonReaderViewModel @Inject constructor(
     private val settings: SettingsRepository,
 ) : ViewModel(), Viewer {
 
-    /** Stored webtoon navigation mode: "PAGED" | "SCROLL" | null = device default. */
-    val navMode: StateFlow<String?> =
+    /** Stored webtoon navigation mode: null = device default. */
+    val navMode: StateFlow<WebtoonNavMode?> =
         settings.webtoonNavMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Persists the opposite of [current] ("PAGED" <-> "SCROLL"). */
-    fun toggleNavMode(current: String) {
+    /** Persists the opposite of [current]. */
+    fun toggleNavMode(current: WebtoonNavMode) {
         viewModelScope.launch {
-            settings.setWebtoonNavMode(if (current == "PAGED") "SCROLL" else "PAGED")
+            settings.setWebtoonNavMode(
+                if (current == WebtoonNavMode.PAGED) WebtoonNavMode.SCROLL else WebtoonNavMode.PAGED,
+            )
         }
     }
 

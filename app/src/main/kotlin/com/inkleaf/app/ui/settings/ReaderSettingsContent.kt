@@ -40,6 +40,7 @@ import com.inkleaf.app.ui.components.SwitchRow
 import com.inkleaf.app.ui.reader.HyphenationPicker
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ContentType
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.ReaderPreset
 import com.inkleaf.domain.model.ShellLayoutMode
 import com.inkleaf.domain.render.NovelFonts
@@ -291,18 +292,18 @@ private fun WebtoonScope(viewModel: SettingsViewModel, query: String) {
     val navModeStored by viewModel.webtoonNavMode.collectAsState()
     val displayMode by viewModel.displayMode.collectAsState()
     // Null = device default: E-Ink pages (tap), smartphone scrolls.
-    val navMode = navModeStored ?: if (displayMode == "EINK") "PAGED" else "SCROLL"
+    val navMode = navModeStored ?: if (displayMode == "EINK") WebtoonNavMode.PAGED else WebtoonNavMode.SCROLL
     Column {
         ScopeHeader(scopeHeaderLabel(s, ContentType.WEBTOON))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
             SegmentedChoiceRow(
                 label = s.webtoonNavMode,
                 options = listOf(
-                    SegmentOption("PAGED", s.webtoonNavModePaged),
-                    SegmentOption("SCROLL", s.webtoonNavModeScroll),
+                    SegmentOption(WebtoonNavMode.PAGED.name, s.webtoonNavModePaged),
+                    SegmentOption(WebtoonNavMode.SCROLL.name, s.webtoonNavModeScroll),
                 ),
-                selectedKey = navMode,
-                onSelect = { viewModel.setWebtoonNavMode(it) },
+                selectedKey = navMode.name,
+                onSelect = { viewModel.setWebtoonNavMode(WebtoonNavMode.valueOf(it)) },
                 query = query,
             )
             StepperRow(

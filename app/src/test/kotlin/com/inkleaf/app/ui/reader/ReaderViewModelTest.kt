@@ -15,6 +15,7 @@ import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.app.ui.common.ErrorKind
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.ContentType
@@ -213,7 +214,7 @@ class ReaderViewModelTest {
         override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
         override val activeColorProfileId: Flow<Long?> = flowOf(null)
         override val webtoonOverlapPercent: Flow<Int> = flowOf(0)
-        override val webtoonNavMode: Flow<String?> = flowOf(null)
+        override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
         override val mangaSpreadMode: Flow<String> = flowOf("OFF")
         override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
         override val chapterViewMode: Flow<String> = flowOf("LIST")
@@ -250,7 +251,7 @@ class ReaderViewModelTest {
         override suspend fun setComicUseMlDetection(value: Boolean) = error("not used")
         override suspend fun setActiveColorProfileId(id: Long) = error("not used")
         override suspend fun setWebtoonOverlapPercent(percent: Int) = error("not used")
-        override suspend fun setWebtoonNavMode(mode: String?) {}
+        override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
         override suspend fun setMangaSpreadMode(mode: String) = error("not used")
         override suspend fun setMangaSpreadOffset(offset: Boolean) = error("not used")
         override suspend fun setChapterViewMode(mode: String) = error("not used")

@@ -9,6 +9,7 @@ import com.inkleaf.domain.eink.EinkCapabilities
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.eink.EinkController
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.ColorProfile
@@ -204,7 +205,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
     override val activeColorProfileId: Flow<Long?> = flowOf(null)
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
-    override val webtoonNavMode: Flow<String?> = flowOf(null)
+    override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
     override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -241,7 +242,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setComicUseMlDetection(value: Boolean) {}
     override suspend fun setActiveColorProfileId(id: Long) {}
     override suspend fun setWebtoonOverlapPercent(percent: Int) {}
-    override suspend fun setWebtoonNavMode(mode: String?) {}
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
     override suspend fun setMangaSpreadMode(mode: String) {}
     override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
@@ -300,7 +301,7 @@ private class CapturingSettingsRepository(
     override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
     override val activeColorProfileId: Flow<Long?> = flowOf(null)
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
-    override val webtoonNavMode: Flow<String?> = flowOf(null)
+    override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
     override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -335,7 +336,7 @@ private class CapturingSettingsRepository(
     override suspend fun setComicUseMlDetection(value: Boolean) {}
     override suspend fun setActiveColorProfileId(id: Long) {}
     override suspend fun setWebtoonOverlapPercent(percent: Int) {}
-    override suspend fun setWebtoonNavMode(mode: String?) {}
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
     override suspend fun setMangaSpreadMode(mode: String) {}
     override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
