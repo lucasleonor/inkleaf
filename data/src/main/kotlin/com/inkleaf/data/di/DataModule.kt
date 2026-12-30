@@ -27,6 +27,7 @@ import com.inkleaf.data.db.MIGRATION_21_22
 import com.inkleaf.data.db.SEED_CALLBACK
 import com.inkleaf.data.download.DownloadManager
 import com.inkleaf.data.download.LocalBookBytes
+import com.inkleaf.data.db.LegacyDbFileMigration
 import com.inkleaf.data.repository.RoomCollectionRepository
 import com.inkleaf.data.repository.RoomColorProfileRepository
 import com.inkleaf.data.repository.RoomDownloadRepository
@@ -65,8 +66,9 @@ import javax.inject.Singleton
 object DataModule {
 
     @Provides @Singleton
-    fun database(@ApplicationContext ctx: Context): AppDatabase =
-        Room.databaseBuilder(ctx, AppDatabase::class.java, "inkleaf.db")
+    fun database(@ApplicationContext ctx: Context): AppDatabase {
+        LegacyDbFileMigration.migrate(ctx.getDatabasePath("inkleaf.db").parentFile)
+        return Room.databaseBuilder(ctx, AppDatabase::class.java, "inkleaf.db")
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
                 MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
@@ -77,6 +79,7 @@ object DataModule {
             .addCallback(SEED_CALLBACK)
             .fallbackToDestructiveMigration()
             .build()
+    }
 
     @Provides @Singleton
     fun settingsRepository(db: AppDatabase): SettingsRepository = RoomSettingsRepository(db.settingsDao())
