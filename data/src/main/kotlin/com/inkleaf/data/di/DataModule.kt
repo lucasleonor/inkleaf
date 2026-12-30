@@ -75,7 +75,7 @@ object DataModule {
                 MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
             )
             .addCallback(SEED_CALLBACK)
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .fallbackToDestructiveMigration()
             .build()
 
     @Provides @Singleton
