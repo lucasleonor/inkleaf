@@ -71,8 +71,8 @@ object DefaultIconPack : IconPack {
         IconKey.Language -> LucideIcons.Languages
         IconKey.Connection -> LucideIcons.Server
         IconKey.ReaderMode -> LucideIcons.GalleryVertical
-        IconKey.Tap -> LucideIcons.MousePointerClick
-        IconKey.Scroll -> LucideIcons.MoveVertical
+        IconKey.Tap -> LucideIcons.GalleryHorizontal
+        IconKey.Scroll -> LucideIcons.GalleryVertical
         IconKey.PanelMode -> LucideIcons.Grid2x2 // bewusst derselbe Glyph wie LargeGridView
         IconKey.Typography -> LucideIcons.Type
         IconKey.TableOfContents -> LucideIcons.List // bewusst derselbe Glyph wie ListView
