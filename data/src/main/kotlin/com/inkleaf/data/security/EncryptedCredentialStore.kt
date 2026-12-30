@@ -2,6 +2,7 @@ package com.inkleaf.data.security
 
 import android.content.Context
 import android.util.Log
+import com.inkleaf.data.legacy.migration.LegacyFileMigration
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.io.File
@@ -24,10 +25,9 @@ class EncryptedCredentialStore(
         val sharedPrefsDir = File(context.filesDir.parent, "shared_prefs")
         val result = LegacySecretsPrefsMigration.migrate(sharedPrefsDir)
         when (result) {
-            is LegacySecretsPrefsMigration.MigrationResult.Migrated -> Log.i("EncryptedCredentialStore", "Legacy secrets migrated successfully")
-            is LegacySecretsPrefsMigration.MigrationResult.AlreadyPresent -> Log.i("EncryptedCredentialStore", "Legacy secrets already migrated; new file present")
-            is LegacySecretsPrefsMigration.MigrationResult.NotNeeded -> Log.i("EncryptedCredentialStore", "No legacy secrets file found")
-            is LegacySecretsPrefsMigration.MigrationResult.Failed -> Log.w("EncryptedCredentialStore", "Failed to migrate legacy secrets: ${result.reason}")
+            is LegacyFileMigration.MigrationResult.Migrated -> Log.i("EncryptedCredentialStore", "Legacy secrets migrated successfully")
+            is LegacyFileMigration.MigrationResult.NotNeeded -> Log.i("EncryptedCredentialStore", "No legacy secrets file found or already migrated")
+            is LegacyFileMigration.MigrationResult.Failed -> Log.w("EncryptedCredentialStore", "Failed to migrate legacy secrets: ${result.reason}")
         }
     }
 

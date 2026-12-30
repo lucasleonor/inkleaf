@@ -1,6 +1,6 @@
 package com.inkleaf.data.db
 
-import com.inkleaf.data.db.LegacyDbFileMigration.MigrationResult
+import com.inkleaf.data.legacy.migration.LegacyFileMigration.MigrationResult
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * One-time carry-over of the Room database file `komga-reader.db` (plus existing `-wal`/`-shm`/`-journal`
  * sidecars) to `inkleaf.db*`, guarded by the `inkleaf.db.migrated` marker. Pure `java.io.File` based,
- * so it runs on the JVM in a temp dir.
+ * so it runs on the JVM in a temp dir. Delegates to [LegacyFileMigration].
  */
 class LegacyDbFileMigrationTest {
 
@@ -62,7 +62,7 @@ class LegacyDbFileMigrationTest {
     }
 
     @Test
-    fun `should copy legacy db and all existing sidecars to the new names, write the marker, then delete the legacy files`() {
+    fun `should copy legacy db and all existing sidecars to the new names, write the marker, and keep the legacy files`() {
         // Given
         val dbContent = randomContent()
         legacyDb.writeBytes(dbContent)
@@ -81,8 +81,9 @@ class LegacyDbFileMigrationTest {
             assertContentEquals(bytes, newSidecar(suffix).readBytes())
         }
         assertTrue(marker.isFile)
-        assertFalse(legacyDb.exists())
-        SIDECAR_SUFFIXES.forEach { suffix -> assertFalse(legacySidecar(suffix).exists()) }
+        // Legacy files are kept (the new implementation does not delete them)
+        assertTrue(legacyDb.exists())
+        SIDECAR_SUFFIXES.forEach { suffix -> assertTrue(legacySidecar(suffix).exists()) }
     }
 
     @Test
@@ -97,12 +98,11 @@ class LegacyDbFileMigrationTest {
         assertContentEquals(dbContent, newDb.readBytes())
         SIDECAR_SUFFIXES.forEach { suffix -> assertFalse(newSidecar(suffix).exists()) }
         assertTrue(marker.isFile)
-        assertFalse(legacyDb.exists())
     }
 
     @Test
-    fun `should return AlreadyMigrated and delete the legacy files when both dbs and the marker exist`() {
-        // Given
+    fun `should return NotNeeded and touch nothing when the marker already exists (idempotent second run)`() {
+        // Given — a completed migration: new db, marker, and leftover legacy db
         val newContent = randomContent()
         val legacyContent = randomContent()
         newDb.writeBytes(newContent)
@@ -111,28 +111,24 @@ class LegacyDbFileMigrationTest {
         // When
         val result = sut.migrate(databasesDir)
         // Then
-        assertEquals(MigrationResult.AlreadyMigrated, result)
+        assertEquals(MigrationResult.NotNeeded, result)
         assertContentEquals(newContent, newDb.readBytes())
-        assertFalse(legacyDb.exists())
+        assertContentEquals(legacyContent, legacyDb.readBytes())
         assertTrue(marker.isFile)
     }
 
     @Test
-    fun `should return Failed and keep the legacy files when both dbs exist without the marker`() {
+    fun `should overwrite the new db when both dbs exist without the marker (interrupted previous run)`() {
         // Given
         newDb.writeBytes(randomContent())
         val legacyContent = randomContent()
         legacyDb.writeBytes(legacyContent)
-        val walContent = randomContent()
-        legacySidecar("-wal").writeBytes(walContent)
         // When
         val result = sut.migrate(databasesDir)
         // Then
-        val failure = assertIs<MigrationResult.Failed>(result)
-        assertTrue(failure.reason.isNotBlank())
-        assertContentEquals(legacyContent, legacyDb.readBytes())
-        assertContentEquals(walContent, legacySidecar("-wal").readBytes())
-        assertFalse(marker.exists())
+        assertEquals(MigrationResult.Migrated, result)
+        assertContentEquals(legacyContent, newDb.readBytes())
+        assertTrue(marker.isFile)
     }
 
     @Test

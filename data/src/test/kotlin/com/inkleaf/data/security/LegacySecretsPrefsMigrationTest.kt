@@ -1,6 +1,6 @@
 package com.inkleaf.data.security
 
-import com.inkleaf.data.security.LegacySecretsPrefsMigration.MigrationResult
+import com.inkleaf.data.legacy.migration.LegacyFileMigration.MigrationResult
 import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
@@ -14,7 +14,8 @@ import org.junit.jupiter.api.io.TempDir
 /**
  * Pure file-copy part of the secrets-prefs rename:
  * `shared_prefs/komga-reader-secrets.xml` → `shared_prefs/inkleaf-secrets.xml`
- * (copy → verify → delete old; on failure the old file is kept and the failure is reported).
+ * (copy → marker; on failure the legacy file is kept and the failure is reported).
+ * Delegates to [LegacyFileMigration].
  */
 class LegacySecretsPrefsMigrationTest {
 
@@ -25,6 +26,7 @@ class LegacySecretsPrefsMigrationTest {
 
     private val legacyFile get() = File(sharedPrefsDir, LEGACY_FILE_NAME)
     private val newFile get() = File(sharedPrefsDir, NEW_FILE_NAME)
+    private val marker get() = File(sharedPrefsDir, MARKER_NAME)
 
     @Test
     fun `should do nothing when the legacy secrets file is absent`() {
@@ -60,7 +62,7 @@ class LegacySecretsPrefsMigrationTest {
     }
 
     @Test
-    fun `should copy the legacy secrets file to the new name and delete the old one`() {
+    fun `should copy the legacy secrets file to the new name, write the marker, and keep the legacy file`() {
         // Given
         val legacyContent = randomContent()
         legacyFile.writeBytes(legacyContent)
@@ -70,24 +72,38 @@ class LegacySecretsPrefsMigrationTest {
         assertEquals(MigrationResult.Migrated, result)
         assertTrue(newFile.isFile)
         assertContentEquals(legacyContent, newFile.readBytes())
-        assertFalse(legacyFile.exists())
-        assertEquals(listOf(NEW_FILE_NAME), sharedPrefsDir.list()?.toList())
+        assertTrue(marker.isFile)
+        assertTrue(legacyFile.exists())
     }
 
     @Test
-    fun `should keep the legacy file and leave the new file alone when the new file already exists`() {
-        // Given
+    fun `should return NotNeeded on a second run when the marker already exists`() {
+        // Given — a completed migration: new file, marker, and leftover legacy file
         val legacyContent = randomContent()
         val newContent = randomContent()
         legacyFile.writeBytes(legacyContent)
         newFile.writeBytes(newContent)
+        marker.writeBytes(byteArrayOf(1))
         // When
         val result = sut.migrate(sharedPrefsDir)
         // Then
-        assertEquals(MigrationResult.AlreadyPresent, result)
-        assertTrue(legacyFile.isFile)
-        assertContentEquals(legacyContent, legacyFile.readBytes())
+        assertEquals(MigrationResult.NotNeeded, result)
         assertContentEquals(newContent, newFile.readBytes())
+        assertContentEquals(legacyContent, legacyFile.readBytes())
+    }
+
+    @Test
+    fun `should overwrite the new file when both files exist without the marker (interrupted previous run)`() {
+        // Given
+        newFile.writeBytes(randomContent())
+        val legacyContent = randomContent()
+        legacyFile.writeBytes(legacyContent)
+        // When
+        val result = sut.migrate(sharedPrefsDir)
+        // Then
+        assertEquals(MigrationResult.Migrated, result)
+        assertContentEquals(legacyContent, newFile.readBytes())
+        assertTrue(marker.isFile)
     }
 
     @Test
@@ -103,6 +119,7 @@ class LegacySecretsPrefsMigrationTest {
             assertTrue(failure.reason.isNotBlank())
             assertTrue(legacyFile.exists())
             assertFalse(newFile.exists())
+            assertFalse(marker.exists())
         } finally {
             legacyFile.setReadable(true)
         }
@@ -113,5 +130,6 @@ class LegacySecretsPrefsMigrationTest {
     private companion object {
         const val LEGACY_FILE_NAME = "komga-reader-secrets.xml"
         const val NEW_FILE_NAME = "inkleaf-secrets.xml"
+        const val MARKER_NAME = "inkleaf-secrets.xml.migrated"
     }
 }
