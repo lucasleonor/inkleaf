@@ -61,9 +61,9 @@ private fun scopeHeaderLabel(s: Strings, type: ContentType): String = when (type
 
 /**
  * Reader settings as a **scope-grouped hierarchy**: prominent [ScopeHeader]s structure by
- * reading context (General · Novel · Webtoon · Manga · Comic) instead of nine flat equal
+ * reading context (General - Novel - Webtoon - Manga - Comic) instead of nine flat equal
  * groups. Each scope is keyed by its [ContentType] (see [scopeHeaderLabel]) and renders its
- * rows with the shared, reusable settings building blocks — no inline special widgets.
+ * rows with the shared, reusable settings building blocks - no inline special widgets.
  */
 @Composable
 fun ReaderSettingsContent(viewModel: SettingsViewModel, query: String) {
@@ -107,7 +107,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
                 query = query,
             )
             // Auto-advance only fires in the paged reader (ReaderContent.Pages branch of
-            // onPageSettled) — comic and webtoon readers never fire → scope "General".
+            // onPageSettled) - comic and webtoon readers never fire -> scope "General".
             SwitchRow(
                 label = s.readerAutoAdvance,
                 checked = readerAutoAdvance,
@@ -115,7 +115,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
                 query = query,
             )
             // Reader presets: one ChoiceRow per installed preset (like the language picker).
-            // Selection sets confirmPreset → confirmation modal → applyReaderPreset.
+            // Selection sets confirmPreset -> confirmation modal -> applyReaderPreset.
             if (presets.isEmpty()) {
                 SettingsRow(label = s.readerPresetApply, query = query, helper = s.readerPresetNone) {}
             } else {
@@ -162,7 +162,7 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
  * Scope [ContentType.NOVEL]: the novel typography in native settings style. Steppers for
  * font, segment selectors for margins/alignment/hyphenation, value+picker modal for the
  * (long) font list. Same ranges/presets/fonts as the in-reader panel
- * ([NovelTypographyControls]) — all from [NovelSettings]/[NovelFonts] (SSOT). The in-reader
+ * ([NovelTypographyControls]) - all from [NovelSettings]/[NovelFonts] (SSOT). The in-reader
  * panel stays untouched.
  */
 @Composable
@@ -192,7 +192,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     Column {
         ScopeHeader(scopeHeaderLabel(s, ContentType.NOVEL))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
-            // Font: size, line height, weight — same format as the in-reader panel.
+            // Font: size, line height, weight - same format as the in-reader panel.
             FieldCaption(s.novelTextHeading)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 CompactStepperRow(
@@ -255,7 +255,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                 onSelect = { viewModel.setBookmarkMarkerStyle(it) },
                 query = query,
             )
-            // Font family: long list → value+chevron → picker modal.
+            // Font family: long list -> value+chevron -> picker modal.
             // Use availableNovelFonts for label lookup so plugin fonts show their real name.
             val currentFontLabel = availableNovelFonts.firstOrNull { it.family == fontFamily }?.label
                 ?: NovelFonts.byFamily(fontFamily).label

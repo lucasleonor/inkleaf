@@ -7,24 +7,34 @@ import androidx.security.crypto.MasterKey
 import java.io.File
 
 /**
- * Speichert Geheimnisse in EncryptedSharedPreferences, verschlüsselt mit einem
- * Android-Keystore-MasterKey (AES256-GCM). Klartext-Secrets liegen nie auf Platte.
+ * Stores secrets in EncryptedSharedPreferences, encrypted with an Android Keystore MasterKey (AES256-GCM).
+ * Plaintext secrets never exist on disk.
  *
- * Robustheit: Wenn das Keyset beim Start korrupt ist (z.B. nach einem Keystore-Reset
- * oder nach einer unvollständigen Migration), wird die Prefs-Datei gelöscht und einmalig
- * neu erstellt. Scheitert auch das, fällt der Store auf einen reinen **In-Memory-Speicher**
- * zurück (Secrets nur im RAM für die Session) — Credentials werden **niemals unverschlüsselt
- * auf Platte** geschrieben. Die App stürzt nicht ab; der Nutzer muss ggf. neu anmelden.
+ * Robustness: When the keyset is corrupt at startup (e.g., after a Keystore reset
+ * or incomplete migration), the prefs file is deleted and recreated once. If that also fails,
+ * the store falls back to a pure **in-memory store** (secrets only in RAM for the session) — 
+ * credentials are **never written unencrypted** to disk. The app does not crash; the user may need to log in again.
  */
 class EncryptedCredentialStore(
     private val context: Context,
-    private val prefsFileName: String = "komga-reader-secrets",
+    private val prefsFileName: String = "inkleaf-secrets",
 ) : CredentialStore {
 
-    /** Verschlüsselte Prefs, oder null wenn Verschlüsselung nicht verfügbar ist. */
+    init {
+        val sharedPrefsDir = File(context.filesDir.parent, "shared_prefs")
+        val result = LegacySecretsPrefsMigration.migrate(sharedPrefsDir)
+        when (result) {
+            is LegacySecretsPrefsMigration.MigrationResult.Migrated -> Log.i("EncryptedCredentialStore", "Legacy secrets migrated successfully")
+            is LegacySecretsPrefsMigration.MigrationResult.AlreadyPresent -> Log.i("EncryptedCredentialStore", "Legacy secrets already migrated; new file present")
+            is LegacySecretsPrefsMigration.MigrationResult.NotNeeded -> Log.i("EncryptedCredentialStore", "No legacy secrets file found")
+            is LegacySecretsPrefsMigration.MigrationResult.Failed -> Log.w("EncryptedCredentialStore", "Failed to migrate legacy secrets: ${result.reason}")
+        }
+    }
+
+    /** Encrypted prefs, or null if encryption is not available. */
     private val prefs: android.content.SharedPreferences? = openPrefs(isRetry = false)
 
-    /** Nur-RAM-Fallback, wenn [prefs] null ist — verlässt nie den Prozess. */
+    /** In-memory fallback when [prefs] is null — never leaves the process. */
     private val memory = mutableMapOf<String, String>()
 
     private fun openPrefs(isRetry: Boolean): android.content.SharedPreferences? {
@@ -38,11 +48,11 @@ class EncryptedCredentialStore(
             )
         } catch (e: Exception) {
             if (isRetry) {
-                // KEIN Klartext-Fallback für Geheimnisse — nur RAM (kein Persistieren).
-                Log.e(TAG, "EncryptedSharedPreferences nicht verfügbar — Secrets nur im Speicher (keine Persistenz)", e)
+                // NO plaintext fallback for secrets — only RAM (no persistence).
+                Log.e(TAG, "EncryptedSharedPreferences not available — secrets only in memory (no persistence)", e)
                 null
             } else {
-                Log.w(TAG, "Keyset korrupt — lösche Prefs-Datei und versuche Neuanlage", e)
+                Log.w(TAG, "Keyset corrupt — deleting prefs file and attempting recreation", e)
                 deletePrefsFile()
                 openPrefs(isRetry = true)
             }
@@ -74,8 +84,7 @@ class EncryptedCredentialStore(
     override fun clear() {
         val p = prefs
         if (p != null) runCatching { p.edit().remove(KEY_API).remove(KEY_PASSWORD).commit() }
-        memory.remove(KEY_API)
-        memory.remove(KEY_PASSWORD)
+        memory.clear()
     }
 
     private companion object {
