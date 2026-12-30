@@ -11,7 +11,7 @@ private class FakeReflowDoc : ReflowableDocument {
     override fun chapters() = listOf(Chapter("K1", "a0", 0))
     override fun currentAnchor() = anchor
     override fun currentPage() = page
-    override fun seekToAnchor(a: String) { anchor = a }
+    override fun seekToAnchor(anchor: String) { this.anchor = anchor }
     override fun seekToProgress(fraction: Float) { anchor = "p$fraction" }
     override fun search(query: String) = listOf(SearchHit("a0", query))
     override fun pageCount() = 3
@@ -21,7 +21,7 @@ private class FakeReflowDoc : ReflowableDocument {
 }
 
 class ReflowableDocumentContractTest {
-    @Test fun `applyLayout merkt sich config, seek setzt anchor`() {
+    @Test fun `applyLayout remembers config, seek sets anchor`() {
         val d = FakeReflowDoc()
         d.applyLayout(ReflowConfig.DEFAULT.copy(fontSizeEm = 1.4f))
         assertEquals(1.4f, d.lastCfg!!.fontSizeEm)

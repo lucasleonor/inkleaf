@@ -28,7 +28,7 @@ enum class UpdateInstall { STARTED, NO_APK, FAILED, NEEDS_PERMISSION }
  */
 @Singleton
 class AppUpdateInstaller @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val client: GithubReleaseClient,
     private val apkSession: ApkSessionInstaller,
 ) {

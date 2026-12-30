@@ -13,23 +13,23 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/** Ergebnis eines Install-Versuchs (für die UI). */
+/** Result of an install attempt (for the UI). */
 sealed interface InstallResult {
-    data object SessionStarted : InstallResult       // OS-Dialog läuft; Endzustand via Tab-Re-Scan
+    data object SessionStarted : InstallResult       // OS dialog running; final state via tab re-scan
     data object FingerprintMismatch : InstallResult
     data object Failed : InstallResult
 }
 
 /**
- * Verifiziert die Signatur eines heruntergeladenen APK gegen den erwarteten Fingerprint und startet
- * dann eine [PackageInstaller]-Session (OS zeigt den Installationsdialog). Liest NIE Plugin-Code.
- * Sicherheits-Gate: ohne Fingerprint-Match wird nichts installiert und die Datei gelöscht.
+ * Verifies the signature of a downloaded APK against the expected fingerprint and then starts
+ * a [PackageInstaller] session (the OS shows the install dialog). NEVER reads plugin code.
+ * Security gate: without a fingerprint match nothing is installed and the file is deleted.
  */
 class PluginInstaller @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val apkSession: ApkSessionInstaller,
 ) {
-    /** SHA-256 des Signaturzertifikats einer noch-nicht-installierten APK-Datei (API 28+). */
+    /** SHA-256 of the signature certificate of a not-yet-installed APK file (API 28+). */
     private fun apkCertSha256(apk: File): String? = runCatching {
         val pm = context.packageManager
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -46,8 +46,8 @@ class PluginInstaller @Inject constructor(
     }.getOrNull()
 
     /**
-     * Verifiziert [apk] gegen [expectedFingerprint]; bei Match → PackageInstaller-Session committen
-     * (OS-Dialog). Bei Mismatch/Fehler wird [apk] gelöscht.
+     * Verifies [apk] against [expectedFingerprint]; on match → commit a PackageInstaller session
+     * (OS dialog). On mismatch/error [apk] is deleted.
      */
     suspend fun verifyAndInstall(apk: File, expectedFingerprint: String): InstallResult =
         withContext(Dispatchers.IO) {

@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
 import com.inkleaf.domain.eink.EinkContext
@@ -126,12 +126,10 @@ fun ReaderRoute(
             val pages = when (c) {
                 is ReaderContent.Pages -> c.pages
                 is ReaderContent.Webtoon -> c.pages
-                else -> emptyList()
             }
             val initialPage = when (c) {
                 is ReaderContent.Pages -> c.initialPage
                 is ReaderContent.Webtoon -> c.initialPage
-                else -> 0
             }
             when (mode) {
                 ImageReaderMode.PAGED -> MangaReaderScreen(

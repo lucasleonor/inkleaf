@@ -27,7 +27,7 @@ class LocalDownloadSync @Inject constructor(
     private val active: ActiveSource,
     private val downloads: DownloadRepository,
     private val coverStore: LocalCoverStore,
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
     suspend fun sync() {
         val source = active.get(SourceId.LOCAL) as? LocalSource

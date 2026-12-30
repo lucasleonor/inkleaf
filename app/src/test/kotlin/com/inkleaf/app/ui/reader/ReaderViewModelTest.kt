@@ -385,7 +385,7 @@ class ReaderViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val factory = FakeDocumentFactory(FakeDocument(pages = 3))
-            val file = createTempFile(suffix = ".cbz")
+            val file = kotlin.io.path.createTempFile(suffix = ".cbz").toFile()
             val vm = readerVm(
                 source = FakeSource(),
                 mode = "PAGED",
@@ -452,7 +452,7 @@ class ReaderViewModelTest {
     fun `unopenable local file is reported as FILE_ERROR`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
-            val file = createTempFile(suffix = ".cbz")
+            val file = kotlin.io.path.createTempFile(suffix = ".cbz").toFile()
             val brokenFactory = object : DocumentFactory {
                 override fun open(bytes: ByteArray, formatHint: String): Document = error("not used")
                 override fun openFile(path: String, formatHint: String): Document = throw RuntimeException("corrupt")

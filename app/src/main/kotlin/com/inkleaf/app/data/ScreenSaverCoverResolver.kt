@@ -34,7 +34,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class ScreenSaverCoverResolver @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val sources: SourceManager,
     private val documentFactory: DocumentFactory,
     private val localCoverRenderer: LocalCoverRenderer,

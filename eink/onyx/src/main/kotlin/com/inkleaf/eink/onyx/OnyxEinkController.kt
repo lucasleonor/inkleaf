@@ -20,15 +20,15 @@ import com.onyx.android.sdk.api.device.screensaver.ScreenSaverUtils
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Onyx-Boox-spezifische Implementierung des EinkControllers.
+ * Onyx/Boox-specific implementation of the EinkController.
  *
- * Verwendet die [EpdController]-API des Onyx-SDK
- * (`com.onyx.android.sdk:onyxsdk-device:1.3.5`) um E-Ink-Refreshes
- * zu steuern: schnelle DU-Updates beim Blättern, periodisches
- * GC-Full-Refresh gegen Ghosting.
+ * Uses the [EpdController] API of the Onyx SDK
+ * (`com.onyx.android.sdk:onyxsdk-device:1.3.5`) to control E-Ink refreshes:
+ * fast DU updates while paging, periodic
+ * GC full refresh against ghosting.
  *
- * Darf NUR auf echter Onyx-Hardware instanziiert werden
- * (Build.MANUFACTURER == "ONYX"). Das AppModule übernimmt diese Wahl.
+ * Must ONLY be instantiated on real Onyx hardware
+ * (Build.MANUFACTURER == "ONYX"). The AppModule makes this choice.
  */
 class OnyxEinkController(
     private val buttonEvents_: Flow<ButtonEvent>,
@@ -79,17 +79,17 @@ class OnyxEinkController(
     }
 
     override fun setContrast(level: Int) {
-        // FrontLightController wäre der richtige Ort dafür;
-        // vorerst als No-Op mit Log.
-        Log.d(TAG, "setContrast($level) — noch nicht implementiert")
+        // FrontLightController would be the right place for that;
+        // for now a no-op with a log.
+        Log.d(TAG, "setContrast($level) — not implemented yet")
     }
 
     override fun setInverted(inverted: Boolean) {
         runCatching {
             if (inverted) EpdController.enableNightMode() else EpdController.disableNightMode()
-            Log.d(TAG, "setInverted($inverted) — Night-Mode gesetzt")
+            Log.d(TAG, "setInverted($inverted) — night mode set")
         }.onFailure { e ->
-            Log.e(TAG, "Fehler beim Setzen des Night-Mode", e)
+            Log.e(TAG, "Error setting night mode", e)
         }
     }
 
@@ -122,9 +122,12 @@ class OnyxEinkController(
     }
 
     // ---------------------------------------------------------------
-    // Screensaver (Naht B — device standby image). PoC: does the SDK path stick?
+    // Screensaver (seam B — device standby image). PoC: does the SDK path stick?
     // ---------------------------------------------------------------
 
+    // NOTE: UPDATE_STANDBY_PIC_ACTION is deprecated in onyxSDK 1.3.5 but remains the only
+    // broadcast constant for reloading the standby image. The DEPRECATION warning below is known
+    // and intentional — no suppression; it can only go away when the Onyx SDK offers a replacement.
     override fun setScreenSaverImage(absolutePath: String): Boolean {
         // ScreenSaverUtils.setScreenResource broadcasts ONYX_SCREENSAVER_ACTION to the system, which
         // installs the file as the standby image (TYPE_SCREENSAVER). showResultHint=false: BOOK_COVER

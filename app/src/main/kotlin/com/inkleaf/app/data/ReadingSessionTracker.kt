@@ -19,7 +19,7 @@ import javax.inject.Singleton
 @Singleton
 class ReadingSessionTracker @Inject constructor(
     private val repo: ReadingStatsRepository,
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
     /** Overridable for tests. */
     internal var clock: () -> Long = { System.currentTimeMillis() }

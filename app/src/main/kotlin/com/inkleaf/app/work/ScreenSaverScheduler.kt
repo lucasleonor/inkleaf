@@ -18,7 +18,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class ScreenSaverScheduler @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     fun schedule(sourceId: Long, bookRemoteId: String, viewerMode: ImageReaderMode, format: BookFormat) {
         val request = OneTimeWorkRequestBuilder<ScreenSaverCoverWorker>()

@@ -25,7 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.ui.catalog.LocalUiType
 import com.inkleaf.ui.catalog.ProvideUiType
 import com.inkleaf.ui.catalog.UiType
@@ -341,13 +341,13 @@ class MainActivity : ComponentActivity() {
                                             val entry = backStackEntry
                                             // sourceId is a mandatory path parameter of the reader route — if it's
                                             // missing, that's a bug and must not silently fall back to source 0.
-                                            val src = entry?.arguments?.getLong("sourceId")
+                                            val src = entry.arguments?.getLong("sourceId")
                                                 ?: error("no sourceId on reader entry")
                                             // Carry over the current reader's viewer mode + stream flag
                                             // instead of silently falling back to PAGED/false.
-                                            val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
-                                            val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                            val contentType = entry?.arguments?.getString("contentType")
+                                            val mode = entry.arguments?.getString("viewerMode") ?: "PAGED"
+                                            val stream = entry.arguments?.getBoolean("stream") ?: false
+                                            val contentType = entry.arguments?.getString("contentType")
                                             nav.navigateToReader(readerRoute(bookId, src, pageCount, format, stream, mode, contentType))
                                         },
                                         onBack = { nav.popBackStack() },
@@ -392,13 +392,13 @@ class MainActivity : ComponentActivity() {
                                             val entry = backStackEntry
                                             // sourceId is a mandatory path parameter of the reader route — if it's
                                             // missing, that's a bug and must not silently fall back to source 0.
-                                            val src = entry?.arguments?.getLong("sourceId")
+                                            val src = entry.arguments?.getLong("sourceId")
                                                 ?: error("no sourceId on reader entry")
                                             // Carry over the current reader's viewer mode + stream flag
                                             // instead of silently falling back to PAGED/false.
-                                            val mode = entry?.arguments?.getString("viewerMode") ?: "PAGED"
-                                            val stream = entry?.arguments?.getBoolean("stream") ?: false
-                                            val contentType = entry?.arguments?.getString("contentType")
+                                            val mode = entry.arguments?.getString("viewerMode") ?: "PAGED"
+                                            val stream = entry.arguments?.getBoolean("stream") ?: false
+                                            val contentType = entry.arguments?.getString("contentType")
                                             nav.navigateToReader(readerRoute(bookId, src, pageCount, format, stream, mode, contentType))
                                         },
                                         onBack = { nav.popBackStack() },
