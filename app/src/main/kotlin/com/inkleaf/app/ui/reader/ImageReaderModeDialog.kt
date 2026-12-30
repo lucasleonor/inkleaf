@@ -10,13 +10,16 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.Strings
 import com.inkleaf.domain.model.ImageReaderMode
 import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Hyper-specific dialog (lives next to the reader UI, not reusable): shown when the reader
  * resolution is `InvalidNovel` — an image file (CBZ/CBR/PDF) whose series is marked NOVEL.
  * The user picks one of the [ImageReaderMode] options; the pick is applied and persisted by
- * the ViewModel. Built on the generic [AdaptiveDialog] from `:ui:catalog`, which delegates
- * the rendering to the E-Ink or smartphone variant based on the current UI type.
+ * the ViewModel. Built on the generic [AdaptiveDialog] from `:ui:catalog` with an
+ * [AdaptiveDialogSpec.Info] spec (single Cancel button; back/outside tap also just closes),
+ * which delegates the rendering to the E-Ink or smartphone variant based on the current UI type.
  */
 @Composable
 fun ImageReaderModeDialog(
@@ -25,10 +28,10 @@ fun ImageReaderModeDialog(
 ) {
     val s = LocalStrings.current
     AdaptiveDialog(
-        title = s.readerModeDialogTitle,
-        onDismiss = onDismiss,
-        dismissLabel = s.cancel,
-        content = {
+        AdaptiveDialogSpec.Info(
+            title = s.readerModeDialogTitle,
+            button = DialogButtonSpec(label = s.cancel, onClick = onDismiss),
+            content = {
             Text(s.readerModeDialogBody, style = MaterialTheme.typography.bodyMedium)
             ImageReaderMode.entries.forEach { mode ->
                 OutlinedButton(
@@ -38,7 +41,8 @@ fun ImageReaderModeDialog(
                     Text(imageReaderModeLabel(s, mode))
                 }
             }
-        },
+            },
+        ),
     )
 }
 
