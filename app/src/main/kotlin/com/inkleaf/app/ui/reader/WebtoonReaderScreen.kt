@@ -51,8 +51,8 @@ private const val FRAME_OVERLAP = 0.30f
  *
  * Navigation mode ([webtoonVm.navMode], persisted in settings, device default E-Ink=PAGED /
  * smartphone=SCROLL): PAGED = frame jump of ~1 screen via the **left/right** tap zones and
- * hardware/volume buttons, no free scroll; SCROLL = free finger scroll, taps only toggle
- * the overlay. The overlay action button toggles between the two.
+ * hardware/volume buttons, no free scroll; SCROLL additionally enables free finger scroll
+ * (tap zones stay active in both modes). The overlay action button toggles between the two.
  *
  * Overlay/footer run via [ReaderScaffold]; the tap zones are declared via `tapZones`
  * with bespoke actions (E-Ink-gated frame jumps instead of page navigation) — the
@@ -126,21 +126,14 @@ fun WebtoonReaderScreen(
         // Tap navigation here goes through jumpFrame (see tapZones), not through pages.
         onPrev = {},
         onNext = {},
-        // Declarative tap zones (geometry owned by the host). E-Ink: left/right = frame back/forward,
-        // center = overlay. Smartphone: every zone toggles the overlay, drags go to the LazyColumn.
-        tapZones = if (paged) {
-            ReaderTapZones.HorizontalThirds(
-                left = { scope.launch { jumpFrame(-1) } },
-                center = { webtoonVm.toggleChrome() },
-                right = { scope.launch { jumpFrame(1) } },
-            )
-        } else {
-            ReaderTapZones.HorizontalThirds(
-                left = { webtoonVm.toggleChrome() },
-                center = { webtoonVm.toggleChrome() },
-                right = { webtoonVm.toggleChrome() },
-            )
-        },
+        // Declarative tap zones (geometry owned by the host): left/right always frame-jump,
+        // center toggles the overlay — in both nav modes, so there is always a tap way to
+        // advance/go back even when finger scrolling is not used.
+        tapZones = ReaderTapZones.HorizontalThirds(
+            left = { scope.launch { jumpFrame(-1) } },
+            center = { webtoonVm.toggleChrome() },
+            right = { scope.launch { jumpFrame(1) } },
+        ),
         actions = {
             IconButton(onClick = { webtoonVm.toggleNavMode(if (paged) "PAGED" else "SCROLL") }) {
                 Icon(AppIcons.ReaderMode, contentDescription = s.readerToggleWebtoonNav, tint = androidx.compose.ui.graphics.Color.White)
