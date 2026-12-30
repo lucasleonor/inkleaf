@@ -19,7 +19,7 @@ object LegacyDbFileMigration {
     /**
      * Migrates legacy komga-reader.db to inkleaf.db if the marker file does not exist.
      * Delegates to [LegacyFileMigration]: copies the legacy db and all sidecars
-     * to the new names and writes the marker; legacy files are kept.
+     * to the new names, writes the marker, then deletes the legacy files.
      */
     fun migrate(databasesDir: File): LegacyFileMigration.MigrationResult {
         val main = FilePair(

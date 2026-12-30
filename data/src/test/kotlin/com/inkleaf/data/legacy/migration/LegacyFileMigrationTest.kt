@@ -36,16 +36,27 @@ class LegacyFileMigrationTest {
     }
 
     @Test
-    fun `should return NotNeeded when the marker already exists`() {
-        val content = randomContent()
-        legacy.writeBytes(content)
-        new.writeBytes(randomContent())
+    fun `should return NotNeeded and delete leftover legacy files when the marker and new file exist`() {
+        val newContent = randomContent()
+        legacy.writeBytes(randomContent())
+        new.writeBytes(newContent)
         marker.writeBytes(byteArrayOf(1))
         val result = LegacyFileMigration.migrate(pair("legacy.bin", "new.bin"))
         assertEquals(MigrationResult.NotNeeded, result)
-        // New file untouched
-        assertContentEquals(new.readBytes(), new.readBytes())
-        assertTrue(legacy.exists())
+        // New file untouched, stale legacy removed
+        assertContentEquals(newContent, new.readBytes())
+        assertFalse(legacy.exists())
+    }
+
+    @Test
+    fun `should keep the legacy file when the marker exists but the new file is missing`() {
+        val content = randomContent()
+        legacy.writeBytes(content)
+        marker.writeBytes(byteArrayOf(1))
+        val result = LegacyFileMigration.migrate(pair("legacy.bin", "new.bin"))
+        assertEquals(MigrationResult.NotNeeded, result)
+        assertContentEquals(content, legacy.readBytes())
+        assertFalse(new.exists())
     }
 
     @Test
@@ -65,6 +76,9 @@ class LegacyFileMigrationTest {
         assertContentEquals(mainContent, new.readBytes())
         assertContentEquals(sidecarContent, File(dir, "new.bin-wal").readBytes())
         assertTrue(marker.isFile)
+        // Legacy files deleted after the marker was written
+        assertFalse(legacy.exists())
+        assertFalse(sidecar.exists())
     }
 
     @Test

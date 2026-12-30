@@ -19,7 +19,14 @@ object LegacyFileMigration {
 
     fun migrate(main: FilePair, supporting: List<FilePair> = emptyList()): MigrationResult {
         val marker = File(main.new.path + MARKER_SUFFIX)
-        if (!main.legacy.exists() || marker.exists()) {
+        if (marker.exists()) {
+            // Already migrated. If the new file is there too, leftover legacy files are
+            // stale — remove them best-effort. If the new file is missing (corner case),
+            // keep the legacy files: they are the only real data.
+            if (main.new.exists()) deleteLegacy(main, supporting)
+            return MigrationResult.NotNeeded
+        }
+        if (!main.legacy.exists()) {
             return MigrationResult.NotNeeded
         }
 
@@ -53,6 +60,9 @@ object LegacyFileMigration {
                 rollback(main, supporting)
                 return MigrationResult.Failed("Failed to create migration marker file")
             }
+            // Migration complete and guarded by the marker: delete the legacy files
+            // best-effort — a failed delete must not fail the migration.
+            deleteLegacy(main, supporting)
             MigrationResult.Migrated
         } catch (e: Exception) {
             rollback(main, supporting)
@@ -63,6 +73,11 @@ object LegacyFileMigration {
     private fun rollback(main: FilePair, supporting: List<FilePair>) {
         main.new.delete()
         supporting.forEach { it.new.delete() }
+    }
+
+    private fun deleteLegacy(main: FilePair, supporting: List<FilePair>) {
+        main.legacy.delete()
+        supporting.forEach { it.legacy.delete() }
     }
 
     /**

@@ -62,7 +62,7 @@ class LegacyDbFileMigrationTest {
     }
 
     @Test
-    fun `should copy legacy db and all existing sidecars to the new names, write the marker, and keep the legacy files`() {
+    fun `should copy legacy db and all existing sidecars to the new names, write the marker, then delete the legacy files`() {
         // Given
         val dbContent = randomContent()
         legacyDb.writeBytes(dbContent)
@@ -81,9 +81,9 @@ class LegacyDbFileMigrationTest {
             assertContentEquals(bytes, newSidecar(suffix).readBytes())
         }
         assertTrue(marker.isFile)
-        // Legacy files are kept (the new implementation does not delete them)
-        assertTrue(legacyDb.exists())
-        SIDECAR_SUFFIXES.forEach { suffix -> assertTrue(legacySidecar(suffix).exists()) }
+        // Legacy files deleted once the marker is written
+        assertFalse(legacyDb.exists())
+        SIDECAR_SUFFIXES.forEach { suffix -> assertFalse(legacySidecar(suffix).exists()) }
     }
 
     @Test
@@ -98,22 +98,22 @@ class LegacyDbFileMigrationTest {
         assertContentEquals(dbContent, newDb.readBytes())
         SIDECAR_SUFFIXES.forEach { suffix -> assertFalse(newSidecar(suffix).exists()) }
         assertTrue(marker.isFile)
+        assertFalse(legacyDb.exists())
     }
 
     @Test
-    fun `should return NotNeeded and touch nothing when the marker already exists (idempotent second run)`() {
+    fun `should return NotNeeded and delete the leftover legacy db when the marker already exists (idempotent second run)`() {
         // Given — a completed migration: new db, marker, and leftover legacy db
         val newContent = randomContent()
-        val legacyContent = randomContent()
         newDb.writeBytes(newContent)
-        legacyDb.writeBytes(legacyContent)
+        legacyDb.writeBytes(randomContent())
         marker.writeBytes(byteArrayOf(1))
         // When
         val result = sut.migrate(databasesDir)
         // Then
         assertEquals(MigrationResult.NotNeeded, result)
         assertContentEquals(newContent, newDb.readBytes())
-        assertContentEquals(legacyContent, legacyDb.readBytes())
+        assertFalse(legacyDb.exists())
         assertTrue(marker.isFile)
     }
 
@@ -129,6 +129,7 @@ class LegacyDbFileMigrationTest {
         assertEquals(MigrationResult.Migrated, result)
         assertContentEquals(legacyContent, newDb.readBytes())
         assertTrue(marker.isFile)
+        assertFalse(legacyDb.exists())
     }
 
     @Test
