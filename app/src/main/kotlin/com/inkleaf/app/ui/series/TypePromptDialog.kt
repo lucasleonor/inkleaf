@@ -50,13 +50,15 @@ internal fun typePromptFor(format: String, contentType: String?): TypePromptKind
 @Composable
 fun TypePromptDialog(
     kind: TypePromptKind,
+    format: String,
     onSelect: (ContentType) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val s = LocalStrings.current
     val (title, body) = when (kind) {
         TypePromptKind.UNKNOWN -> s.unknownTypeDialogTitle to s.unknownTypeDialogBody
-        TypePromptKind.INVALID -> s.invalidTypeDialogTitle to s.invalidTypeDialogBody
+        TypePromptKind.INVALID -> s.invalidTypeDialogTitle to
+            s.invalidTypeDialogBody.replace("{format}", format)
     }
     AdaptiveDialog(
         AdaptiveDialogSpec.Info(

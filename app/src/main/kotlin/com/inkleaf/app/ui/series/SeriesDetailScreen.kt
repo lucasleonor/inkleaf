@@ -222,6 +222,7 @@ fun SeriesDetailScreen(
     pendingTypePrompt?.let { (book, kind) ->
         TypePromptDialog(
             kind = kind,
+            format = book.format.name,
             onSelect = { type ->
                 viewModel.setType(type)
                 pendingTypePrompt = null
