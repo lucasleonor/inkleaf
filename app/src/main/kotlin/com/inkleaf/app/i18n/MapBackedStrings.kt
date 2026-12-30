@@ -378,6 +378,8 @@ class MapBackedStrings(
     override val readerNoticeNoPreviousBook: String get() = overrides["readerNoticeNoPreviousBook"] ?: fallback.readerNoticeNoPreviousBook
     override val unknownTypeDialogTitle: String get() = overrides["unknownTypeDialogTitle"] ?: fallback.unknownTypeDialogTitle
     override val unknownTypeDialogBody: String get() = overrides["unknownTypeDialogBody"] ?: fallback.unknownTypeDialogBody
+    override val invalidTypeDialogTitle: String get() = overrides["invalidTypeDialogTitle"] ?: fallback.invalidTypeDialogTitle
+    override val invalidTypeDialogBody: String get() = overrides["invalidTypeDialogBody"] ?: fallback.invalidTypeDialogBody
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow

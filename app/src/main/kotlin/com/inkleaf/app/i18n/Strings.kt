@@ -389,6 +389,8 @@ interface Strings {
     val readerNoticeNoPreviousBook: String
     val unknownTypeDialogTitle: String
     val unknownTypeDialogBody: String
+    val invalidTypeDialogTitle: String
+    val invalidTypeDialogBody: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -863,6 +865,8 @@ object StringsDe : Strings {
     override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
     override val unknownTypeDialogTitle = "Was ist diese Serie?"
     override val unknownTypeDialogBody = "Der Typ dieser Serie ist unbekannt. Wähle, um welchen Inhalt es sich handelt:"
+    override val invalidTypeDialogTitle = "Als Roman markiert, aber die Datei ist ein Bild"
+    override val invalidTypeDialogBody = "Diese Serie ist als Roman markiert, die Datei ist aber ein Bild (CBZ/CBR/PDF). Wähle, mit welchem Leser sie geöffnet werden soll:"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1320,6 +1324,8 @@ object StringsEn : Strings {
     override val readerNoticeNoPreviousBook = "No previous book in this series"
     override val unknownTypeDialogTitle = "What is this series?"
     override val unknownTypeDialogBody = "The type of this series is unknown. Choose what kind of content it is:"
+    override val invalidTypeDialogTitle = "Marked as a novel, but the file is an image"
+    override val invalidTypeDialogBody = "This series is marked as a novel, but the file is an image (CBZ/CBR/PDF). Choose which reader to open it with:"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"

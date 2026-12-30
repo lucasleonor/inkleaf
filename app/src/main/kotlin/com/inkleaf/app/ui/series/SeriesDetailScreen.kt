@@ -78,15 +78,17 @@ fun SeriesDetailScreen(
     var showAddToCollection by remember { mutableStateOf(false) }
     // Removing a LOCAL work deletes the REAL file on the device → confirm via warning modal first.
     var pendingLocalDelete by remember { mutableStateOf<LocalDelete?>(null) }
-    // Tap-to-read on a non-EPUB book with unknown series type: ask first (the pick is
-    // persisted as the series override, so the popup fires only once per series).
-    var pendingUnknownType by remember { mutableStateOf<Book?>(null) }
+    // Tap-to-read on a non-EPUB book that needs a type decision (unknown type, or NOVEL on an
+    // image file): ask first on this screen — the pick is persisted as the series override,
+    // so the popup fires only once per series.
+    var pendingTypePrompt by remember { mutableStateOf<Pair<Book, TypePromptKind>?>(null) }
     val contentState = state as? SeriesDetailUiState.Content
     val openBook: (bookId: String, sourceId: Long, pageCount: Int, format: String, forceStream: Boolean, viewerMode: String, contentType: String?) -> Unit =
         { bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType ->
             val book = contentState?.books?.firstOrNull { it.remoteId == bookId }
-            if (book != null && needsUnknownTypePrompt(format, contentType)) {
-                pendingUnknownType = book
+            val prompt = book?.let { typePromptFor(format, contentType)?.let { kind -> it to kind } }
+            if (prompt != null) {
+                pendingTypePrompt = prompt
             } else {
                 onOpenBook(bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType)
             }
@@ -215,20 +217,21 @@ fun SeriesDetailScreen(
         )
     }
 
-    // Unknown series type on a non-EPUB book: ask once, persist the pick as the series
-    // override, then open the reader with the chosen type.
-    pendingUnknownType?.let { book ->
-        UnknownTypeDialog(
+    // Unknown/invalid series type on a non-EPUB book: ask once, persist the pick as the
+    // series override, then open the reader with the chosen type.
+    pendingTypePrompt?.let { (book, kind) ->
+        TypePromptDialog(
+            kind = kind,
             onSelect = { type ->
                 viewModel.setType(type)
-                pendingUnknownType = null
+                pendingTypePrompt = null
                 onOpenBook(
                     book.remoteId, book.sourceId, book.pageCount, book.format.name, false,
                     content?.viewerModes?.get(book.remoteId) ?: "PAGED",
                     type.name,
                 )
             },
-            onDismiss = { pendingUnknownType = null },
+            onDismiss = { pendingTypePrompt = null },
         )
     }
 
