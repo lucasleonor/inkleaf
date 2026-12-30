@@ -61,6 +61,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -965,14 +966,16 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `novel content type on a cbz is invalid, falls back and emits a prompt`() = runTest {
+    fun `novel content type on a cbz is invalid, falls back and emits a prompt without loading the book`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val vm = readerVm(FakeSource(pageCount = 5), mode = "PAGED", contentType = "NOVEL")
+            testScheduler.advanceUntilIdle()
 
             assertEquals(ReaderResolution.InvalidNovel, vm.resolution)
             assertEquals(ImageReaderMode.PAGED, vm.viewerMode.value)
             assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+            assertEquals(ReaderContent.Loading, vm.content.value)
         } finally {
             tearDown()
         }
@@ -988,11 +991,13 @@ class ReaderViewModelTest {
             )
 
             assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
+            assertEquals(ReaderContent.Loading, vm.content.value)
             vm.selectImageReaderMode(ImageReaderMode.COMIC)
             testScheduler.advanceUntilIdle()
 
             assertEquals(ImageReaderMode.COMIC, vm.viewerMode.value)
             assertNull(vm.typePrompt.value)
+            assertTrue(vm.content.value is ReaderContent.Pages)
             assertEquals(listOf(Triple(42L, "s1", ContentType.COMIC)), overrides.setCalls)
         } finally {
             tearDown()
@@ -1000,16 +1005,19 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `dismissTypePrompt clears the prompt and keeps the fallback mode`() = runTest {
+    fun `dismissTypePrompt clears the prompt and the book is never loaded`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             val vm = readerVm(FakeSource(pageCount = 5), mode = "WEBTOON", contentType = "NOVEL")
+            testScheduler.advanceUntilIdle()
 
             assertEquals(TypePrompt.InvalidNovel, vm.typePrompt.value)
             vm.dismissTypePrompt()
+            testScheduler.advanceUntilIdle()
 
             assertNull(vm.typePrompt.value)
             assertEquals(ImageReaderMode.WEBTOON, vm.viewerMode.value)
+            assertEquals(ReaderContent.Loading, vm.content.value)
         } finally {
             tearDown()
         }

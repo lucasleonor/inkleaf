@@ -174,11 +174,16 @@ fun ReaderRoute(
     SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter))
 
     // InvalidNovel: image file + series marked NOVEL -> let the user pick the image viewer.
+    // The reader is not loaded yet (the VM waits for the pick); cancel means "do not open
+    // the reader at all" -> navigate back.
     // (UnknownContentType is handled before opening the reader, in the series UI — T5.)
     if (typePrompt is TypePrompt.InvalidNovel) {
         ImageReaderModeDialog(
             onSelect = viewModel::selectImageReaderMode,
-            onDismiss = viewModel::dismissTypePrompt,
+            onDismiss = {
+                viewModel.dismissTypePrompt()
+                onBack()
+            },
         )
     }
     }

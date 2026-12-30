@@ -208,12 +208,15 @@ class ReaderViewModel @Inject constructor(
 
     /**
      * User picked an image viewer in the `ImageReaderModeDialog` (InvalidNovel case: image file
-     * with ContentType NOVEL). Applies the mode immediately and persists the choice as the
-     * series content-type override, so the dialog does not reappear on the next open.
+     * with ContentType NOVEL). Applies the mode, opens the reader with it and persists the
+     * choice as the series content-type override, so the dialog does not reappear on the next
+     * open.
      */
     fun selectImageReaderMode(mode: ImageReaderMode) {
         viewerMode.value = mode
         _typePrompt.value = null
+        loadBook()
+        screenSaverScheduler.schedule(routeSourceId, bookId, mode, format)
         viewModelScope.launch {
             val contentType = when (mode) {
                 ImageReaderMode.PAGED -> ContentType.MANGA
@@ -225,7 +228,10 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Dismisses the type prompt without a pick; the fallback viewer mode stays active. */
+    /**
+     * Dismisses the type prompt without a pick. For [TypePrompt.InvalidNovel] this means
+     * "do not open the reader at all" — the route navigates back on dismiss.
+     */
     fun dismissTypePrompt() {
         _typePrompt.value = null
     }
@@ -236,9 +242,13 @@ class ReaderViewModel @Inject constructor(
             ReaderResolution.InvalidNovel -> TypePrompt.InvalidNovel
             else -> null
         }
-        loadBook()
+        // InvalidNovel: the reader must not open before the user picks a viewer — wait for
+        // [selectImageReaderMode]; cancel navigates back from the route instead.
+        if (resolution != ReaderResolution.InvalidNovel) {
+            loadBook()
+            screenSaverScheduler.schedule(routeSourceId, bookId, viewerMode.value, format)
+        }
         collectButtonEvents()
-        screenSaverScheduler.schedule(routeSourceId, bookId, initialViewerMode, format)
     }
 
     private fun loadBook() = viewModelScope.launch {
@@ -272,7 +282,7 @@ class ReaderViewModel @Inject constructor(
                 return@launch
             }
 
-            if (initialViewerMode == ImageReaderMode.WEBTOON) {
+            if (viewerMode.value == ImageReaderMode.WEBTOON) {
                 loadWebtoonStrip(source)
             } else {
                 val pages = source.pages(bookId)
