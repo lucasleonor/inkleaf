@@ -54,7 +54,7 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** Captures the last saved connection — only [save] is relevant here. */
+    /** Captures the last saved connection - only [save] is relevant here. */
     private class CapturingServerRepository : ServerRepository {
         var saved: ServerConfig? = null
         override val configs: Flow<List<ServerConfig>> = flowOf(emptyList())
@@ -67,7 +67,7 @@ class SettingsViewModelTest {
     private fun registration(): SourceRegistration =
         SourceRegistration(SourceManager(), KomgaSourceProvider(), mockk(relaxed = true), mockk(relaxed = true))
 
-    /** No-op coordinator — tests do not check the sync trigger, only server persistence. */
+    /** No-op coordinator - tests do not check the sync trigger, only server persistence. */
     private fun noOpCoordinator(): SyncCoordinator =
         SyncCoordinator(
             fullSync = { emptyList() },
@@ -190,7 +190,7 @@ class SettingsViewModelTest {
     }
 }
 
-/** Minimal stub: all flows with default values, setters are no-ops — the VM only reads during construction. */
+/** Minimal stub: all flows with default values, setters are no-ops - the VM only reads during construction. */
 private class StubSettingsRepository : SettingsRepository {
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override val language: Flow<String> = flowOf("de")
@@ -265,7 +265,7 @@ private class StubSettingsRepository : SettingsRepository {
 }
 
 /**
- * Captures the novel setters and delivers configurable novel flow values — checks that the VM
+ * Captures the novel setters and delivers configurable novel flow values - checks that the VM
  * mirrors the 7 settings and passes its setters through cleanly. Remaining flows = defaults.
  */
 private class CapturingSettingsRepository(

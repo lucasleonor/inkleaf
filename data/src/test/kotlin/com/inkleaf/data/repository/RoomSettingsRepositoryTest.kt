@@ -11,7 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** In-memory fake of SettingsDao — no Room needed (pure unit test). */
+/** In-memory fake of SettingsDao - no Room needed (pure unit test). */
 private class FakeSettingsDao : SettingsDao {
     private val store = MutableStateFlow<Map<String, String>>(emptyMap())
     override fun observe(key: String): Flow<String?> = store.map { it[key] }

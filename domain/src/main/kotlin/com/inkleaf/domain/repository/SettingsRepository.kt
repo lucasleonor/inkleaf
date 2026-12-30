@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.Flow
 /** App-wide settings (theme, language, display mode, download directory) as strings (UI-neutral). */
 interface SettingsRepository {
     val themeMode: Flow<String>      // "LIGHT" | "DARK" | "SYSTEM"
-    val language: Flow<String>       // "auto" | "de" | "en" — auto = system locale, EN fallback (#30)
+    val language: Flow<String>       // "auto" | "de" | "en" - auto = system locale, EN fallback (#30)
     val displayMode: Flow<String>    // "EINK" | "SMARTPHONE"
-    val shellLayoutMode: Flow<String>  // "AUTO" | "COMPACT" | "EXPANDED" — Home skeleton layout mode (Override)
-    /** "UNDERLINE" | "MARGIN" | "FLAG" — default marker style for *new* novel bookmarks (existing ones carry their own style). */
+    val shellLayoutMode: Flow<String>  // "AUTO" | "COMPACT" | "EXPANDED" - Home skeleton layout mode (Override)
+    /** "UNDERLINE" | "MARGIN" | "FLAG" - default marker style for *new* novel bookmarks (existing ones carry their own style). */
     val bookmarkMarkerStyle: Flow<String>
-    /** "ASK" | "IMPORT" | "READ_ONLY" — what to do when an external book file is opened. */
+    /** "ASK" | "IMPORT" | "READ_ONLY" - what to do when an external book file is opened. */
     val externalOpenBehavior: Flow<String>
     val downloadDir: Flow<String?>   // SAF tree URI or null (= internal app storage)
     /** SAF tree URI of the misdetection capture folder, null = not set (capture button hidden). */
@@ -22,14 +22,14 @@ interface SettingsRepository {
     /** Comic reader: panel detection via ML model plugin (PANEL_MODEL); disabled = geometry fallback. Default true. */
     val comicUseMlDetection: Flow<Boolean>
     val activeColorProfileId: Flow<Long?>  // ID of the active color filter profile, null = none set
-    val webtoonOverlapPercent: Flow<Int>  // Overlap between webtoon stripes in percent (0–50)
+    val webtoonOverlapPercent: Flow<Int>  // Overlap between webtoon stripes in percent (0-50)
     /** Spread mode in the manga (paged) reader: "OFF" | "AUTO" (on in landscape / on large screens) | "ON". Default AUTO. */
     val mangaSpreadMode: Flow<String>
     /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
     val mangaSpreadOffset: Flow<Boolean>
-    val chapterViewMode: Flow<String>  // "LIST" | "GRID" — chapters as a text list or cover grid
-    val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" — libraries tab (default LIST)
-    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" — collections tab (default LARGE_TILE)
+    val chapterViewMode: Flow<String>  // "LIST" | "GRID" - chapters as a text list or cover grid
+    val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" - libraries tab (default LIST)
+    val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" - collections tab (default LARGE_TILE)
     /** Book tile zoom multiplier for the E-Ink library grid (1.0 = calculated default). */
     val libraryGridZoom: Flow<Float>
     // Novel reader typography (global, applies to all novels). Strings/floats are UI-neutral;
