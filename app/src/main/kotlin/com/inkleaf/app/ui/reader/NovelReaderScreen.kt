@@ -62,7 +62,7 @@ import com.inkleaf.ui.slots.ReaderBottomSheet
 import com.inkleaf.ui.slots.ReaderTapZones
 
 /**
- * Novel reader (ViewerType.NOVEL): shows a **reflowed** EPUB page that the
+ * Novel reader (ReaderKind.NOVEL): shows a **reflowed** EPUB page that the
  * [NovelReaderViewModel] reflows via the crengine engine to the viewport's pixel size.
  * Builds on the shared [ReaderScaffold] (third-tap zones,
  * overlay, status footer) — no parallel line (see `shared-structure-before-variants`).

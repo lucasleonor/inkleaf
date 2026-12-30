@@ -109,7 +109,7 @@ in the `app/data` wiring layer — never in a ViewModel, a UI file, or `domain`.
   `pendingFontPaths` (flushed into the single `nativeInit`) and registers live post‑boot via the
   JNI `CrengineNative.nativeAddFont` → `fontMan->RegisterFont`. Font plugins (see below) install
   TTFs at runtime, no app restart.
-- **Novel word bookmarks (Ist 2026-06-15; page‑aware desync fix 2026-06-16):** `ReflowableDocument` gained
+- **Novel word bookmarks (as of 2026-06-15; page‑aware desync fix 2026-06-16):** `ReflowableDocument` gained
   `wordAt(page, x, y): WordHit?` and `rectsFor(page, xpointers): Map<String, IntRect>` (default no‑op;
   engine‑neutral `WordHit`/`IntRect`). The crengine impl maps them to two new JNI methods
   (`CrengineNative.nativeXPointerAtPoint` / `nativeRectsForXPointers`); jumping reuses `goToAnchor`/`seekToAnchor`.
@@ -143,26 +143,39 @@ manages that declaratively). All reader ViewModels implement it, and the shared 
 works against it. E‑Ink refresh is **not** part of the `Viewer` seam — it runs through the
 context‑based `EinkContextController` path described above.
 
-Four reading modes (`ViewerType`: `PAGED`, `WEBTOON`, `NOVEL`, `COMIC`) are dispatched in
-`ReaderRoute.kt`. The **guided comic** reader (`ComicReaderScreen` + `ComicReaderViewModel`) does
-panel‑by‑panel zoom. Panel detection comes from the published **comic‑cutter** library
+Four reading modes (`ReaderKind`: `PAGED`, `WEBTOON`, `NOVEL`, `COMIC`) are dispatched in
+`ReaderRoute.kt` from the format‑first resolution (§5). Each image mode has its own screen and
+ViewModel (`MangaReaderScreen`/`MangaReaderViewModel`, `WebtoonReaderScreen`/`WebtoonReaderViewModel`,
+`ComicReaderScreen`/`ComicReaderViewModel`); there is no in‑reader mode toggle. The **guided comic**
+reader does panel‑by‑panel zoom. Panel detection comes from the published **comic‑cutter** library
 (`com.panela.comiccutter.*`) behind a `PanelSource` seam, chosen by `PanelSourceProvider`:
 `GeometricPanelSource` by default, or an ONNX‑backed `MlPanelSource` when ML detection is enabled
-(`useMlDetection`) and a `PANEL_MODEL` data‑plugin is installed. `ComicPageLoader` sorts the detected
+(per‑type setting `comicUseMlDetection` / key `comic_use_ml_detection`) and a `PANEL_MODEL`
+data‑plugin is installed. `ComicPageLoader` sorts the detected
 panels into reading order (`ReadingOrder.sort`); the reader is agnostic to geometric‑vs‑ML.
 
 ---
 
 ## 5. Determining the reading mode
 
-Viewer resolution is deterministic, not auto‑guessed:
+Viewer resolution is deterministic and **format‑first**, not auto‑guessed:
 
 ```
-Series.contentTypeOverride ?: Shelf.contentType  →  ViewerType
+BookFormat ── EPUB ──────────────────────────────► Novel reader
+           └─ CBZ/CBR/PDF ── ContentType? ── MANGA  ─► Image(PAGED)   (manga screen)
+                                        ├─ COMIC  ─► Image(COMIC)   (comic screen)
+                                        ├─ WEBTOON ─► Image(WEBTOON) (webtoon screen)
+                                        ├─ NOVEL  ─► invalid → ImageReaderModeDialog in the reader
+                                        └─ null   ─► UnknownTypeDialog on tap‑to‑read (series UI)
 ```
 
-`ResolveViewerType` (a pure use‑case in `domain`) plus per‑book overrides apply the priority
-rule. This keeps reading‑mode selection predictable across sources.
+`ResolveReaderForBook` (pure use‑case in `domain`) implements the branch table; the series screen
+resolves the effective content type (`Shelf.defaultContentType ?: manual override`, via
+`ResolveViewerType`/`ResolveShelfContentType`) and passes it as the `contentType` nav argument.
+The two dialogs are built on the generic `AdaptiveDialog` from `:ui:catalog` (E‑Ink vs smartphone
+delegation); their picks persist via `SeriesOverrideRepository`, so each prompt fires once per
+series. Reader settings are scoped per type (`manga_*` / `webtoon_*` / `comic_*` / `novel_*`
+keys, legacy globals as fallback).
 
 ---
 

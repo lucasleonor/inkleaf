@@ -1,9 +1,9 @@
 package com.inkleaf.domain.model
 
 /**
- * Nutzer-definierte App-Bibliothek. Bündelt pro Quelle ausgewählte Container
- * (Komga-Libraries). [defaultContentType] ist der optionale Viewer-Notnagel,
- * wenn Metadaten einer Serie keine Leserichtung hergeben (siehe ResolveViewerType).
+ * User-defined app library. Bundles selected containers per source
+ * (Komga libraries). [defaultContentType] is the optional viewer fallback
+ * when a series' metadata does not indicate a reading direction (see ResolveViewerType).
  */
 data class Shelf(
     val id: Long,
