@@ -1,7 +1,7 @@
-// The AutofillNode/AutofillType API used by CredentialsFields is deprecated in favor of the
-// semantics-based contentType API; migrating is behavior-sensitive (needs on-device autofill
-// testing), so suppress file-wide (function-level suppress does not cover the imports).
-@file:Suppress("DEPRECATION")
+// NOTE: CredentialsFields still uses the deprecated AutofillNode/AutofillType API on purpose.
+// The replacement (semantics-based contentType) changes autofill behavior and needs on-device
+// autofill testing before migrating — until then the DEPRECATION warnings in this file are known
+// and intentionally not suppressed.
 
 package com.inkleaf.app.ui.settings
 
