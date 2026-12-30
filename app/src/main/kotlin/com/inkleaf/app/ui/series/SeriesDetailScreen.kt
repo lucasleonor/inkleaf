@@ -78,6 +78,21 @@ fun SeriesDetailScreen(
     var showAddToCollection by remember { mutableStateOf(false) }
     // Removing a LOCAL work deletes the REAL file on the device → confirm via warning modal first.
     var pendingLocalDelete by remember { mutableStateOf<LocalDelete?>(null) }
+    // Tap-to-read on a non-EPUB book that needs a type decision (unknown type, or NOVEL on an
+    // image file): ask first on this screen — the pick is persisted as the series override,
+    // so the popup fires only once per series.
+    var pendingTypePrompt by remember { mutableStateOf<Pair<Book, TypePromptKind>?>(null) }
+    val contentState = state as? SeriesDetailUiState.Content
+    val openBook: (bookId: String, sourceId: Long, pageCount: Int, format: String, forceStream: Boolean, viewerMode: String, contentType: String?) -> Unit =
+        { bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType ->
+            val book = contentState?.books?.firstOrNull { it.remoteId == bookId }
+            val prompt = book?.let { typePromptFor(format, contentType)?.let { kind -> it to kind } }
+            if (prompt != null) {
+                pendingTypePrompt = prompt
+            } else {
+                onOpenBook(bookId, bookSourceId, pageCount, format, forceStream, viewerMode, contentType)
+            }
+        }
 
     // Show error events as a snackbar
     LaunchedEffect(Unit) {
@@ -153,7 +168,7 @@ fun SeriesDetailScreen(
                             downloadPercents = downloadPercents,
                             downloadProgress = downloadProgress,
                             cancelling = cancelling,
-                            onOpenBook = onOpenBook,
+                            onOpenBook = openBook,
                             onOpenChapter = viewModel::onOpenChapter,
                             onDownload = viewModel::download,
                             onRemoveDownload = { id ->
@@ -199,6 +214,25 @@ fun SeriesDetailScreen(
                 typeMenuOpen = false
             },
             onDismiss = { typeMenuOpen = false },
+        )
+    }
+
+    // Unknown/invalid series type on a non-EPUB book: ask once, persist the pick as the
+    // series override, then open the reader with the chosen type.
+    pendingTypePrompt?.let { (book, kind) ->
+        TypePromptDialog(
+            kind = kind,
+            format = book.format.name,
+            onSelect = { type ->
+                viewModel.setType(type)
+                pendingTypePrompt = null
+                onOpenBook(
+                    book.remoteId, book.sourceId, book.pageCount, book.format.name, false,
+                    content?.viewerModes?.get(book.remoteId) ?: "PAGED",
+                    type.name,
+                )
+            },
+            onDismiss = { pendingTypePrompt = null },
         )
     }
 
