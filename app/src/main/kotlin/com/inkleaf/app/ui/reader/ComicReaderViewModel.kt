@@ -26,15 +26,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Zustand des Comic-Readers für eine Seite und den Zoom-Status. */
+/** State of the comic reader for a page and the zoom status. */
 data class ComicUiState(
     val guidedEnabled: Boolean = true,
     val zoomed: Boolean = false,
     val position: GuidedPosition = GuidedPosition(0, 0),
-    /** Normalisierte Panels der aktuellen Seite (leer = Vollseite/Fallback). */
+    /** Normalized panels of the current page (empty = full page/fallback). */
     val currentPanels: List<NormRect> = emptyList(),
     val chromeVisible: Boolean = false,
-    /** Seitenverhältnis (Breite/Höhe) der aktuellen Seite; 0 = unbekannt. */
+    /** Aspect ratio (width/height) of the current page; 0 = unknown. */
     val pageAspect: Float = 0f,
 )
 
@@ -56,14 +56,14 @@ class ComicReaderViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(ComicUiState())
     val uiState: StateFlow<ComicUiState> = _uiState.asStateFlow()
 
-    /** Overlay-Sichtbarkeit als eigener Flow für das geteilte [ReaderScaffold]. */
+    /** Overlay visibility as a separate flow for the shared [ReaderScaffold]. */
     override val chromeVisible: StateFlow<Boolean> = _uiState
         .map { it.chromeVisible }
         .stateIn(viewModelScope, SharingStarted.Eagerly, _uiState.value.chromeVisible)
 
-    /** Debug: erkannte Panel-Rahmen als farbige Rechtecke über die Seite legen. */
+    /** Debug: draw detected panel frames as colored rectangles over the page. */
     val showPanelOverlay: StateFlow<Boolean> =
-        settings.guidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        settings.comicGuidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** SAF folder URI for misdetection captures; `null` = not set, capture button hidden. */
     val misdetectionDir: StateFlow<String?> =
@@ -92,16 +92,16 @@ class ComicReaderViewModel @Inject constructor(
         ensurePanels(_uiState.value.position.page)
     }
 
-    /** Anzahl Navigations-Einheiten einer Seite (>=1). Unbekannt → 1 (Vollseite). */
+    /** Number of navigation units of a page (>=1). Unknown → 1 (full page). */
     private fun unitsAt(page: Int): Int = unitsPerPage[page] ?: 1
 
-    /** Detektiert die Panels einer Seite (idempotent gecacht) und gibt sie normalisiert zurück. */
+    /** Detects the panels of a page (cached idempotently) and returns them normalized. */
     private suspend fun loadPanels(page: Int): List<NormRect> {
         if (page !in 0 until pageCount) return emptyList()
         panelCache[page]?.let { return it }
         val det = loader.detect(pages[page], panelSourceProvider.current())
         val norms = det.panels.map { PanelGeometry.normalize(it, det.pageWidth, det.pageHeight) }
-        // Degenerate-Guard: weniger als 2 Panels ODER ein Panel >85 % Seitenfläche → Vollseite.
+        // Degenerate guard: fewer than 2 panels OR one panel >85 % of the page area → full page.
         val usable = if (norms.size < 2 || PanelGeometry.maxAreaFraction(norms) > 0.85f) emptyList() else norms
         panelCache[page] = usable
         unitsPerPage[page] = if (usable.isEmpty()) 1 else usable.size
@@ -122,11 +122,11 @@ class ComicReaderViewModel @Inject constructor(
         }
     }
 
-    /** Tap auf normalisierten Punkt der Vollseite. */
+    /** Tap on a normalized point of the full page. */
     fun onPageTap(xNorm: Float, yNorm: Float) {
         val s = _uiState.value
         if (s.guidedEnabled && s.currentPanels.size >= 2) {
-            // Guided: getipptes Panel zoomen, Gutter/Rand → Chrome.
+            // Guided: zoom the tapped panel, gutter/edge → chrome.
             val hit = PanelGeometry.hitTest(xNorm, yNorm, s.currentPanels)
             if (hit != null) {
                 _uiState.value = s.copy(zoomed = true, position = s.position.copy(unit = hit), chromeVisible = false)
@@ -135,7 +135,7 @@ class ComicReaderViewModel @Inject constructor(
             }
             return
         }
-        // Fallback (0/1 Panel) oder Guided aus: Drittel-Zonen zum Seitenblättern.
+        // Fallback (0/1 panel) or guided off: third-zones for page turning.
         when {
             xNorm < 1f / 3f -> pageRelative(-1)
             xNorm > 2f / 3f -> pageRelative(1)
@@ -147,22 +147,22 @@ class ComicReaderViewModel @Inject constructor(
     fun previous() = step(forward = false)
 
     private fun step(forward: Boolean) {
-        if (!_uiState.value.zoomed) return // Vollseiten-Blättern macht der Screen über den Pager
+        if (!_uiState.value.zoomed) return // Full-page turning is handled by the screen via the pager
         viewModelScope.launch {
             val s = _uiState.value
-            // Nachbarseite zuerst sicher detektieren, damit unitsAt() korrekt ist
-            // (Rückwärts muss auf dem ECHTEN letzten Panel der Vorseite landen, nicht auf 0).
+            // Detect the neighbor page first so that unitsAt() is correct
+            // (going backwards must land on the REAL last panel of the previous page, not on 0).
             val neighbor = if (forward) s.position.page + 1 else s.position.page - 1
             if (neighbor in 0 until pageCount) loadPanels(neighbor)
             val target = (if (forward) GuidedNavigator.next(s.position, pageCount, ::unitsAt)
                           else GuidedNavigator.previous(s.position, pageCount, ::unitsAt))
                 ?: return@launch
             val panels = panelCache[target.page] ?: emptyList()
-            // Zielseite ohne erkennbare Panels → Vollseite (Fallback), sonst Panel zeigen.
+            // Target page without detectable panels → full page (fallback), otherwise show the panel.
             val zoomed = panels.size >= 2
             val aspect = aspectPerPage[target.page] ?: _uiState.value.pageAspect
             _uiState.value = _uiState.value.copy(position = target, currentPanels = panels, zoomed = zoomed, pageAspect = aspect)
-            ensurePanels(target.page + 1) // Nachbar vorausladen
+            ensurePanels(target.page + 1) // preload neighbor
         }
     }
 
@@ -183,7 +183,7 @@ class ComicReaderViewModel @Inject constructor(
         }
     }
 
-    /** Ganze Seite blättern (nicht gezoomt). Der Screen zieht den Pager über position.page nach. */
+    /** Turn a whole page (not zoomed). The screen pulls the pager along via position.page. */
     private fun pageRelative(delta: Int) {
         if (_uiState.value.zoomed) return
         val target = (_uiState.value.position.page + delta).coerceIn(0, pageCount - 1)
@@ -207,8 +207,8 @@ class ComicReaderViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(chromeVisible = !_uiState.value.chromeVisible)
     }
 
-    /** Wird vom Screen aufgerufen, wenn die Vollseite gewechselt hat (Pager-Settle). */
-    override fun onPageSettled(page: Int) {
+    /** Called by the screen when the full page has changed (pager settle). */
+    fun onPageSettled(page: Int) {
         if (page == _uiState.value.position.page) return
         _uiState.value = _uiState.value.copy(
             position = GuidedPosition(page, 0),
@@ -243,12 +243,12 @@ class ComicReaderViewModel @Inject constructor(
     }
 
     /**
-     * Tap-Zonen-/Scaffold-Navigation: absolute Vollseite ansteuern. Identisch zum
-     * Pager-Settle (Vollseiten-Blättern erfolgt nur ungezoomt), damit der Pager
-     * über `position.page` nachzieht. Der Comic-Screen blättert die Vollseite
-     * heute selbst über den Pager; diese Methode erfüllt den geteilten Vertrag.
+     * Tap-zone/scaffold navigation: navigate to an absolute full page. Identical to
+     * the pager settle (full-page turning only happens unzoomed), so the pager
+     * follows via `position.page`. The comic screen currently turns the full page
+     * itself via the pager; this method fulfils the shared contract.
      */
-    override fun navigateTo(page: Int) {
+    fun navigateTo(page: Int) {
         if (_uiState.value.zoomed) return
         onPageSettled(page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
     }

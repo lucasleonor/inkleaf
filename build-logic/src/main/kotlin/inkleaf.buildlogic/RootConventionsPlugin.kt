@@ -19,7 +19,7 @@ class RootConventionsPlugin : Plugin<Project> {
 
         project.tasks.register("checkTestFixtures", CheckTestFixturesTask::class.java) {
             group = "verification"
-            description = "Fails if this project has src/main code but lacks the java-test-fixtures plugin"
+            description = "Fails if this project has src/main code but has no test fixtures (java-test-fixtures plugin or AGP 9+ native)"
         }
         project.pluginManager.withPlugin("base") {
             project.tasks.named("check") {

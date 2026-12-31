@@ -14,6 +14,7 @@ import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.eink.EinkController
 import com.inkleaf.domain.eink.EinkModeOption
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ColorProfile
 import com.inkleaf.domain.model.ScreenSaverMode
@@ -51,7 +52,7 @@ class SettingsViewModel @Inject constructor(
     private val coordinator: SyncCoordinator,
     private val catalog: PluginCatalog,
     private val einkController: EinkController,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val readingStats: ReadingStatsRepository,
     private val screenSaver: ScreenSaverManager,
 ) : ViewModel() {
@@ -73,15 +74,15 @@ class SettingsViewModel @Inject constructor(
     fun setExternalOpenBehavior(value: String) = viewModelScope.launch { settings.setExternalOpenBehavior(value) }.let {}
 
     /**
-     * SAF-Tree-URI des lokalen Ordners (die eine `SourceKind.LOCAL`-Quelle) oder null.
-     * Abgeleitet aus der Server-Liste — der lokale Ordner wird unter „Downloads" verwaltet,
-     * intern bleibt es eine LOCAL-Quelle.
+     * SAF tree URI of the local folder (the one `SourceKind.LOCAL` source) or null.
+     * Derived from the server list — the local folder is managed under "Downloads",
+     * internally it remains a LOCAL source.
      */
     val localFolderUri = servers.configs
         .map { list -> list.firstOrNull { it.kind == SourceKind.LOCAL }?.baseUrl }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val guidedPanelOverlay = settings.guidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
-    val useMlDetection = settings.useMlDetection.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val comicGuidedPanelOverlay = settings.comicGuidedPanelOverlay.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val comicUseMlDetection = settings.comicUseMlDetection.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     // E-Ink Dynamics: device capabilities (static) + per-context overrides (persistent).
     val einkRefreshModes: List<EinkModeOption> = einkController.capabilities.refreshModes
@@ -97,14 +98,16 @@ class SettingsViewModel @Inject constructor(
 
     val webtoonOverlapPercent =
         settings.webtoonOverlapPercent.stateIn(viewModelScope, SharingStarted.Eagerly, 25)
+    val webtoonNavMode =
+        settings.webtoonNavMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val readerAutoAdvance =
         settings.readerAutoAdvance.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    val pagedSpreadMode =
-        settings.pagedSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
-    val pagedSpreadOffset =
-        settings.pagedSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    // Roman-Typografie (global). Gespiegelt aus demselben SettingsRepository wie das In-Reader-Panel
-    // — eine Quelle, beide Mount-Punkte schreiben hierher (DRY). Defaults = SettingsRepository-Defaults.
+    val mangaSpreadMode =
+        settings.mangaSpreadMode.stateIn(viewModelScope, SharingStarted.Eagerly, "AUTO")
+    val mangaSpreadOffset =
+        settings.mangaSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    // Novel typography (global). Mirrored from the same SettingsRepository as the in-reader panel
+    // — one source, both mount points write here (DRY). Defaults = SettingsRepository defaults.
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
     val novelLineHeight = settings.novelLineHeight.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
     val novelMarginPreset = settings.novelMarginPreset.stateIn(viewModelScope, SharingStarted.Eagerly, "NORMAL")
@@ -114,7 +117,7 @@ class SettingsViewModel @Inject constructor(
     val novelFontWeight = settings.novelFontWeight.stateIn(viewModelScope, SharingStarted.Eagerly, 400)
     val bookmarkMarkerStyle =
         settings.bookmarkMarkerStyle.stateIn(viewModelScope, SharingStarted.Eagerly, BookmarkMarkerStyle.UNDERLINE.name)
-    /** Alle konfigurierten Server (mehrere gleichzeitig, gemischte Quellenarten). */
+    /** All configured servers (several at once, mixed source kinds). */
     val serverList = servers.configs.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val activeColorProfile = colorProfiles.observeActive()
         .stateIn(viewModelScope, SharingStarted.Eagerly, ColorProfile.OFF)
@@ -125,11 +128,11 @@ class SettingsViewModel @Inject constructor(
     val readerPresets = catalog.readerPresetPlugins
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Aktiver UI-Pack (packageName, "" = keiner) + die installierten UI-Packs für den Picker. */
+    /** Active UI pack (packageName, "" = none) + the installed UI packs for the picker. */
     val activeUiPack = settings.activeUiPack.stateIn(viewModelScope, SharingStarted.Eagerly, "")
     val availableUiPacks = catalog.uiPackPlugins.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Entdeckte Quellen-Plugins (für den „Plugin"-Segment im Add-Server-Modal). */
+    /** Discovered source plugins (for the "Plugin" segment in the add-server modal). */
     val sourcePlugins = catalog.sources
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -139,11 +142,11 @@ class SettingsViewModel @Inject constructor(
         catalog.fontSampleFiles.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /**
-     * Persistiert eine bestätigte Plugin-Quelle als [ServerConfig] (kind = PLUGIN).
-     * Spiegelt [PluginsViewModel.addPluginSource] — beide nutzen [pluginServerConfig] (DRY).
+     * Persists a confirmed plugin source as [ServerConfig] (kind = PLUGIN).
+     * Mirrors [PluginsViewModel.addPluginSource] — both use [pluginServerConfig] (DRY).
      *
-     * [id] == 0 legt eine neue Verbindung an; ein bestehender Rowid aktualisiert die Plugin-Quelle
-     * in-place (Bearbeiten der URL/Config über das Plugin-Config-Form statt löschen + neu).
+     * [id] == 0 creates a new connection; an existing rowid updates the plugin source
+     * in-place (editing the URL/config via the plugin config form instead of delete + re-add).
      */
     fun addPluginSource(plugin: DiscoveredPlugin, values: Map<String, String>, id: Long = 0L) =
         viewModelScope.launch {
@@ -156,9 +159,9 @@ class SettingsViewModel @Inject constructor(
      * a local folder needs no url/apiKey/credentials. The picker already took the persistable permission.
      */
     /**
-     * Setzt (oder ersetzt) den lokalen Ordner — die eine `SourceKind.LOCAL`-Quelle. Upsert über die
-     * bestehende Rowid, damit kein zweiter LOCAL-Eintrag entsteht (V1 = genau ein lokaler Ordner).
-     * Wird unter „Downloads" aufgerufen; die persistierbaren Leserechte nimmt die UI vor dem Aufruf.
+     * Sets (or replaces) the local folder — the one `SourceKind.LOCAL` source. Upsert via the
+     * existing rowid so no second LOCAL entry is created (V1 = exactly one local folder).
+     * Called under "Downloads"; the UI takes the persistable read permissions before the call.
      */
     fun saveLocalFolder(name: String, treeUri: String) = viewModelScope.launch {
         val existingId = servers.configs.first().firstOrNull { it.kind == SourceKind.LOCAL }?.id ?: 0L
@@ -166,7 +169,7 @@ class SettingsViewModel @Inject constructor(
         coordinator.onServerChanged()
     }.let {}
 
-    /** Entfernt den lokalen Ordner (LOCAL-Quelle): SAF-Recht freigeben, Eintrag + dessen Daten löschen. */
+    /** Removes the local folder (LOCAL source): release the SAF permission, delete the entry + its data. */
     fun removeLocalFolder() = viewModelScope.launch {
         val cfg = servers.configs.first().firstOrNull { it.kind == SourceKind.LOCAL } ?: return@launch
         releaseTreePermission(cfg.baseUrl)
@@ -176,13 +179,13 @@ class SettingsViewModel @Inject constructor(
         coordinator.onServerChanged()
     }.let {}
 
-    /** Setzt Download-Ordner UND lokalen Ordner auf denselben SAF-Ordner. */
+    /** Sets the download folder AND the local folder to the same SAF folder. */
     fun setBothFolders(name: String, treeUri: String) {
         setDownloadDir(treeUri)
         saveLocalFolder(name, treeUri)
     }
 
-    /** Leert Download-Ordner UND lokalen Ordner — das eine „Ordner"-Reset der Downloads-Sektion. */
+    /** Empties the download folder AND the local folder — the one "folder" reset of the downloads section. */
     fun clearBothFolders() {
         setDownloadDir(null)
         removeLocalFolder()
@@ -211,7 +214,7 @@ class SettingsViewModel @Inject constructor(
                 setNovelTextAlign = ::setNovelTextAlign,
                 setNovelHyphenationLang = ::setNovelHyphenationLang,
                 setNovelFontWeight = ::setNovelFontWeight,
-                setGuidedPanelOverlay = ::setGuidedPanelOverlay,
+                setGuidedPanelOverlay = ::setComicGuidedPanelOverlay,
             ),
         )
     }
@@ -254,8 +257,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setActiveUiPack(packageName) }.let {}
     fun setDownloadDir(uri: String?) = viewModelScope.launch { settings.setDownloadDir(uri) }.let {}
     fun setMisdetectionDir(uri: String?) = viewModelScope.launch { settings.setMisdetectionDir(uri) }.let {}
-    fun setGuidedPanelOverlay(value: Boolean) = viewModelScope.launch { settings.setGuidedPanelOverlay(value) }.let {}
-    fun setUseMlDetection(value: Boolean) = viewModelScope.launch { settings.setUseMlDetection(value) }.let {}
+    fun setComicGuidedPanelOverlay(value: Boolean) = viewModelScope.launch { settings.setComicGuidedPanelOverlay(value) }.let {}
+    fun setComicUseMlDetection(value: Boolean) = viewModelScope.launch { settings.setComicUseMlDetection(value) }.let {}
 
     fun setEinkRefreshMode(context: EinkContext, id: String?) {
         val current = einkContextProfiles.value[context] ?: EinkContextProfile()
@@ -273,12 +276,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setWebtoonOverlap(percent: Int) =
         viewModelScope.launch { settings.setWebtoonOverlapPercent(percent) }.let {}
+
+    fun setWebtoonNavMode(mode: WebtoonNavMode?) =
+        viewModelScope.launch { settings.setWebtoonNavMode(mode) }.let {}
     fun setReaderAutoAdvance(enabled: Boolean) =
         viewModelScope.launch { settings.setReaderAutoAdvance(enabled) }.let {}
-    fun setPagedSpreadMode(mode: String) =
-        viewModelScope.launch { settings.setPagedSpreadMode(mode) }.let {}
-    fun setPagedSpreadOffset(offset: Boolean) =
-        viewModelScope.launch { settings.setPagedSpreadOffset(offset) }.let {}
+    fun setMangaSpreadMode(mode: String) =
+        viewModelScope.launch { settings.setMangaSpreadMode(mode) }.let {}
+    fun setMangaSpreadOffset(offset: Boolean) =
+        viewModelScope.launch { settings.setMangaSpreadOffset(offset) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}
@@ -289,8 +295,8 @@ class SettingsViewModel @Inject constructor(
     fun setBookmarkMarkerStyle(value: String) =
         viewModelScope.launch { settings.setBookmarkMarkerStyle(value) }.let {}
     /**
-     * Legt eine Verbindung an ([id] == 0) oder aktualisiert sie in-place ([id] != 0 = Bearbeiten).
-     * [save] ist ein Upsert über die Rowid — der Bearbeiten-Pfad reicht einfach die bestehende [id] durch.
+     * Creates a connection ([id] == 0) or updates it in-place ([id] != 0 = Edit).
+     * [save] is an upsert via the rowid — the edit path simply passes through the existing [id].
      */
     fun saveServer(
         name: String,
@@ -303,7 +309,7 @@ class SettingsViewModel @Inject constructor(
     ) = viewModelScope.launch {
         servers.save(
             ServerConfig(
-                // OPDS-URLs nicht Komga-normalisieren (Feed-Pfad bleibt wie eingegeben).
+                // Do not Komga-normalize OPDS URLs (the feed path stays as entered).
                 name = name,
                 baseUrl = if (kind == SourceKind.OPDS) baseUrl.trim() else KomgaUrl.normalize(baseUrl),
                 apiKey = apiKey.trimToNull(),
@@ -313,13 +319,13 @@ class SettingsViewModel @Inject constructor(
                 id = id,
             )
         )
-        // Server verbunden (neu/aktualisiert) → dessen Sammlungen NUR pullen (nie lokale pushen).
+        // Server connected (new/updated) → ONLY pull its collections (never push local ones).
         coordinator.onServerChanged()
     }.let {}
 
     private fun String.trimToNull(): String? = trim().ifBlank { null }
 
-    /** Entfernt eine Server-Verbindung (per Rowid) und räumt die lokalen Sammlungs-Daten dieser Quelle auf. */
+    /** Removes a server connection (by rowid) and cleans up the local collection data of that source. */
     fun removeServer(id: Long) = viewModelScope.launch {
         val cfg = servers.configs.first().firstOrNull { it.id == id }
         // Local-folder source: release the persisted SAF permission so we don't leak grants.

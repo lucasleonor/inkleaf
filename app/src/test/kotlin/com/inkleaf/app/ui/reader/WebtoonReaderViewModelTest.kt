@@ -3,7 +3,17 @@ package com.inkleaf.app.ui.reader
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.model.WebtoonNavMode
+import com.inkleaf.domain.repository.SettingsRepository
+import androidx.lifecycle.ViewModel
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.Runs
+import io.mockk.coVerify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,19 +25,34 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+
+/** Cancels the VM's scope via onCleared (protected) so no coroutine touches Main after resetMain. */
+private fun clearViewModel(vm: ViewModel) {
+    // lifecycle 2.9+: clear$lifecycle_viewmodel_release() cancels viewModelScope (onCleared()
+    // alone is an empty stub there). Fall back to onCleared() on older lifecycle versions.
+    val clear = runCatching { ViewModel::class.java.getDeclaredMethod("clear\$lifecycle_viewmodel_release") }.getOrNull()
+    if (clear != null) clear.invoke(vm)
+    else ViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(vm)
+}
+
 /**
  * Tests for [WebtoonReaderViewModel]: frame jumps from the hardware buttons (only while
- * the screen is active) plus chrome and the host delegation of the [Viewer] contract.
+ * the screen is active) plus chrome (the [Viewer] contract).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebtoonReaderViewModelTest {
 
+    private fun navModeSettings(): SettingsRepository = mockk {
+        every { webtoonNavMode } returns MutableStateFlow<WebtoonNavMode?>(null)
+        coEvery { setWebtoonNavMode(any()) } just Runs
+    }
+
     @Test
     fun `frame steps are emitted only while listening`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val bus = HardwareButtonBus()
+        val vm = WebtoonReaderViewModel(bus, navModeSettings())
         try {
-            val bus = HardwareButtonBus()
-            val vm = WebtoonReaderViewModel(bus)
             val steps = mutableListOf<Int>()
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
                 vm.frameStep.collect { steps.add(it) }
@@ -50,6 +75,7 @@ class WebtoonReaderViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(listOf(1, -1), steps, "after stopListening no more frame steps may be buffered")
         } finally {
+            clearViewModel(vm)
             Dispatchers.resetMain()
         }
     }
@@ -57,30 +83,33 @@ class WebtoonReaderViewModelTest {
     @Test
     fun `chrome starts hidden and toggles`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = WebtoonReaderViewModel(HardwareButtonBus(), navModeSettings())
         try {
-            val vm = WebtoonReaderViewModel(HardwareButtonBus())
             assertFalse(vm.chromeVisible.value)
             vm.toggleChrome()
             assertTrue(vm.chromeVisible.value)
         } finally {
+            clearViewModel(vm)
             Dispatchers.resetMain()
         }
     }
 
     @Test
-    fun `settle delegates to the host viewer`() = runTest {
+    fun `toggleNavMode persists the opposite mode`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val settings = navModeSettings()
+        val stored = MutableStateFlow<WebtoonNavMode?>(null)
+        every { settings.webtoonNavMode } returns stored
+        val vm = WebtoonReaderViewModel(HardwareButtonBus(), settings)
         try {
-            val vm = WebtoonReaderViewModel(HardwareButtonBus())
-            val settled = mutableListOf<Int>()
-            vm.host = object : ReaderHost {
-                override fun navigateTo(page: Int) {}
-                override fun onPageSettled(page: Int) { settled.add(page) }
-            }
-
-            vm.onPageSettled(42)
-            assertEquals(listOf(42), settled)
+            vm.toggleNavMode(WebtoonNavMode.PAGED)
+            testScheduler.advanceUntilIdle()
+            coVerify { settings.setWebtoonNavMode(WebtoonNavMode.SCROLL) }
+            vm.toggleNavMode(WebtoonNavMode.SCROLL)
+            testScheduler.advanceUntilIdle()
+            coVerify { settings.setWebtoonNavMode(WebtoonNavMode.PAGED) }
         } finally {
+            clearViewModel(vm)
             Dispatchers.resetMain()
         }
     }

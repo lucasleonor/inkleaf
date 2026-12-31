@@ -6,6 +6,7 @@ import com.inkleaf.domain.model.ReadingStats
 import com.inkleaf.domain.repository.ReadingStatsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,6 +18,7 @@ private class RecordingRepo : ReadingStatsRepository {
     override fun observeStats(): Flow<ReadingStats> = flowOf(ReadingStats())
 }
 
+@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle
 class ReadingSessionTrackerTest {
     @Test fun `sums capped per-page deltas and records on leave`() = runTest {
         val repo = RecordingRepo()

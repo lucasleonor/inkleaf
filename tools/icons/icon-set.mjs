@@ -38,6 +38,7 @@ export const ICONS = {
   "list": "List",
   "list-filter": "ListFilter",
   "minus": "Minus",
+  "gallery-horizontal": "GalleryHorizontal",
   "octagon-minus": "OctagonMinus",
   "palette": "Palette",
   "plus": "Plus",

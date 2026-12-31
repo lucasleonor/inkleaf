@@ -13,17 +13,17 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Registriert die aktive Quelle aus der [ServerConfig] im [SourceManager] — Komga, OPDS oder
- * Plugin-APK, je nach [ServerConfig.kind]. Die konkreten Quellen-Typen (KomgaSourceProvider,
- * OpdsSourceFactory, PluginHost) leben NUR hier in der Wiring-Schicht; ViewModels sehen nur
- * `BrowsableSource` (über ActiveSource). Naht A gewahrt.
+ * Registers the active source from the [ServerConfig] in the [SourceManager] — Komga, OPDS or
+ * plugin APK, depending on [ServerConfig.kind]. The concrete source types (KomgaSourceProvider,
+ * OpdsSourceFactory, PluginHost) live ONLY here in the wiring layer; ViewModels only see
+ * `BrowsableSource` (via ActiveSource). Seam A preserved.
  */
 @Singleton
 class SourceRegistration @Inject constructor(
     private val sources: SourceManager,
     private val komgaProvider: KomgaSourceProvider,
     private val pluginHost: PluginHost,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     private val lock = Any()
     private var activeIds: Set<Long> = emptySet()
@@ -37,11 +37,11 @@ class SourceRegistration @Inject constructor(
             password = config.password,
         )
         SourceKind.PLUGIN -> {
-            // Reservierte Wiring-Keys: __pkg/__entry/__sig steuern den Classloader-Pfad und
-            // werden NICHT ans Plugin weitergereicht — nur die echten Konfigurations-Einträge.
+            // Reserved wiring keys: __pkg/__entry/__sig control the classloader path and
+            // are NOT passed on to the plugin — only the real config entries.
             val pkg = config.extras["__pkg"] ?: return null
             val entry = config.extras["__entry"] ?: return null
-            val sig = config.extras["__sig"] ?: return null // ohne Pin nicht laden (TOFU)
+            val sig = config.extras["__sig"] ?: return null // without pin do not load (TOFU)
             val pluginConfig = config.extras.filterKeys { !it.startsWith("__") }
             pluginHost.sourceFor(pkg, entry, sig, pluginConfig)
         }
@@ -49,28 +49,27 @@ class SourceRegistration @Inject constructor(
     }
 
     /**
-     * Registriert **genau** die Quellen aus [configs] im [SourceManager] — beliebig viele,
-     * gemischte Quellenarten (n Komga, OPDS, später Plugin-Server). Gibt die aktiven `sourceId`s
-     * zurück.
+     * Registers **exactly** the sources from [configs] in the [SourceManager] — any number,
+     * mixed source kinds (n Komga, OPDS, later plugin servers). Returns the active `sourceId`s.
      *
-     * **Idempotent + atomar + ohne Churn:** Schon registrierte (gleiche `sourceId`) bleiben
-     * unangetastet — neu hinzugekommene werden registriert, nicht mehr gelistete abgemeldet.
-     * Das verhindert die Race, in der ein paralleler Coil-Fetcher `sources.get(id) == null` sähe.
-     * `synchronized`, damit nebenläufige Aufrufe sich nicht verschränken.
+     * **Idempotent + atomic + without churn:** Already registered (same `sourceId`) stay
+     * untouched — newly added ones get registered, ones no longer listed get unregistered.
+     * This prevents the race where a parallel Coil fetcher would see `sources.get(id) == null`.
+     * `synchronized` so concurrent calls don't interleave.
      */
     fun sync(configs: List<ServerConfig>): Set<Long> = synchronized(lock) {
         val built = configs.mapNotNull { build(it) }
         val desiredIds = built.map { it.id }.toSet()
-        built.forEach { if (sources.get(it.id) == null) sources.register(it) } // nur Neue → kein Churn
-        (activeIds - desiredIds).forEach { sources.unregister(it) }            // Entfernte abmelden
+        built.forEach { if (sources.get(it.id) == null) sources.register(it) } // only new ones → no churn
+        (activeIds - desiredIds).forEach { sources.unregister(it) }            // unregister removed ones
         activeIds = desiredIds
         desiredIds
     }
 
-    /** Reine Abbildung Config → sourceId (ohne Registrierung) — für Cleanup beim Server-Entfernen. */
+    /** Pure mapping config → sourceId (without registration) — for cleanup when removing a server. */
     fun sourceIdOf(config: ServerConfig): Long? = build(config)?.id
 
-    /** Übergangs-API: genau eine Quelle (null = keine). Delegiert an [sync]. */
+    /** Transitional API: exactly one source (null = none). Delegates to [sync]. */
     fun activate(config: ServerConfig?): Long? =
         sync(listOfNotNull(config)).firstOrNull()
 

@@ -340,6 +340,10 @@ interface Strings {
     val settingsWebtoon: String
     val webtoonOverlapHelper: String
     val webtoonOverlap: String
+    val webtoonNavMode: String
+    val webtoonNavModePaged: String
+    val webtoonNavModeScroll: String
+    val readerToggleWebtoonNav: String
     // E-Ink Dynamics — per-context refresh/colour mode section
     val settingsEinkDynamics: String
     val settingsEinkDynamicsDesc: String
@@ -373,7 +377,7 @@ interface Strings {
     val settingsScopeNovel: String
     val settingsScopeWebtoon: String
     val settingsScopeComic: String
-    val settingsScopePaged: String
+    val settingsScopeManga: String
     val pagedSpreadMode: String
     val pagedSpreadOff: String
     val pagedSpreadOn: String
@@ -387,6 +391,10 @@ interface Strings {
     val readerAutoAdvance: String
     val readerNoticeNoNextBook: String
     val readerNoticeNoPreviousBook: String
+    val unknownTypeDialogTitle: String
+    val unknownTypeDialogBody: String
+    val invalidTypeDialogTitle: String
+    val invalidTypeDialogBody: String
     val novelMargin: String
     val novelMarginNarrow: String
     val novelMarginNormal: String
@@ -817,6 +825,10 @@ object StringsDe : Strings {
     override val settingsWebtoon = "Webtoon"
     override val webtoonOverlapHelper = "Überlappung zwischen Streifen (verhindert sichtbare Lücken beim Blättern)."
     override val webtoonOverlap = "Überlappung"
+    override val webtoonNavMode = "Navigationsmodus"
+    override val webtoonNavModePaged = "Tippen"
+    override val webtoonNavModeScroll = "Scrollen"
+    override val readerToggleWebtoonNav = "Zwischen Tippen und Scrollen wechseln"
     override val settingsEinkDynamics = "E-Ink Dynamik"
     override val settingsEinkDynamicsDesc = "Refresh- und Farbmodus je Lese-Kontext automatisch schalten."
     override val einkContextHome = "Startseite"
@@ -847,7 +859,7 @@ object StringsDe : Strings {
     override val settingsScopeNovel = "Roman-Reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (Guided)"
-    override val settingsScopePaged = "Comic/Manga (Paged)"
+    override val settingsScopeManga = "Manga (geblättert)"
     override val pagedSpreadMode = "Doppelseiten"
     override val pagedSpreadOff = "Aus"
     override val pagedSpreadOn = "An"
@@ -859,6 +871,10 @@ object StringsDe : Strings {
     override val readerAutoAdvance = "Automatisch zum nächsten Buch wechseln"
     override val readerNoticeNoNextBook = "Kein nächstes Buch in dieser Serie"
     override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
+    override val unknownTypeDialogTitle = "Was ist diese Serie?"
+    override val unknownTypeDialogBody = "Der Typ dieser Serie ist unbekannt. Wähle, um welchen Inhalt es sich handelt:"
+    override val invalidTypeDialogTitle = "Als Roman markiert, aber die Datei ist ein Bild"
+    override val invalidTypeDialogBody = "Diese Serie ist als Roman markiert, die Datei ist aber ein Bild ({format}). Wähle, mit welchem Leser sie geöffnet werden soll:"
     override val novelFontWeight = "Schriftstärke"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
@@ -1272,6 +1288,10 @@ object StringsEn : Strings {
     override val settingsWebtoon = "Webtoon"
     override val webtoonOverlapHelper = "Overlap between strips (prevents visible gaps when scrolling)."
     override val webtoonOverlap = "Overlap"
+    override val webtoonNavMode = "Navigation mode"
+    override val webtoonNavModePaged = "Tap"
+    override val webtoonNavModeScroll = "Scroll"
+    override val readerToggleWebtoonNav = "Switch between tap and scroll"
     override val settingsEinkDynamics = "E-Ink dynamics"
     override val settingsEinkDynamicsDesc = "Switch refresh and colour mode automatically per reading context."
     override val einkContextHome = "Home"
@@ -1302,7 +1322,7 @@ object StringsEn : Strings {
     override val settingsScopeNovel = "Novel reader"
     override val settingsScopeWebtoon = "Webtoon"
     override val settingsScopeComic = "Comic (guided)"
-    override val settingsScopePaged = "Comic/Manga (paged)"
+    override val settingsScopeManga = "Manga (paged)"
     override val pagedSpreadMode = "Double-page spreads"
     override val pagedSpreadOff = "Off"
     override val pagedSpreadOn = "On"
@@ -1314,6 +1334,10 @@ object StringsEn : Strings {
     override val readerAutoAdvance = "Auto-advance to next book"
     override val readerNoticeNoNextBook = "No next book in this series"
     override val readerNoticeNoPreviousBook = "No previous book in this series"
+    override val unknownTypeDialogTitle = "What is this series?"
+    override val unknownTypeDialogBody = "The type of this series is unknown. Choose what kind of content it is:"
+    override val invalidTypeDialogTitle = "Marked as a novel, but the file is an image"
+    override val invalidTypeDialogBody = "This series is marked as a novel, but the file is an image ({format}). Choose which reader to open it with:"
     override val novelFontWeight = "Font weight"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"

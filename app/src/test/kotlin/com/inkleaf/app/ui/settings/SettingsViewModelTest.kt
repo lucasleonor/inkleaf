@@ -9,6 +9,7 @@ import com.inkleaf.domain.eink.EinkCapabilities
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.eink.EinkController
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.ColorProfile
@@ -54,7 +55,7 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    /** Fängt die zuletzt gespeicherte Verbindung ein — nur [save] ist hier relevant. */
+    /** Captures the last saved connection - only [save] is relevant here. */
     private class CapturingServerRepository : ServerRepository {
         var saved: ServerConfig? = null
         override val configs: Flow<List<ServerConfig>> = flowOf(emptyList())
@@ -67,7 +68,7 @@ class SettingsViewModelTest {
     private fun registration(): SourceRegistration =
         SourceRegistration(SourceManager(), KomgaSourceProvider(), mockk(relaxed = true), mockk(relaxed = true))
 
-    /** No-Op-Koordinator — Tests prüfen nicht den Sync-Trigger, nur die Server-Persistenz. */
+    /** No-op coordinator - tests do not check the sync trigger, only server persistence. */
     private fun noOpCoordinator(): SyncCoordinator =
         SyncCoordinator(
             fullSync = { emptyList() },
@@ -190,7 +191,7 @@ class SettingsViewModelTest {
     }
 }
 
-/** Minimal-Stub: alle Flows mit Default-Werten, Setter sind No-Ops — das VM liest nur beim Konstruieren. */
+/** Minimal stub: all flows with default values, setters are no-ops - the VM only reads during construction. */
 private class StubSettingsRepository : SettingsRepository {
     override val themeMode: Flow<String> = flowOf("SYSTEM")
     override val language: Flow<String> = flowOf("de")
@@ -200,10 +201,11 @@ private class StubSettingsRepository : SettingsRepository {
     override val externalOpenBehavior: Flow<String> = flowOf("ASK")
     override val downloadDir: Flow<String?> = flowOf(null)
     override val misdetectionDir: Flow<String?> = flowOf(null)
-    override val guidedPanelOverlay: Flow<Boolean> = flowOf(false)
-    override val useMlDetection: Flow<Boolean> = flowOf(true)
+    override val comicGuidedPanelOverlay: Flow<Boolean> = flowOf(false)
+    override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
     override val activeColorProfileId: Flow<Long?> = flowOf(null)
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
+    override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
     override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -215,8 +217,8 @@ private class StubSettingsRepository : SettingsRepository {
     override val novelHyphenationLang: Flow<String> = flowOf("")
     override val novelFontWeight: Flow<Int> = flowOf(400)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
-    override val pagedSpreadMode: Flow<String> = flowOf("OFF")
-    override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
+    override val mangaSpreadMode: Flow<String> = flowOf("OFF")
+    override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -236,12 +238,13 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setExternalOpenBehavior(value: String) {}
     override suspend fun setDownloadDir(uri: String?) {}
     override suspend fun setMisdetectionDir(uri: String?) {}
-    override suspend fun setGuidedPanelOverlay(value: Boolean) {}
-    override suspend fun setUseMlDetection(value: Boolean) {}
+    override suspend fun setComicGuidedPanelOverlay(value: Boolean) {}
+    override suspend fun setComicUseMlDetection(value: Boolean) {}
     override suspend fun setActiveColorProfileId(id: Long) {}
     override suspend fun setWebtoonOverlapPercent(percent: Int) {}
-    override suspend fun setPagedSpreadMode(mode: String) {}
-    override suspend fun setPagedSpreadOffset(offset: Boolean) {}
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
+    override suspend fun setMangaSpreadMode(mode: String) {}
+    override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
     override suspend fun setLibrariesViewMode(mode: String) {}
     override suspend fun setCollectionsViewMode(mode: String) {}
@@ -265,8 +268,8 @@ private class StubSettingsRepository : SettingsRepository {
 }
 
 /**
- * Fängt die Novel-Setter ein und liefert konfigurierbare Novel-Flow-Werte — prüft, dass das VM
- * die 7 Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
+ * Captures the novel setters and delivers configurable novel flow values - checks that the VM
+ * mirrors the 7 settings and passes its setters through cleanly. Remaining flows = defaults.
  */
 private class CapturingSettingsRepository(
     fontSizeEm: Float = 1.0f,
@@ -294,10 +297,11 @@ private class CapturingSettingsRepository(
     override val externalOpenBehavior: Flow<String> = flowOf("ASK")
     override val downloadDir: Flow<String?> = flowOf(null)
     override val misdetectionDir: Flow<String?> = flowOf(null)
-    override val guidedPanelOverlay: Flow<Boolean> = flowOf(false)
-    override val useMlDetection: Flow<Boolean> = flowOf(true)
+    override val comicGuidedPanelOverlay: Flow<Boolean> = flowOf(false)
+    override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
     override val activeColorProfileId: Flow<Long?> = flowOf(null)
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
+    override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
     override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -309,8 +313,8 @@ private class CapturingSettingsRepository(
     override val novelHyphenationLang: Flow<String> = flowOf(hyphenationLang)
     override val novelFontWeight: Flow<Int> = flowOf(fontWeight)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
-    override val pagedSpreadMode: Flow<String> = flowOf("OFF")
-    override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
+    override val mangaSpreadMode: Flow<String> = flowOf("OFF")
+    override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
     override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
     override val activeUiPack: Flow<String> = flowOf("")
     override val lastSeenVersion: Flow<String> = flowOf("")
@@ -328,12 +332,13 @@ private class CapturingSettingsRepository(
     override suspend fun setExternalOpenBehavior(value: String) {}
     override suspend fun setDownloadDir(uri: String?) {}
     override suspend fun setMisdetectionDir(uri: String?) {}
-    override suspend fun setGuidedPanelOverlay(value: Boolean) {}
-    override suspend fun setUseMlDetection(value: Boolean) {}
+    override suspend fun setComicGuidedPanelOverlay(value: Boolean) {}
+    override suspend fun setComicUseMlDetection(value: Boolean) {}
     override suspend fun setActiveColorProfileId(id: Long) {}
     override suspend fun setWebtoonOverlapPercent(percent: Int) {}
-    override suspend fun setPagedSpreadMode(mode: String) {}
-    override suspend fun setPagedSpreadOffset(offset: Boolean) {}
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
+    override suspend fun setMangaSpreadMode(mode: String) {}
+    override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
     override suspend fun setLibrariesViewMode(mode: String) {}
     override suspend fun setCollectionsViewMode(mode: String) {}
@@ -358,7 +363,7 @@ private class CapturingSettingsRepository(
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
 }
 
-/** Minimal-Stub: leere Sammlungen; Schreib-Operationen werden in diesen Tests nicht ausgeübt. */
+/** Minimal stub: empty collections; write operations are not exercised in these tests. */
 private class StubCollectionRepository : CollectionRepository {
     override val collections: Flow<List<UserCollection>> = flowOf(emptyList())
     override fun syncLinks(collectionId: Long): Flow<List<CollectionSyncLink>> = flowOf(emptyList())
@@ -381,7 +386,7 @@ private class StubReadingStatsRepository : ReadingStatsRepository {
         flowOf(ReadingStats())
 }
 
-/** Minimal-Stub: aktives Profil ist OFF; Schreib-Operationen werden im Test nicht ausgeübt. */
+/** Minimal stub: active profile is OFF; write operations are not exercised in this test. */
 private class StubColorProfileRepository : ColorProfileRepository {
     override fun observeAll(): Flow<List<ColorProfile>> = flowOf(emptyList())
     override fun observeActive(): Flow<ColorProfile> = flowOf(ColorProfile.OFF)

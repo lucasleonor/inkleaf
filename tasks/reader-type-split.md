@@ -72,18 +72,18 @@ Tracker: issues #71 (T0–T2), #72 (T3–T10), #73 (T11). Branch: `feat/reader-t
 
 **Out of scope:** changing detection heuristics; UI of dialogs (T3/T5).
 
-## T5 — unknown-type popup at tap-read
+## T5 — type-prompt popup at tap-read (covers T3: unknown + invalid)
 
 **Depends on:** T2, T4 · **Issue:** #72 · **Status:** Open
 
-**Goal:** When the user taps read and the series has no resolved ContentType (non-EPUB), ask before opening the reader; persist the answer as a series override so it asks once.
+**Goal:** When the user taps read on a non-EPUB book and the series needs a type decision — no resolved ContentType (**UNKNOWN**) or ContentType NOVEL on an image file (**INVALID**, formerly T3) — ask on the series details screen before the reader opens; persist the answer as a series override so it asks once. One dialog, the title/body switch per kind; NOVEL is never offered (non-EPUB file, novel reader is EPUB-only). T3 is closed unmerged — same flow.
 
-**Scope:** `SeriesDetailViewModel` event/state when `effectiveContentType == null`; `UnknownTypeDialog` in series UI (wraps `AdaptiveDialog`); `SeriesOverrideRepository.set` on pick; then navigate.
+**Scope:** `typePromptFor(format, contentType)` + `TypePromptKind` and `TypePromptDialog` in series UI (wraps `AdaptiveDialog` with an `Info` spec); `SeriesOverrideRepository.set` on pick; then navigate with the picked `contentType` arg.
 
 **Acceptance criteria:**
-1. VM test: null type + read tap → event emitted; pick → override persisted → navigation proceeds.
+1. Unit test: `typePromptFor` — EPUB → null; image + null → UNKNOWN; image + NOVEL → INVALID; image + MANGA/COMIC/WEBTOON → null.
 2. EPUB skips the popup.
-3. Popup appears once per series (override present afterwards).
+3. Popup appears once per series (override present afterwards); the reader never opens before the pick.
 
 ## T6 — thin `ReaderRoute` host
 

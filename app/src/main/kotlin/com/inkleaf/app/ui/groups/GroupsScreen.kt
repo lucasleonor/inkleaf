@@ -43,7 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.data.coil.SourceCover
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.Strings
@@ -61,10 +61,10 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Shelf
 
 /**
- * Bibliotheken-Tab. Drei Ansichten über den geteilten [ViewModeToggle] (Liste · Kachel · große
- * Kachel, persistiert; Default Liste). Die Kachel-Mechanik kommt aus dem geteilten [CollageTile],
- * die Listen-Zeile aus [EntityListRow] (DRY mit den Sammlungen). Erstellen wird extern über
- * [showCreateDialog] (FAB in der Home-TopBar) ausgelöst; Bearbeiten je Eintrag.
+ * Libraries tab. Three views via the shared [ViewModeToggle] (list · tile · large
+ * tile, persisted; default list). The tile mechanics come from the shared [CollageTile],
+ * the list row from [EntityListRow] (DRY with the collections). Creation is triggered externally via
+ * [showCreateDialog] (FAB in the home top bar); editing per entry.
  */
 @Composable
 fun GroupsScreen(
@@ -87,7 +87,7 @@ fun GroupsScreen(
     LaunchedEffect(dialogOpen) {
         if (dialogOpen) viewModel.loadContainers()
     }
-    // Collage-Cover (erste 4 Titel je Bibliothek) nur für die Kachel-Ansichten laden.
+    // Collage covers (first 4 titles per library) only loaded for the tile views.
     LaunchedEffect(state.shelves, viewMode) {
         if (state.shelves.isNotEmpty() && viewMode != TileViewMode.LIST) viewModel.loadCovers()
     }
@@ -98,9 +98,9 @@ fun GroupsScreen(
         }
     } else {
         Column(modifier.fillMaxSize()) {
-            // Ansichts-Umschalter liegt in der Home-TopBar (rotierender Button rechts).
-            // Öffnen ist quellen-agnostisch: GroupBrowse löst die Regal-Quellen selbst auf
-            // (multi-source, inkl. Offline/lokal) — keine „aktive Quelle" nötig.
+            // View-mode switch lives in the home top bar (rotating button on the right).
+            // Opening is source-agnostic: GroupBrowse resolves the shelf sources itself
+            // (multi-source, incl. offline/local) — no "active source" needed.
             val openGroup: (Shelf) -> Unit = { shelf -> onOpenGroup(shelf.id) }
             val cols = viewMode.columns
             if (cols == null) {
@@ -152,7 +152,7 @@ fun GroupsScreen(
     }
 }
 
-/** Bibliotheks-Kachel: geteiltes [CollageTile] mit Typ-Chip (oben links) + Aktionen (oben rechts). */
+/** Library tile: shared [CollageTile] with type chip (top left) + actions (top right). */
 @Composable
 private fun GroupTile(
     shelf: Shelf,
@@ -172,7 +172,7 @@ private fun GroupTile(
     )
 }
 
-/** Bibliotheks-Zeile (Listen-Ansicht): geteiltes [EntityListRow], Aktionen rechts. */
+/** Library row (list view): shared [EntityListRow], actions on the right. */
 @Composable
 private fun GroupListRow(
     shelf: Shelf,
@@ -192,7 +192,7 @@ private fun GroupListRow(
     )
 }
 
-/** Inhaltstyp-Chip oben links auf der Collage; opak für Kontrast über Covern. */
+/** Content-type chip top left on the collage; opaque for contrast over covers. */
 @Composable
 private fun TypeChip(label: String, modifier: Modifier = Modifier) {
     Text(
@@ -207,8 +207,8 @@ private fun TypeChip(label: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Aktions-Ecke oben rechts: flache, opake Leiste mit Einstellungen + Löschen, die sich an die
- * Kachelecke schmiegt (nur innere Ecke gerundet) — E-Ink-flach, Hairline-Rand.
+ * Action corner top right: flat, opaque bar with settings + delete, snug against the
+ * tile corner (only inner corner rounded) — E-Ink-flat, hairline border.
  */
 @Composable
 private fun CornerActions(
@@ -230,7 +230,7 @@ private fun CornerActions(
     }
 }
 
-/** Einzel-Icon-Button (40 dp) — in der Kachelecke und als Listen-Zeilen-Aktion wiederverwendet. */
+/** Single icon button (40 dp) — in the tile corner and reused as a list-row action. */
 @Composable
 private fun CornerAction(
     icon: ImageVector,
@@ -259,9 +259,9 @@ private fun LibraryEditDialog(
 ) {
     val s = LocalStrings.current
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name ?: "") }
-    // Vorauswahl aus den ShelfSources des bestehenden Regals: eine Option ist gewählt, wenn ihre
-    // Quelle referenziert ist UND (der Container in deren containerIds liegt ODER die Option „ganze
-    // Quelle" ist und containerIds leer ist). Options laden asynchron → auf `options` gekeyt.
+    // Preselection from the ShelfSources of the existing shelf: an option is selected when its
+    // source is referenced AND (the container is in its containerIds OR the "whole
+    // source" option is selected and containerIds is empty). Options load asynchronously → keyed on `options`.
     val preselected = remember(existing?.id, options) {
         val byId = existing?.sources.orEmpty().associateBy { it.sourceId }
         options.filter { o ->
@@ -314,9 +314,9 @@ private fun LibraryEditDialog(
                 },
             )
         } else {
-            // Mehrfachauswahl als ChoiceRow-Liste (Häkchen = gewählt) — kein nacktes Material-Checkbox.
-            // Bei mehreren Quellen: je Quelle mit Containern eine Überschrift; eine „ganze Quelle"-Zeile
-            // trägt den Quellennamen selbst als Label (keine doppelte Überschrift).
+            // Multi-select as a ChoiceRow list (checkmark = selected) — no naked Material checkbox.
+            // With several sources: one heading per source with containers; a "whole source" row
+            // carries the source name itself as the label (no duplicate heading).
             Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                 options.groupBy { it.sourceId }.forEach { (_, group) ->
                     if (multiSource && group.any { it.container != null }) {
@@ -337,8 +337,8 @@ private fun LibraryEditDialog(
             }
         }
         Spacer(Modifier.height(4.dp))
-        // Fallback-Typ: Einfachauswahl als ChoiceRow-Liste — fünf Optionen wären als Segmente
-        // auf E-Ink zu eng; vertikal ist konsistent mit der Bibliotheks-Liste darüber.
+        // Fallback type: single-select as a ChoiceRow list — five options as segments would be
+        // too tight on E-Ink; vertical is consistent with the library list above.
         FieldCaption(s.fallbackType)
         typeOptions.forEach { (type, label) ->
             ChoiceRow(

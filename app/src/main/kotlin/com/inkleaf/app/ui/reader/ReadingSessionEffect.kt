@@ -3,7 +3,7 @@ package com.inkleaf.app.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import com.inkleaf.app.data.ReadingSessionTracker
 import com.inkleaf.domain.model.ReaderKind

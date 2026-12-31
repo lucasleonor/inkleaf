@@ -31,7 +31,7 @@ class LanguageResolverTest {
 
     @Test fun autoUsesInstalledPluginForSystemLanguage() {
         val es = LanguageSpec("es", "Español", 2, mapOf("libraryTitle" to "Biblioteca"))
-        assertEquals("Biblioteca", resolveStrings("auto", listOf(es), Locale("es")).libraryTitle)
+        assertEquals("Biblioteca", resolveStrings("auto", listOf(es), Locale.forLanguageTag("es")).libraryTitle)
     }
 
     @Test fun autoFallsBackToEnglishForUnsupportedSystemLocale() {

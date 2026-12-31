@@ -39,7 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -66,11 +66,11 @@ import com.inkleaf.plugin.host.DiscoveredPlugin
 import com.inkleaf.plugin.host.DiscoveredPresetPlugin
 
 /**
- * Vereinte Plugins-Seite (`HomeScreen` TAB_PLUGINS, content-only — TopBar liefert HomeScreen).
- * Installierte Plugin-APKs (Quellen + data-only Color-Presets) oben, optionaler Divider,
- * entdeckte Repo-Einträge unten. Such-/Typ-Filter-State kommt vom VM. Repo-Mgmt-Modal wird
- * von außen (HomeScreen) über [showRepoManagement]/[onRepoManagementDismiss] gesteuert.
- * E-Ink: flach, 1.5px-Border, Lucide via AppIcons, keine Animation.
+ * Unified plugins screen (`HomeScreen` TAB_PLUGINS, content-only — TopBar is provided by HomeScreen).
+ * Installed plugin APKs (sources + data-only color presets) on top, optional divider,
+ * discovered repo entries below. Search/type filter state comes from the VM. Repo management modal is
+ * controlled from outside (HomeScreen) via [showRepoManagement]/[onRepoManagementDismiss].
+ * E-Ink: flat, 1.5px border, Lucide via AppIcons, no animation.
  */
 @Composable
 fun PluginsScreen(
@@ -94,7 +94,7 @@ fun PluginsScreen(
     val repos by viewModel.repos.collectAsState()
     val error by viewModel.error.collectAsState()
 
-    // Re-Scan beim Tab-Sichtbarwerden (ON_RESUME) — entdeckt Neuinstallationen + prunt Deinstalliertes.
+    // Re-scan when the tab becomes visible (ON_RESUME) — detects new installs + prunes uninstalled ones.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -113,7 +113,7 @@ fun PluginsScreen(
         ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
     }
 
-    // Schneller Lookup vom InstalledEntry zurück auf das Discovered-Plugin (für ⚙-Aktionen).
+    // Fast lookup from InstalledEntry back to the DiscoveredPlugin (for ⚙ actions).
     fun sourceFor(pkg: String): DiscoveredPlugin? = sources.firstOrNull { it.packageName == pkg }
     fun presetFor(pkg: String): DiscoveredPresetPlugin? = presets.firstOrNull { it.packageName == pkg }
     fun languageFor(pkg: String): DiscoveredDataPlugin? = languageDataPlugins.firstOrNull { it.packageName == pkg }
@@ -133,7 +133,7 @@ fun PluginsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Installierte (oben) — mit Abschnitts-Überschrift zur klareren Einordnung.
+        // Installed (top) — with a section heading for clearer grouping.
         if (visible.installed.isNotEmpty()) {
             SectionHeading(s.pluginSectionInstalled)
         }
@@ -231,7 +231,7 @@ fun PluginsScreen(
             SectionDivider()
         }
         if (loading) LoadingIndicator()
-        // Entdeckte (unten) — eigene Abschnitts-Überschrift.
+        // Discovered (bottom) — own section heading.
         if (visible.discovered.isNotEmpty()) {
             SectionHeading(s.pluginSectionAvailable)
         }
@@ -316,7 +316,7 @@ fun PluginsScreen(
     }
 }
 
-/** Abschnitts-Überschrift („Installiert"/„Verfügbar"): kleine, kräftige Label-Zeile, gedämpft. */
+/** Section heading ("Installed"/"Available"): small, bold label row, muted. */
 @Composable
 private fun SectionHeading(text: String) {
     Text(
@@ -329,12 +329,12 @@ private fun SectionHeading(text: String) {
 }
 
 /**
- * Trenner zwischen installierten und entdeckten Plugins: kurzer, zentrierter, kräftiger Balken mit
- * großzügigem Abstand oben/unten — macht die Sektions-Grenze deutlicher als eine durchgehende Hairline.
+ * Divider between installed and discovered plugins: short, centered, bold bar with
+ * generous spacing above/below — makes the section boundary clearer than a continuous hairline.
  */
 @Composable
 private fun SectionDivider() {
-    // Unten weniger Abstand als oben, weil die folgende „Verfügbar"-Überschrift selbst Abstand mitbringt.
+    // Less spacing at the bottom than at the top, because the following "Available" heading brings its own spacing.
     Box(
         Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
         contentAlignment = Alignment.Center,
@@ -349,7 +349,7 @@ private fun SectionDivider() {
     }
 }
 
-/** Eine Plugin-Zeile: Name + Typ-Label + ABI links, ℹ + ⚙ + 🗑 rechts. Flach, 1.5px-Border, keine Animation. */
+/** One plugin row: name + type label + ABI on the left, ℹ + ⚙ + 🗑 on the right. Flat, 1.5px border, no animation. */
 @Composable
 private fun PluginRow(
     title: String,
@@ -391,9 +391,9 @@ private fun PluginRow(
 }
 
 /**
- * Plugin-Zeile für data-only Plugins (Sprache, Reader-Preset usw.): Name + Typ-Label + ABI links,
- * ℹ + optionales ⚙ + 🗑 rechts. Das Zahnrad erscheint nur, wenn [onConfigure] nicht null ist.
- * Flach, 1.5px-Border, keine Animation.
+ * Plugin row for data-only plugins (language, reader preset, etc.): name + type label + ABI on the left,
+ * ℹ + optional ⚙ + 🗑 on the right. The gear only appears when [onConfigure] is not null.
+ * Flat, 1.5px border, no animation.
  */
 @Composable
 private fun DataPluginRow(
@@ -437,7 +437,7 @@ private fun DataPluginRow(
     }
 }
 
-/** Ein Preset im Detail-Modal: Name links, Import-/Entfernen-Aktion rechts. */
+/** One preset in the detail modal: name on the left, import/remove action on the right. */
 @Composable
 private fun PresetImportRow(
     spec: ColorPresetSpec,
@@ -469,8 +469,8 @@ private fun PresetImportRow(
 }
 
 /**
- * Eine Browser-Zeile: Name + Typ/Version/ABI/Repo-Untertitel links, Install-/Update-/Status rechts.
- * Spiegelt den flachen 1.5px-Border-Stil von [PluginRow]. Keine Animation.
+ * One browser row: name + type/version/ABI/repo subtitle on the left, install/update/status on the right.
+ * Mirrors the flat 1.5px border style of [PluginRow]. No animation.
  */
 @Composable
 private fun RepoRow(row: BrowserRow, onInfo: () -> Unit, onInstall: () -> Unit) {
@@ -525,8 +525,8 @@ private fun RepoRow(row: BrowserRow, onInfo: () -> Unit, onInstall: () -> Unit) 
 }
 
 /**
- * Repo-Verwaltung als nur-schließbares [EinkInfoDialog]: offizielles Repo an/aus, Nutzer-Repos
- * auflisten + einzeln entfernen, neue Repo-URL hinzufügen. Flach, keine Animation.
+ * Repo management as a close-only [EinkInfoDialog]: official repo on/off, list user repos
+ * + remove them individually, add a new repo URL. Flat, no animation.
  */
 @Composable
 private fun RepoManagementModal(
@@ -572,7 +572,7 @@ private fun RepoManagementModal(
                 }
             }
         }
-        // Volle Zeilenbreite, Bestätigen als Pfeil-rechts im Feld (kein separater Button mehr).
+        // Full row width, confirm as a right-arrow inside the field (no separate button anymore).
         EinkTextField(
             value = newUrl,
             onValueChange = { newUrl = it },

@@ -1,4 +1,4 @@
-package com.inkleaf.ui.catalog
+package com.inkleaf.ui.catalog.uitype
 
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 
 /**
  * CompositionLocal providing the current UI form-factor (E-Ink vs Smartphone) to generic elements
- * in [com.inkleaf.ui.catalog].
+ * in `com.inkleaf.ui.catalog` (see the per-element packages such as `com.inkleaf.ui.catalog.dialog`).
  *
  * Defaults to [UiType.EINK] for E-Ink-targeted devices.
  * Should be set once at the root composition in [MainActivity.setContent] using

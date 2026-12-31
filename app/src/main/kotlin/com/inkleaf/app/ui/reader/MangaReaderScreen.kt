@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,7 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import coil.compose.AsyncImagePainter
 import coil.imageLoader
 import com.inkleaf.app.data.coil.ReaderPageImage
@@ -62,7 +63,7 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.flow.collect
 
 @Composable
-fun PagedReaderScreen(
+fun MangaReaderScreen(
     pages: List<ReaderPageImage>,
     initialPage: Int,
     readerKind: ReaderKind,
@@ -71,13 +72,12 @@ fun PagedReaderScreen(
     onBack: () -> Unit,
     onHome: () -> Unit,
     onSettings: () -> Unit,
-    onToggleMode: () -> Unit = {},
     viewModel: ReaderViewModel = hiltViewModel(),
     mangaVm: MangaReaderViewModel = hiltViewModel(),
 ) {
     val requestedPage by viewModel.requestedPage.collectAsState()
-    val spreadMode by mangaVm.pagedSpreadMode.collectAsState()
-    val spreadOffset by mangaVm.pagedSpreadOffset.collectAsState()
+    val spreadMode by mangaVm.spreadMode.collectAsState()
+    val spreadOffset by mangaVm.spreadOffset.collectAsState()
     val spreadModeOverride by mangaVm.spreadModeOverride.collectAsState()
     val isRtl by viewModel.isRtl.collectAsState()
     val ctx = LocalContext.current
@@ -145,7 +145,7 @@ fun PagedReaderScreen(
             val page = slots[slot].firstPage
             currentPage = page
             viewModel.updateEdgeState(atStart = slot == 0, atEnd = slot == slots.lastIndex)
-            mangaVm.onPageSettled(page)
+            viewModel.onPageSettled(page)
         }
 
         // Slot plan changed (spread toggle, wide page detected after decode): keep the user on
@@ -205,14 +205,14 @@ fun PagedReaderScreen(
             if (pagerState.currentPage <= 0) viewModel.requestPreviousAtStart()
             else {
                 val s = pagerState.currentPage - 1
-                mangaVm.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
+                viewModel.navigateTo(slots[s.coerceIn(0, slots.lastIndex)].firstPage)
             }
         }
         val nextSlot = {
             if (pagerState.currentPage >= slots.lastIndex) viewModel.requestNextAtEnd()
             else {
                 val s = pagerState.currentPage + 1
-                mangaVm.navigateTo(slots[s].firstPage)
+                viewModel.navigateTo(slots[s].firstPage)
             }
         }
 
@@ -232,7 +232,6 @@ fun PagedReaderScreen(
                     else -> AppIcons.SpreadSingle
                 }
                 ReaderModeAction({ mangaVm.cycleSpreadMode(effectiveSpreadMode) }, s.readerToggleSpread, icon = spreadIcon)
-                ReaderModeAction(onToggleMode, "Switch to webtoon mode")
             },
             // RTL: the pager uses reverseLayout (slot 0 on the RIGHT), so the next spread is
             // physically on the LEFT — swap the tap zones so taps follow the pager. The hint

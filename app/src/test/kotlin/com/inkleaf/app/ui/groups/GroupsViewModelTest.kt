@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test
 
 /**
  * R2: creating a group must carry an explicit per-source container choice, and the container
- * picker must aggregate all registered sources — not silently bind to the first source
+ * picker must aggregate all registered sources - not silently bind to the first source
  * ([ActiveSource.current], the removed transitional API). Uses fake sources at the network
- * boundary (same harness style as [GroupBrowseViewModelTest]); the VM ↔ [ActiveSource] ↔
+ * boundary (same harness style as [GroupBrowseViewModelTest]); the VM <-> [ActiveSource] <->
  * persistence seam is exercised for real.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -116,8 +116,8 @@ class GroupsViewModelTest {
 
     @Test
     fun `neue gruppe wird an der gewaehlten quelle gespeichert - nicht der ersten`() = runTest(dispatcher) {
-        // Zwei Quellen registriert; #42 ist die erste (was current() liefern würde). Die Gruppe
-        // wählt einen Container der ZWEITEN Quelle #99 — der persistierte Shelf muss #99 tragen.
+        // Two sources registered; #42 is the first (what current() would return). The group
+        // picks a container of the SECOND source #99 - the persisted shelf must carry #99.
         val s42 = FakeContainerSource(42L, "S42", listOf(SourceContainer("l42", "L42")))
         val s99 = FakeContainerSource(99L, "S99", listOf(SourceContainer("l99", "L99")))
         val shelves = CapturingShelves()
@@ -133,7 +133,7 @@ class GroupsViewModelTest {
     fun `loadContainers aggregiert optionen aus allen quellen`() = runTest(dispatcher) {
         val s42 = FakeContainerSource(42L, "S42", listOf(SourceContainer("l42", "L42")))
         val s99 = FakeContainerSource(99L, "S99", listOf(SourceContainer("l99", "L99")))
-        val whole = FakeSource(7L, "S7") // keine ContainerSource → eine „ganze Quelle"-Option
+        val whole = FakeSource(7L, "S7") // no ContainerSource -> a "whole source" option
         val vm = vm(FakeActiveSource(listOf(s42, s99, whole)), CapturingShelves())
 
         vm.loadContainers()

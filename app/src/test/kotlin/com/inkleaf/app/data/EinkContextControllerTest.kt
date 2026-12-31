@@ -11,6 +11,7 @@ import com.inkleaf.domain.eink.EinkCapabilities
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.repository.SettingsRepository
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.ScreenSaverOrientation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -34,10 +35,11 @@ class EinkContextControllerTest {
         override val externalOpenBehavior: Flow<String> = flowOf("ASK")
         override val downloadDir: Flow<String?> = flowOf(null)
         override val misdetectionDir: Flow<String?> = flowOf(null)
-        override val guidedPanelOverlay: Flow<Boolean> = flowOf(false)
-        override val useMlDetection: Flow<Boolean> = flowOf(true)
+        override val comicGuidedPanelOverlay: Flow<Boolean> = flowOf(false)
+        override val comicUseMlDetection: Flow<Boolean> = flowOf(true)
         override val activeColorProfileId: Flow<Long?> = flowOf(null)
         override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
+        override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
         override val chapterViewMode: Flow<String> = flowOf("LIST")
         override val librariesViewMode: Flow<String> = flowOf("LIST")
         override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
@@ -49,8 +51,8 @@ class EinkContextControllerTest {
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
-        override val pagedSpreadMode: Flow<String> = flowOf("OFF")
-    override val pagedSpreadOffset: Flow<Boolean> = flowOf(true)
+        override val mangaSpreadMode: Flow<String> = flowOf("OFF")
+    override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -65,12 +67,13 @@ class EinkContextControllerTest {
         override suspend fun setExternalOpenBehavior(value: String) {}
         override suspend fun setDownloadDir(uri: String?) {}
         override suspend fun setMisdetectionDir(uri: String?) {}
-        override suspend fun setGuidedPanelOverlay(value: Boolean) {}
-        override suspend fun setUseMlDetection(value: Boolean) {}
+        override suspend fun setComicGuidedPanelOverlay(value: Boolean) {}
+        override suspend fun setComicUseMlDetection(value: Boolean) {}
         override suspend fun setActiveColorProfileId(id: Long) {}
         override suspend fun setWebtoonOverlapPercent(percent: Int) {}
-        override suspend fun setPagedSpreadMode(mode: String) {}
-        override suspend fun setPagedSpreadOffset(offset: Boolean) {}
+        override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {}
+        override suspend fun setMangaSpreadMode(mode: String) {}
+        override suspend fun setMangaSpreadOffset(offset: Boolean) {}
         override suspend fun setChapterViewMode(mode: String) {}
         override suspend fun setLibrariesViewMode(mode: String) {}
         override suspend fun setCollectionsViewMode(mode: String) {}

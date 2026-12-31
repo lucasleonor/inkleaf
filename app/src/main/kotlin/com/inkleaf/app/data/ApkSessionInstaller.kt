@@ -22,7 +22,7 @@ enum class ApkSessionResult { STARTED, FAILED }
  */
 @Singleton
 class ApkSessionInstaller @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     fun commit(apk: File): ApkSessionResult {
         val pi = context.packageManager.packageInstaller

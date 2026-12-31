@@ -1,6 +1,6 @@
 # Plan: Split the reader into independent per-type views
 
-Status: **Gate 3 (draft) — full architecture + tasks below, pending user confirmation**
+Status: **Closed — rework implemented across PRs #74/#83/#85 (merged) and #86-#92 (stack open); T11 dropped from this rework (tracked as issue #73)**
 Branch: TBD (new branch off `main` at implementation time)
 
 ## Goal (user's words)
@@ -399,5 +399,15 @@ catalog.
    toggle. Acceptance: UI tests / device check.
 9. **T9 — per-type settings keys** (`manga_*`, `webtoon_*`, `comic_*`, `novel_*`),
    `ReaderSettingsContent` scopes keyed by ContentType. Acceptance: settings persist per type.
-10. **T10 — cleanup + docs**: enum dedup (`ViewerType`/`ReaderKind`), ARCHITECTURE.md §4,
-    delete dead toggle path, plan doc closed. Acceptance: full build + test suite green.
+10. **T10 — cleanup + docs** — **[done, PR #93 branch pr/t10-cleanup-docs]**: enum dedup
+    (`ViewerType` deleted, `ReaderKind` is the single reader-mode enum), ARCHITECTURE.md §4/§5
+    updated to the format-first resolution, dead toggle path already removed in T8, plan doc
+    closed. Acceptance: full build + test suite green.
+
+## Progress log (rework branch `rework/reader-type-split` + PR stack)
+
+- T0+T1 merged (#74); T7 merged (#83); T4 merged (#85, squashed into the rework branch).
+- PR stack open: #86 pr/t6, #87 pr/t8, #88 build warnings, #89 pr/t2-dialog-primitive,
+  #90 pr/t3-image-mode-dialog, #91 pr/t5-unknown-type-dialog, #92 pr/t9-per-type-settings
+  (off pr/t8), #93 pr/t10-cleanup-docs (off pr/t9).
+- T11 dropped from this rework — tracked as issue #73 (low priority).

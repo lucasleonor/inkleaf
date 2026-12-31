@@ -31,7 +31,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class DownloadCoverPrewarmer @Inject constructor(
-    @ApplicationScope private val appScope: CoroutineScope,
+    @param:ApplicationScope private val appScope: CoroutineScope,
     private val coverStore: LocalCoverStore,
     private val downloads: DownloadRepository,
     private val active: ActiveSource,

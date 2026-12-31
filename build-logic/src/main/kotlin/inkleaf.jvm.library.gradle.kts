@@ -1,8 +1,12 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("java-library")
-    id("java-test-fixtures")
 }
+
+// java-test-fixtures must be applied imperatively: in the plugins DSL it would be
+// applied to the build-logic project itself during accessor generation, where kotlin-dsl
+// already applied it (error since Gradle 9).
+apply(plugin = "java-test-fixtures")
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
 

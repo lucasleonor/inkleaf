@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,21 +22,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.model.ReaderKind
 
-private fun einkContextFor(mode: ViewerMode, isNovel: Boolean): EinkContext = when {
+private fun einkContextFor(mode: ImageReaderMode, isNovel: Boolean): EinkContext = when {
     isNovel -> EinkContext.NOVEL
-    mode == ViewerMode.WEBTOON -> EinkContext.WEBTOON
-    mode == ViewerMode.COMIC -> EinkContext.COMIC
+    mode == ImageReaderMode.WEBTOON -> EinkContext.WEBTOON
+    mode == ImageReaderMode.COMIC -> EinkContext.COMIC
     else -> EinkContext.PAGED
 }
 
 /**
- * Reader-Host: selects the right reader screen based on [ReaderContent] and [ViewerMode].
+ * Reader-Host: selects the right reader screen based on [ReaderContent] and [ImageReaderMode].
  * Applies the appropriate [EinkContext] via [EinkContextEffect] so the E-Ink controller
  * automatically switches to the matching refresh profile (No-Op on non-Boox devices).
  */
@@ -54,13 +55,6 @@ fun ReaderRoute(
     val displayMode by viewModel.displayMode.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val s = LocalStrings.current
-
-    // Host bridge for the type-specific VMs: navigation/settle (pager state, progress)
-    // remain host tasks and are delegated to the host via the [Viewer] contract.
-    LaunchedEffect(viewModel) {
-        mangaVm.host = viewModel
-        webtoonVm.host = viewModel
-    }
 
     // Book change at the edges (#18): next-at-end → next book (auto-advance),
     // prev-at-start → previous book — both via the same reader route.
@@ -126,66 +120,33 @@ fun ReaderRoute(
                 onSettings = onSettings,
             )
         }
-        is ReaderContent.Pages -> {
-            when (mode) {
-                ViewerMode.PAGED -> PagedReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.PAGED,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
-                    viewModel = viewModel,
-                    mangaVm = mangaVm,
-                )
-                ViewerMode.WEBTOON -> WebtoonReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.WEBTOON,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    displayMode = displayMode,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onPageVisible = webtoonVm::onPageSettled,
-                    onToggleMode = viewModel::toggleViewerMode,
-                    webtoonVm = webtoonVm,
-                )
-                ViewerMode.COMIC -> ComicReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
-                    readerKind = ReaderKind.COMIC,
-                    bookRemoteId = viewModel.bookRemoteId,
-                    sourceId = viewModel.sourceId,
-                    onBack = onBack,
-                    onHome = onHome,
-                    onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
-                )
+        // Pages (streamed/rendered) and Webtoon (strip) carry the same page list — one dispatch
+        // on the resolved ImageReaderMode serves both.
+        is ReaderContent.Pages, is ReaderContent.Webtoon -> {
+            val pages = when (c) {
+                is ReaderContent.Pages -> c.pages
+                is ReaderContent.Webtoon -> c.pages
             }
-        }
-        is ReaderContent.Webtoon -> {
+            val initialPage = when (c) {
+                is ReaderContent.Pages -> c.initialPage
+                is ReaderContent.Webtoon -> c.initialPage
+            }
             when (mode) {
-                ViewerMode.PAGED -> PagedReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                ImageReaderMode.PAGED -> MangaReaderScreen(
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.PAGED,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
                     viewModel = viewModel,
                     mangaVm = mangaVm,
                 )
-                ViewerMode.WEBTOON -> WebtoonReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                ImageReaderMode.WEBTOON -> WebtoonReaderScreen(
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.WEBTOON,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
@@ -193,20 +154,18 @@ fun ReaderRoute(
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onPageVisible = webtoonVm::onPageSettled,
-                    onToggleMode = viewModel::toggleViewerMode,
+                    onPageVisible = viewModel::onPageSettled,
                     webtoonVm = webtoonVm,
                 )
-                ViewerMode.COMIC -> ComicReaderScreen(
-                    pages = c.pages,
-                    initialPage = c.initialPage,
+                ImageReaderMode.COMIC -> ComicReaderScreen(
+                    pages = pages,
+                    initialPage = initialPage,
                     readerKind = ReaderKind.COMIC,
                     bookRemoteId = viewModel.bookRemoteId,
                     sourceId = viewModel.sourceId,
                     onBack = onBack,
                     onHome = onHome,
                     onSettings = onSettings,
-                    onToggleMode = viewModel::toggleViewerMode,
                 )
             }
         }

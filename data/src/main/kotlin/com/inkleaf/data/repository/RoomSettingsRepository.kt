@@ -11,9 +11,11 @@ import com.inkleaf.domain.model.ExternalOpenBehavior
 import com.inkleaf.domain.model.ScreenSaverMode
 import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.ShellLayoutMode
+import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -32,19 +34,34 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_EXTERNAL_OPEN_BEHAVIOR).map { it ?: ExternalOpenBehavior.ASK.name }
     override val downloadDir: Flow<String?> = dao.observe(KEY_DOWNLOAD_DIR)
     override val misdetectionDir: Flow<String?> = dao.observe(KEY_MISDETECTION_DIR)
-    override val guidedPanelOverlay: Flow<Boolean> = dao.observe(KEY_PANEL_OVERLAY).map { it == "true" }
+    // Per-type key with legacy fallback: comic_guided_panel_overlay wins, else the old global
+    // guided_panel_overlay, else false.
+    override val comicGuidedPanelOverlay: Flow<Boolean> =
+        dao.observe(KEY_COMIC_PANEL_OVERLAY).combine(dao.observe(KEY_PANEL_OVERLAY)) { next, legacy ->
+            (next ?: legacy) == "true"
+        }
     // Default true: missing key or any value except "false" → ML detection active.
-    override val useMlDetection: Flow<Boolean> = dao.observe(KEY_USE_ML).map { it != "false" }
+    override val comicUseMlDetection: Flow<Boolean> =
+        dao.observe(KEY_COMIC_USE_ML).combine(dao.observe(KEY_USE_ML)) { next, legacy ->
+            (next ?: legacy) != "false"
+        }
     override val activeColorProfileId: Flow<Long?> = dao.observe(KEY_ACTIVE_COLOR_PROFILE)
         .map { it?.toLongOrNull() }
     override val webtoonOverlapPercent: Flow<Int> =
         dao.observe(KEY_WEBTOON_OVERLAP).map { it?.toIntOrNull() ?: 25 }
-    // Default AUTO: spreads active on large/landscape screens, off otherwise.
-    override val pagedSpreadMode: Flow<String> =
-        dao.observe(KEY_PAGED_SPREAD_MODE).map { it ?: "AUTO" }
+    override val webtoonNavMode: Flow<WebtoonNavMode?> =
+        dao.observe(KEY_WEBTOON_NAV_MODE).map { it?.let { v -> runCatching { WebtoonNavMode.valueOf(v) }.getOrNull() } }
+    // Per-type key with legacy fallback: manga_spread_mode wins, else the old global
+    // paged_spread_mode, else AUTO (spreads active on large/landscape screens).
+    override val mangaSpreadMode: Flow<String> =
+        dao.observe(KEY_MANGA_SPREAD_MODE).combine(dao.observe(KEY_PAGED_SPREAD_MODE)) { next, legacy ->
+            next ?: legacy ?: "AUTO"
+        }
     // Default true: cover alone, pairing starts at page 1 (manga-typical).
-    override val pagedSpreadOffset: Flow<Boolean> =
-        dao.observe(KEY_PAGED_SPREAD_OFFSET).map { it?.toBooleanStrictOrNull() ?: true }
+    override val mangaSpreadOffset: Flow<Boolean> =
+        dao.observe(KEY_MANGA_SPREAD_OFFSET).combine(dao.observe(KEY_PAGED_SPREAD_OFFSET)) { next, legacy ->
+            (next ?: legacy)?.toBooleanStrictOrNull() ?: true
+        }
     // Default GRID: chapters as cover tiles (uses book covers).
     override val chapterViewMode: Flow<String> =
         dao.observe(KEY_CHAPTER_VIEW_MODE).map { it ?: "GRID" }
@@ -105,14 +122,18 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         if (uri == null) dao.delete(KEY_MISDETECTION_DIR)
         else dao.put(SettingEntity(KEY_MISDETECTION_DIR, uri))
     }
-    override suspend fun setGuidedPanelOverlay(value: Boolean) = dao.put(SettingEntity(KEY_PANEL_OVERLAY, value.toString()))
-    override suspend fun setUseMlDetection(value: Boolean) = dao.put(SettingEntity(KEY_USE_ML, value.toString()))
+    override suspend fun setComicGuidedPanelOverlay(value: Boolean) = dao.put(SettingEntity(KEY_COMIC_PANEL_OVERLAY, value.toString()))
+    override suspend fun setComicUseMlDetection(value: Boolean) = dao.put(SettingEntity(KEY_COMIC_USE_ML, value.toString()))
     override suspend fun setWebtoonOverlapPercent(percent: Int) =
         dao.put(SettingEntity(KEY_WEBTOON_OVERLAP, percent.toString()))
-    override suspend fun setPagedSpreadMode(mode: String) =
-        dao.put(SettingEntity(KEY_PAGED_SPREAD_MODE, mode))
-    override suspend fun setPagedSpreadOffset(offset: Boolean) =
-        dao.put(SettingEntity(KEY_PAGED_SPREAD_OFFSET, offset.toString()))
+    override suspend fun setWebtoonNavMode(mode: WebtoonNavMode?) {
+        if (mode == null) dao.delete(KEY_WEBTOON_NAV_MODE)
+        else dao.put(SettingEntity(KEY_WEBTOON_NAV_MODE, mode.name))
+    }
+    override suspend fun setMangaSpreadMode(mode: String) =
+        dao.put(SettingEntity(KEY_MANGA_SPREAD_MODE, mode))
+    override suspend fun setMangaSpreadOffset(offset: Boolean) =
+        dao.put(SettingEntity(KEY_MANGA_SPREAD_OFFSET, offset.toString()))
     override suspend fun setChapterViewMode(mode: String) =
         dao.put(SettingEntity(KEY_CHAPTER_VIEW_MODE, mode))
     override suspend fun setLibrariesViewMode(mode: String) =
@@ -172,12 +193,17 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_EXTERNAL_OPEN_BEHAVIOR = "external_open_behavior"
         const val KEY_DOWNLOAD_DIR = "download_dir"
         const val KEY_MISDETECTION_DIR = "misdetection_dir"
-        const val KEY_PANEL_OVERLAY = "guided_panel_overlay"
-        const val KEY_USE_ML = "use_ml_detection"
+        const val KEY_PANEL_OVERLAY = "guided_panel_overlay" // legacy global key (read fallback only)
+        const val KEY_USE_ML = "use_ml_detection" // legacy global key (read fallback only)
+        const val KEY_COMIC_PANEL_OVERLAY = "comic_guided_panel_overlay"
+        const val KEY_COMIC_USE_ML = "comic_use_ml_detection"
         const val KEY_ACTIVE_COLOR_PROFILE = "active_color_profile_id"
         const val KEY_WEBTOON_OVERLAP = "webtoon_overlap_percent"
-        const val KEY_PAGED_SPREAD_MODE = "paged_spread_mode"
-        const val KEY_PAGED_SPREAD_OFFSET = "paged_spread_offset"
+        const val KEY_WEBTOON_NAV_MODE = "webtoon_nav_mode"
+        const val KEY_PAGED_SPREAD_MODE = "paged_spread_mode" // legacy global key (read fallback only)
+        const val KEY_PAGED_SPREAD_OFFSET = "paged_spread_offset" // legacy global key (read fallback only)
+        const val KEY_MANGA_SPREAD_MODE = "manga_spread_mode"
+        const val KEY_MANGA_SPREAD_OFFSET = "manga_spread_offset"
         const val KEY_LIBRARIES_VIEW_MODE = "libraries_view_mode"
         const val KEY_COLLECTIONS_VIEW_MODE = "collections_view_mode"
         const val KEY_CHAPTER_VIEW_MODE = "chapter_view_mode"

@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.BuildConfig
 import com.inkleaf.app.data.AppUpdateState
 import com.inkleaf.app.data.UpdateInstall
@@ -36,10 +36,10 @@ import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.LocalDesignTokens
 
 /**
- * Der „Über"-Abschnitt der Einstellungen (App-Info, Lizenz, Quellcode-Link, Update-Bereich). Aus
- * [SettingsContent.kt] (`ConnectionSettingsContent`/…) heraus extrahiert (R4: God-Screen-Split);
- * reines verhaltens-erhaltendes Verschieben — die UI-Struktur ist unverändert. Die Helfer bleiben
- * `private` (dieselbe Datei).
+ * The "About" section of the settings (app info, license, source-code link, update area). Extracted
+ * from [SettingsContent.kt] (`ConnectionSettingsContent`/…) (R4: god-screen split);
+ * purely behaviour-preserving move — the UI structure is unchanged. The helpers stay
+ * `private` (same file).
  */
 @Composable
 fun AboutContent(query: String, viewModel: AppUpdateViewModel = hiltViewModel()) {
@@ -122,7 +122,7 @@ private fun UpdateSection(
                 MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
             )
             Spacer(Modifier.height(8.dp))
-            // While downloading show "Lädt… NN %" (the APK is large — without the percent it looks frozen).
+            // While downloading show "Loading… NN %" (the APK is large — without the percent it looks frozen).
             val pct = progress?.let { " ${(it * 100).toInt()} %" }.orEmpty()
             if (installing) {
                 // During download render a full-contrast progress row, NOT a disabled button — the
@@ -213,7 +213,7 @@ private fun UpdateStatusLine(text: String, query: String) {
     )
 }
 
-/** Label-/Wert-Zeile im „Über"-Abschnitt: Label links (gedämpft), Wert rechts (suchbar). */
+/** Label/value row in the "About" section: label on the left (muted), value on the right (searchable). */
 @Composable
 private fun AboutRow(label: String, value: String, query: String) {
     Row(

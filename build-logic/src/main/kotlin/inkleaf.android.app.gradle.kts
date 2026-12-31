@@ -1,9 +1,8 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("java-test-fixtures")
 }
 
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
@@ -50,7 +49,6 @@ android {
         sourceCompatibility = javaVer
         targetCompatibility = javaVer
     }
-    kotlinOptions { jvmTarget = javaVer.toString() }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = composeCompilerVer }
     packaging {
@@ -59,7 +57,21 @@ android {
     testOptions { unitTests { isIncludeAndroidResources = false } }
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.fromTarget(javaVer.toString()))
+    }
+}
+
 // Apply standard test configurations
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+// AGP 9's built-in Kotlin does not auto-add the JUnit 5 framework artifact for kotlin("test"),
+// and kotlin-test 2.4+ ships the kotlin.test annotations only in the framework artifacts.
+// Tests run on the JUnit platform (useJUnitPlatform above), so add it explicitly; its runtime
+// variant also brings junit-platform-launcher, which Gradle 9 no longer adds automatically.
+dependencies {
+    add("testImplementation", libs.findLibrary("kotlin-test-junit5").get())
 }

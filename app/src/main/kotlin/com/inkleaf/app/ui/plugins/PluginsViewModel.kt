@@ -69,7 +69,7 @@ class PluginsViewModel @Inject constructor(
     private val apkSession: ApkSessionInstaller,
     private val pluginHost: PluginHost,
     private val settings: SettingsRepository,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val sources = catalog.sources
@@ -148,7 +148,7 @@ class PluginsViewModel @Inject constructor(
         _readmeState.value = ReadmeState.Empty
     }
 
-    /** Gefilterte, anzeigefertige Sicht: installiert oben, entdeckt unten, Divider-Flag. */
+    /** Filtered, display-ready view: installed on top, discovered below, divider flag. */
     @Suppress("UNCHECKED_CAST")
     val visible: StateFlow<VisibleRows> =
         combine(
@@ -178,15 +178,15 @@ class PluginsViewModel @Inject constructor(
             visibleRows(installedEntries, disc, q, f)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VisibleRows(emptyList(), emptyList(), false))
 
-    /** Tab-`onResume`: lokaler Re-Scan über den Koordinator (kein Netz) — entdeckt Install/Uninstall,
-     *  prunt Verwaistes, zieht Entdeckungs-Install-States nach. Sync-Entscheidung liegt im Koordinator. */
+    /** Tab `onResume`: local re-scan via the coordinator (no network) — detects install/uninstall,
+     *  prunes orphans, re-derives discovery install states. Sync decision lies with the coordinator. */
     fun rescanLocal() = viewModelScope.launch { coordinator.onPluginsTabResumed() }.let {}
 
     /** True while [reload] runs — drives the spinning reload button. */
     private val _reloading = MutableStateFlow(false)
     val reloading: StateFlow<Boolean> = _reloading.asStateFlow()
 
-    /** Reload-Button: Netz-Repo-Fetch + lokaler Scan über den Koordinator. */
+    /** Reload button: network repo fetch + local scan via the coordinator. */
     fun reload() = viewModelScope.launch {
         _reloading.holdSpinning { coordinator.onManualReload() }
     }.let {}
@@ -219,9 +219,9 @@ class PluginsViewModel @Inject constructor(
     fun setOfficialEnabled(enabled: Boolean) = viewModelScope.launch { catalog.setOfficialEnabled(enabled) }.let {}
 
     /**
-     * Persistiert eine bestätigte Plugin-Quelle als [ServerConfig] (kind = PLUGIN). Extras tragen
-     * neben den Nutzerwerten die reservierten Wiring-Keys `__pkg`/`__entry`/`__sig` (TOFU-Pin).
-     * Nach dem Speichern Sync anstoßen (neue Sammlungen pullen).
+     * Persists a confirmed plugin source as [ServerConfig] (kind = PLUGIN). Extras carry
+     * besides the user values the reserved wiring keys `__pkg`/`__entry`/`__sig` (TOFU pin).
+     * After saving, trigger sync (pull new collections).
      */
     fun addPluginSource(plugin: DiscoveredPlugin, values: Map<String, String>) = viewModelScope.launch {
         servers.save(pluginServerConfig(plugin, values))
@@ -229,16 +229,16 @@ class PluginsViewModel @Inject constructor(
     }.let {}
 
     /**
-     * Importiert ein Preset eines Plugins als getaggtes Profil (builtIn bleibt false,
-     * `pluginPackage` markiert es als Plugin-eigen → in der UI nicht editierbar). Inkompatible/
-     * fehlerhafte Specs werden still verworfen (ABI-/Wert-Validierung in ColorPresetImporter).
+     * Imports a preset of a plugin as a tagged profile (builtIn stays false,
+     * `pluginPackage` marks it as plugin-owned → not editable in the UI). Incompatible/
+     * faulty specs are silently discarded (ABI/value validation in ColorPresetImporter).
      */
     fun importPreset(pkg: String, spec: ColorPresetSpec) = viewModelScope.launch {
         val profile = ColorPresetImporter.toProfileOrNull(spec) ?: return@launch
         colorProfiles.upsert(profile.copy(pluginPackage = pkg))
     }.let {}
 
-    /** Entfernt ein einzeln importiertes Plugin-Profil wieder (per id). */
+    /** Removes an individually imported plugin profile again (by id). */
     fun removeImportedProfile(profile: ColorProfile) = viewModelScope.launch {
         colorProfiles.delete(profile.id)
     }.let {}

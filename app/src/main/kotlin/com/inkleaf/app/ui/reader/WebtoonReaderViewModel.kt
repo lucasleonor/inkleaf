@@ -1,27 +1,32 @@
 package com.inkleaf.app.ui.reader
 
+import com.inkleaf.domain.model.ImageReaderMode
+import com.inkleaf.domain.model.WebtoonNavMode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel of the **webtoon reader** (ViewerMode.WEBTOON) — the type-specific state that used
+ * ViewModel of the **webtoon reader** (ImageReaderMode.WEBTOON) — the type-specific state that used
  * to live in the god-[ReaderViewModel]: frame steps (hardware/volume buttons) and the screen's
  * chrome visibility.
  *
- * It fulfills the [Viewer] contract so the screen can pass it directly as `chrome` to the shared
- * [ReaderScaffold]. Like [MangaReaderViewModel], it delegates navigation/settle to [host]
- * (host tasks: progress within the strip, book change).
+ * It fulfills the [Viewer] chrome contract so the screen can pass it directly as `chrome` to the
+ * shared [ReaderScaffold]. Page settle (progress within the strip) is a host task — the
+ * WebtoonReaderScreen calls it on the host [ReaderViewModel] directly.
  *
  * The hardware buttons are collected here itself (as in [ComicReaderViewModel]): only while the
  * webtoon screen is composed ([startListening]/[stopListening]) does a button count as a frame
@@ -30,10 +35,21 @@ import javax.inject.Inject
 @HiltViewModel
 class WebtoonReaderViewModel @Inject constructor(
     private val bus: HardwareButtonBus,
+    private val settings: SettingsRepository,
 ) : ViewModel(), Viewer {
 
-    /** Host bridge for navigation/settle (see KDoc). */
-    var host: ReaderHost? = null
+    /** Stored webtoon navigation mode: null = device default. */
+    val navMode: StateFlow<WebtoonNavMode?> =
+        settings.webtoonNavMode.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Persists the opposite of [current]. */
+    fun toggleNavMode(current: WebtoonNavMode) {
+        viewModelScope.launch {
+            settings.setWebtoonNavMode(
+                if (current == WebtoonNavMode.PAGED) WebtoonNavMode.SCROLL else WebtoonNavMode.PAGED,
+            )
+        }
+    }
 
     private val _chromeVisible = MutableStateFlow(false)
 
@@ -76,15 +92,5 @@ class WebtoonReaderViewModel @Inject constructor(
                 _frameStep.tryEmit(dir)
             }
         }
-    }
-
-    /** In webtoon there is no page navigation (frame steps instead of a pager) — delegated to the host. */
-    override fun navigateTo(page: Int) {
-        host?.navigateTo(page)
-    }
-
-    /** Settle of the visible page: delegated to the host (chapter-accurate progress lives there). */
-    override fun onPageSettled(page: Int) {
-        host?.onPageSettled(page)
     }
 }

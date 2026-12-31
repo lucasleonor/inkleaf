@@ -334,6 +334,10 @@ class MapBackedStrings(
     override val settingsWebtoon: String get() = overrides["settingsWebtoon"] ?: fallback.settingsWebtoon
     override val webtoonOverlapHelper: String get() = overrides["webtoonOverlapHelper"] ?: fallback.webtoonOverlapHelper
     override val webtoonOverlap: String get() = overrides["webtoonOverlap"] ?: fallback.webtoonOverlap
+    override val webtoonNavMode: String get() = overrides["webtoonNavMode"] ?: fallback.webtoonNavMode
+    override val webtoonNavModePaged: String get() = overrides["webtoonNavModePaged"] ?: fallback.webtoonNavModePaged
+    override val webtoonNavModeScroll: String get() = overrides["webtoonNavModeScroll"] ?: fallback.webtoonNavModeScroll
+    override val readerToggleWebtoonNav: String get() = overrides["readerToggleWebtoonNav"] ?: fallback.readerToggleWebtoonNav
     override val settingsEinkDynamics: String get() = overrides["settingsEinkDynamics"] ?: fallback.settingsEinkDynamics
     override val settingsEinkDynamicsDesc: String get() = overrides["settingsEinkDynamicsDesc"] ?: fallback.settingsEinkDynamicsDesc
     override val einkContextHome: String get() = overrides["einkContextHome"] ?: fallback.einkContextHome
@@ -364,7 +368,7 @@ class MapBackedStrings(
     override val settingsScopeNovel: String get() = overrides["settingsScopeNovel"] ?: fallback.settingsScopeNovel
     override val settingsScopeWebtoon: String get() = overrides["settingsScopeWebtoon"] ?: fallback.settingsScopeWebtoon
     override val settingsScopeComic: String get() = overrides["settingsScopeComic"] ?: fallback.settingsScopeComic
-    override val settingsScopePaged: String get() = overrides["settingsScopePaged"] ?: fallback.settingsScopePaged
+    override val settingsScopeManga: String get() = overrides["settingsScopeManga"] ?: fallback.settingsScopeManga
     override val pagedSpreadMode: String get() = overrides["pagedSpreadMode"] ?: fallback.pagedSpreadMode
     override val pagedSpreadOff: String get() = overrides["pagedSpreadOff"] ?: fallback.pagedSpreadOff
     override val pagedSpreadOn: String get() = overrides["pagedSpreadOn"] ?: fallback.pagedSpreadOn
@@ -376,6 +380,10 @@ class MapBackedStrings(
     override val readerAutoAdvance: String get() = overrides["readerAutoAdvance"] ?: fallback.readerAutoAdvance
     override val readerNoticeNoNextBook: String get() = overrides["readerNoticeNoNextBook"] ?: fallback.readerNoticeNoNextBook
     override val readerNoticeNoPreviousBook: String get() = overrides["readerNoticeNoPreviousBook"] ?: fallback.readerNoticeNoPreviousBook
+    override val unknownTypeDialogTitle: String get() = overrides["unknownTypeDialogTitle"] ?: fallback.unknownTypeDialogTitle
+    override val unknownTypeDialogBody: String get() = overrides["unknownTypeDialogBody"] ?: fallback.unknownTypeDialogBody
+    override val invalidTypeDialogTitle: String get() = overrides["invalidTypeDialogTitle"] ?: fallback.invalidTypeDialogTitle
+    override val invalidTypeDialogBody: String get() = overrides["invalidTypeDialogBody"] ?: fallback.invalidTypeDialogBody
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow

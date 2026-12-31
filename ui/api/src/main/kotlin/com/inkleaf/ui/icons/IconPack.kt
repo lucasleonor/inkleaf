@@ -16,7 +16,7 @@ enum class IconKey {
     Refresh, Edit, Settings, Delete, Download, Local, Cloud, Info, Filter, Overflow, Stop, GridView,
     LargeGridView, ListView, Bookmark, BookmarkFilled, Library, Groups, Plugins, Contrast, Palette,
     Reader, Language, Connection, ReaderMode, PanelMode, Typography, TableOfContents, AlignLeft, AlignJustify,
-    PasswordShow, PasswordHide, Stats, Folder, Busy, OctagonMinus, Spread, SpreadSingle, SpreadAuto,
+    PasswordShow, PasswordHide, Stats, Folder, Busy, OctagonMinus, Spread, SpreadSingle, SpreadAuto, Tap, Scroll,
 }
 
 /**
@@ -71,6 +71,8 @@ object DefaultIconPack : IconPack {
         IconKey.Language -> LucideIcons.Languages
         IconKey.Connection -> LucideIcons.Server
         IconKey.ReaderMode -> LucideIcons.GalleryVertical
+        IconKey.Tap -> LucideIcons.GalleryHorizontal
+        IconKey.Scroll -> LucideIcons.GalleryVertical
         IconKey.PanelMode -> LucideIcons.Grid2x2 // bewusst derselbe Glyph wie LargeGridView
         IconKey.Typography -> LucideIcons.Type
         IconKey.TableOfContents -> LucideIcons.List // bewusst derselbe Glyph wie ListView
