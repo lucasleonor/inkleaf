@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NovelProgressEntity::class, NovelBookmarkEntity::class,
         CollectionEntity::class, CollectionMemberEntity::class, CollectionSyncLinkEntity::class,
         PluginRepoEntity::class, ReadingSessionEntity::class, SeriesAutoTypeEntity::class,
+        LibrarySeriesEntity::class,
     ],
-    version = 22,
+    version = 23,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pluginRepoDao(): PluginRepoDao
     abstract fun readingSessionDao(): ReadingSessionDao
     abstract fun seriesAutoTypeDao(): SeriesAutoTypeDao
+    abstract fun libraryDao(): LibraryDao
 }
 
 /** v1 → v2: downloads-Tabelle ergänzt. */
@@ -433,6 +435,21 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
         db.execSQL("ALTER TABLE `downloads` ADD COLUMN `seriesSummary` TEXT")
         db.execSQL("ALTER TABLE `downloads` ADD COLUMN `seriesStatus` TEXT")
         db.execSQL("ALTER TABLE `downloads` ADD COLUMN `seriesGenres` TEXT")
+    }
+}
+
+/** v22 -> v23: curated library table (user-selected series per source, title cached). */
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS `library_series` (
+                `sourceId` INTEGER NOT NULL,
+                `seriesRemoteId` TEXT NOT NULL,
+                `title` TEXT NOT NULL,
+                `addedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`sourceId`, `seriesRemoteId`)
+            )""",
+        )
     }
 }
 
