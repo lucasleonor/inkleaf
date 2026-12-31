@@ -5,6 +5,7 @@ interface Strings {
     val appName: String
     val libraryTitle: String
     val libraryEmpty: String
+    val curatedLibraryEmpty: String
     // Library grid zoom slider (E-Ink only)
     val libraryGridZoomTitle: String
     val libraryGridZoomLabel: String
@@ -491,6 +492,7 @@ object StringsDe : Strings {
     override val appName = "InkLeaf"
     override val libraryTitle = "Bibliothek"
     override val libraryEmpty = "Noch keine Inhalte. Verbinde einen Komga-Server in den Einstellungen."
+    override val curatedLibraryEmpty = "Noch keine Serien in deiner Bibliothek. Füge Serien über die Detailseite einer Serie hinzu."
     override val libraryGridZoomTitle = "Buchgröße"
     override val libraryGridZoomLabel = "Zoom"
     override val libraryGridZoomButton = "Buchgröße anpassen"
@@ -954,6 +956,7 @@ object StringsEn : Strings {
     override val appName = "InkLeaf"
     override val libraryTitle = "Library"
     override val libraryEmpty = "No content yet. Connect a Komga server in Settings."
+    override val curatedLibraryEmpty = "No series in your library yet. Add series from a series' detail page."
     override val libraryGridZoomTitle = "Book size"
     override val libraryGridZoomLabel = "Zoom"
     override val libraryGridZoomButton = "Adjust book size"
