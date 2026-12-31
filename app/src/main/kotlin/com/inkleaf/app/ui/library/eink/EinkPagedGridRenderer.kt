@@ -27,6 +27,7 @@ internal object EinkPagedGridRenderer : LibraryGridRenderer() {
         layout: LibraryGridLayout,
         bottomInset: Dp,
         localSeriesIds: Set<String>,
+        librarySeriesKeys: Set<Pair<Long, String>>,
         onOpenSeries: (String, Long) -> Unit,
         onLongClick: (Series) -> Unit
     ) {
@@ -41,7 +42,7 @@ internal object EinkPagedGridRenderer : LibraryGridRenderer() {
             contentPadding = PaddingValues(bottom = bottomInset),
         ) { pageIndex ->
             val page = pages.getOrElse(pageIndex) { emptyList() }
-            DrawPage(page, localSeriesIds, onOpenSeries, onLongClick, layout.cellWidth)
+            DrawPage(page, localSeriesIds, librarySeriesKeys, onOpenSeries, onLongClick, layout.cellWidth)
         }
     }
 }

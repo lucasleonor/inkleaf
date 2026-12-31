@@ -47,6 +47,7 @@ fun LibraryScreen(
     val s = LocalStrings.current
     val state by viewModel.state.collectAsState()
     val localSeriesIds by viewModel.localSeriesIds.collectAsState()
+    val librarySeriesKeys by viewModel.librarySeriesKeys.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(s) {
@@ -71,6 +72,7 @@ fun LibraryScreen(
             typeFilter = typeFilter,
             downloadedOnly = downloadedOnly,
             localSeriesIds = localSeriesIds,
+            librarySeriesKeys = librarySeriesKeys,
             eink = viewModel.eink.collectAsState().value,
             onOpenSeries = onOpenSeries,
             onRefresh = viewModel::refresh,
@@ -88,6 +90,7 @@ private fun BrowseTab(
     typeFilter: Set<ContentType>,
     downloadedOnly: Boolean,
     localSeriesIds: Set<String>,
+    librarySeriesKeys: Set<Pair<Long, String>>,
     eink: Boolean,
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
     onRefresh: () -> Unit,
@@ -158,6 +161,7 @@ private fun BrowseTab(
                     onOpenSeries = onOpenSeries,
                     onLongClick = onDownload,
                     zoom = gridZoom,
+                    librarySeriesKeys = librarySeriesKeys,
                     modifier = modifier,
                 )
             }

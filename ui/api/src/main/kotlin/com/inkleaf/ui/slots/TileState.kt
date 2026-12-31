@@ -11,6 +11,8 @@ import com.inkleaf.domain.model.Series
 data class TileState(
     val series: Series,
     val isLocal: Boolean,
+    /** true = the series is in the user's curated library → library badge on the tile (Browse tab). */
+    val inLibrary: Boolean = false,
     val onClick: () -> Unit,
     val onLongClick: () -> Unit,
 )

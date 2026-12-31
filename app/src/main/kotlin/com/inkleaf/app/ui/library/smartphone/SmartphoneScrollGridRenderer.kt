@@ -20,9 +20,10 @@ internal object SmartphoneScrollGridRenderer : LibraryGridRenderer() {
         layout: LibraryGridLayout,
         bottomInset: Dp,
         localSeriesIds: Set<String>,
+        librarySeriesKeys: Set<Pair<Long, String>>,
         onOpenSeries: (String, Long) -> Unit,
         onLongClick: (Series) -> Unit
     ) {
-        DrawPage(series, localSeriesIds, onOpenSeries, onLongClick, layout.cellWidth)
+        DrawPage(series, localSeriesIds, librarySeriesKeys, onOpenSeries, onLongClick, layout.cellWidth)
     }
 }

@@ -29,6 +29,7 @@ internal abstract class LibraryGridRenderer {
      *
      * @param series The series to display
      * @param localSeriesIds Set of series IDs that are downloaded locally
+     * @param librarySeriesKeys (sourceId, remoteId) pairs in the curated library → library badge
      * @param onOpenSeries Callback for when a series is opened: (seriesId, sourceId)
      * @param onLongClick Callback for when a series is long-clicked
      * @param zoom Zoom multiplier for book tile size (default 1.0f)
@@ -41,6 +42,7 @@ internal abstract class LibraryGridRenderer {
         onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
         onLongClick: (Series) -> Unit,
         zoom: Float = 1f,
+        librarySeriesKeys: Set<Pair<Long, String>> = emptySet(),
         modifier: Modifier = Modifier,
     ) {
         BoxWithConstraints(modifier) {
@@ -50,7 +52,7 @@ internal abstract class LibraryGridRenderer {
                 maxHeight = maxHeight,
                 bottomInset = bottomInset,
             )
-            Render(series, layout, bottomInset, localSeriesIds, onOpenSeries, onLongClick)
+            Render(series, layout, bottomInset, localSeriesIds, librarySeriesKeys, onOpenSeries, onLongClick)
         }
     }
 
@@ -58,6 +60,7 @@ internal abstract class LibraryGridRenderer {
     protected fun DrawPage(
         items: List<Series>,
         localSeriesIds: Set<String>,
+        librarySeriesKeys: Set<Pair<Long, String>>,
         onOpenSeries: (String, Long) -> Unit,
         onLongClick: (Series) -> Unit,
         itemWidth: Dp
@@ -73,6 +76,7 @@ internal abstract class LibraryGridRenderer {
                 SeriesTile(
                     series = seriesItem,
                     isLocal = seriesItem.remoteId in localSeriesIds,
+                    inLibrary = (seriesItem.sourceId to seriesItem.remoteId) in librarySeriesKeys,
                     onClick = { onOpenSeries(seriesItem.remoteId, seriesItem.sourceId) },
                     onLongClick = { onLongClick(seriesItem) },
                 )
@@ -86,6 +90,7 @@ internal abstract class LibraryGridRenderer {
         layout: LibraryGridLayout,
         bottomInset: Dp,
         localSeriesIds: Set<String>,
+        librarySeriesKeys: Set<Pair<Long, String>>,
         onOpenSeries: (String, Long) -> Unit,
         onLongClick: (Series) -> Unit
     )

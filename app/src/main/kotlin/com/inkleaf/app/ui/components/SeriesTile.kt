@@ -45,9 +45,10 @@ fun SeriesTile(
     isLocal: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    inLibrary: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    LocalResolvedSlots.current.tiles(TileState(series, isLocal, onClick, onLongClick), modifier)
+    LocalResolvedSlots.current.tiles(TileState(series, isLocal, inLibrary, onClick, onLongClick), modifier)
 }
 
 /**
@@ -107,6 +108,26 @@ internal fun TileCoverContent(state: TileState) {
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
+        }
+
+        // Library-Badge oben links (Browse-Tab: Serie ist in der kuratierten Bibliothek).
+        if (state.inLibrary) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .size(24.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape)
+                    .padding(3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    AppIcons.Library,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
 
         TileTitleBand(state.series.title, Modifier.align(Alignment.BottomStart))
