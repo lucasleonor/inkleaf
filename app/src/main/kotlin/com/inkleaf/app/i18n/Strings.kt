@@ -118,6 +118,12 @@ interface Strings {
     val statusHiatus: String
     // Gruppen-Tabs
     val tabBrowse: String
+    val tabLibrary: String
+    val librarySortBy: String
+    val sortLastRead: String
+    val sortTitle: String
+    val sortAuthor: String
+    val sortRecentlyAdded: String
     val tabGroups: String
     val newGroup: String
     val groupName: String
@@ -606,6 +612,12 @@ object StringsDe : Strings {
     override val statusHiatus = "Pausiert"
     // Bibliotheken-Tabs
     override val tabBrowse = "Stöbern"
+    override val tabLibrary = "Bibliothek"
+    override val librarySortBy = "Sortieren nach"
+    override val sortLastRead = "Zuletzt gelesen"
+    override val sortTitle = "Titel"
+    override val sortAuthor = "Autor"
+    override val sortRecentlyAdded = "Zuletzt hinzugefügt"
     override val tabGroups = "Bibliotheken"
     override val newGroup = "Neue Bibliothek"
     override val groupName = "Name"
@@ -1070,6 +1082,12 @@ object StringsEn : Strings {
     override val statusHiatus = "Hiatus"
     // Libraries tabs
     override val tabBrowse = "Browse"
+    override val tabLibrary = "Library"
+    override val librarySortBy = "Sort by"
+    override val sortLastRead = "Last read"
+    override val sortTitle = "Title"
+    override val sortAuthor = "Author"
+    override val sortRecentlyAdded = "Recently added"
     override val tabGroups = "Libraries"
     override val newGroup = "New Library"
     override val groupName = "Name"
