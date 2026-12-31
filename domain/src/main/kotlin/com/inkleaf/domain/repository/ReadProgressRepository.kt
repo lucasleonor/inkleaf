@@ -2,7 +2,11 @@ package com.inkleaf.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** Lokaler Lesefortschritt eines Buchs (offline-first). */
+/**
+ * Local read progress of a book (offline-first). [seriesRemoteId] links the book to its
+ * series (null = legacy row, series unknown) so per-series progress can be read from the
+ * local DB without asking the source for the series' books.
+ */
 data class LocalReadProgress(
     val bookRemoteId: String,
     val sourceId: Long,
@@ -11,20 +15,21 @@ data class LocalReadProgress(
     val totalPages: Int,
     val dirty: Boolean,
     val updatedAt: Long,
+    val seriesRemoteId: String? = null,
 )
 
 /**
- * Persistiert Lesefortschritt **lokal zuerst** und markiert ihn als `dirty`, bis er zum
- * Server gepusht wurde. Die UI merged den lokalen Stand über den Server-Stand (höhere
- * Seite gewinnt). So zeigt ein Kapitel sein Lesezeichen auch offline sofort.
+ * Persists read progress **locally first** and marks it `dirty` until it was pushed to the
+ * server. The UI merges the local state over the server state (higher page wins), so a book
+ * shows its bookmark immediately, even offline.
  */
 interface ReadProgressRepository {
-    /** Lokale Fortschritte je bookRemoteId — reaktiv für den Merge in der Detail-Ansicht. */
+    /** Local progress per bookRemoteId — reactive for the merge in the detail view. */
     val all: Flow<Map<String, LocalReadProgress>>
 
     /**
-     * Hält fest, dass ein Kapitel (an)gelesen wird — setzt mindestens [page] (kein Regress),
-     * `dirty=true`. Erzeugt damit das Lesezeichen lokal, bevor der Server es kennt.
+     * Records that a book was (being) read — keeps at least [page] (no regression),
+     * `dirty=true`. Creates the bookmark locally before the server knows it.
      */
     suspend fun markProgress(
         sourceId: Long,
@@ -32,11 +37,12 @@ interface ReadProgressRepository {
         page: Int,
         completed: Boolean,
         totalPages: Int,
+        seriesRemoteId: String? = null,
     )
 
-    /** Noch nicht synchronisierte Einträge (für den späteren Server-Push). */
+    /** Not-yet-synced entries (for the later server push). */
     suspend fun dirty(): List<LocalReadProgress>
 
-    /** Markiert einen Eintrag als synchronisiert. */
+    /** Marks an entry as synced. */
     suspend fun markSynced(bookRemoteId: String)
 }

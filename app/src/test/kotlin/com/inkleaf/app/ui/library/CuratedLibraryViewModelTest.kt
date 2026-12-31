@@ -103,6 +103,7 @@ class CuratedLibraryViewModelTest {
         override val all: Flow<Map<String, LocalReadProgress>> = flow
         override suspend fun markProgress(
             sourceId: Long, bookRemoteId: String, page: Int, completed: Boolean, totalPages: Int,
+            seriesRemoteId: String?,
         ) = error("not used")
         override suspend fun dirty(): List<LocalReadProgress> = emptyList()
         override suspend fun markSynced(bookRemoteId: String) = error("not used")
@@ -235,23 +236,26 @@ class CuratedLibraryViewModelTest {
             title = id, format = BookFormat.CBZ, pageCount = 10,
         )
 
-    private fun progress(bookRemoteId: String, updatedAt: Long) =
-        LocalReadProgress(
-            bookRemoteId = bookRemoteId, sourceId = 1L, page = 3, completed = false,
-            totalPages = 10, dirty = false, updatedAt = updatedAt,
-        )
+    private fun progress(
+        bookRemoteId: String,
+        updatedAt: Long,
+        seriesRemoteId: String? = null,
+        sourceId: Long = 1L,
+    ) = LocalReadProgress(
+        bookRemoteId = bookRemoteId, sourceId = sourceId, seriesRemoteId = seriesRemoteId, page = 3,
+        completed = false, totalPages = 10, dirty = false, updatedAt = updatedAt,
+    )
 
     @Test
     fun `entries are sorted by LAST_READ by default - read series first`() = runVmTest {
         val source = FakeSource(
             id = 1L,
             details = mapOf("a" to seriesOf("a", "Alpha"), "b" to seriesOf("b", "Beta")),
-            booksBySeries = mapOf("a" to listOf(book("b1"))),
         )
         val library = FakeLibraryRepository(
             listOf(entry("a", "Alpha", addedAt = 100L), entry("b", "Beta", addedAt = 200L)),
         )
-        val progress = FakeReadProgress(mapOf("b1" to progress("b1", updatedAt = 9_000L)))
+        val progress = FakeReadProgress(mapOf("b1" to progress("b1", updatedAt = 9_000L, seriesRemoteId = "a")))
         val vm = vm(library, FakeSettings(), FakeActiveSource(listOf(source)), progress)
 
         val items = vm.items.first { it.isNotEmpty() }
@@ -295,6 +299,20 @@ class CuratedLibraryViewModelTest {
         assertEquals("Cached Title", items.single().title)
         assertFalse(items.single().available)
         assertNull(items.single().series)
+    }
+
+    @Test
+    fun `lastReadAt comes from local progress even when the source is gone`() = runVmTest {
+        val library = FakeLibraryRepository(listOf(entry("gone", "Cached Title", addedAt = 100L, sourceId = 99L)))
+        val progress = FakeReadProgress(
+            mapOf("b1" to progress("b1", updatedAt = 9_000L, seriesRemoteId = "gone", sourceId = 99L)),
+        )
+        val vm = vm(library, FakeSettings(), FakeActiveSource(emptyList()), progress)
+
+        val item = vm.items.first { it.isNotEmpty() }.single()
+
+        assertFalse(item.available)
+        assertEquals(9_000L, item.lastReadAt)
     }
 
     @Test

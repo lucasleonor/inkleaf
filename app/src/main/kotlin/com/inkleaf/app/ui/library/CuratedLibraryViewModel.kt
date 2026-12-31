@@ -18,26 +18,37 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+
 /** One row of the curated library tab. */
-data class CuratedLibraryItem(
+@ConsistentCopyVisibility
+data class CuratedLibraryItem private constructor(
     val sourceId: Long,
     val seriesRemoteId: String,
     val title: String,
-    /** false when the source is gone/unreachable — the cached [title] is shown greyed out. */
-    val available: Boolean,
     /** Epoch millis of the series' most recent read progress, null = never read. */
     val lastReadAt: Long?,
     /** When the series was added to the curated library (epoch millis, from the DB entry). */
     val addedAt: Long,
     /** Fully resolved series (cover, summary, status, genres, ...) from the source; null when [available] is false. */
     val series: Series?,
-)
+) {
+    val available: Boolean = series != null
+
+    constructor(entry: LibraryEntry, lastReadAt: Long?, series: Series?) :
+            this(
+                sourceId = entry.sourceId,
+                seriesRemoteId = entry.seriesRemoteId,
+                addedAt = entry.addedAt,
+                title = series?.title ?: entry.title,
+                lastReadAt = lastReadAt,
+                series = series
+            )
+}
 
 /**
  * ViewModel for the curated library home tab: only series the user explicitly added.
@@ -80,35 +91,24 @@ class CuratedLibraryViewModel @Inject constructor(
      * Resolves one library entry against its source. Best-effort: any failure (source
      * unreachable, series deleted on the server) falls back to the cached entry data with
      * [CuratedLibraryItem.available] = false.
+     *
+     * Last-read comes from the local read_progress rows (they carry seriesRemoteId) —
+     * no `source.books()` call needed, and it works even when the source is gone.
      */
     private suspend fun resolveEntry(
         entry: LibraryEntry,
         progress: Map<String, LocalReadProgress>,
     ): CuratedLibraryItem {
-        val unavailable = CuratedLibraryItem(
-            sourceId = entry.sourceId,
-            seriesRemoteId = entry.seriesRemoteId,
-            title = entry.title,
-            available = false,
-            lastReadAt = null,
-            addedAt = entry.addedAt,
-            series = null,
-        )
-        val source = active.get(entry.sourceId) ?: return unavailable
+        val lastReadAt = progress.values
+            .filter { it.sourceId == entry.sourceId && it.seriesRemoteId == entry.seriesRemoteId }
+            .maxOfOrNull { it.updatedAt }
+        val source = active.get(entry.sourceId)
         val detail = withContext(Dispatchers.IO) {
-            runCatching { source.seriesDetail(entry.seriesRemoteId) }.getOrNull()
-        } ?: return unavailable
-        val books = withContext(Dispatchers.IO) {
-            runCatching { source.books(entry.seriesRemoteId) }.getOrNull().orEmpty()
+            runCatching { source?.seriesDetail(entry.seriesRemoteId) }.getOrNull()
         }
-        val lastReadAt = books.mapNotNull { progress[it.remoteId]?.updatedAt }.maxOrNull()
         return CuratedLibraryItem(
-            sourceId = entry.sourceId,
-            seriesRemoteId = entry.seriesRemoteId,
-            title = detail.title.ifBlank { entry.title },
-            available = true,
+            entry = entry,
             lastReadAt = lastReadAt,
-            addedAt = entry.addedAt,
             series = detail,
         )
     }

@@ -1,5 +1,6 @@
 package com.inkleaf.app.ui.library
 
+import com.inkleaf.domain.model.LibraryEntry
 import com.inkleaf.domain.model.LibrarySortOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,8 +9,9 @@ class SortCuratedLibraryItemsTest {
 
     private fun item(id: String, title: String, addedAt: Long, lastReadAt: Long? = null) =
         CuratedLibraryItem(
-            sourceId = 1L, seriesRemoteId = id, title = title,
-            available = true, lastReadAt = lastReadAt, addedAt = addedAt, series = null,
+            entry = LibraryEntry(sourceId = 1L, seriesRemoteId = id, title = title, addedAt = addedAt),
+            lastReadAt = lastReadAt,
+            series = null,
         )
 
     private val items = listOf(

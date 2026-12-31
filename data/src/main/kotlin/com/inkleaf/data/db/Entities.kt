@@ -99,6 +99,8 @@ data class ReadProgressEntity(
     val totalPages: Int,
     val dirty: Boolean,
     val updatedAt: Long,
+    /** Series the book belongs to; null = legacy row (v23 and earlier), backfilled from downloads where possible. */
+    val seriesRemoteId: String? = null,
 )
 
 /**
