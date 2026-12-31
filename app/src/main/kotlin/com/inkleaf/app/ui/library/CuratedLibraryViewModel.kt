@@ -10,7 +10,6 @@ import com.inkleaf.domain.repository.LibraryRepository
 import com.inkleaf.domain.repository.LocalReadProgress
 import com.inkleaf.domain.repository.ReadProgressRepository
 import com.inkleaf.domain.repository.SettingsRepository
-import com.inkleaf.domain.usecase.sortLibraryEntries
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +33,8 @@ data class CuratedLibraryItem(
     val available: Boolean,
     /** Epoch millis of the series' most recent read progress, null = never read. */
     val lastReadAt: Long?,
+    /** When the series was added to the curated library (epoch millis, from the DB entry). */
+    val addedAt: Long,
     /** Fully resolved series (cover, summary, status, genres, ...) from the source; null when [available] is false. */
     val series: Series?,
 )
@@ -69,13 +70,8 @@ class CuratedLibraryViewModel @Inject constructor(
         ) { entries, progress, order -> Triple(entries, progress, order) }
             .flatMapLatest { (entries, progress, order) ->
                 flow {
-                    val resolved = entries.map { entry -> entry to resolveEntry(entry, progress) }
-                    val lastReadAt = resolved
-                        .mapNotNull { (entry, item) -> item.lastReadAt?.let { entry.seriesRemoteId to it } }
-                        .toMap()
-                    val byKey = resolved.associate { (entry, item) -> (entry.sourceId to entry.seriesRemoteId) to item }
-                    val sorted = sortLibraryEntries(entries, lastReadAt = lastReadAt, order = order)
-                    emit(sorted.map { entry -> byKey.getValue(entry.sourceId to entry.seriesRemoteId) })
+                    val resolved = entries.map { entry -> resolveEntry(entry, progress) }
+                    emit(sortCuratedLibraryItems(resolved, order))
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -95,6 +91,7 @@ class CuratedLibraryViewModel @Inject constructor(
             title = entry.title,
             available = false,
             lastReadAt = null,
+            addedAt = entry.addedAt,
             series = null,
         )
         val source = active.get(entry.sourceId) ?: return unavailable
@@ -111,6 +108,7 @@ class CuratedLibraryViewModel @Inject constructor(
             title = detail.title.ifBlank { entry.title },
             available = true,
             lastReadAt = lastReadAt,
+            addedAt = entry.addedAt,
             series = detail,
         )
     }
