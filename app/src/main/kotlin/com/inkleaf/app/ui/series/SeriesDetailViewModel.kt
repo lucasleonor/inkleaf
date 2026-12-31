@@ -20,6 +20,7 @@ import com.inkleaf.domain.model.ReadingDirection
 import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.model.ReaderKind
 import com.inkleaf.domain.repository.DownloadRepository
+import com.inkleaf.domain.repository.LibraryRepository
 import com.inkleaf.domain.repository.ReadProgressRepository
 import com.inkleaf.domain.repository.SeriesAutoTypeRepository
 import com.inkleaf.domain.repository.SeriesOverrideRepository
@@ -109,6 +110,7 @@ class SeriesDetailViewModel @Inject constructor(
     private val autoTypeRepository: SeriesAutoTypeRepository,
     private val detector: ContentTypeDetector,
     private val readProgressRepository: ReadProgressRepository,
+    private val libraryRepository: LibraryRepository,
     private val settings: SettingsRepository,
     private val coverPrewarmer: com.inkleaf.app.data.DownloadCoverPrewarmer,
 ) : ViewModel() {
@@ -305,6 +307,23 @@ class SeriesDetailViewModel @Inject constructor(
     val localBookIds: StateFlow<Set<String>> = downloadRepository.downloads
         .map { list -> list.map { it.bookRemoteId }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Whether this series is in the curated library (drives the header toggle). */
+    val inLibrary: StateFlow<Boolean> = libraryRepository.entries()
+        .map { list -> list.any { it.sourceId == sourceId && it.seriesRemoteId == seriesId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Adds/removes this series from the curated library; the cached title is the resolved one. */
+    fun toggleLibrary() {
+        viewModelScope.launch {
+            val title = (state.value as? SeriesDetailUiState.Content)?.seriesTitle ?: seriesId
+            if (inLibrary.value) {
+                libraryRepository.remove(sourceId, seriesId)
+            } else {
+                libraryRepository.add(sourceId, seriesId, title)
+            }
+        }
+    }
 
     /** Global chapter display mode ("LIST"|"GRID") — independent of the content state (no reload). */
     val chapterViewMode: StateFlow<String> = settings.chapterViewMode

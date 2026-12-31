@@ -66,6 +66,7 @@ fun SeriesDetailScreen(
     val state by viewModel.state.collectAsState()
     // For the bookmark-active state: does the series belong to any collection?
     val collections by collectionsVm.collections.collectAsState()
+    val inLibrary by viewModel.inLibrary.collectAsState()
     val localIds by viewModel.localBookIds.collectAsState()
     val downloadingIds by viewModel.downloadingIds.collectAsState()
     val downloadProgress by viewModel.downloadProgress.collectAsState()
@@ -116,6 +117,12 @@ fun SeriesDetailScreen(
             title = title,
             onBack = onBack,
             actions = {
+                IconButton(onClick = { viewModel.toggleLibrary() }) {
+                    Icon(
+                        if (inLibrary) AppIcons.Library else AppIcons.Plus,
+                        contentDescription = if (inLibrary) s.removeFromLibrary else s.addToLibrary,
+                    )
+                }
                 (state as? SeriesDetailUiState.Content)?.let { c ->
                     val seriesSourceId = c.books.firstOrNull()?.sourceId
                     val inAnyCollection = seriesSourceId != null && collections.any { col ->

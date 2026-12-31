@@ -214,6 +214,8 @@ interface Strings {
     val collectionKindSeries: String
     val collectionKindBook: String
     val addToCollection: String
+    val addToLibrary: String
+    val removeFromLibrary: String
     val removeFromCollection: String
     val collectionSyncNow: String
     val collectionLocalOnly: String
@@ -712,6 +714,8 @@ object StringsDe : Strings {
     override val collectionKindSeries = "Serien"
     override val collectionKindBook = "Bücher"
     override val addToCollection = "Zu Sammlung hinzufügen"
+    override val addToLibrary = "Zur Bibliothek hinzufügen"
+    override val removeFromLibrary = "Aus der Bibliothek entfernen"
     override val removeFromCollection = "Aus Sammlung entfernen"
     override val collectionSyncNow = "Jetzt synchronisieren"
     override val collectionLocalOnly = "Nur lokal"
@@ -1182,6 +1186,8 @@ object StringsEn : Strings {
     override val collectionKindSeries = "Series"
     override val collectionKindBook = "Books"
     override val addToCollection = "Add to collection"
+    override val addToLibrary = "Add to library"
+    override val removeFromLibrary = "Remove from library"
     override val removeFromCollection = "Remove from collection"
     override val collectionSyncNow = "Sync now"
     override val collectionLocalOnly = "Local only"
