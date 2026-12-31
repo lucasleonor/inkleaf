@@ -63,9 +63,6 @@ interface SettingsRepository {
     val screenSaverCustomUri: Flow<String>
     /** Screensaver scaling: true = fill width & crop top/bottom (cover), false = letterbox (contain). */
     val screenSaverFillCrop: Flow<Boolean>
-    /** Orientation of the screensaver image canvas (a [ScreenSaverOrientation] name);
-     *   independent of fill/crop (#58). */
-    val screenSaverOrientation: Flow<String>
     suspend fun setThemeMode(value: String)
     suspend fun setLanguage(value: String)
     suspend fun setDisplayMode(value: String)
@@ -101,7 +98,6 @@ interface SettingsRepository {
     suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile)
     suspend fun setScreenSaverMode(value: String)
     suspend fun setScreenSaverCustomUri(uri: String)
-    suspend fun setScreenSaverOrientation(value: String)
     suspend fun setScreenSaverFillCrop(value: Boolean)
     /** Value of a plugin config field (data-only plugin config), null = not set. */
     fun pluginConfig(pkg: String, key: String): Flow<String?>

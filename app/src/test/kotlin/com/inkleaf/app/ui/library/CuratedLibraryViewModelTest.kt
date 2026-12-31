@@ -9,7 +9,6 @@ import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
 import com.inkleaf.domain.model.LibraryEntry
 import com.inkleaf.domain.model.LibrarySortOrder
-import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.model.WebtoonNavMode
@@ -188,7 +187,6 @@ class CuratedLibraryViewModelTest {
         override val screenSaverMode: Flow<String> = flowOf("OFF")
         override val screenSaverCustomUri: Flow<String> = flowOf("")
         override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-        override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
         override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
         override suspend fun setPluginConfig(pkg: String, key: String, value: String) = error("not used")
         override suspend fun setThemeMode(value: String) = error("not used")
@@ -223,7 +221,6 @@ class CuratedLibraryViewModelTest {
         override suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile) = error("not used")
         override suspend fun setScreenSaverMode(value: String) = error("not used")
         override suspend fun setScreenSaverCustomUri(uri: String) = error("not used")
-        override suspend fun setScreenSaverOrientation(value: String) = error("not used")
         override suspend fun setScreenSaverFillCrop(value: Boolean) = error("not used")
     }
 

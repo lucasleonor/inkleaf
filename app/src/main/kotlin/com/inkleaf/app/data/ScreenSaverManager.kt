@@ -15,7 +15,6 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
 import com.inkleaf.domain.eink.EinkController
-import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -201,19 +200,14 @@ class ScreenSaverManager @Inject constructor(
 
     /**
      * Draws [src] onto a device-screen-sized bitmap. The canvas is ALWAYS the exact reported
-     * display size — the Onyx standby silently rejects any other resolution, so a rotated canvas
-     * would be dropped (that was the "orientation setting does nothing" bug, #58). The screensaver
-     * orientation setting instead picks the target frame INSIDE that canvas: PORTRAIT = largest
-     * centered portrait frame, LANDSCAPE = largest centered landscape frame, DEVICE = whole canvas,
-     * AUTO = per image (tall → portrait frame, wide → landscape frame, square → device). Scaling
-     * within the frame is independent: letterbox (contain, whole image on white) or fill+crop
-     * (cover/zoom — fills the frame and crops the overflow top-aligned, but never upscales a
-     * sub-screen cover past native; see [fitCentered]).
+     * display size — the Onyx standby only accepts the exact device resolution (a differently
+     * shaped canvas is re-fitted/cropped by the system daydream at display time, #58). Scaling
+     * within the canvas is the fill/crop setting: letterbox (contain, whole image on white) or
+     * fill+crop (cover/zoom — fills the canvas and crops the overflow top-aligned, but never
+     * upscales a sub-screen cover past native; see [fitCentered]).
      */
     private suspend fun fitToScreen(src: Bitmap): Bitmap {
         val dm = context.resources.displayMetrics
-        val orientation = runCatching { ScreenSaverOrientation.valueOf(settings.screenSaverOrientation.first()) }
-            .getOrDefault(ScreenSaverOrientation.DEFAULT)
         val w = dm.widthPixels.coerceAtLeast(1)
         val h = dm.heightPixels.coerceAtLeast(1)
         val cover = settings.screenSaverFillCrop.first()
@@ -221,7 +215,7 @@ class ScreenSaverManager @Inject constructor(
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             drawColor(Color.WHITE)
-            val r = resolveFitRect(orientation, src.width, src.height, w, h, cover)
+            val r = fitCentered(src.width, src.height, w, h, cover)
             drawBitmap(src, null, Rect(r.left, r.top, r.right, r.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
         }
         return out
@@ -269,76 +263,6 @@ class ScreenSaverManager @Inject constructor(
 
 /** A destination rectangle (pixels). */
 internal data class FitRect(val left: Int, val top: Int, val right: Int, val bottom: Int)
-
-/**
- * Pure orientation decision for [fitToScreen]: the target frame inside the always device-sized
- * standby canvas ([dmW]x[dmH]) that the image is fitted into. The canvas itself is never resized —
- * the Onyx standby only accepts the exact device resolution. PORTRAIT → largest centered portrait
- * frame (device aspect short:long, so on a landscape device a cover is letterboxed portrait,
- * centered, no crop), LANDSCAPE → largest centered landscape frame, DEVICE → whole canvas,
- * AUTO → per image (tall → portrait frame, wide → landscape frame, square → device).
- * Pure (no Android types) so the logic is unit-testable.
- */
-internal fun resolveTargetRect(
-    orientation: ScreenSaverOrientation,
-    srcW: Int,
-    srcH: Int,
-    dmW: Int,
-    dmH: Int,
-): FitRect {
-    val short = minOf(dmW, dmH).toLong()
-    val long = maxOf(dmW, dmH).toLong()
-    val portrait = when (orientation) {
-        ScreenSaverOrientation.PORTRAIT -> true
-        ScreenSaverOrientation.LANDSCAPE -> false
-        ScreenSaverOrientation.AUTO -> when {
-            srcH > srcW -> true
-            srcW > srcH -> false
-            else -> dmH >= dmW
-        }
-        ScreenSaverOrientation.DEVICE -> dmH >= dmW
-    }
-    return if (portrait) {
-        if (dmH >= dmW) {
-            FitRect(0, 0, dmW, dmH) // canvas already portrait: frame is the whole canvas
-        } else {
-            // Landscape canvas: tallest portrait frame with the device aspect, full height, centered.
-            val h = dmH
-            val w = (h.toLong() * short / long).toInt()
-            val left = (dmW - w) / 2
-            FitRect(left, 0, left + w, h)
-        }
-    } else {
-        if (dmW >= dmH) {
-            FitRect(0, 0, dmW, dmH) // canvas already landscape: frame is the whole canvas
-        } else {
-            // Portrait canvas: widest landscape frame with the device aspect, full width, centered.
-            val w = dmW
-            val h = (w.toLong() * short / long).toInt()
-            val top = (dmH - h) / 2
-            FitRect(0, top, w, top + h)
-        }
-    }
-}
-
-/**
- * Computes the destination rectangle for a [srcW]x[srcH] image on the standby canvas: the
- * orientation setting picks a target frame inside the [dmW]x[dmH] canvas ([resolveTargetRect])
- * and the image is fitted into that frame ([fitCentered]), offset back into canvas coordinates.
- * Pure (no Android types) so the logic is unit-testable.
- */
-internal fun resolveFitRect(
-    orientation: ScreenSaverOrientation,
-    srcW: Int,
-    srcH: Int,
-    dmW: Int,
-    dmH: Int,
-    cover: Boolean,
-): FitRect {
-    val t = resolveTargetRect(orientation, srcW, srcH, dmW, dmH)
-    val r = fitCentered(srcW, srcH, t.right - t.left, t.bottom - t.top, cover)
-    return FitRect(t.left + r.left, t.top + r.top, t.left + r.right, t.top + r.bottom)
-}
 
 /**
  * Computes the destination rectangle for a [srcW]x[srcH] image inside a [dstW]x[dstH] target.

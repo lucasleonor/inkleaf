@@ -1,66 +1,40 @@
-# Plan: make the existing screensaver orientation/fill-crop settings actually work (issue #58)
+# Plan: screensaver orientation on landscape devices (issue #58) — RESOLVED by removing the setting
 
-**Goal:** The screensaver settings (canvas orientation + fill/crop) already exist in Settings and are
-already persisted and already trigger `ScreenSaverManager.reapply()` — but on a landscape device
-changing them visibly does nothing. Fix the existing logic so the settings take effect. **No new
-setting.** In particular: on a landscape device, orientation = PORTRAIT must render the cover
-portrait, centered, uncropped.
+**Goal (original):** The screensaver orientation setting (AUTO/PORTRAIT/LANDSCAPE/DEVICE) in Settings
+should visibly work on a landscape device — PORTRAIT = cover shown portrait, centered, uncropped.
 
-## Root cause
+**Outcome (2026-12-31, device-verified):** Not achievable from the app. The in-app orientation
+setting was **removed**; the standby image is always published at the exact device resolution and
+the fill/crop toggle remains the only fit control.
 
-`ScreenSaverManager.fitToScreen` implements the orientation setting by **swapping the canvas
-dimensions** (portrait canvas = `min(dmW,dmH) x max(dmW,dmH)`). But the Onyx standby only accepts an
-image at the **exact device resolution** (see the comment in `applyCached`; verified on device: a
-mismatched-size image is silently rejected, no standby update). So on a landscape device (e.g.
-1680x1264), PORTRAIT — and AUTO with a tall cover — produce a 1264x1680 bitmap that the Onyx
-standby silently drops. That is exactly the reported "changing the settings does nothing". The
-fill/crop toggle only ever manifests as the top/bottom crop on the landscape canvas.
+## Root cause (verified against onyxsdk-device-1.3.5 + the com.onyx system APK on the device)
 
-## Fix (existing settings only)
+1. Set time: `ScreenSaverUtils.setScreenResource` (Android P+) only broadcasts `onyx.action.SCREENSAVER`;
+   the system `ScreensaverReceiver` plain-copies the file to `/system/media/standby-N.png`. The app's
+   bitmap is stored verbatim.
+2. Display time: `OnyxDaydreamService` loads the saved image via `LoadAndScaleBitmapFromFileRequest`
+   and scales it to the **current** screen size with the dream's scale type
+   (`DreamUtils.getImageScaleType`, default CENTER_CROP) plus the dream's own rotation setting
+   (`DreamSettingBean.needRotation/rotation`) — both are Onyx system settings, not app-controllable.
+3. Therefore a device rotation *after* the image was set re-fits (and with CENTER_CROP, crops) the
+   standby — exactly the "rotates and crops" seen even with the old always-portrait version.
+   Confirmed live on the Boox: daydream captured in landscape letterboxing the portrait factory
+   standby (white side bars), i.e. display-time fit is the daydream's.
 
-The published bitmap **always stays at exact device resolution** (`dm.widthPixels x dm.heightPixels`
-as currently reported). `ScreenSaverOrientation` is reinterpreted as the **fit rectangle inside
-that canvas**:
+An intermediate fix (commit ad185664) reinterpreted the setting as a fit frame inside an
+always device-sized canvas. That is correct as far as the app controls (set-time orientation), but
+cannot survive a post-set rotation, so the setting was removed as not useful in practice.
 
-| Setting | Fit rect inside the device canvas |
-|---|---|
-| `DEVICE` | whole canvas (current behavior) |
-| `PORTRAIT` | largest centered **portrait** rect; image fitted per fill/crop within that rect — contain (fill/crop off) = letterboxed, no crop, exactly what #58 asks |
-| `LANDSCAPE` | largest centered landscape rect |
-| `AUTO` (default) | per image aspect: tall image → portrait rect, wide → landscape rect, square → whole canvas |
+## Final state
 
-fill/crop (cover) still applies, but within the chosen rect — so PORTRAIT + fill/crop fills the
-portrait rect and crops inside it; no distortion, still portrait-shaped.
-
-Pure helpers in `ScreenSaverManager.kt` change semantics from "canvas orientation" to "fit rect":
-`resolvePortraitCanvas(...)` is replaced by something like
-`resolveFitRect(orientation, srcW, srcH, dmW, dmH, cover): FitRect` (canvas is always dmW x dmH).
-`fitCentered` is reused to fit the image into that rect.
-
-## Steps
-
-1. ~~Discard the previous session's uncommitted changes in the worktree~~ done (`git checkout -- .`;
-   branch `issue-58-screensaver-portrait` kept, cut from main @ 2a6d422e).
-2. ~~`ScreenSaverManager.kt`~~ done — `fitToScreen` keeps the canvas at exact device size and calls
-   the new pure `resolveFitRect(orientation, srcW, srcH, dmW, dmH, cover)` = `resolveTargetRect`
-   (orientation frame inside the canvas) + `fitCentered` (image into the frame, offset back).
-   `resolvePortraitCanvas` removed. No changes to `SettingsRepository`, Room, `SettingsViewModel`,
-   `SettingsContent`, or i18n: the wiring (`setScreenSaverOrientation` / `setScreenSaverFillCrop`
-   → `reapply()`) already exists on main.
-3. ~~`ScreenSaverManagerTest.kt`~~ done — orientation tests rewritten for `resolveTargetRect` /
-   `resolveFitRect` incl. landscape-device cases; all expected rects verified against a reference
-   implementation of the same math.
-4. ~~`docs/DEVICE-VERIFICATION.md`~~ done — new open row for landscape-device standby verification.
-   Also updated the `ScreenSaverOrientation` KDoc to the frame semantics (docs-match-code).
+- `ScreenSaverOrientation` enum, the `SettingsRepository` flow/setter, the Room key, the
+  `SettingsViewModel` state/setter, the `SettingsContent` segmented row, and the i18n strings are gone.
+- `ScreenSaverManager.fitToScreen` always uses the exact display size as canvas and fits the image
+  per the fill/crop setting (`fitCentered`); `resolveTargetRect`/`resolveFitRect` removed.
+- Tests: `ScreenSaverManagerTest` covers `fitCentered` only; all `SettingsRepository` stubs updated.
+- `docs/DEVICE-VERIFICATION.md` records the daydream-owned display-time fit as the known limitation.
 
 ## Verification
 
-- Unit: `./gradlew :app:testDebugUnitTest --tests '*ScreenSaverManagerTest*'` (no Java in the agent
-  environment — must run on your machine).
-- Device (Boox, landscape): Settings → screensaver orientation PORTRAIT, toggle fill/crop; standby
-  shows the cover centered in portrait, no crop; logcat shows the publish + reload broadcasts.
-
-## Open questions
-
-- None blocking. AUTO keeps its current per-image meaning (tall → portrait rect), now actually
-  visible on landscape devices.
+- Unit: `./gradlew :app:testDebugUnitTest` — green (264 tests) with Java 21.
+- Device: see DEVICE-VERIFICATION.md row "Screensaver standby on a rotated device".
