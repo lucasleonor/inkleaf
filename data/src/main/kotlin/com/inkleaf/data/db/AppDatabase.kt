@@ -462,6 +462,10 @@ val MIGRATION_23_24 = object : Migration(23, 24) {
                 "(SELECT `seriesRemoteId` FROM `downloads` WHERE `downloads`.`bookRemoteId` = `read_progress`.`bookRemoteId`) " +
                 "WHERE `seriesRemoteId` IS NULL",
         )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_read_progress_sourceId_seriesRemoteId` " +
+                "ON `read_progress` (`sourceId`, `seriesRemoteId`)",
+        )
     }
 }
 

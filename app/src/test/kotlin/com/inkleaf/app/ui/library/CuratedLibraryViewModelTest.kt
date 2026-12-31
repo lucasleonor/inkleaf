@@ -101,6 +101,9 @@ class CuratedLibraryViewModelTest {
     private class FakeReadProgress(initial: Map<String, LocalReadProgress> = emptyMap()) : ReadProgressRepository {
         val flow = MutableStateFlow(initial)
         override val all: Flow<Map<String, LocalReadProgress>> = flow
+        override suspend fun findBook(bookRemoteId: String): LocalReadProgress? = flow.value[bookRemoteId]
+        override suspend fun findSeries(sourceId: Long, seriesRemoteId: String): List<LocalReadProgress> =
+            flow.value.values.filter { it.sourceId == sourceId && it.seriesRemoteId == seriesRemoteId }
         override suspend fun markProgress(
             sourceId: Long, bookRemoteId: String, page: Int, completed: Boolean, totalPages: Int,
             seriesRemoteId: String?,

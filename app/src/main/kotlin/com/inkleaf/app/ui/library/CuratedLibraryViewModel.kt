@@ -7,7 +7,6 @@ import com.inkleaf.domain.model.LibraryEntry
 import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.repository.LibraryRepository
-import com.inkleaf.domain.repository.LocalReadProgress
 import com.inkleaf.domain.repository.ReadProgressRepository
 import com.inkleaf.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,7 +43,7 @@ data class CuratedLibraryItem private constructor(
                 sourceId = entry.sourceId,
                 seriesRemoteId = entry.seriesRemoteId,
                 addedAt = entry.addedAt,
-                title = series?.title ?: entry.title,
+                title = series?.title?.ifBlank { null } ?: entry.title,
                 lastReadAt = lastReadAt,
                 series = series
             )
@@ -76,12 +75,11 @@ class CuratedLibraryViewModel @Inject constructor(
     val items: StateFlow<List<CuratedLibraryItem>> =
         combine(
             libraryRepository.entries(),
-            readProgress.all,
             sortOrder,
-        ) { entries, progress, order -> Triple(entries, progress, order) }
-            .flatMapLatest { (entries, progress, order) ->
+        ) { entries, order -> entries to order }
+            .flatMapLatest { (entries, order) ->
                 flow {
-                    val resolved = entries.map { entry -> resolveEntry(entry, progress) }
+                    val resolved = entries.map { entry -> resolveEntry(entry) }
                     emit(sortCuratedLibraryItems(resolved, order))
                 }
             }
@@ -97,14 +95,11 @@ class CuratedLibraryViewModel @Inject constructor(
      */
     private suspend fun resolveEntry(
         entry: LibraryEntry,
-        progress: Map<String, LocalReadProgress>,
     ): CuratedLibraryItem {
-        val lastReadAt = progress.values
-            .filter { it.sourceId == entry.sourceId && it.seriesRemoteId == entry.seriesRemoteId }
+        val lastReadAt = readProgress.findSeries(entry.sourceId, entry.seriesRemoteId)
             .maxOfOrNull { it.updatedAt }
-        val source = active.get(entry.sourceId)
         val detail = withContext(Dispatchers.IO) {
-            runCatching { source?.seriesDetail(entry.seriesRemoteId) }.getOrNull()
+            runCatching { active.get(entry.sourceId)?.seriesDetail(entry.seriesRemoteId) }.getOrNull()
         }
         return CuratedLibraryItem(
             entry = entry,

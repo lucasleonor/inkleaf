@@ -14,6 +14,9 @@ interface ReadProgressDao {
     @Query("SELECT * FROM read_progress WHERE bookRemoteId = :id")
     suspend fun get(id: String): ReadProgressEntity?
 
+    @Query("SELECT * FROM read_progress WHERE sourceId = :sourceId and seriesRemoteId = :seriesRemoteId")
+    suspend fun get(sourceId: Long, seriesRemoteId: String): List<ReadProgressEntity>
+
     @Query("SELECT * FROM read_progress WHERE dirty = 1")
     suspend fun dirty(): List<ReadProgressEntity>
 

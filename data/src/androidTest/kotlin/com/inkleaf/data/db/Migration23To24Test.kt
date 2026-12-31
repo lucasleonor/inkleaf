@@ -55,6 +55,15 @@ class Migration23To24Test {
             assertNull(c.getString(0))
         }
 
+        // The (sourceId, seriesRemoteId) index used by the per-series last-read lookup must exist.
+        rawDb.query(
+            "SELECT COUNT(*) FROM `sqlite_master` WHERE `type` = 'index' " +
+                "AND `name` = 'index_read_progress_sourceId_seriesRemoteId'"
+        ).use { c ->
+            c.moveToFirst()
+            assertEquals(1, c.getInt(0))
+        }
+
         db.close()
     }
 

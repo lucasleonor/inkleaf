@@ -13,6 +13,15 @@ class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgres
     override val all: Flow<Map<String, LocalReadProgress>> =
         dao.observeAll().map { list -> list.associate { it.bookRemoteId to it.toDomain() } }
 
+    override suspend fun findBook(bookRemoteId: String): LocalReadProgress? =
+        dao.get(bookRemoteId)?.toDomain()
+
+    override suspend fun findSeries(
+        sourceId: Long,
+        seriesRemoteId: String
+    ): List<LocalReadProgress> =
+        dao.get(sourceId, seriesRemoteId).map { it.toDomain() }
+
     override suspend fun markProgress(
         sourceId: Long,
         bookRemoteId: String,

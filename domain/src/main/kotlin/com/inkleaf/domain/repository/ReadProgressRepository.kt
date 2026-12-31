@@ -27,6 +27,10 @@ interface ReadProgressRepository {
     /** Local progress per bookRemoteId — reactive for the merge in the detail view. */
     val all: Flow<Map<String, LocalReadProgress>>
 
+    suspend fun findBook(bookRemoteId: String): LocalReadProgress?
+
+    suspend fun findSeries(sourceId: Long, seriesRemoteId: String): List<LocalReadProgress>
+
     /**
      * Records that a book was (being) read — keeps at least [page] (no regression),
      * `dirty=true`. Creates the bookmark locally before the server knows it.
