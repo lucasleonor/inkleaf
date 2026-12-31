@@ -8,6 +8,7 @@ import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ExternalOpenBehavior
+import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.ScreenSaverMode
 import com.inkleaf.domain.model.ScreenSaverOrientation
 import com.inkleaf.domain.model.ShellLayoutMode
@@ -107,6 +108,11 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_SCREENSAVER_ORIENTATION).map { it ?: ScreenSaverOrientation.DEFAULT.name }
     override val libraryGridZoom: Flow<Float> =
         dao.observe(KEY_LIBRARY_GRID_ZOOM).map { it?.toFloatOrNull() ?: 1.0f }
+    override val librarySortOrder: Flow<LibrarySortOrder> =
+        dao.observe(KEY_LIBRARY_SORT_ORDER).map { raw ->
+            runCatching { LibrarySortOrder.valueOf(raw ?: "") }.getOrNull()
+                ?: LibrarySortOrder.LAST_READ
+        }
 
     override suspend fun setThemeMode(value: String) = dao.put(SettingEntity(KEY_THEME, value))
     override suspend fun setLanguage(value: String) = dao.put(SettingEntity(KEY_LANG, value))
@@ -158,6 +164,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_READER_AUTO_ADVANCE, enabled.toString()))
     override suspend fun setLibraryGridZoom(value: Float) =
         dao.put(SettingEntity(KEY_LIBRARY_GRID_ZOOM, value.toString()))
+    override suspend fun setLibrarySortOrder(order: LibrarySortOrder) =
+        dao.put(SettingEntity(KEY_LIBRARY_SORT_ORDER, order.name))
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) =
         dao.put(SettingEntity(KEY_OFFICIAL_REPO_ENABLED, enabled.toString()))
     override suspend fun setActiveUiPack(packageName: String) =
@@ -223,6 +231,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_SCREENSAVER_CUSTOM_URI = "screensaver_custom_uri"
         const val KEY_SCREENSAVER_FILL_CROP = "screensaver_fill_crop"
         const val KEY_LIBRARY_GRID_ZOOM = "library_grid_zoom"
+        const val KEY_LIBRARY_SORT_ORDER = "library_sort_order"
     private const val KEY_SCREENSAVER_ORIENTATION = "screensaver_orientation"
     }
 }

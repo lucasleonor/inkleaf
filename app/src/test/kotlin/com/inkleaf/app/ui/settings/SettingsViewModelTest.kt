@@ -9,6 +9,7 @@ import com.inkleaf.domain.eink.EinkCapabilities
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.eink.EinkContextProfile
 import com.inkleaf.domain.eink.EinkController
+import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
@@ -228,6 +229,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
     override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
+    override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setThemeMode(value: String) {}
@@ -265,6 +267,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
     override suspend fun setLibraryGridZoom(value: Float) {}
+    override suspend fun setLibrarySortOrder(order: LibrarySortOrder) {}
 }
 
 /**
@@ -324,6 +327,7 @@ private class CapturingSettingsRepository(
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
     override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
+    override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
     override suspend fun setThemeMode(value: String) {}
     override suspend fun setLanguage(value: String) {}
     override suspend fun setDisplayMode(value: String) {}
@@ -343,6 +347,7 @@ private class CapturingSettingsRepository(
     override suspend fun setLibrariesViewMode(mode: String) {}
     override suspend fun setCollectionsViewMode(mode: String) {}
     override suspend fun setLibraryGridZoom(value: Float) {}
+    override suspend fun setLibrarySortOrder(order: LibrarySortOrder) {}
     override suspend fun setNovelFontSizeEm(value: Float) { novelFontSizeEmValue = value }
     override suspend fun setNovelLineHeight(value: Float) { novelLineHeightValue = value }
     override suspend fun setNovelMarginPreset(preset: String) { novelMarginPresetValue = preset }
