@@ -72,6 +72,14 @@ class CuratedLibraryViewModel @Inject constructor(
         viewModelScope.launch { settings.setLibrarySortOrder(order) }
     }
 
+    /** Tile zoom shared with the browse tab (same persisted setting). */
+    val gridZoom: StateFlow<Float> = settings.libraryGridZoom
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1.0f)
+
+    fun setGridZoom(zoom: Float) {
+        viewModelScope.launch { settings.setLibraryGridZoom(zoom) }
+    }
+
     val items: StateFlow<List<CuratedLibraryItem>> =
         combine(
             libraryRepository.entries(),

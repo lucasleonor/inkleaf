@@ -16,6 +16,7 @@ class MapBackedStrings(
     override val appName: String get() = overrides["appName"] ?: fallback.appName
     override val libraryTitle: String get() = overrides["libraryTitle"] ?: fallback.libraryTitle
     override val libraryEmpty: String get() = overrides["libraryEmpty"] ?: fallback.libraryEmpty
+    override val curatedLibraryEmpty: String get() = overrides["curatedLibraryEmpty"] ?: fallback.curatedLibraryEmpty
     override val libraryGridZoomTitle: String get() = overrides["libraryGridZoomTitle"] ?: fallback.libraryGridZoomTitle
     override val libraryGridZoomLabel: String get() = overrides["libraryGridZoomLabel"] ?: fallback.libraryGridZoomLabel
     override val libraryGridZoomButton: String get() = overrides["libraryGridZoomButton"] ?: fallback.libraryGridZoomButton
