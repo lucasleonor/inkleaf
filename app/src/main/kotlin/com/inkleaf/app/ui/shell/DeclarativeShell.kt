@@ -139,7 +139,19 @@ private fun DrawerShell(state: AppShellState) {
     // Animation-Gating: auf E-Ink kein Slide — sofortiger Zustandswechsel (snapTo).
     val eink = LocalEinkMode.current
     // Öffnen-Aktion für den Burger im Header (statt einer eigenen zweiten TopAppBar).
-    val openDrawer: () -> Unit = { scope.launch { if (eink) drawer.snapTo(DrawerValue.Open) else drawer.open() } }
+    // Single-flight über [DrawerState.targetValue]: ein zweiter Tap während eines laufenden
+    // Zustandswechsels darf den AnchoredDraggableState nicht konkurrierend mutieren —
+    // eine inkonsistente Kombination aus currentValue=Open und ungültigem Offset rendert
+    // nur die Scrim (Vollbild-Grau) ohne Sheet. Der Burger toggelt deshalb: bei offenem
+    // Zustand schließt er (Recovery-Pfad), sonst öffnet er.
+    val openDrawer: () -> Unit = {
+        scope.launch {
+            when (drawer.targetValue) {
+                DrawerValue.Open -> if (eink) drawer.snapTo(DrawerValue.Closed) else drawer.close()
+                DrawerValue.Closed -> if (eink) drawer.snapTo(DrawerValue.Open) else drawer.open()
+            }
+        }
+    }
     ModalNavigationDrawer(
         drawerState = drawer,
         drawerContent = {
@@ -186,7 +198,11 @@ private fun DrawerShell(state: AppShellState) {
                         ),
                         onClick = {
                             state.onSelect(d.id)
-                            scope.launch { if (eink) drawer.snapTo(DrawerValue.Closed) else drawer.close() }
+                            scope.launch {
+                                if (drawer.targetValue == DrawerValue.Open) {
+                                    if (eink) drawer.snapTo(DrawerValue.Closed) else drawer.close()
+                                }
+                            }
                         },
                     )
                 }
