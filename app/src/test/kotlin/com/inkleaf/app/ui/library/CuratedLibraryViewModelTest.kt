@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CuratedLibraryViewModelTest {
@@ -293,6 +294,7 @@ class CuratedLibraryViewModelTest {
         assertEquals(1, items.size)
         assertEquals("Cached Title", items.single().title)
         assertFalse(items.single().available)
+        assertNull(items.single().series)
     }
 
     @Test
@@ -305,5 +307,23 @@ class CuratedLibraryViewModelTest {
 
         assertEquals("Fresh Title", items.single().title)
         assertTrue(items.single().available)
+        assertEquals("Fresh Title", items.single().series?.title)
+    }
+
+    @Test
+    fun `available entry carries the resolved series metadata`() = runVmTest {
+        val detail = Series(
+            id = 0L, sourceId = 1L, remoteId = "a", title = "Alpha",
+            coverUrl = "https://example.test/cover.jpg", summary = "A summary",
+            status = "ONGOING", genres = listOf("Action"),
+        )
+        val source = FakeSource(id = 1L, details = mapOf("a" to detail))
+        val library = FakeLibraryRepository(listOf(entry("a", "Alpha", addedAt = 100L)))
+        val vm = vm(library, FakeSettings(), FakeActiveSource(listOf(source)), FakeReadProgress())
+
+        val item = vm.items.first { it.isNotEmpty() }.single()
+
+        assertEquals(detail, item.series)
+        assertTrue(item.available)
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.inkleaf.app.data.ActiveSource
 import com.inkleaf.domain.model.LibraryEntry
 import com.inkleaf.domain.model.LibrarySortOrder
+import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.repository.LibraryRepository
 import com.inkleaf.domain.repository.LocalReadProgress
 import com.inkleaf.domain.repository.ReadProgressRepository
@@ -33,6 +34,8 @@ data class CuratedLibraryItem(
     val available: Boolean,
     /** Epoch millis of the series' most recent read progress, null = never read. */
     val lastReadAt: Long?,
+    /** Fully resolved series (cover, summary, status, genres, ...) from the source; null when [available] is false. */
+    val series: Series?,
 )
 
 /**
@@ -92,6 +95,7 @@ class CuratedLibraryViewModel @Inject constructor(
             title = entry.title,
             available = false,
             lastReadAt = null,
+            series = null,
         )
         val source = active.get(entry.sourceId) ?: return unavailable
         val detail = withContext(Dispatchers.IO) {
@@ -107,6 +111,7 @@ class CuratedLibraryViewModel @Inject constructor(
             title = detail.title.ifBlank { entry.title },
             available = true,
             lastReadAt = lastReadAt,
+            series = detail,
         )
     }
 }
