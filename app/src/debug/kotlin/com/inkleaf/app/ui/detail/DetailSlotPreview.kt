@@ -25,7 +25,7 @@ import com.inkleaf.ui.slots.UiSlotPack
 /**
  * Swap-Beweis: ein alternatives Detail-Gerüst — **eigener schlanker Titelbalken** (eine simple
  * [Column] mit Titel-[Text]) statt des `header`-Slots und **ohne** Material-Scaffold — dieselbe
- * [DetailScaffoldState]-Surface anders gerahmt, ohne die Call-Sites (SeriesDetail/GroupBrowse)
+ * [DetailScaffoldState]-Surface anders gerahmt, ohne die Call-Sites (SeriesDetail/CollectionDetail)
  * anzufassen. Belegt, dass ein UI-Pack das ganze Detail-Gerüst über die `detail`-Region ersetzen
  * kann. NUR Debug/Preview, keine Nutzer-Einstellung.
  *

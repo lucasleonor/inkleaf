@@ -208,7 +208,6 @@ private class StubSettingsRepository : SettingsRepository {
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
     override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
-    override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
     override val novelFontSizeEm: Flow<Float> = flowOf(1.0f)
     override val novelLineHeight: Flow<Float> = flowOf(1.0f)
@@ -248,7 +247,6 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setMangaSpreadMode(mode: String) {}
     override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
-    override suspend fun setLibrariesViewMode(mode: String) {}
     override suspend fun setCollectionsViewMode(mode: String) {}
     override suspend fun setNovelFontSizeEm(value: Float) {}
     override suspend fun setNovelLineHeight(value: Float) {}
@@ -306,7 +304,6 @@ private class CapturingSettingsRepository(
     override val webtoonOverlapPercent: Flow<Int> = flowOf(25)
     override val webtoonNavMode: Flow<WebtoonNavMode?> = flowOf(null)
     override val chapterViewMode: Flow<String> = flowOf("LIST")
-    override val librariesViewMode: Flow<String> = flowOf("LIST")
     override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
     override val novelFontSizeEm: Flow<Float> = flowOf(fontSizeEm)
     override val novelLineHeight: Flow<Float> = flowOf(lineHeight)
@@ -344,7 +341,6 @@ private class CapturingSettingsRepository(
     override suspend fun setMangaSpreadMode(mode: String) {}
     override suspend fun setMangaSpreadOffset(offset: Boolean) {}
     override suspend fun setChapterViewMode(mode: String) {}
-    override suspend fun setLibrariesViewMode(mode: String) {}
     override suspend fun setCollectionsViewMode(mode: String) {}
     override suspend fun setLibraryGridZoom(value: Float) {}
     override suspend fun setLibrarySortOrder(order: LibrarySortOrder) {}

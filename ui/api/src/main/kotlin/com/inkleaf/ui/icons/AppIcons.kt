@@ -50,7 +50,6 @@ object AppIcons {
     /** Aktiv-Zustand des Lesezeichens: gefüllt, wenn das Werk in mindestens einer Collection liegt. */
     val BookmarkFilled: ImageVector get() = ActiveIconPack.resolve(IconKey.BookmarkFilled)
     val Library: ImageVector get() = ActiveIconPack.resolve(IconKey.Library)
-    val Groups: ImageVector get() = ActiveIconPack.resolve(IconKey.Groups)
     val Plugins: ImageVector get() = ActiveIconPack.resolve(IconKey.Plugins)
     val Contrast: ImageVector get() = ActiveIconPack.resolve(IconKey.Contrast)
     val Palette: ImageVector get() = ActiveIconPack.resolve(IconKey.Palette)

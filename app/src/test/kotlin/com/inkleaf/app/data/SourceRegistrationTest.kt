@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 class SourceRegistrationTest {
 
     // Die Komga-Quelle leitet ihre id aus der normalisierten Basis-URL (mit Slash)
-    // ab — derselbe Vertrag wie KomgaSourceFactory und GroupsViewModel.computeSourceId.
+    // ab — derselbe Vertrag wie KomgaSourceFactory.
     private val expectedId = SourceId.of("Heim", SourceKind.KOMGA, "http://h/")
 
     // Relaxed-Mock: PluginHost benötigt einen echten Context (Android) — in Unit-Tests

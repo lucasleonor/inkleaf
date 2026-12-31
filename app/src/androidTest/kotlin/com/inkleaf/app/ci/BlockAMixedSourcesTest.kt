@@ -1,8 +1,8 @@
 package com.inkleaf.app.ci
 
-import com.inkleaf.app.ui.groups.ContainerOption
-import com.inkleaf.app.ui.groups.buildShelfSources
 import com.inkleaf.domain.model.Shelf
+import com.inkleaf.domain.model.ShelfSource
+import com.inkleaf.domain.source.SourceContainer
 import com.inkleaf.domain.model.SourceKind
 import com.inkleaf.domain.source.BrowsableSource
 import com.inkleaf.domain.source.ContainerSource
@@ -81,19 +81,22 @@ class BlockAMixedSourcesTest {
         assertTrue("Komga muss mind. eine Library liefern", komgaLibs.isNotEmpty())
         assertFalse("OPDS ist keine ContainerSource → ganze Quelle", opds is ContainerSource)
 
-        // Container-Optionen wie das Bibliotheks-Modal sie sieht: über ALLE Quellen aggregiert.
+        // Container-Auswahl pro Quelle: über ALLE Quellen aggregiert (Komga-Libraries, OPDS als ganze Quelle).
         val options = all.flatMap { source ->
             val libs = (source as? ContainerSource)
                 ?.let { runCatching { it.listContainers() }.getOrDefault(emptyList()) }
                 .orEmpty()
-            if (libs.isEmpty()) listOf(ContainerOption(source.id, source.name, null))
-            else libs.map { ContainerOption(source.id, source.name, it) }
+            if (libs.isEmpty()) listOf(source.id to null as SourceContainer?)
+            else libs.map { source.id to it }
         }
-        assertTrue("Optionen müssen Komga-Container tragen", options.any { it.sourceId == komga.id && it.container != null })
-        assertTrue("Optionen müssen die OPDS-Ganz-Quelle tragen", options.any { it.sourceId == opds.id && it.container == null })
+        assertTrue("Optionen müssen Komga-Container tragen", options.any { it.first == komga.id && it.second != null })
+        assertTrue("Optionen müssen die OPDS-Ganz-Quelle tragen", options.any { it.first == opds.id && it.second == null })
 
         // Gruppe an der zweiten (OPDS-)Quelle: persistierter Shelf trägt OPDS-Id, nicht Komga.
-        val shelfSources = buildShelfSources(options.filter { it.sourceId == opds.id })
+        val shelfSources = options.filter { it.first == opds.id }
+            .groupBy { it.first }.map { (sourceId, opts) ->
+                ShelfSource(sourceId = sourceId, containerIds = opts.mapNotNull { it.second?.id })
+            }
         val shelfId = stack.shelfRepository.add(Shelf(id = 0L, name = "Nur OPDS", sources = shelfSources))
         val persisted = stack.shelfRepository.shelves.first().first { it.id == shelfId }
         assertEquals(listOf(opds.id), persisted.sources.map { it.sourceId })

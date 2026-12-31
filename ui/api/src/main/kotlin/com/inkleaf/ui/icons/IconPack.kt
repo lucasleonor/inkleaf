@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 enum class IconKey {
     Close, Back, Forward, Check, Plus, Minus, ChevronRight, ChevronDown, ChevronUp, Home, Search,
     Refresh, Edit, Settings, Delete, Download, Local, Cloud, Info, Filter, Overflow, Stop, GridView,
-    LargeGridView, ListView, Bookmark, BookmarkFilled, Library, Groups, Plugins, Contrast, Palette,
+    LargeGridView, ListView, Bookmark, BookmarkFilled, Library, Plugins, Contrast, Palette,
     Reader, Language, Connection, ReaderMode, PanelMode, Typography, TableOfContents, AlignLeft, AlignJustify,
     PasswordShow, PasswordHide, Stats, Folder, Busy, OctagonMinus, Spread, SpreadSingle, SpreadAuto, Tap, Scroll,
 }
@@ -63,7 +63,6 @@ object DefaultIconPack : IconPack {
         IconKey.Bookmark -> LucideIcons.Bookmark
         IconKey.BookmarkFilled -> LucideIcons.BookmarkFilled
         IconKey.Library -> LucideIcons.Library
-        IconKey.Groups -> LucideIcons.LayoutDashboard
         IconKey.Plugins -> LucideIcons.Puzzle
         IconKey.Contrast -> LucideIcons.Contrast
         IconKey.Palette -> LucideIcons.Palette

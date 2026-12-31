@@ -25,7 +25,7 @@ private fun FloatingNavBarPreview() {
                 FloatingNavBar(
                     items = listOf(
                         BottomNavItem(AppIcons.Library, "Bibliothek"),
-                        BottomNavItem(AppIcons.Groups, "Gruppen"),
+                        BottomNavItem(AppIcons.Bookmark, "Sammlungen"),
                         BottomNavItem(AppIcons.Settings, "Einstellungen"),
                     ),
                     selectedIndex = 0,

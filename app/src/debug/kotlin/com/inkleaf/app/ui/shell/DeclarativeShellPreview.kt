@@ -28,8 +28,8 @@ private fun previewShellState(): AppShellState {
         ShellDestination(ShellDestinationId.LIBRARY, AppIcons.Library, "Bibliothek", header = null) {
             Box(Modifier.fillMaxSize()) { Text("Bibliothek-Inhalt", Modifier.padding(16.dp)) }
         },
-        ShellDestination(ShellDestinationId.GROUPS, AppIcons.Groups, "Gruppen", header = null) {
-            Box(Modifier.fillMaxSize()) { Text("Gruppen-Inhalt", Modifier.padding(16.dp)) }
+        ShellDestination(ShellDestinationId.COLLECTIONS, AppIcons.Bookmark, "Sammlungen", header = null) {
+            Box(Modifier.fillMaxSize()) { Text("Sammlungen-Inhalt", Modifier.padding(16.dp)) }
         },
     )
     return AppShellState(
