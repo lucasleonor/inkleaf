@@ -90,7 +90,10 @@ data class SeriesAutoTypeEntity(
  * Local reading progress per book (offline-first). [dirty] = not yet pushed to the server.
  * Merged with the server state (higher page wins, no regress).
  */
-@Entity(tableName = "read_progress")
+@Entity(
+    tableName = "read_progress",
+    indices = [Index(value = ["sourceId", "seriesRemoteId"])],
+)
 data class ReadProgressEntity(
     @PrimaryKey val bookRemoteId: String,
     val sourceId: Long,
@@ -99,6 +102,8 @@ data class ReadProgressEntity(
     val totalPages: Int,
     val dirty: Boolean,
     val updatedAt: Long,
+    /** Series the book belongs to; null = legacy row (v23 and earlier), backfilled from downloads where possible. */
+    val seriesRemoteId: String? = null,
 )
 
 /**

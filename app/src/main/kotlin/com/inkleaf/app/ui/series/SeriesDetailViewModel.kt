@@ -550,6 +550,7 @@ class SeriesDetailViewModel @Inject constructor(
                 page = book.lastReadPage ?: 1,
                 completed = book.readCompleted,
                 totalPages = book.pageCount,
+                seriesRemoteId = seriesId,
             )
             syncDirtyProgress()
         }

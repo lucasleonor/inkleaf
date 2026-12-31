@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PluginRepoEntity::class, ReadingSessionEntity::class, SeriesAutoTypeEntity::class,
         LibrarySeriesEntity::class,
     ],
-    version = 23,
+    version = 24,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -449,6 +449,22 @@ val MIGRATION_22_23 = object : Migration(22, 23) {
                 `addedAt` INTEGER NOT NULL,
                 PRIMARY KEY(`sourceId`, `seriesRemoteId`)
             )""",
+        )
+    }
+}
+
+/** v23 → v24: read_progress gains a nullable seriesRemoteId, backfilled from downloads where the book was downloaded. */
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `read_progress` ADD COLUMN `seriesRemoteId` TEXT")
+        db.execSQL(
+            "UPDATE `read_progress` SET `seriesRemoteId` = " +
+                "(SELECT `seriesRemoteId` FROM `downloads` WHERE `downloads`.`bookRemoteId` = `read_progress`.`bookRemoteId`) " +
+                "WHERE `seriesRemoteId` IS NULL",
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_read_progress_sourceId_seriesRemoteId` " +
+                "ON `read_progress` (`sourceId`, `seriesRemoteId`)",
         )
     }
 }
