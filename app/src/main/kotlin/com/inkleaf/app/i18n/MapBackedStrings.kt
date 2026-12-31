@@ -217,6 +217,8 @@ class MapBackedStrings(
     override val collectionKindSeries: String get() = overrides["collectionKindSeries"] ?: fallback.collectionKindSeries
     override val collectionKindBook: String get() = overrides["collectionKindBook"] ?: fallback.collectionKindBook
     override val addToCollection: String get() = overrides["addToCollection"] ?: fallback.addToCollection
+    override val addToLibrary: String get() = overrides["addToLibrary"] ?: fallback.addToLibrary
+    override val removeFromLibrary: String get() = overrides["removeFromLibrary"] ?: fallback.removeFromLibrary
     override val removeFromCollection: String get() = overrides["removeFromCollection"] ?: fallback.removeFromCollection
     override val collectionSyncNow: String get() = overrides["collectionSyncNow"] ?: fallback.collectionSyncNow
     override val collectionLocalOnly: String get() = overrides["collectionLocalOnly"] ?: fallback.collectionLocalOnly
