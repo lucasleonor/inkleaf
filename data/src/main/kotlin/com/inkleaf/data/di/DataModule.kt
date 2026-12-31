@@ -24,6 +24,7 @@ import com.inkleaf.data.db.MIGRATION_18_19
 import com.inkleaf.data.db.MIGRATION_19_20
 import com.inkleaf.data.db.MIGRATION_20_21
 import com.inkleaf.data.db.MIGRATION_21_22
+import com.inkleaf.data.db.MIGRATION_22_23
 import com.inkleaf.data.db.SEED_CALLBACK
 import com.inkleaf.data.download.DownloadManager
 import com.inkleaf.data.download.LocalBookBytes
@@ -35,6 +36,7 @@ import com.inkleaf.data.repository.RoomNovelBookmarkRepository
 import com.inkleaf.data.repository.RoomNovelProgressRepository
 import com.inkleaf.data.repository.RoomReadProgressRepository
 import com.inkleaf.data.repository.RoomReadingStatsRepository
+import com.inkleaf.data.repository.RoomLibraryRepository
 import com.inkleaf.data.repository.RoomSeriesAutoTypeRepository
 import com.inkleaf.data.repository.RoomSeriesOverrideRepository
 import com.inkleaf.data.repository.RoomServerRepository
@@ -43,6 +45,7 @@ import com.inkleaf.data.repository.RoomShelfRepository
 import com.inkleaf.data.security.CredentialStore
 import com.inkleaf.data.security.KeystoreCredentialStore
 import com.inkleaf.domain.repository.DownloadRepository
+import com.inkleaf.domain.repository.LibraryRepository
 import com.inkleaf.domain.repository.NovelBookmarkRepository
 import com.inkleaf.domain.repository.NovelProgressRepository
 import com.inkleaf.domain.repository.ReadProgressRepository
@@ -74,7 +77,7 @@ object DataModule {
                 MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
                 MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
                 MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19,
-                MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
+                MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
             )
             .addCallback(SEED_CALLBACK)
             .fallbackToDestructiveMigration()
@@ -110,6 +113,10 @@ object DataModule {
     @Provides @Singleton
     fun seriesOverrideRepository(db: AppDatabase): SeriesOverrideRepository =
         RoomSeriesOverrideRepository(db.seriesOverrideDao())
+
+    @Provides @Singleton
+    fun libraryRepository(db: AppDatabase): LibraryRepository =
+        RoomLibraryRepository(db.libraryDao())
 
     @Provides @Singleton
     fun seriesAutoTypeRepository(db: AppDatabase): SeriesAutoTypeRepository =

@@ -59,6 +59,20 @@ data class SeriesOverrideEntity(
 )
 
 /**
+ * A series the user added to their curated library. Cross-source via
+ * [sourceId] + [seriesRemoteId]; [title] is cached so the entry survives source
+ * disconnects (StubSource pattern). [addedAt] is epoch millis and powers the
+ * "recently added" sort order.
+ */
+@Entity(tableName = "library_series", primaryKeys = ["sourceId", "seriesRemoteId"])
+data class LibrarySeriesEntity(
+    val sourceId: Long,
+    val seriesRemoteId: String,
+    val title: String,
+    val addedAt: Long,
+)
+
+/**
  * Auto-detected content-type suggestion of a series (pixel heuristic). Separate from
  * [SeriesOverrideEntity]: a heuristic guess the user/server/library all outrank.
  * [contentType] is a [com.inkleaf.domain.model.ContentType] name; [detectorVersion]
