@@ -124,6 +124,12 @@ class MapBackedStrings(
     override val statusAbandoned: String get() = overrides["statusAbandoned"] ?: fallback.statusAbandoned
     override val statusHiatus: String get() = overrides["statusHiatus"] ?: fallback.statusHiatus
     override val tabBrowse: String get() = overrides["tabBrowse"] ?: fallback.tabBrowse
+    override val tabLibrary: String get() = overrides["tabLibrary"] ?: fallback.tabLibrary
+    override val librarySortBy: String get() = overrides["librarySortBy"] ?: fallback.librarySortBy
+    override val sortLastRead: String get() = overrides["sortLastRead"] ?: fallback.sortLastRead
+    override val sortTitle: String get() = overrides["sortTitle"] ?: fallback.sortTitle
+    override val sortAuthor: String get() = overrides["sortAuthor"] ?: fallback.sortAuthor
+    override val sortRecentlyAdded: String get() = overrides["sortRecentlyAdded"] ?: fallback.sortRecentlyAdded
     override val tabGroups: String get() = overrides["tabGroups"] ?: fallback.tabGroups
     override val newGroup: String get() = overrides["newGroup"] ?: fallback.newGroup
     override val groupName: String get() = overrides["groupName"] ?: fallback.groupName

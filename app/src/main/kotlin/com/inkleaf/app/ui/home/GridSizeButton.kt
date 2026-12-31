@@ -49,8 +49,17 @@ internal fun sliderValueToZoom(value: Float): Float =
  */
 @Composable
 fun GridSizeButton(libraryVm: LibraryViewModel) {
-    var zoomDialogOpen by remember { mutableStateOf(false) }
     val gridZoom by libraryVm.gridZoom.collectAsState()
+    GridSizeButton(gridZoom = gridZoom, onZoom = libraryVm::setGridZoom)
+}
+
+/** Zoom button for tabs whose ViewModel is not [LibraryViewModel] (e.g. the curated library). */
+@Composable
+fun GridSizeButton(
+    gridZoom: Float,
+    onZoom: (Float) -> Unit,
+) {
+    var zoomDialogOpen by remember { mutableStateOf(false) }
     val eink = LocalEinkMode.current
 
     IconButton(onClick = { zoomDialogOpen = true }) {
@@ -61,13 +70,13 @@ fun GridSizeButton(libraryVm: LibraryViewModel) {
         if (eink) {
             EinkZoomDialog(
                 gridZoom = gridZoom,
-                onZoom = { libraryVm.setGridZoom(it) },
+                onZoom = onZoom,
                 onClose = { zoomDialogOpen = false },
             )
         } else {
             SmartphoneZoomDialog(
                 gridZoom = gridZoom,
-                onZoom = { libraryVm.setGridZoom(it) },
+                onZoom = onZoom,
                 onDismiss = { zoomDialogOpen = false },
             )
         }

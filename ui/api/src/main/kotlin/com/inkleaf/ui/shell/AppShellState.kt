@@ -6,7 +6,7 @@ import com.inkleaf.ui.slots.HomeHeaderState
 
 /** Stabile, geräteunabhängige Identität einer Home-Destination. Die Reihenfolge in [AppShellState.destinations]
  *  bestimmt die Anzeige-Reihenfolge; ein Pack ordnet sie an, ändert die Menge aber nie. */
-enum class ShellDestinationId { LIBRARY, COLLECTIONS, GROUPS, PLUGINS, SETTINGS }
+enum class ShellDestinationId { LIBRARY_HOME, LIBRARY, COLLECTIONS, GROUPS, PLUGINS, SETTINGS }
 
 /**
  * Eine Home-Destination als **benanntes, einzeln renderbares Stück**. `icon`/`label`/`id` sind reine
