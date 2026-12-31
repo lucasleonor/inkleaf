@@ -15,6 +15,7 @@ import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.app.ui.common.ErrorKind
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
@@ -229,6 +230,7 @@ class ReaderViewModelTest {
         override val novelFontWeight: Flow<Int> = flowOf(400)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(autoAdvance)
         override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
+        override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -274,6 +276,7 @@ class ReaderViewModelTest {
         override suspend fun setScreenSaverOrientation(value: String) {}
         override suspend fun setScreenSaverFillCrop(value: Boolean) = error("not used")
         override suspend fun setLibraryGridZoom(value: Float) = error("not used")
+        override suspend fun setLibrarySortOrder(order: LibrarySortOrder) = error("not used")
     }
 
     private fun book(remoteId: String, pageCount: Int) = Book(
