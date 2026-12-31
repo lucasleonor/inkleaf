@@ -2,14 +2,14 @@ package com.inkleaf.app.data
 
 import com.inkleaf.domain.model.ScreenSaverOrientation
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Unit tests for [fitCentered] — the screensaver letterbox math. Root cause of the "custom/cover
- * image doesn't show on standby" bug: the Onyx screensaver only accepts an image at the exact device
- * resolution, so a native-size cover (720x1024) must be fit-centered onto a screen-sized canvas.
+ * Unit tests for [fitCentered] and [resolveTargetRect]/[resolveFitRect] — the screensaver fit math.
+ * Root cause of the "image doesn't show on standby" bug: the Onyx screensaver only accepts an image
+ * at the exact device resolution, so a native-size cover (720x1024) must be fitted onto a
+ * screen-sized canvas. The orientation setting picks the frame inside that canvas (never a resized
+ * canvas — that was the "orientation setting does nothing" bug, issue #58).
  */
 class ScreenSaverManagerTest {
 
@@ -81,30 +81,89 @@ class ScreenSaverManagerTest {
     }
 
     @Test
-    fun `orientation PORTRAIT always picks a portrait canvas`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.PORTRAIT, 1600, 900, 1600, 900))
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.PORTRAIT, 720, 1024, 900, 1600))
+    fun `orientation PORTRAIT on a landscape device picks a centered portrait frame, not a resized canvas`() {
+        // 1680x1264 landscape canvas, device aspect 1264:1680. Portrait frame: full height 1264,
+        // width = 1264*1264/1680 = 951, left = (1680-951)/2 = 364. The canvas is NOT swapped to
+        // 1264x1680 — the Onyx standby would silently reject that (issue #58 root cause).
+        assertEquals(
+            FitRect(364, 0, 1315, 1264),
+            resolveTargetRect(ScreenSaverOrientation.PORTRAIT, 720, 1024, 1680, 1264),
+        )
     }
 
     @Test
-    fun `orientation LANDSCAPE always picks a landscape canvas`() {
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.LANDSCAPE, 720, 1024, 900, 1600))
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.LANDSCAPE, 1600, 900, 900, 1600))
+    fun `orientation PORTRAIT on a portrait device is the whole canvas`() {
+        assertEquals(
+            FitRect(0, 0, 1264, 1680),
+            resolveTargetRect(ScreenSaverOrientation.PORTRAIT, 720, 1024, 1264, 1680),
+        )
     }
 
     @Test
-    fun `orientation DEVICE follows the reported display size`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 900, 1600))
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 1600, 900))
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 1000, 1000)) // square screen -> portrait
+    fun `orientation LANDSCAPE on a portrait device picks a centered landscape frame`() {
+        // 1264x1680 portrait canvas: frame full width 1264, height = 1264*1264/1680 = 951,
+        // top = (1680-951)/2 = 364.
+        assertEquals(
+            FitRect(0, 364, 1264, 1315),
+            resolveTargetRect(ScreenSaverOrientation.LANDSCAPE, 720, 1024, 1264, 1680),
+        )
     }
 
     @Test
-    fun `orientation AUTO picks the canvas from the image proportions`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 720, 1024, 1600, 900))  // tall image -> portrait
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1600, 900, 900, 1600)) // wide image -> landscape
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1000, 1000, 900, 1600))   // square image -> device (portrait here)
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1000, 1000, 1600, 900)) // square image -> device (landscape here)
+    fun `orientation LANDSCAPE on a landscape device is the whole canvas`() {
+        assertEquals(
+            FitRect(0, 0, 1680, 1264),
+            resolveTargetRect(ScreenSaverOrientation.LANDSCAPE, 720, 1024, 1680, 1264),
+        )
+    }
+
+    @Test
+    fun `orientation DEVICE always uses the whole device-sized canvas`() {
+        assertEquals(FitRect(0, 0, 1264, 1680), resolveTargetRect(ScreenSaverOrientation.DEVICE, 720, 1024, 1264, 1680))
+        assertEquals(FitRect(0, 0, 1680, 1264), resolveTargetRect(ScreenSaverOrientation.DEVICE, 720, 1024, 1680, 1264))
+        assertEquals(FitRect(0, 0, 1000, 1000), resolveTargetRect(ScreenSaverOrientation.DEVICE, 720, 1024, 1000, 1000))
+    }
+
+    @Test
+    fun `orientation AUTO picks the frame from the image proportions`() {
+        // tall image on a landscape device -> portrait frame (the case that used to be a no-op)
+        assertEquals(
+            FitRect(364, 0, 1315, 1264),
+            resolveTargetRect(ScreenSaverOrientation.AUTO, 720, 1024, 1680, 1264),
+        )
+        // wide image on a portrait device -> landscape frame
+        assertEquals(
+            FitRect(0, 364, 1264, 1315),
+            resolveTargetRect(ScreenSaverOrientation.AUTO, 1600, 900, 1264, 1680),
+        )
+        // square image -> device frame (whole canvas)
+        assertEquals(FitRect(0, 0, 1264, 1680), resolveTargetRect(ScreenSaverOrientation.AUTO, 1000, 1000, 1264, 1680))
+        assertEquals(FitRect(0, 0, 1680, 1264), resolveTargetRect(ScreenSaverOrientation.AUTO, 1000, 1000, 1680, 1264))
+    }
+
+    @Test
+    fun `PORTRAIT frame on a landscape device letterboxes a cover centered and uncropped`() {
+        // Issue #58: 720x1024 cover, PORTRAIT, contain, on a 1680x1264 landscape canvas.
+        // Frame 951x1264 at left 364; contain scale = min(951/720, 1264/1024) = 1.234375
+        // -> 888x1264 at frame-left 31 -> canvas rect (395, 0, 1283, 1264). Portrait, centered, no crop.
+        val r = resolveFitRect(ScreenSaverOrientation.PORTRAIT, 720, 1024, 1680, 1264, cover = false)
+        assertEquals(FitRect(395, 0, 1283, 1264), r)
+    }
+
+    @Test
+    fun `PORTRAIT frame with fill-crop fills the frame and crops only inside it`() {
+        // 2000x3056 cover, PORTRAIT, cover, on 1680x1264: frame 951x1264 at left 364;
+        // cover scale = min(max(951/2000, 1264/3056), 1) = 0.4755 -> 951x1453, top-aligned
+        // -> canvas rect (364, 0, 1315, 1453); the bottom overflow clips at the canvas edge.
+        val r = resolveFitRect(ScreenSaverOrientation.PORTRAIT, 2000, 3056, 1680, 1264, cover = true)
+        assertEquals(FitRect(364, 0, 1315, 1453), r)
+    }
+
+    @Test
+    fun `DEVICE orientation fits into the whole canvas regardless of device orientation`() {
+        // Same math as a plain fitCentered onto the device-sized canvas.
+        val r = resolveFitRect(ScreenSaverOrientation.DEVICE, 720, 1024, 1264, 1680, cover = false)
+        assertEquals(FitRect(41, 0, 41 + 1181, 1680), r)
     }
 
     @Test
