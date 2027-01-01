@@ -1,18 +1,26 @@
 package com.inkleaf.app.ui.reader.novel
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.ChoiceRow
-import com.inkleaf.app.ui.components.EinkInfoDialog
-import com.inkleaf.app.ui.components.SegmentOption
 import com.inkleaf.app.ui.components.SegmentedChoiceRow
+import com.inkleaf.app.ui.components.SegmentOption
 import com.inkleaf.domain.render.HyphenationLanguages
 import com.inkleaf.domain.render.HyphenationMode
 import com.inkleaf.domain.render.hyphenationModeOf
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
+import com.inkleaf.ui.icons.AppIcons
 import java.util.Locale
 
 private const val LANGUAGE_KEY = "__language__"
@@ -64,13 +72,20 @@ private fun HyphenationLanguageModal(current: String?, onPick: (String) -> Unit,
             .map { it to hyphenationLanguageName(it) }
             .sortedBy { it.second }
     }
-    EinkInfoDialog(
-        title = strings.hyphenationLanguageTitle,
-        onDismiss = onDismiss,
-        closeLabel = strings.close,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = strings.hyphenationLanguageTitle,
+            button = DialogButtonSpec(strings.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = strings.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         items.forEach { (code, name) ->
             ChoiceRow(label = name, selected = code == current, dense = true, onSelect = { onPick(code) })
         }
-    }
+    },
+        ),
+    )
 }

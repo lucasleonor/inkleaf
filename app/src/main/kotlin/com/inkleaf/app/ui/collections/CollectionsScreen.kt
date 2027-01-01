@@ -46,8 +46,6 @@ import com.inkleaf.app.data.coil.SourceCover
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.ChoiceRow
 import com.inkleaf.app.ui.components.CollageTile
-import com.inkleaf.app.ui.components.EinkInfoDialog
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.EntityListRow
 import com.inkleaf.app.ui.components.LocalContentBottomInset
@@ -58,6 +56,9 @@ import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.SyncStatus
 import com.inkleaf.domain.model.UserCollection
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Collections tab. Three views via the **rotating button in the home top bar** (list · tile ·
@@ -152,17 +153,16 @@ fun CollectionsScreen(
         key(showCreateDialog) {
             var name by remember { mutableStateOf("") }
             var kind by remember { mutableStateOf(CollectionKind.SERIES) }
-            EinkModal(
-                title = s.newCollection,
-                onDismiss = onDismissCreate,
-                confirmLabel = s.create,
-                onConfirm = {
+            AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.newCollection,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismissCreate),
+            confirmButton = DialogButtonSpec(label = s.create, onClick = {
                     viewModel.create(name.trim(), kind)
                     onDismissCreate()
-                },
-                dismissLabel = s.cancel,
-                confirmEnabled = name.isNotBlank(),
-            ) {
+                }),
+            confirmEnabled = name.isNotBlank(),
+            content = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -180,7 +180,9 @@ fun CollectionsScreen(
                     selected = kind == CollectionKind.BOOK,
                     onSelect = { kind = CollectionKind.BOOK },
                 )
-            }
+            },
+        ),
+    )
         }
     }
 
@@ -188,17 +190,16 @@ fun CollectionsScreen(
     renaming?.let { collection ->
         key(collection.id) {
             var name by remember { mutableStateOf(collection.name) }
-            EinkModal(
-                title = s.editLibrary,
-                onDismiss = { renaming = null },
-                confirmLabel = s.save,
-                onConfirm = {
+            AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.editLibrary,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { renaming = null }),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = {
                     viewModel.rename(collection.id, name.trim())
                     renaming = null
-                },
-                dismissLabel = s.cancel,
-                confirmEnabled = name.isNotBlank(),
-            ) {
+                }),
+            confirmEnabled = name.isNotBlank(),
+            content = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -206,7 +207,9 @@ fun CollectionsScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
+            },
+        ),
+    )
         }
     }
 
@@ -214,56 +217,65 @@ fun CollectionsScreen(
     deleting?.let { collection ->
         key(collection.id) {
             var serverToo by remember { mutableStateOf(false) }
-            EinkModal(
-                title = s.deleteCollection,
-                onDismiss = { deleting = null },
-                confirmLabel = s.deleteCollection,
-                onConfirm = {
+            AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.deleteCollection,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { deleting = null }),
+            confirmButton = DialogButtonSpec(label = s.deleteCollection, onClick = {
                     viewModel.delete(collection.id, serverToo)
                     deleting = null
-                },
-                dismissLabel = s.cancel,
-            ) {
+                }),
+            content = {
                 Text(collection.name, style = MaterialTheme.typography.bodyLarge)
                 ChoiceRow(
                     label = s.deleteCollectionServerToo,
                     selected = serverToo,
                     onSelect = { serverToo = !serverToo },
                 )
-            }
+            },
+        ),
+    )
         }
     }
 
     // Collections that vanished on the server: confirm whether they should also be deleted locally.
     val vanished by viewModel.vanished.collectAsState()
     if (vanished.isNotEmpty()) {
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.collectionVanishedTitle,
-            onDismiss = { viewModel.dismissVanished() },
-            confirmLabel = s.collectionVanishedDeleteHere,
-            onConfirm = { viewModel.confirmVanishedDelete(vanished.map { it.collectionId }) },
-            dismissLabel = s.collectionVanishedKeepHere,
-        ) {
+            dismissButton = DialogButtonSpec(s.collectionVanishedKeepHere, onClick = { viewModel.dismissVanished() }),
+            confirmButton = DialogButtonSpec(label = s.collectionVanishedDeleteHere, onClick = { viewModel.confirmVanishedDelete(vanished.map { it.collectionId }) }),
+            content = {
             Text(s.collectionVanishedBody, style = MaterialTheme.typography.bodyMedium)
             vanished.forEach { v ->
                 Text("• ${v.name}", style = MaterialTheme.typography.bodyLarge)
             }
-        }
+        },
+        ),
+    )
     }
 
     syncInfoFor?.let { collection ->
         val links by viewModel.syncLinks(collection.id).collectAsState(emptyList())
         val hasForbidden = links.any { it.status == SyncStatus.FORBIDDEN }
-        EinkInfoDialog(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
             title = s.collectionSyncInfoTitle,
-            onDismiss = { syncInfoFor = null },
-            closeLabel = s.close,
-        ) {
+            button = DialogButtonSpec(s.close, onClick = { syncInfoFor = null }),
+            headerAction = {
+                IconButton(onClick = { syncInfoFor = null }) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
             Text(
                 if (hasForbidden) s.collectionSyncForbidden else s.collectionSyncUnsupported,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
+        },
+        ),
+    )
     }
 }
 

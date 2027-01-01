@@ -41,7 +41,6 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.localizedContentType
 import com.inkleaf.app.ui.collections.CollectionDetailScreen
 import com.inkleaf.app.ui.collections.CollectionsScreen
-import com.inkleaf.app.ui.components.EinkInfoDialog
 import com.inkleaf.app.ui.components.LocalEinkMode
 import com.inkleaf.app.ui.components.PluginFilterMenu
 import com.inkleaf.app.ui.components.RotatingViewModeButton
@@ -83,6 +82,9 @@ import com.mikepenz.markdown.coil2.Coil2ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.markdownAnimations
 import kotlinx.coroutines.delay
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 private const val TAB_LIBRARY_HOME = 0
 private const val TAB_LIBRARY = 1
@@ -518,13 +520,20 @@ private fun UpdateBanner(version: String, onClick: () -> Unit) {
 @Composable
 private fun ReleaseNotesDialog(release: ReleaseInfo, onDismiss: () -> Unit) {
     val s = LocalStrings.current
-    EinkInfoDialog(
-        title = s.aboutWhatsNew(release.tag),
-        onDismiss = onDismiss,
-        closeLabel = s.close,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.aboutWhatsNew(release.tag),
+            button = DialogButtonSpec(s.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         ReleaseNotesBody(release.body)
-    }
+    },
+        ),
+    )
 }
 
 /**

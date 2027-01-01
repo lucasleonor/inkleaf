@@ -3,6 +3,9 @@ package com.inkleaf.app.ui.reader.novel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
-import com.inkleaf.app.ui.components.EinkInfoDialog
 import com.inkleaf.app.ui.components.EinkSearchBar
-import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.domain.render.SearchHit
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
+import com.inkleaf.ui.icons.AppIcons
 import kotlinx.coroutines.launch
 
 /** Ziel des „Springe zu"-Feldes: eine 1-basierte interne Seite oder ein Prozentwert. */
@@ -81,12 +86,16 @@ fun NovelSearchPanel(
         }
     }
 
-    EinkInfoDialog(
-        title = strings.novelSearch,
-        onDismiss = onDismiss,
-        closeLabel = strings.close,
-        contentSpacing = 8.dp,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = strings.novelSearch,
+            button = DialogButtonSpec(strings.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = strings.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         EinkSearchBar(
             query = query,
             onQueryChange = { query = it },
@@ -117,7 +126,9 @@ fun NovelSearchPanel(
                 onDismiss()
             },
         )
-    }
+    },
+        ),
+    )
 }
 
 @Composable

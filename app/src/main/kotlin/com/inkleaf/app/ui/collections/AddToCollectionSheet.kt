@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.ChoiceRow
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkOutlinedButton
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
@@ -65,29 +67,31 @@ fun AddToCollectionSheet(
         }
     }
 
-    EinkModal(
-        title = s.addToCollection,
-        onDismiss = onDismiss,
-        confirmLabel = s.save,
-        onConfirm = {
-            // Reconcile the staged selection against the actual state: apply only real changes.
-            filtered.forEach { collection ->
-                val want = collection.id in staged
-                val have = collection.isMemberOf(member)
-                when {
-                    want && !have -> viewModel.addMember(collection.id, member)
-                    !want && have -> viewModel.removeMember(collection.id, member.sourceId, member.remoteId)
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.addToCollection,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(
+                label = s.save,
+                onClick = {
+                    // Reconcile the staged selection against the actual state: apply only real changes.
+                    filtered.forEach { collection ->
+                        val want = collection.id in staged
+                        val have = collection.isMemberOf(member)
+                        when {
+                            want && !have -> viewModel.addMember(collection.id, member)
+                            !want && have -> viewModel.removeMember(collection.id, member.sourceId, member.remoteId)
+                        }
+                    }
+                    onDismiss()
+                },
+            ),
+            headerAction = {
+                IconButton(onClick = { showNewField = !showNewField }) {
+                    Icon(AppIcons.Plus, contentDescription = s.newCollection)
                 }
-            }
-            onDismiss()
-        },
-        dismissLabel = s.cancel,
-        headerAction = {
-            IconButton(onClick = { showNewField = !showNewField }) {
-                Icon(AppIcons.Plus, contentDescription = s.newCollection)
-            }
-        },
-    ) {
+            },
+            content = {
         if (filtered.isEmpty() && !showNewField) {
             Text(
                 text = s.collectionsEmpty,
@@ -134,7 +138,9 @@ fun AddToCollectionSheet(
                 Text(s.create)
             }
         }
-    }
+            },
+        ),
+    )
 }
 
 /** Is [member] (same source + remote ID) in this collection? */

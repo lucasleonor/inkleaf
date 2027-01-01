@@ -44,8 +44,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.inkleaf.app.i18n.LocalStrings
-import com.inkleaf.app.ui.components.EinkInfoDialog
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.EinkTextField
 import com.inkleaf.app.ui.components.EinkToggle
@@ -64,6 +62,9 @@ import com.inkleaf.plugin.host.DataPluginInfo
 import com.inkleaf.plugin.host.DiscoveredDataPlugin
 import com.inkleaf.plugin.host.DiscoveredPlugin
 import com.inkleaf.plugin.host.DiscoveredPresetPlugin
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Unified plugins screen (`HomeScreen` TAB_PLUGINS, content-only — TopBar is provided by HomeScreen).
@@ -265,9 +266,20 @@ fun PluginsScreen(
                 "license_blocked" -> s.repoBrowserErrorLicenseBlocked
                 else -> s.repoBrowserErrorInstall
             }
-            EinkInfoDialog(title = s.repoBrowserErrorTitle, onDismiss = { viewModel.dismissError() }, closeLabel = s.close) {
+            AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.repoBrowserErrorTitle,
+            button = DialogButtonSpec(s.close, onClick = { viewModel.dismissError() }),
+            headerAction = {
+                IconButton(onClick = { viewModel.dismissError() }) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
                 Text(msg, style = MaterialTheme.typography.bodyMedium)
-            }
+            },
+        ),
+    )
         }
     }
 
@@ -277,7 +289,16 @@ fun PluginsScreen(
         onAdd = { plugin, values -> viewModel.addPluginSource(plugin, values) },
     )
     presetDetailFor?.let { p ->
-        EinkInfoDialog(title = s.pluginPresetsTitle, onDismiss = { presetDetailFor = null }, closeLabel = s.close) {
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.pluginPresetsTitle,
+            button = DialogButtonSpec(s.close, onClick = { presetDetailFor = null }),
+            headerAction = {
+                IconButton(onClick = { presetDetailFor = null }) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
             p.presets.forEach { spec ->
                 PresetImportRow(
                     spec = spec,
@@ -292,7 +313,9 @@ fun PluginsScreen(
                     },
                 )
             }
-        }
+        },
+        ),
+    )
     }
 
     configTarget?.let { (pkg, schema) ->
@@ -300,19 +323,20 @@ fun PluginsScreen(
         LaunchedEffect(pkg) {
             viewModel.savedConfig(pkg, schema).forEach { (k, v) -> formState.values[k] = v }
         }
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.pluginConfigure,
-            confirmLabel = s.save,
-            dismissLabel = s.cancel,
-            confirmEnabled = formState.isValid,
-            onConfirm = {
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { configTarget = null }),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = {
                 scope.launch { viewModel.saveConfig(pkg, formState.snapshot()) }
                 configTarget = null
-            },
-            onDismiss = { configTarget = null },
-        ) {
+            }),
+            confirmEnabled = formState.isValid,
+            content = {
             PluginConfigForm(formState)
-        }
+        },
+        ),
+    )
     }
 }
 
@@ -545,7 +569,16 @@ private fun RepoManagementModal(
     val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(onPickApk)
     }
-    EinkInfoDialog(title = s.repoBrowserManage, onDismiss = onDismiss, closeLabel = s.close) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.repoBrowserManage,
+            button = DialogButtonSpec(s.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(s.repoBrowserOfficial, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             EinkToggle(
@@ -592,5 +625,7 @@ private fun RepoManagementModal(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(s.pluginInstallLocalApk) }
-    }
+    },
+        ),
+    )
 }

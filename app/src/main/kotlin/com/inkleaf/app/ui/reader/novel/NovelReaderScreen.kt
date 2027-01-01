@@ -50,7 +50,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
 import com.inkleaf.app.ui.components.EinkColorPicker
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.FilteredReaderImage
 import com.inkleaf.app.ui.components.LoadingIndicator
 import com.inkleaf.app.ui.reader.ReaderInfoBar
@@ -65,6 +64,9 @@ import com.inkleaf.domain.render.IntRect
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.ReaderBottomSheet
 import com.inkleaf.ui.slots.ReaderTapZones
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Novel reader (ReaderKind.NOVEL): shows a **reflowed** EPUB page that the
@@ -577,18 +579,19 @@ private fun BookmarkRenameDialog(
 ) {
     val strings = LocalStrings.current
     var label by remember { mutableStateOf(initial) }
-    EinkModal(
-        title = strings.novelBookmarkRename,
-        onDismiss = onDismiss,
-        confirmLabel = strings.save,
-        onConfirm = { onConfirm(label.trim()) },
-        dismissLabel = strings.cancel,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = strings.novelBookmarkRename,
+            dismissButton = DialogButtonSpec(strings.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = strings.save, onClick = { onConfirm(label.trim()) }),
+            content = {
         OutlinedTextField(
             value = label,
             onValueChange = { label = it },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-    }
+    },
+        ),
+    )
 }

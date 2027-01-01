@@ -24,6 +24,9 @@ import com.inkleaf.plugin.FieldType
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 private const val DEFAULT_NUMBER_STEP = 0.05
 
@@ -60,12 +63,15 @@ internal fun formatForStep(value: Double, step: Double): String =
  * Typical usage:
  * ```kotlin
  * val formState = rememberPluginFormState(schema)
- * EinkModal(
- *     confirmEnabled = formState.isValid,
- *     onConfirm = { onSubmit(formState.snapshot()) },
- * ) {
+ * AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = ,
+            button = DialogButtonSpec(label = , onClick = {}),
+            content = {
  *     PluginConfigForm(formState)
- * }
+ * },
+        ),
+    )
  * ```
  */
 class PluginFormState(

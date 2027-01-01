@@ -47,13 +47,15 @@ import com.inkleaf.app.data.coil.SourceCover
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.localizedContentType
 import com.inkleaf.app.i18n.localizedSeriesStatus
-import com.inkleaf.app.ui.components.EinkInfoDialog
 import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.FilteredAsyncImage
 import com.inkleaf.app.ui.components.LoadingIndicator
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.ui.icons.AppIcons
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Fusionierte Hero-Karte: großes Cover trägt Titel + Status/Genres, darunter die
@@ -479,7 +481,16 @@ private fun TruncatedDescription(
 @Composable
 private fun DescriptionModal(title: String, text: String, onDismiss: () -> Unit) {
     val s = LocalStrings.current
-    EinkInfoDialog(title = title, onDismiss = onDismiss, closeLabel = s.close) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = title,
+            button = DialogButtonSpec(s.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
@@ -488,5 +499,7 @@ private fun DescriptionModal(title: String, text: String, onDismiss: () -> Unit)
                 .heightIn(max = 420.dp)
                 .verticalScroll(rememberScrollState()),
         )
-    }
+    },
+        ),
+    )
 }

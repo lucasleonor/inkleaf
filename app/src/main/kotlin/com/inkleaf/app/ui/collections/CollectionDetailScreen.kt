@@ -49,7 +49,6 @@ import com.inkleaf.app.data.coil.SourceCover
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.AnchoredMenuPopup
 import com.inkleaf.app.ui.components.ChoiceRow
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.EinkSearchBar
 import com.inkleaf.app.ui.components.FilteredAsyncImage
@@ -68,6 +67,9 @@ import com.inkleaf.ui.theme.LocalDesignTokens
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.domain.model.Series
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Detail of a collection — framed via the `detail` slot, the header via the `header` slot with
@@ -234,20 +236,21 @@ fun CollectionDetailScreen(
 
     if (showDelete) {
         var serverToo by remember { mutableStateOf(false) }
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.deleteCollection,
-            onDismiss = { showDelete = false },
-            confirmLabel = s.deleteCollection,
-            onConfirm = {
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { showDelete = false }),
+            confirmButton = DialogButtonSpec(label = s.deleteCollection, onClick = {
                 viewModel.delete(collectionId, serverToo)
                 showDelete = false
                 onBack()
-            },
-            dismissLabel = s.cancel,
-        ) {
+            }),
+            content = {
             Text(collection.name, style = MaterialTheme.typography.bodyLarge)
             ChoiceRow(label = s.deleteCollectionServerToo, selected = serverToo, onSelect = { serverToo = !serverToo })
-        }
+        },
+        ),
+    )
     }
 }
 
@@ -299,14 +302,13 @@ private fun AddWorksModal(
     // Local (staged) selection of the works to add — only "Save" applies it.
     val staged = remember { mutableStateListOf<Series>() }
 
-    EinkModal(
-        title = "",
-        onDismiss = onDismiss,
-        confirmLabel = s.save,
-        onConfirm = { onConfirm(staged.map { CollectionMember(it.sourceId, it.remoteId, it.title) }) },
-        dismissLabel = s.cancel,
-        confirmEnabled = staged.isNotEmpty(),
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = "",
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = { onConfirm(staged.map { CollectionMember(it.sourceId, it.remoteId, it.title) }) }),
+            confirmEnabled = staged.isNotEmpty(),
+            content = {
         EinkSearchBar(
             query = query,
             onQueryChange = { query = it },
@@ -340,7 +342,9 @@ private fun AddWorksModal(
                 )
             }
         }
-    }
+    },
+        ),
+    )
 }
 
 /** Fixed height of the selection grid — the modal immediately has its final size. */

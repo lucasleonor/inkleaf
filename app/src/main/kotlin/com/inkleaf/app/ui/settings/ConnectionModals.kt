@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.ChoiceRow
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkTextField
 import com.inkleaf.app.ui.components.FieldCaption
 import com.inkleaf.app.ui.components.HighlightText
@@ -39,6 +38,9 @@ import com.inkleaf.domain.repository.ServerConfig
 import com.inkleaf.plugin.host.DiscoveredPlugin
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * The connection modals of the settings section "Connection" (add/edit server,
@@ -73,19 +75,14 @@ internal fun AddConnectionModal(
     var passwordInput by remember { mutableStateOf("") }
     var kindInput by remember { mutableStateOf(SourceKind.KOMGA) }
 
-    EinkModal(
-        title = s.addServer,
-        onDismiss = onDismiss,
-        confirmLabel = s.save,
-        onConfirm = {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.addServer,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = {
             onSave(nameInput, urlInput, apiKeyInput, usernameInput, passwordInput, kindInput, 0L)
-        },
-        dismissLabel = s.cancel,
-        // Plugin path: no saving via the EinkModal button — onPluginSelected takes over the
-        // saving and closing. (The local folder is managed under "Downloads", not here.)
-        confirmEnabled = kindInput != SourceKind.PLUGIN &&
-            nameInput.isNotBlank() && urlInput.isNotBlank(),
-    ) {
+        }),
+            content = {
         // Source kind: Komga (REST), OPDS (feed) or plugin as a segment selector.
         SegmentedChoiceRow(
             label = s.serverSectionKind,
@@ -160,7 +157,9 @@ internal fun AddConnectionModal(
                 )
             }
         }
-    }
+    },
+        ),
+    )
 }
 
 /**
@@ -188,16 +187,15 @@ internal fun EditConnectionModal(
     var passwordInput by remember { mutableStateOf(config.password.orEmpty()) }
     var kindInput by remember { mutableStateOf(config.kind) }
 
-    EinkModal(
-        title = s.editServer,
-        onDismiss = onDismiss,
-        confirmLabel = s.save,
-        onConfirm = {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.editServer,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = {
             onSave(nameInput, urlInput, apiKeyInput, usernameInput, passwordInput, kindInput, id)
-        },
-        dismissLabel = s.cancel,
-        confirmEnabled = nameInput.isNotBlank() && urlInput.isNotBlank(),
-    ) {
+        }),
+            confirmEnabled = nameInput.isNotBlank() && urlInput.isNotBlank(),
+            content = {
         SegmentedChoiceRow(
             label = s.serverSectionKind,
             options = listOf(
@@ -242,7 +240,9 @@ internal fun EditConnectionModal(
                 isPassword = true,
             )
         }
-    }
+    },
+        ),
+    )
 }
 
 /** Username/password fields; autofill via semantics `contentType` (system requests fill on focus). */

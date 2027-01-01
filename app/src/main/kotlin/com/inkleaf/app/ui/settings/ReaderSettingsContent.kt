@@ -24,7 +24,6 @@ import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.Strings
 import com.inkleaf.app.ui.components.ChoiceRow
 import com.inkleaf.app.ui.components.CompactStepperRow
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.FieldCaption
 import com.inkleaf.app.ui.components.FolderPickerRow
 import com.inkleaf.app.ui.components.PickerModal
@@ -46,6 +45,9 @@ import com.inkleaf.domain.model.ShellLayoutMode
 import com.inkleaf.domain.render.NovelFonts
 import com.inkleaf.domain.render.NovelSettings
 import com.inkleaf.ui.theme.EinkTokens
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /** Step size and bounds of the webtoon overlap (in percent). */
 private const val OVERLAP_STEP = 5
@@ -147,15 +149,16 @@ private fun GeneralScope(viewModel: SettingsViewModel, query: String) {
     }
 
     confirmPreset?.let { p ->
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.readerPresetConfirmTitle,
-            onDismiss = { confirmPreset = null },
-            confirmLabel = s.readerPresetApply,
-            onConfirm = { viewModel.applyReaderPreset(p); confirmPreset = null },
-            dismissLabel = s.cancel,
-        ) {
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { confirmPreset = null }),
+            confirmButton = DialogButtonSpec(label = s.readerPresetApply, onClick = { viewModel.applyReaderPreset(p); confirmPreset = null }),
+            content = {
             Text(s.readerPresetConfirmBody(p.name), style = MaterialTheme.typography.bodyMedium)
-        }
+        },
+        ),
+    )
     }
 }
 

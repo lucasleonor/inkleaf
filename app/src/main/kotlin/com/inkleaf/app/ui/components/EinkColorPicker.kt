@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Kaleido-legible palette for bookmark marker colours. Black is first (the default) so an
@@ -71,14 +74,13 @@ fun EinkColorPicker(
     val parsed = parseHex(hexText)
     val effective = parsed ?: selected
 
-    EinkModal(
-        title = title,
-        onDismiss = onDismiss,
-        confirmLabel = strings.save,
-        onConfirm = { onPick(effective) },
-        dismissLabel = strings.cancel,
-        confirmEnabled = parsed != null || hexText.isBlank(),
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = title,
+            dismissButton = DialogButtonSpec(strings.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = strings.save, onClick = { onPick(effective) }),
+            confirmEnabled = parsed != null || hexText.isBlank(),
+            content = {
         // Swatch grid: a wrapping set of fixed-size cells. Two rows of four keeps the modal a
         // stable size (no reflow on open).
         BookmarkPalette.chunked(4).forEach { rowColours ->
@@ -119,7 +121,9 @@ fun EinkColorPicker(
                     .background(Color(effective), RoundedCornerShape(6.dp)),
             )
         }
-    }
+    },
+        ),
+    )
 }
 
 /** One palette cell: filled with [color], hairline by default, thick [outline] + check when selected. */
