@@ -233,6 +233,9 @@ private fun FontPickerRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
+            // Explicit color: the ambient LocalContentColor inside the reader sheet is not
+            // onSurface, which made the font name invisible (only the checkmark showed).
+            color = MaterialTheme.colorScheme.onSurface,
             fontFamily = sampleFamily,
             modifier = Modifier.weight(1f),
         )
