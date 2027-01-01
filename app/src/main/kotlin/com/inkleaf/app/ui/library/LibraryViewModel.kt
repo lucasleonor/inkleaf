@@ -12,6 +12,7 @@ import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.Series
 import com.inkleaf.domain.model.Shelf
 import com.inkleaf.domain.repository.DownloadRepository
+import com.inkleaf.domain.repository.LibraryRepository
 import com.inkleaf.domain.repository.SeriesOverrideRepository
 import com.inkleaf.domain.repository.ServerConfig
 import com.inkleaf.domain.repository.ServerRepository
@@ -62,6 +63,7 @@ class LibraryViewModel @Inject constructor(
     private val active: ActiveSource,
     private val downloadManager: DownloadManager,
     private val downloadRepository: DownloadRepository,
+    private val libraryRepository: LibraryRepository,
     private val shelfRepository: ShelfRepository,
     private val overrideRepository: SeriesOverrideRepository,
     private val coverPrewarmer: com.inkleaf.app.data.DownloadCoverPrewarmer,
@@ -103,6 +105,11 @@ class LibraryViewModel @Inject constructor(
     /** Series with local content → download badge instead of cloud icon. */
     val localSeriesIds: StateFlow<Set<String>> = downloadRepository.downloads
         .map { list -> list.mapTo(mutableSetOf()) { it.seriesRemoteId } as Set<String> }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** (sourceId, remoteId) pairs in the curated library → library badge on the tile. */
+    val librarySeriesKeys: StateFlow<Set<Pair<Long, String>>> = libraryRepository.entries()
+        .map { entries -> entries.mapTo(mutableSetOf()) { it.sourceId to it.seriesRemoteId } as Set<Pair<Long, String>> }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val state: StateFlow<LibraryUiState> =
