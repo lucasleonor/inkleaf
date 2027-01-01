@@ -27,7 +27,6 @@ import com.inkleaf.domain.repository.ServerConfig
 import com.inkleaf.domain.repository.ServerRepository
 import com.inkleaf.domain.repository.SettingsRepository
 import com.inkleaf.domain.source.SourceManager
-import com.inkleaf.domain.model.ScreenSaverOrientation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -226,7 +225,6 @@ private class StubSettingsRepository : SettingsRepository {
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
     override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
     override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
@@ -262,7 +260,6 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile) {}
     override suspend fun setScreenSaverMode(value: String) {}
     override suspend fun setScreenSaverCustomUri(uri: String) {}
-    override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
     override suspend fun setLibraryGridZoom(value: Float) {}
     override suspend fun setLibrarySortOrder(order: LibrarySortOrder) {}
@@ -322,7 +319,6 @@ private class CapturingSettingsRepository(
     override val screenSaverMode: Flow<String> = flowOf("OFF")
     override val screenSaverCustomUri: Flow<String> = flowOf("")
     override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-    override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
     override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
     override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
     override suspend fun setThemeMode(value: String) {}
@@ -360,7 +356,6 @@ private class CapturingSettingsRepository(
     override suspend fun setPluginConfig(pkg: String, key: String, value: String) {}
     override suspend fun setScreenSaverMode(value: String) {}
     override suspend fun setScreenSaverCustomUri(uri: String) {}
-    override suspend fun setScreenSaverOrientation(value: String) {}
     override suspend fun setScreenSaverFillCrop(value: Boolean) {}
 }
 

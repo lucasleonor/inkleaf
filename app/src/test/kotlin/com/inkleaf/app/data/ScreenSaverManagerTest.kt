@@ -1,15 +1,13 @@
 package com.inkleaf.app.data
 
-import com.inkleaf.domain.model.ScreenSaverOrientation
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Unit tests for [fitCentered] — the screensaver letterbox math. Root cause of the "custom/cover
- * image doesn't show on standby" bug: the Onyx screensaver only accepts an image at the exact device
- * resolution, so a native-size cover (720x1024) must be fit-centered onto a screen-sized canvas.
+ * Unit tests for [fitCentered] — the screensaver fit math. The standby canvas is always the exact
+ * device resolution (the Onyx daydream only accepts/matches that; anything else gets re-fitted
+ * and cropped at display time, issue #58), so a native-size cover (720x1024) must be fitted onto
+ * the screen-sized canvas.
  */
 class ScreenSaverManagerTest {
 
@@ -80,35 +78,4 @@ class ScreenSaverManagerTest {
         assertEquals(FitRect(0, 0, 1264, 1896), r)
     }
 
-    @Test
-    fun `orientation PORTRAIT always picks a portrait canvas`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.PORTRAIT, 1600, 900, 1600, 900))
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.PORTRAIT, 720, 1024, 900, 1600))
-    }
-
-    @Test
-    fun `orientation LANDSCAPE always picks a landscape canvas`() {
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.LANDSCAPE, 720, 1024, 900, 1600))
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.LANDSCAPE, 1600, 900, 900, 1600))
-    }
-
-    @Test
-    fun `orientation DEVICE follows the reported display size`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 900, 1600))
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 1600, 900))
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.DEVICE, 720, 1024, 1000, 1000)) // square screen -> portrait
-    }
-
-    @Test
-    fun `orientation AUTO picks the canvas from the image proportions`() {
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 720, 1024, 1600, 900))  // tall image -> portrait
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1600, 900, 900, 1600)) // wide image -> landscape
-        assertTrue(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1000, 1000, 900, 1600))   // square image -> device (portrait here)
-        assertFalse(resolvePortraitCanvas(ScreenSaverOrientation.AUTO, 1000, 1000, 1600, 900)) // square image -> device (landscape here)
-    }
-
-    @Test
-    fun `orientation fallback is the shared DEFAULT`() {
-        assertEquals(ScreenSaverOrientation.AUTO, ScreenSaverOrientation.DEFAULT)
-    }
 }

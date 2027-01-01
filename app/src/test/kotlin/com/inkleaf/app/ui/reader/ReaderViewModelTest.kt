@@ -48,7 +48,6 @@ import com.inkleaf.domain.source.SourceFilter
 import com.inkleaf.domain.source.SourceManager
 import com.inkleaf.domain.source.SyncingSource
 import com.inkleaf.domain.source.buildPageRefs
-import com.inkleaf.domain.model.ScreenSaverOrientation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -237,7 +236,6 @@ class ReaderViewModelTest {
         override val screenSaverMode: Flow<String> = flowOf("OFF")
         override val screenSaverCustomUri: Flow<String> = flowOf("")
         override val screenSaverFillCrop: Flow<Boolean> = flowOf(false)
-        override val screenSaverOrientation: Flow<String> = flowOf(ScreenSaverOrientation.DEFAULT.name)
         override fun pluginConfig(pkg: String, key: String): Flow<String?> = flowOf(null)
         override suspend fun setPluginConfig(pkg: String, key: String, value: String) = error("not used")
         override suspend fun setThemeMode(value: String) = error("not used")
@@ -271,7 +269,6 @@ class ReaderViewModelTest {
         override suspend fun setEinkContextProfile(context: EinkContext, profile: EinkContextProfile) = error("not used")
         override suspend fun setScreenSaverMode(value: String) = error("not used")
         override suspend fun setScreenSaverCustomUri(uri: String) = error("not used")
-        override suspend fun setScreenSaverOrientation(value: String) {}
         override suspend fun setScreenSaverFillCrop(value: Boolean) = error("not used")
         override suspend fun setLibraryGridZoom(value: Float) = error("not used")
         override suspend fun setLibrarySortOrder(order: LibrarySortOrder) = error("not used")
