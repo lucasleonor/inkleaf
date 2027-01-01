@@ -194,7 +194,9 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            HighlightText(label, query, MaterialTheme.typography.bodyLarge)
+            // Explicit color: the ambient LocalContentColor inside the reader sheet (e.g. the
+            // Appearance tab's SwitchRow) is not onSurface, which made the label invisible.
+            HighlightText(label, query, MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             if (helper != null) {
                 HighlightText(
                     helper, query, MaterialTheme.typography.bodySmall,

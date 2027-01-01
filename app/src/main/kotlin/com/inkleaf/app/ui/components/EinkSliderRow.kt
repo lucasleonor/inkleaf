@@ -61,6 +61,9 @@ fun EinkSliderRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
+                // Explicit color: the ambient LocalContentColor inside the reader sheet is not
+                // onSurface, which made the label invisible there (dark mode).
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
             CompactIconButton(AppIcons.Minus, "−") {
@@ -84,6 +87,7 @@ fun EinkSliderRow(
             Text(
                 text = valueText,
                 style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 // Fixed width so rows with different digit counts stay vertically aligned.
                 modifier = Modifier.padding(start = 8.dp).width(56.dp),
