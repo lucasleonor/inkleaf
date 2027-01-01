@@ -388,6 +388,9 @@ interface Strings {
     val novelFontSize: String
     val novelLineHeight: String
     val novelFontWeight: String
+    val novelTheme: String
+    val novelThemeLight: String
+    val novelThemeDark: String
     val readerAutoAdvance: String
     val readerNoticeNoNextBook: String
     val readerNoticeNoPreviousBook: String
@@ -874,6 +877,9 @@ object StringsDe : Strings {
     override val invalidTypeDialogTitle = "Als Roman markiert, aber die Datei ist ein Bild"
     override val invalidTypeDialogBody = "Diese Serie ist als Roman markiert, die Datei ist aber ein Bild ({format}). Wähle, mit welchem Leser sie geöffnet werden soll:"
     override val novelFontWeight = "Schriftstärke"
+    override val novelTheme = "Farbschema"
+    override val novelThemeLight = "Hell"
+    override val novelThemeDark = "Dunkel"
     override val novelMargin = "Seitenränder"
     override val novelMarginNarrow = "Schmal"
     override val novelMarginNormal = "Normal"
@@ -1335,6 +1341,9 @@ object StringsEn : Strings {
     override val invalidTypeDialogTitle = "Marked as a novel, but the file is an image"
     override val invalidTypeDialogBody = "This series is marked as a novel, but the file is an image ({format}). Choose which reader to open it with:"
     override val novelFontWeight = "Font weight"
+    override val novelTheme = "Color theme"
+    override val novelThemeLight = "Light"
+    override val novelThemeDark = "Dark"
     override val novelMargin = "Margins"
     override val novelMarginNarrow = "Narrow"
     override val novelMarginNormal = "Normal"

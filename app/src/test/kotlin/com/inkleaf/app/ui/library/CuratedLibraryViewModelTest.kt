@@ -178,6 +178,7 @@ class CuratedLibraryViewModelTest {
         override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val novelDarkMode: Flow<Boolean> = flowOf(false)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(false)
         override val mangaSpreadMode: Flow<String> = flowOf("OFF")
         override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
@@ -215,6 +216,7 @@ class CuratedLibraryViewModelTest {
         override suspend fun setNovelTextAlign(align: String) = error("not used")
         override suspend fun setNovelHyphenationLang(lang: String) = error("not used")
         override suspend fun setNovelFontWeight(value: Int) = error("not used")
+    override suspend fun setNovelDarkMode(dark: Boolean) {}
         override suspend fun setLibraryGridZoom(value: Float) = error("not used")
         override suspend fun setReaderAutoAdvance(enabled: Boolean) = error("not used")
         override suspend fun setOfficialRepoEnabled(enabled: Boolean) = error("not used")

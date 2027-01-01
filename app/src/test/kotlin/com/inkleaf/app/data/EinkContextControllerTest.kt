@@ -50,6 +50,7 @@ class EinkContextControllerTest {
         override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val novelDarkMode: Flow<Boolean> = flowOf(false)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
         override val mangaSpreadMode: Flow<String> = flowOf("OFF")
     override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
@@ -83,6 +84,7 @@ class EinkContextControllerTest {
         override suspend fun setNovelTextAlign(align: String) {}
         override suspend fun setNovelHyphenationLang(lang: String) {}
         override suspend fun setNovelFontWeight(value: Int) {}
+    override suspend fun setNovelDarkMode(dark: Boolean) {}
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
         override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
         override suspend fun setActiveUiPack(packageName: String) {}

@@ -172,6 +172,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val fontSizeEm by viewModel.novelFontSizeEm.collectAsState()
     val lineHeight by viewModel.novelLineHeight.collectAsState()
     val fontWeight by viewModel.novelFontWeight.collectAsState()
+    val novelDarkMode by viewModel.novelDarkMode.collectAsState()
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
@@ -193,6 +194,16 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     Column {
         ScopeHeader(scopeHeaderLabel(s, ContentType.NOVEL))
         Column(Modifier.padding(start = SettingsGroupIndent)) {
+            SegmentedChoiceRow(
+                label = s.novelTheme,
+                options = listOf(
+                    SegmentOption("LIGHT", s.novelThemeLight),
+                    SegmentOption("DARK", s.novelThemeDark),
+                ),
+                selectedKey = if (novelDarkMode) "DARK" else "LIGHT",
+                onSelect = { viewModel.setNovelDarkMode(it == "DARK") },
+                query = query,
+            )
             // Font: size, line height, weight - same format as the in-reader panel.
             FieldCaption(s.novelTextHeading)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

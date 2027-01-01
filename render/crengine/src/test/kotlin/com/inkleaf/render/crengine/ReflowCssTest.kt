@@ -144,4 +144,40 @@ class ReflowCssTest {
         // bitmap) must never render: the reading view is book text only.
         assertEquals("0", ReflowCss.toProperties(ReflowConfig())["window.status.line"])
     }
+
+    @Test
+    fun `dark mode sets dark colors as body css`() {
+        val css = ReflowCss.toUserCss(ReflowConfig(darkMode = true))
+        assertTrue(css.contains("background-color: #121212 !important"), "was: $css")
+        assertTrue(css.contains("color: #E8E8E8 !important"), "was: $css")
+    }
+
+    @Test
+    fun `light mode sets light colors as body css`() {
+        val css = ReflowCss.toUserCss(ReflowConfig(darkMode = false))
+        assertTrue(css.contains("background-color: #FFFFFF !important"), "was: $css")
+        assertTrue(css.contains("color: #000000 !important"), "was: $css")
+    }
+
+    @Test
+    fun `colors also apply to html and text containers`() {
+        // Publisher CSS on the root (`html { background-color: #fff }`) must not keep the
+        // canvas white; element rules like `p { color: #222 }` must not render dark-on-dark.
+        // `!important` also beats higher-specificity publisher selectors (`.content p`,
+        // `#main a`) and even a publisher `!important` in crengine-ng.
+        val css = ReflowCss.toUserCss(ReflowConfig(darkMode = true))
+        assertTrue(css.contains("html, body { background-color: #121212 !important; }"), "was: $css")
+        assertTrue(
+            css.contains("body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: #E8E8E8 !important; }"),
+            "was: $css",
+        )
+    }
+
+    @Test
+    fun `draw buffer clear color matches the page background in both modes`() {
+        // crengine clears the draw buffer with background.color.default before painting;
+        // it must equal the page CSS background or the buffer rim shows as a frame.
+        assertEquals("#FFFFFF", ReflowCss.toProperties(ReflowConfig(darkMode = false))["background.color.default"])
+        assertEquals("#121212", ReflowCss.toProperties(ReflowConfig(darkMode = true))["background.color.default"])
+    }
 }

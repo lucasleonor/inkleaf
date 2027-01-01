@@ -117,10 +117,12 @@ class NovelReaderViewModel @Inject constructor(
             settings.novelHyphenationLang,
             settings.novelFontWeight,
             _docLanguage,
-        ) { align, hyph, weight, docLang ->
-            Triple(align, resolveHyphenationLang(hyph, docLang), weight)
+            settings.novelDarkMode,
+        ) { align, hyph, weight, docLang, darkMode ->
+            Triple(align, resolveHyphenationLang(hyph, docLang), weight) to darkMode
         },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeight ->
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeightDark ->
+        val (alignHyphWeight, darkMode) = alignHyphWeightDark
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
@@ -129,6 +131,7 @@ class NovelReaderViewModel @Inject constructor(
             textAlign = alignHyphWeight.first,
             hyphenationLang = alignHyphWeight.second,
             fontWeight = alignHyphWeight.third,
+            darkMode = darkMode,
         ).toReflowConfig()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ReflowConfig.DEFAULT)
 
