@@ -108,6 +108,8 @@ class SettingsViewModel @Inject constructor(
         settings.mangaSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     // Novel typography (global). Mirrored from the same SettingsRepository as the in-reader panel
     // — one source, both mount points write here (DRY). Defaults = SettingsRepository defaults.
+    val novelOverrideStyles =
+        settings.novelOverrideStyles.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
     val novelLineHeight = settings.novelLineHeight.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
     val novelMarginPreset = settings.novelMarginPreset.stateIn(viewModelScope, SharingStarted.Eagerly, "NORMAL")
@@ -285,6 +287,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setMangaSpreadMode(mode) }.let {}
     fun setMangaSpreadOffset(offset: Boolean) =
         viewModelScope.launch { settings.setMangaSpreadOffset(offset) }.let {}
+    fun setNovelOverrideStyles(override: Boolean) =
+        viewModelScope.launch { settings.setNovelOverrideStyles(override) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
     fun setNovelLineHeight(value: Float) = viewModelScope.launch { settings.setNovelLineHeight(value) }.let {}
     fun setNovelFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}
