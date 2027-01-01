@@ -208,6 +208,19 @@ class ReflowCssTest {
     }
 
     @Test
+    fun `draw buffer clear color matches the page background in both modes`() {
+        // crengine clears the draw buffer with background.color.default before painting;
+        // it must equal the page CSS background or the buffer rim shows as a frame.
+        assertEquals("#FFFFFF", ReflowCss.toProperties(ReflowConfig(darkMode = false))["background.color.default"])
+        assertEquals("#121212", ReflowCss.toProperties(ReflowConfig(darkMode = true))["background.color.default"])
+        // Also set with overrideStyles off — colors are not publisher layout.
+        assertEquals(
+            "#121212",
+            ReflowCss.toProperties(ReflowConfig(darkMode = true, overrideStyles = false))["background.color.default"],
+        )
+    }
+
+    @Test
     fun `overrideStyles on sets all typography properties`() {
         val props = ReflowCss.toProperties(
             ReflowConfig(
