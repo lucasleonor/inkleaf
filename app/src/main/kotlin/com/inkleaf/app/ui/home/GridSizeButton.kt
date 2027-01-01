@@ -2,12 +2,10 @@ package com.inkleaf.app.ui.home
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +19,9 @@ import com.inkleaf.app.ui.components.EinkSliderRow
 import com.inkleaf.app.ui.components.LocalEinkMode
 import com.inkleaf.app.ui.components.SliderLandmark
 import com.inkleaf.app.ui.library.LibraryViewModel
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.icons.AppIcons
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -117,11 +118,11 @@ private fun SmartphoneZoomDialog(
     onDismiss: () -> Unit,
 ) {
     val s = LocalStrings.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(s.libraryGridZoomTitle) },
-        text = {
-            Column {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.libraryGridZoomTitle,
+            button = DialogButtonSpec(s.close, onClick = onDismiss),
+            content = {
                 Text("x" + String.format(Locale.ROOT, "%.1f", gridZoom))
                 Slider(
                     value = gridZoom,
@@ -130,10 +131,7 @@ private fun SmartphoneZoomDialog(
                     steps = ZOOM_STEPS,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(s.close) }
-        },
+            },
+        ),
     )
 }

@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 import com.inkleaf.ui.icons.AppIcons
@@ -42,10 +45,9 @@ import com.inkleaf.ui.slots.DialogState
 import com.inkleaf.ui.slots.LocalResolvedSlots
 
 /**
- * Thin host wrapper: builds the [DialogState] surface from the parameters and delegates to the
- * resolved `dialog` region ([LocalResolvedSlots]). If the active pack has no dialog slot, the
- * default ([DefaultDialog], the current Onyx look) renders. This keeps **every** call site
- * unchanged while the dialog look stays swappable via the slot seam (DRY, like `DefaultHomeHeader`).
+ * Thin wrapper over [AdaptiveDialog] from `:ui:catalog`: maps the historical parameters to an
+ * [AdaptiveDialogSpec] (Choice when [dismissLabel] is set, Info otherwise) so every call site
+ * uses the catalog standard without changes.
  *
  * @param onDismiss Handler for system dismiss (back button / tap outside). Optional: when null it
  * falls back to [onConfirm], so single-action dialogs close the same way everywhere.
@@ -64,9 +66,28 @@ fun EinkModal(
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    LocalResolvedSlots.current.dialog(
-        modalDialogState(title, onDismiss, confirmLabel, onConfirm, dismissLabel, confirmEnabled, headerAction, content),
-    )
+    val dismiss = onDismiss ?: onConfirm
+    if (dismissLabel != null) {
+        AdaptiveDialog(
+            AdaptiveDialogSpec.Choice(
+                title = title,
+                dismissButton = DialogButtonSpec(dismissLabel, onClick = dismiss),
+                confirmButton = DialogButtonSpec(confirmLabel, onClick = onConfirm),
+                confirmEnabled = confirmEnabled,
+                headerAction = headerAction,
+                content = content,
+            ),
+        )
+    } else {
+        AdaptiveDialog(
+            AdaptiveDialogSpec.Info(
+                title = title,
+                button = DialogButtonSpec(confirmLabel, onClick = onConfirm),
+                headerAction = headerAction,
+                content = content,
+            ),
+        )
+    }
 }
 
 /**
@@ -143,8 +164,9 @@ fun DefaultDialog(state: DialogState) {
 }
 
 /**
- * Read-only modal in the Onyx look: title on the left, **only one X on the top right** to close,
- * content below. For pure info (e.g. showing preset values) without an action.
+ * Read-only modal: title on the left, **only one X on the top right** to close, content below.
+ * Delegates to [AdaptiveDialog] from `:ui:catalog` with an [AdaptiveDialogSpec.Info] spec whose
+ * header action is the close (X) button and whose single footer button is the close label.
  */
 @Composable
 fun EinkInfoDialog(
@@ -156,54 +178,36 @@ fun EinkInfoDialog(
     widthFraction: Float = 0.6f,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // usePlatformDefaultWidth=false + narrow surface → compact, content-sized modal
-    // (the default dialog would be needlessly wide for the few values).
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = modifier
-                .fillMaxWidth(widthFraction)
-                .border(
-                    EinkTokens.strongBorder,
-                    MaterialTheme.colorScheme.outline,
-                    MaterialTheme.shapes.large,
-                ),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                // Sticky header: title left, X right.
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    IconButton(onClick = onDismiss) {
-                        Icon(AppIcons.Close, contentDescription = closeLabel, modifier = Modifier.size(22.dp))
-                    }
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = title,
+            button = DialogButtonSpec(closeLabel, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = closeLabel, modifier = Modifier.size(22.dp))
                 }
-                // Scrollable body with scroll affordance: long content (typo/TOC/search)
-                // stays reachable; an indicator on the right signals the scroll direction.
+            },
+            content = {
                 val scrollState = rememberScrollState()
-                Box(Modifier.heightIn(max = 560.dp).padding(top = 12.dp)) {
+                Box(Modifier.heightIn(max = 560.dp)) {
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
-                            // Reserve space on the right for the scroll indicator.
                             .padding(end = 22.dp),
                         verticalArrangement = Arrangement.spacedBy(contentSpacing),
                         content = content,
                     )
                     ScrollAffordance(scrollState)
                 }
-            }
-        }
-    }
+            },
+        ),
+    )
 }
 
 /**
- * Compact yes/no confirm in the Onyx look — narrower than [EinkModal] (which has the full
- * sticky-header/footer rig with scrolling body for rich content). For short decisions (leave,
- * delete): **black border** (strongBorder/outline), white surface, compact [titleMedium] title,
- * optional [message], below it two equally wide buttons (dismiss left, confirm right).
- * Strict B/W (host-enforced E-Ink invariant), no animation. Exactly one modal at a time.
+ * Compact yes/no confirm. Delegates to [AdaptiveDialog] from `:ui:catalog` with an
+ * [AdaptiveDialogSpec.Choice] spec — the optional [message] becomes the dialog body.
  */
 @Composable
 fun EinkConfirmDialog(
@@ -215,16 +219,12 @@ fun EinkConfirmDialog(
     message: String? = null,
     widthFraction: Float = 0.62f,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(widthFraction)
-                .border(EinkTokens.strongBorder, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.large),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = title,
+            dismissButton = DialogButtonSpec(dismissLabel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(confirmLabel, onClick = onConfirm),
+            content = {
                 if (message != null) {
                     Text(
                         message,
@@ -232,13 +232,9 @@ fun EinkConfirmDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FlatActionButton(dismissLabel, filled = false, onClick = onDismiss, modifier = Modifier.weight(1f))
-                    FlatActionButton(confirmLabel, filled = true, onClick = onConfirm, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
+            },
+        ),
+    )
 }
 
 /**
