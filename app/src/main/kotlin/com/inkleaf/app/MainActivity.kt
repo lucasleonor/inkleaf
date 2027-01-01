@@ -53,7 +53,6 @@ import com.inkleaf.app.ui.components.LocalEinkMode
 import com.inkleaf.app.ui.components.LocalImageFilter
 import com.inkleaf.app.ui.components.LocalOnHome
 import com.inkleaf.app.ui.components.toColorFilterOrNull
-import com.inkleaf.app.ui.groups.GroupBrowseRoute
 import com.inkleaf.app.ui.home.HomeScreen
 import com.inkleaf.app.ui.pack.toIconPack
 import com.inkleaf.app.ui.pack.tokenOverride
@@ -272,41 +271,12 @@ class MainActivity : ComponentActivity() {
                                 composable("home") {
                                     HomeScreen(
                                         onOpenSeries = { seriesId, sourceId -> nav.navigate("series/$seriesId/$sourceId") },
-                                        onOpenGroup = { shelfId -> nav.navigate("group/$shelfId") },
                                     )
                                 }
                                 composable(
                                     route = "series/{seriesId}/{sourceId}",
                                     arguments = listOf(
                                         navArgument("seriesId") { type = NavType.StringType },
-                                        navArgument("sourceId") { type = NavType.LongType },
-                                    ),
-                                ) {
-                                    SeriesDetailScreen(
-                                        onBack = { nav.popBackStack() },
-                                        onOpenBook = { bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType ->
-                                            nav.navigateToReader(readerRoute(bookId, sourceId, pageCount, format, forceStream, viewerMode, contentType))
-                                        },
-                                    )
-                                }
-                                composable(
-                                    route = "group/{shelfId}",
-                                    arguments = listOf(navArgument("shelfId") { type = NavType.LongType }),
-                                ) { backEntry ->
-                                    val shelfId = backEntry.arguments?.getLong("shelfId") ?: return@composable
-                                    GroupBrowseRoute(
-                                        shelfId = shelfId,
-                                        onBack = { nav.popBackStack() },
-                                        onOpenSeries = { seriesId, sourceId ->
-                                            nav.navigate("series_vm/$seriesId/$shelfId/$sourceId")
-                                        },
-                                    )
-                                }
-                                composable(
-                                    route = "series_vm/{seriesId}/{shelfId}/{sourceId}",
-                                    arguments = listOf(
-                                        navArgument("seriesId") { type = NavType.StringType },
-                                        navArgument("shelfId") { type = NavType.LongType },
                                         navArgument("sourceId") { type = NavType.LongType },
                                     ),
                                 ) {

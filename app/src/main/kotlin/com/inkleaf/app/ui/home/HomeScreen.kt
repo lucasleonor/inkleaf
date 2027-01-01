@@ -50,7 +50,6 @@ import com.inkleaf.app.ui.components.SyncIconButton
 import com.inkleaf.app.ui.components.TileViewMode
 import com.inkleaf.app.ui.components.TypeFilterMenu
 import com.inkleaf.app.ui.components.tileViewModeOf
-import com.inkleaf.app.ui.groups.GroupsScreen
 import com.inkleaf.app.ui.library.CuratedLibraryScreen
 import com.inkleaf.app.ui.library.CuratedLibraryViewModel
 import com.inkleaf.app.ui.library.LibraryScreen
@@ -88,9 +87,8 @@ import kotlinx.coroutines.delay
 private const val TAB_LIBRARY_HOME = 0
 private const val TAB_LIBRARY = 1
 private const val TAB_COLLECTIONS = 2
-private const val TAB_GROUPS = 3
-private const val TAB_PLUGINS = 4
-private const val TAB_SETTINGS = 5
+private const val TAB_PLUGINS = 3
+private const val TAB_SETTINGS = 4
 
 /**
  * App shell with Onyx bottom menu bar and a persistent search field in the top bar.
@@ -101,7 +99,6 @@ private const val TAB_SETTINGS = 5
 @Composable
 fun HomeScreen(
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
-    onOpenGroup: (shelfId: Long) -> Unit,
 ) {
     val s = LocalStrings.current
     // Default tab: the curated library (user decision 2026-12-31, plan Q2).
@@ -121,7 +118,6 @@ fun HomeScreen(
     var sortAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var pluginFilterMenuOpen by remember { mutableStateOf(false) }
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
-    var showCreateGroup by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
     // Collections tab: list ↔ detailed view as internal state (hoisted so top bar actions
     // know whether to show the list or a detail screen).
@@ -130,7 +126,6 @@ fun HomeScreen(
     val curatedVm: CuratedLibraryViewModel = hiltViewModel()
     // Same VM instance as in the tab screens (shared NavBackStackEntry) — the top bar
     // reads/sets the persisted display mode, while the screens render accordingly.
-    val groupsVm: com.inkleaf.app.ui.groups.GroupsViewModel = hiltViewModel()
     val collectionsVm: com.inkleaf.app.ui.collections.CollectionsViewModel = hiltViewModel()
     val pluginsVm: com.inkleaf.app.ui.plugins.PluginsViewModel = hiltViewModel()
     val settingsVm: SettingsViewModel = hiltViewModel()
@@ -159,7 +154,6 @@ fun HomeScreen(
     var requestedSettingsSection by remember { mutableStateOf<SettingsSectionId?>(null) }
     val pluginTypeFilter by pluginsVm.typeFilter.collectAsState()
     var showRepoMgmt by remember { mutableStateOf(false) }
-    val groupsViewMode = tileViewModeOf(groupsVm.viewMode.collectAsState().value, TileViewMode.LIST)
     val collectionsViewMode = tileViewModeOf(collectionsVm.viewMode.collectAsState().value, TileViewMode.LARGE_TILE)
 
     // Sync/reload buttons spin while their work runs (min-duration latch in each VM so even an
@@ -308,23 +302,6 @@ fun HomeScreen(
         },
     )
 
-    // Libraries: "+" (new library) + rotating view-mode button.
-    val groupsHeader = headerOf(
-        title = s.tabGroups,
-        actions = {
-            IconButton(onClick = { showCreateGroup = true }) {
-                Icon(AppIcons.Plus, contentDescription = s.newGroup)
-            }
-            RotatingViewModeButton(
-                current = groupsViewMode,
-                onSelect = { groupsVm.setViewMode(it.name) },
-                listLabel = s.viewList,
-                tileLabel = s.viewTile,
-                largeTileLabel = s.viewLargeTile,
-            )
-        },
-    )
-
     // Plugins: "+" (manage/add external repos) + manual reload (repo fetch + re-scan).
     val pluginsHeader = headerOf(
         title = s.navPlugins,
@@ -415,19 +392,6 @@ fun HomeScreen(
             },
         ),
         ShellDestination(
-            id = ShellDestinationId.GROUPS,
-            icon = AppIcons.Groups,
-            label = s.tabGroups,
-            header = groupsHeader,
-            content = {
-                GroupsScreen(
-                    onOpenGroup = onOpenGroup,
-                    showCreateDialog = showCreateGroup,
-                    onDismissCreate = { showCreateGroup = false },
-                )
-            },
-        ),
-        ShellDestination(
             id = ShellDestinationId.PLUGINS,
             icon = AppIcons.Plugins,
             label = s.navPlugins,
@@ -466,7 +430,6 @@ fun HomeScreen(
         filterMenuOpen = false
         sortMenuOpen = false
         pluginFilterMenuOpen = false
-        showCreateGroup = false
         showCreateCollection = false
         openCollectionId = null
         showRepoMgmt = false
