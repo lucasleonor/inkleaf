@@ -33,11 +33,11 @@ import com.inkleaf.ui.slots.LocalResolvedSlots
 import com.inkleaf.ui.slots.TileState
 
 /**
- * Bibliotheks-Kachel für eine Serie: Cover (quellen-agnostisch über [SourceCover]/Coil-Fetcher),
- * Lokal/Cloud-Badge oben rechts, Titel-Band unten. **Adressierbarer Chrome-Baustein** — der Aufruf
- * läuft über die `tiles`-Region der UI-Slot-Naht ([LocalResolvedSlots]), damit ein UI-Pack genau
- * diese Kachel ersetzen kann statt jeden Grid-Aufrufer (Ziel modulare UI, `big-picture-and-goals.md`).
- * Die Signatur bleibt unverändert; beide Call-Sites (Bibliothek, Gruppen) sind unberührt.
+ * Library tile for a series: cover (source-agnostic via [SourceCover]/Coil fetcher),
+ * local/cloud badge top-right, title band at the bottom. **Addressable chrome component** — the call
+ * goes through the `tiles` region of the UI-slot seam ([LocalResolvedSlots]), so a UI pack can replace
+ * exactly this tile instead of every grid caller (goal: modular UI, `big-picture-and-goals.md`).
+ * The signature stays unchanged; both call sites (library, groups) are untouched.
  */
 @Composable
 fun SeriesTile(
@@ -52,9 +52,9 @@ fun SeriesTile(
 }
 
 /**
- * Der mitgelieferte Onyx-Renderer der Kachel (Default des `tiles`-Slots), verbatim aus der bisherigen
- * [SeriesTile] extrahiert. Cover-dominiert → der Rahmen bleibt geräteübergreifend ein Border (frasst
- * das Bild ein); Farbe trägt der Akzent im restlichen Chrome, nicht die Kachel.
+ * The built-in Onyx renderer of the tile (default of the `tiles` slot), extracted verbatim from the previous
+ * [SeriesTile]. Cover-dominated → the frame stays a border across devices (it frames
+ * the image); color is carried by the accent in the rest of the chrome, not by the tile.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -71,10 +71,10 @@ fun DefaultSeriesTile(state: TileState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Der **invariant geteilte** Inhalt jeder Serien-Kachel: Cover (quellen-agnostisch über [SourceCover],
- * E-Ink-Filter über [FilteredAsyncImage]), Lokal/Cloud-Badge oben rechts, [TileTitleBand] unten. Nur der
- * **Rahmen** (Border vs. Card-Schatten) unterscheidet [DefaultSeriesTile] und [AuroraSeriesTile] — der
- * Inhalt lebt an EINER Stelle (`shared-structure-before-variants`). Füllt seinen Box-Slot (`fillMaxSize`).
+ * The **invariant shared** content of every series tile: cover (source-agnostic via [SourceCover],
+ * E-Ink filter via [FilteredAsyncImage]), local/cloud badge top-right, [TileTitleBand] at the bottom. Only the
+ * **frame** (border vs. card shadow) distinguishes [DefaultSeriesTile] and [AuroraSeriesTile] — the
+ * content lives in ONE place (`shared-structure-before-variants`). Fills its Box slot (`fillMaxSize`).
  */
 @Composable
 internal fun TileCoverContent(state: TileState) {
@@ -92,7 +92,7 @@ internal fun TileCoverContent(state: TileState) {
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Lokal/Cloud-Badge mit opaquem Hintergrund (auf jedem Cover sichtbar).
+        // Local/cloud badge with opaque background (visible on every cover).
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -110,7 +110,7 @@ internal fun TileCoverContent(state: TileState) {
             )
         }
 
-        // Library-Badge oben links (Browse-Tab: Serie ist in der kuratierten Bibliothek).
+        // Library badge top-left (Browse tab: series is in the curated library).
         if (state.inLibrary) {
             Box(
                 modifier = Modifier
@@ -134,13 +134,13 @@ internal fun TileCoverContent(state: TileState) {
     }
 }
 
-/** Scrim hinter dem Titelband — dunkel genug, dass weißer Text auf jedem Cover lesbar bleibt. */
+/** Scrim behind the title band — dark enough that white text stays readable on every cover. */
 private val TileScrim = Color.Black.copy(alpha = 0.7f)
 
 /**
- * Geteiltes Titelband am unteren Rand einer Cover-Kachel (Serie **und** Gruppe): dunkler Scrim,
- * weißer Text, eine Stelle für den Look — kein 2× hartes `Color.Black`/`10.sp` über die Grids
- * verstreut (Konsistenz + ein künftiges UI-Pack tauscht genau hier).
+ * Shared title band at the bottom edge of a cover tile (series **and** group): dark scrim,
+ * white text, one place for the look — no 2× hardcoded `Color.Black`/`10.sp` scattered across the
+ * grids (consistency + a future UI pack swaps exactly here).
  */
 @Composable
 fun TileTitleBand(text: String, modifier: Modifier = Modifier) {
