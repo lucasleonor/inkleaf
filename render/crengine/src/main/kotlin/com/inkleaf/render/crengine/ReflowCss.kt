@@ -109,7 +109,8 @@ object ReflowCss {
 
     /**
      * User stylesheet for the styles crengine-ng cannot express as a property:
-     * `text-align` (only when `overrideStyles`) and the DocFragment chapter break.
+     * `text-align` (only when `overrideStyles`), the colors (always -- dark mode needs
+     * them regardless of the publisher stylesheet) and the DocFragment chapter break.
      * Set via `setStyleSheet` in addition to the default stylesheet.
      */
     fun toUserCss(cfg: ReflowConfig): String {
@@ -123,8 +124,22 @@ object ReflowCss {
         // at chapter boundaries -- unlike an h1/h2/h3 selector, which does not fit many books
         // (the title is not an h-tag). Proven approach (KOReader "render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        if (!cfg.overrideStyles) return chapterBreaks
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Always set colors (dark mode needs them regardless of the publisher stylesheet).
+        // Background also on the root element (html): the CSS canvas color comes from the
+        // root, and a publisher CSS like `html { background-color: #fff }` would otherwise
+        // keep the page white in dark mode. Foreground additionally enforced on common
+        // text containers, so rules like `p { color: #222 }` or `a { color: blue }` do not
+        // render dark-on-dark / low-contrast.
+        // `!important` is required because crengine-ng cascades by selector specificity:
+        // publisher class/ID/descendant rules (`.content p`, `#main a`) would otherwise
+        // outrank these type selectors. The user CSS is parsed with higher_importance, but
+        // only `!important` sets both importance bitmaps in crengine-ng (lvstyles.h) and
+        // thus beats EVERY publisher rule -- even a publisher `!important`.
+        val (background, foreground) = if (cfg.darkMode) "#121212" to "#E8E8E8" else "#FFFFFF" to "#000000"
+        val colors = "html, body { background-color: $background !important; }\n" +
+            "body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: $foreground !important; }\n"
+        if (!cfg.overrideStyles) return "$colors$chapterBreaks"
+        return "body { text-align: $align }\n$colors$chapterBreaks"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

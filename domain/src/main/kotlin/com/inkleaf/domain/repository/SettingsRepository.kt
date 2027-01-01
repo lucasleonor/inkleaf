@@ -47,6 +47,7 @@ interface SettingsRepository {
     val novelTextAlign: Flow<String>          // "LEFT" | "JUSTIFY"
     val novelHyphenationLang: Flow<String>    // "" = disabled, otherwise language code ("de"/"en")
     val novelFontWeight: Flow<Int>            // Base font weight (400 = normal, higher = bolder)
+    val novelDarkMode: Flow<Boolean>          // Reader content dark mode (page background/text inverted)
     val novelOverrideStyles: Flow<Boolean>    // false = respect publisher stylesheets (no typography override)
     val readerAutoAdvance: Flow<Boolean>      // Automatically advance to next book at end of current book
     /** Whether the official plugin repository is loaded in the browser (default true). */
@@ -93,6 +94,7 @@ interface SettingsRepository {
     suspend fun setNovelTextAlign(align: String)
     suspend fun setNovelHyphenationLang(lang: String)
     suspend fun setNovelFontWeight(value: Int)
+    suspend fun setNovelDarkMode(dark: Boolean)
     suspend fun setNovelOverrideStyles(override: Boolean)
     suspend fun setLibraryGridZoom(value: Float)
     suspend fun setLibrarySortOrder(order: LibrarySortOrder)

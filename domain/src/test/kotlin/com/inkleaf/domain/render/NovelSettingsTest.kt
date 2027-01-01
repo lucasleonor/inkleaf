@@ -132,6 +132,11 @@ class NovelSettingsTest {
         assertEquals("Literata", cfg.fontFamily)
     }
 
+    @Test fun `darkMode is passed through`() {
+        assertFalse(NovelSettings().toReflowConfig().darkMode)
+        assertTrue(NovelSettings(darkMode = true).toReflowConfig().darkMode)
+    }
+
     @Test fun `overrideStyles is passed through`() {
         assertTrue(NovelSettings().toReflowConfig().overrideStyles)
         assertFalse(NovelSettings(overrideStyles = false).toReflowConfig().overrideStyles)

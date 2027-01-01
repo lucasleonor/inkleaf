@@ -29,6 +29,8 @@ data class ReflowConfig(
     val hyphenation: Hyphenation = Hyphenation.Off,
     /** Base font weight (crengine `font.face.base.weight`): 400 = normal, higher = bolder. */
     val fontWeight: Int = 400,
+    /** Dark mode for the reader content: inverted page background/text colors. */
+    val darkMode: Boolean = false,
     /** false = respect publisher stylesheets (no typography override, neither via user CSS nor engine properties). */
     val overrideStyles: Boolean = true,
 ) {
