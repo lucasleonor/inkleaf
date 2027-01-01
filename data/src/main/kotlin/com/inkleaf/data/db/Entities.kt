@@ -59,6 +59,20 @@ data class SeriesOverrideEntity(
 )
 
 /**
+ * A series the user added to their curated library. Cross-source via
+ * [sourceId] + [seriesRemoteId]; [title] is cached so the entry survives source
+ * disconnects (StubSource pattern). [addedAt] is epoch millis and powers the
+ * "recently added" sort order.
+ */
+@Entity(tableName = "library_series", primaryKeys = ["sourceId", "seriesRemoteId"])
+data class LibrarySeriesEntity(
+    val sourceId: Long,
+    val seriesRemoteId: String,
+    val title: String,
+    val addedAt: Long,
+)
+
+/**
  * Auto-detected content-type suggestion of a series (pixel heuristic). Separate from
  * [SeriesOverrideEntity]: a heuristic guess the user/server/library all outrank.
  * [contentType] is a [com.inkleaf.domain.model.ContentType] name; [detectorVersion]
@@ -76,7 +90,10 @@ data class SeriesAutoTypeEntity(
  * Local reading progress per book (offline-first). [dirty] = not yet pushed to the server.
  * Merged with the server state (higher page wins, no regress).
  */
-@Entity(tableName = "read_progress")
+@Entity(
+    tableName = "read_progress",
+    indices = [Index(value = ["sourceId", "seriesRemoteId"])],
+)
 data class ReadProgressEntity(
     @PrimaryKey val bookRemoteId: String,
     val sourceId: Long,
@@ -85,6 +102,8 @@ data class ReadProgressEntity(
     val totalPages: Int,
     val dirty: Boolean,
     val updatedAt: Long,
+    /** Series the book belongs to; null = legacy row (v23 and earlier), backfilled from downloads where possible. */
+    val seriesRemoteId: String? = null,
 )
 
 /**

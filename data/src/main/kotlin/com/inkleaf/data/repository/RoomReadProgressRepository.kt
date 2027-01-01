@@ -7,11 +7,20 @@ import com.inkleaf.domain.repository.ReadProgressRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Room-Implementierung von [ReadProgressRepository]. */
+/** Room implementation of [ReadProgressRepository]. */
 class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgressRepository {
 
     override val all: Flow<Map<String, LocalReadProgress>> =
         dao.observeAll().map { list -> list.associate { it.bookRemoteId to it.toDomain() } }
+
+    override suspend fun findBook(bookRemoteId: String): LocalReadProgress? =
+        dao.get(bookRemoteId)?.toDomain()
+
+    override suspend fun findSeries(
+        sourceId: Long,
+        seriesRemoteId: String
+    ): List<LocalReadProgress> =
+        dao.get(sourceId, seriesRemoteId).map { it.toDomain() }
 
     override suspend fun markProgress(
         sourceId: Long,
@@ -19,9 +28,10 @@ class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgres
         page: Int,
         completed: Boolean,
         totalPages: Int,
+        seriesRemoteId: String?,
     ) {
         val existing = dao.get(bookRemoteId)
-        // Kein Regress: die zuletzt bekannte (lokale) Seite bleibt mindestens erhalten.
+        // No regression: the last known (local) page is kept at minimum.
         val mergedPage = maxOf(page, existing?.page ?: 0)
         dao.put(
             ReadProgressEntity(
@@ -32,6 +42,8 @@ class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgres
                 totalPages = totalPages,
                 dirty = true,
                 updatedAt = System.currentTimeMillis(),
+                // Keep the previously known series link when the caller doesn't supply one.
+                seriesRemoteId = seriesRemoteId ?: existing?.seriesRemoteId,
             ),
         )
     }
@@ -48,5 +60,6 @@ class RoomReadProgressRepository(private val dao: ReadProgressDao) : ReadProgres
         totalPages = totalPages,
         dirty = dirty,
         updatedAt = updatedAt,
+        seriesRemoteId = seriesRemoteId,
     )
 }

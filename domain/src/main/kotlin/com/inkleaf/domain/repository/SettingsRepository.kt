@@ -1,5 +1,6 @@
 package com.inkleaf.domain.repository
 
+import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.WebtoonNavMode
 
 import com.inkleaf.domain.eink.EinkContext
@@ -32,10 +33,11 @@ interface SettingsRepository {
     /** true = page 0 (cover) stands alone, pairing starts at page 1 (offset). Default true (manga-typical). */
     val mangaSpreadOffset: Flow<Boolean>
     val chapterViewMode: Flow<String>  // "LIST" | "GRID" - chapters as a text list or cover grid
-    val librariesViewMode: Flow<String>    // "LIST" | "TILE" | "LARGE_TILE" - libraries tab (default LIST)
     val collectionsViewMode: Flow<String>  // "LIST" | "TILE" | "LARGE_TILE" - collections tab (default LARGE_TILE)
     /** Book tile zoom multiplier for the E-Ink library grid (1.0 = calculated default). */
     val libraryGridZoom: Flow<Float>
+    /** Sort order of the curated library home tab. Default [LibrarySortOrder.LAST_READ]. */
+    val librarySortOrder: Flow<LibrarySortOrder>
     // Novel reader typography (global, applies to all novels). Strings/floats are UI-neutral;
     // the mapper NovelSettings.toReflowConfig() translates them into a ReflowConfig.
     val novelFontSizeEm: Flow<Float>          // Font size in em (1.0 = base)
@@ -82,7 +84,6 @@ interface SettingsRepository {
     suspend fun setMangaSpreadMode(mode: String)
     suspend fun setMangaSpreadOffset(offset: Boolean)
     suspend fun setChapterViewMode(mode: String)
-    suspend fun setLibrariesViewMode(mode: String)
     suspend fun setCollectionsViewMode(mode: String)
     suspend fun setNovelFontSizeEm(value: Float)
     suspend fun setNovelLineHeight(value: Float)
@@ -92,6 +93,7 @@ interface SettingsRepository {
     suspend fun setNovelHyphenationLang(lang: String)
     suspend fun setNovelFontWeight(value: Int)
     suspend fun setLibraryGridZoom(value: Float)
+    suspend fun setLibrarySortOrder(order: LibrarySortOrder)
     suspend fun setReaderAutoAdvance(enabled: Boolean)
     suspend fun setOfficialRepoEnabled(enabled: Boolean)
     suspend fun setActiveUiPack(packageName: String)

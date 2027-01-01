@@ -16,6 +16,7 @@ class MapBackedStrings(
     override val appName: String get() = overrides["appName"] ?: fallback.appName
     override val libraryTitle: String get() = overrides["libraryTitle"] ?: fallback.libraryTitle
     override val libraryEmpty: String get() = overrides["libraryEmpty"] ?: fallback.libraryEmpty
+    override val curatedLibraryEmpty: String get() = overrides["curatedLibraryEmpty"] ?: fallback.curatedLibraryEmpty
     override val libraryGridZoomTitle: String get() = overrides["libraryGridZoomTitle"] ?: fallback.libraryGridZoomTitle
     override val libraryGridZoomLabel: String get() = overrides["libraryGridZoomLabel"] ?: fallback.libraryGridZoomLabel
     override val libraryGridZoomButton: String get() = overrides["libraryGridZoomButton"] ?: fallback.libraryGridZoomButton
@@ -123,9 +124,12 @@ class MapBackedStrings(
     override val statusAbandoned: String get() = overrides["statusAbandoned"] ?: fallback.statusAbandoned
     override val statusHiatus: String get() = overrides["statusHiatus"] ?: fallback.statusHiatus
     override val tabBrowse: String get() = overrides["tabBrowse"] ?: fallback.tabBrowse
-    override val tabGroups: String get() = overrides["tabGroups"] ?: fallback.tabGroups
-    override val newGroup: String get() = overrides["newGroup"] ?: fallback.newGroup
-    override val groupName: String get() = overrides["groupName"] ?: fallback.groupName
+    override val tabLibrary: String get() = overrides["tabLibrary"] ?: fallback.tabLibrary
+    override val librarySortBy: String get() = overrides["librarySortBy"] ?: fallback.librarySortBy
+    override val sortLastRead: String get() = overrides["sortLastRead"] ?: fallback.sortLastRead
+    override val sortTitle: String get() = overrides["sortTitle"] ?: fallback.sortTitle
+    override val sortAuthor: String get() = overrides["sortAuthor"] ?: fallback.sortAuthor
+    override val sortRecentlyAdded: String get() = overrides["sortRecentlyAdded"] ?: fallback.sortRecentlyAdded
     override val tag: String get() = overrides["tag"] ?: fallback.tag
     override val tagManga: String get() = overrides["tagManga"] ?: fallback.tagManga
     override val tagComic: String get() = overrides["tagComic"] ?: fallback.tagComic
@@ -142,13 +146,7 @@ class MapBackedStrings(
     override val save: String get() = overrides["save"] ?: fallback.save
     override val exitConfirmTitle: String get() = overrides["exitConfirmTitle"] ?: fallback.exitConfirmTitle
     override val exitConfirmLeave: String get() = overrides["exitConfirmLeave"] ?: fallback.exitConfirmLeave
-    override val noServerHint: String get() = overrides["noServerHint"] ?: fallback.noServerHint
-    override val deleteGroup: String get() = overrides["deleteGroup"] ?: fallback.deleteGroup
-    override val noGroupsHint: String get() = overrides["noGroupsHint"] ?: fallback.noGroupsHint
-    override val createLibrary: String get() = overrides["createLibrary"] ?: fallback.createLibrary
     override val editLibrary: String get() = overrides["editLibrary"] ?: fallback.editLibrary
-    override val selectLibraries: String get() = overrides["selectLibraries"] ?: fallback.selectLibraries
-    override val fallbackType: String get() = overrides["fallbackType"] ?: fallback.fallbackType
     override val navPlugins: String get() = overrides["navPlugins"] ?: fallback.navPlugins
     override val settingsConnection: String get() = overrides["settingsConnection"] ?: fallback.settingsConnection
     override val settingsAppearance: String get() = overrides["settingsAppearance"] ?: fallback.settingsAppearance
@@ -210,6 +208,8 @@ class MapBackedStrings(
     override val collectionKindSeries: String get() = overrides["collectionKindSeries"] ?: fallback.collectionKindSeries
     override val collectionKindBook: String get() = overrides["collectionKindBook"] ?: fallback.collectionKindBook
     override val addToCollection: String get() = overrides["addToCollection"] ?: fallback.addToCollection
+    override val addToLibrary: String get() = overrides["addToLibrary"] ?: fallback.addToLibrary
+    override val removeFromLibrary: String get() = overrides["removeFromLibrary"] ?: fallback.removeFromLibrary
     override val removeFromCollection: String get() = overrides["removeFromCollection"] ?: fallback.removeFromCollection
     override val collectionSyncNow: String get() = overrides["collectionSyncNow"] ?: fallback.collectionSyncNow
     override val collectionLocalOnly: String get() = overrides["collectionLocalOnly"] ?: fallback.collectionLocalOnly

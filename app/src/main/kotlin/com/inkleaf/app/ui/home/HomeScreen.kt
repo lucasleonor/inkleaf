@@ -50,9 +50,11 @@ import com.inkleaf.app.ui.components.SyncIconButton
 import com.inkleaf.app.ui.components.TileViewMode
 import com.inkleaf.app.ui.components.TypeFilterMenu
 import com.inkleaf.app.ui.components.tileViewModeOf
-import com.inkleaf.app.ui.groups.GroupsScreen
+import com.inkleaf.app.ui.library.CuratedLibraryScreen
+import com.inkleaf.app.ui.library.CuratedLibraryViewModel
 import com.inkleaf.app.ui.library.LibraryScreen
 import com.inkleaf.app.ui.library.LibraryViewModel
+import com.inkleaf.app.ui.library.SortOrderMenu
 import com.inkleaf.app.ui.pack.shellOverride
 import com.inkleaf.app.ui.plugins.PluginsScreen
 import com.inkleaf.app.ui.reader.EinkContextEffect
@@ -82,9 +84,9 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.model.markdownAnimations
 import kotlinx.coroutines.delay
 
-private const val TAB_LIBRARY = 0
-private const val TAB_COLLECTIONS = 1
-private const val TAB_GROUPS = 2
+private const val TAB_LIBRARY_HOME = 0
+private const val TAB_LIBRARY = 1
+private const val TAB_COLLECTIONS = 2
 private const val TAB_PLUGINS = 3
 private const val TAB_SETTINGS = 4
 
@@ -97,10 +99,10 @@ private const val TAB_SETTINGS = 4
 @Composable
 fun HomeScreen(
     onOpenSeries: (seriesId: String, sourceId: Long) -> Unit,
-    onOpenGroup: (shelfId: Long) -> Unit,
 ) {
     val s = LocalStrings.current
-    var selected by rememberSaveable { mutableIntStateOf(TAB_LIBRARY) }
+    // Default tab: the curated library (user decision 2026-12-31, plan Q2).
+    var selected by rememberSaveable { mutableIntStateOf(TAB_LIBRARY_HOME) }
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf("") }
     val typeFilter = rememberSaveable(
@@ -112,17 +114,18 @@ fun HomeScreen(
     var downloadedOnly by rememberSaveable { mutableStateOf(false) }
     var filterMenuOpen by remember { mutableStateOf(false) }
     var filterAnchor by remember { mutableStateOf(IntOffset.Zero) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    var sortAnchor by remember { mutableStateOf(IntOffset.Zero) }
     var pluginFilterMenuOpen by remember { mutableStateOf(false) }
     var pluginFilterAnchor by remember { mutableStateOf(IntOffset.Zero) }
-    var showCreateGroup by remember { mutableStateOf(false) }
     var showCreateCollection by remember { mutableStateOf(false) }
     // Collections tab: list ↔ detailed view as internal state (hoisted so top bar actions
     // know whether to show the list or a detail screen).
     var openCollectionId by rememberSaveable { mutableStateOf<Long?>(null) }
     val libraryVm: LibraryViewModel = hiltViewModel()
+    val curatedVm: CuratedLibraryViewModel = hiltViewModel()
     // Same VM instance as in the tab screens (shared NavBackStackEntry) — the top bar
     // reads/sets the persisted display mode, while the screens render accordingly.
-    val groupsVm: com.inkleaf.app.ui.groups.GroupsViewModel = hiltViewModel()
     val collectionsVm: com.inkleaf.app.ui.collections.CollectionsViewModel = hiltViewModel()
     val pluginsVm: com.inkleaf.app.ui.plugins.PluginsViewModel = hiltViewModel()
     val settingsVm: SettingsViewModel = hiltViewModel()
@@ -151,7 +154,6 @@ fun HomeScreen(
     var requestedSettingsSection by remember { mutableStateOf<SettingsSectionId?>(null) }
     val pluginTypeFilter by pluginsVm.typeFilter.collectAsState()
     var showRepoMgmt by remember { mutableStateOf(false) }
-    val groupsViewMode = tileViewModeOf(groupsVm.viewMode.collectAsState().value, TileViewMode.LIST)
     val collectionsViewMode = tileViewModeOf(collectionsVm.viewMode.collectAsState().value, TileViewMode.LARGE_TILE)
 
     // Sync/reload buttons spin while their work runs (min-duration latch in each VM so even an
@@ -250,6 +252,32 @@ fun HomeScreen(
         },
     )
 
+    // Curated library (default tab): sort-order menu + grid zoom (shared setting).
+    val curatedSortOrder by curatedVm.sortOrder.collectAsState()
+    val curatedGridZoom by curatedVm.gridZoom.collectAsState()
+    val curatedHeader = headerOf(
+        title = s.tabLibrary,
+        filter = HomeHeaderFilter(
+            icon = AppIcons.Filter,
+            contentDescription = s.librarySortBy,
+            onClick = { sortMenuOpen = true },
+            onAnchor = { sortAnchor = it },
+        ),
+        menu = {
+            if (sortMenuOpen && selected == TAB_LIBRARY_HOME) {
+                SortOrderMenu(
+                    anchor = sortAnchor,
+                    selected = curatedSortOrder,
+                    onSelect = { curatedVm.setSortOrder(it) },
+                    onDismiss = { sortMenuOpen = false },
+                )
+            }
+        },
+        actions = {
+            GridSizeButton(gridZoom = curatedGridZoom, onZoom = curatedVm::setGridZoom)
+        },
+    )
+
     // Collections list: "+" (new collection) + rotating view mode button + manual full sync.
     val collectionsHeader = headerOf(
         title = s.collections,
@@ -270,23 +298,6 @@ fun HomeScreen(
                 onClick = { collectionsVm.syncNow() },
                 syncing = collectionsSyncing,
                 contentDescription = s.collectionSyncNow,
-            )
-        },
-    )
-
-    // Libraries: "+" (new library) + rotating view-mode button.
-    val groupsHeader = headerOf(
-        title = s.tabGroups,
-        actions = {
-            IconButton(onClick = { showCreateGroup = true }) {
-                Icon(AppIcons.Plus, contentDescription = s.newGroup)
-            }
-            RotatingViewModeButton(
-                current = groupsViewMode,
-                onSelect = { groupsVm.setViewMode(it.name) },
-                listLabel = s.viewList,
-                tileLabel = s.viewTile,
-                largeTileLabel = s.viewLargeTile,
             )
         },
     )
@@ -330,8 +341,20 @@ fun HomeScreen(
 
     val destinations = listOf(
         ShellDestination(
-            id = ShellDestinationId.LIBRARY,
+            id = ShellDestinationId.LIBRARY_HOME,
             icon = AppIcons.Library,
+            label = s.tabLibrary,
+            header = curatedHeader,
+            content = {
+                CuratedLibraryScreen(
+                    onOpenSeries = onOpenSeries,
+                    viewModel = curatedVm,
+                )
+            },
+        ),
+        ShellDestination(
+            id = ShellDestinationId.LIBRARY,
+            icon = AppIcons.Search,
             label = s.tabBrowse,
             header = libraryHeader,
             content = {
@@ -366,19 +389,6 @@ fun HomeScreen(
                         onOpenSeries = onOpenSeries,
                     )
                 }
-            },
-        ),
-        ShellDestination(
-            id = ShellDestinationId.GROUPS,
-            icon = AppIcons.Groups,
-            label = s.tabGroups,
-            header = groupsHeader,
-            content = {
-                GroupsScreen(
-                    onOpenGroup = onOpenGroup,
-                    showCreateDialog = showCreateGroup,
-                    onDismissCreate = { showCreateGroup = false },
-                )
             },
         ),
         ShellDestination(
@@ -418,8 +428,8 @@ fun HomeScreen(
         typeFilter.value = emptySet()
         downloadedOnly = false
         filterMenuOpen = false
+        sortMenuOpen = false
         pluginFilterMenuOpen = false
-        showCreateGroup = false
         showCreateCollection = false
         openCollectionId = null
         showRepoMgmt = false

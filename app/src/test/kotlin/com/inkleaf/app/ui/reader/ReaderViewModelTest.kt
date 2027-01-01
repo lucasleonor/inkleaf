@@ -15,6 +15,7 @@ import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.app.ui.common.ErrorKind
 import com.inkleaf.domain.eink.ButtonEvent
 import com.inkleaf.domain.eink.HardwareButton
+import com.inkleaf.domain.model.LibrarySortOrder
 import com.inkleaf.domain.model.WebtoonNavMode
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.BookFormat
@@ -218,7 +219,6 @@ class ReaderViewModelTest {
         override val mangaSpreadMode: Flow<String> = flowOf("OFF")
         override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
         override val chapterViewMode: Flow<String> = flowOf("LIST")
-        override val librariesViewMode: Flow<String> = flowOf("LIST")
         override val collectionsViewMode: Flow<String> = flowOf("LARGE_TILE")
         override val novelFontSizeEm: Flow<Float> = flowOf(1f)
         override val novelLineHeight: Flow<Float> = flowOf(1f)
@@ -229,6 +229,7 @@ class ReaderViewModelTest {
         override val novelFontWeight: Flow<Int> = flowOf(400)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(autoAdvance)
         override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
+        override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
         override val officialRepoEnabled: Flow<Boolean> = flowOf(true)
         override val activeUiPack: Flow<String> = flowOf("")
         override val lastSeenVersion: Flow<String> = flowOf("")
@@ -255,7 +256,6 @@ class ReaderViewModelTest {
         override suspend fun setMangaSpreadMode(mode: String) = error("not used")
         override suspend fun setMangaSpreadOffset(offset: Boolean) = error("not used")
         override suspend fun setChapterViewMode(mode: String) = error("not used")
-        override suspend fun setLibrariesViewMode(mode: String) = error("not used")
         override suspend fun setCollectionsViewMode(mode: String) = error("not used")
         override suspend fun setNovelFontSizeEm(value: Float) = error("not used")
         override suspend fun setNovelLineHeight(value: Float) = error("not used")
@@ -274,6 +274,7 @@ class ReaderViewModelTest {
         override suspend fun setScreenSaverOrientation(value: String) {}
         override suspend fun setScreenSaverFillCrop(value: Boolean) = error("not used")
         override suspend fun setLibraryGridZoom(value: Float) = error("not used")
+        override suspend fun setLibrarySortOrder(order: LibrarySortOrder) = error("not used")
     }
 
     private fun book(remoteId: String, pageCount: Int) = Book(
