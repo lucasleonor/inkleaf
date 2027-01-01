@@ -174,6 +174,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val fontWeight by viewModel.novelFontWeight.collectAsState()
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
+    val novelDarkMode by viewModel.novelDarkMode.collectAsState()
     val novelOverrideStyles by viewModel.novelOverrideStyles.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
     val fontFamily by viewModel.novelFontFamily.collectAsState()
@@ -237,6 +238,16 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                 ),
                 selectedKey = textAlign,
                 onSelect = { viewModel.setNovelTextAlign(it) },
+                query = query,
+            )
+            SegmentedChoiceRow(
+                label = s.novelTheme,
+                options = listOf(
+                    SegmentOption("LIGHT", s.novelThemeLight),
+                    SegmentOption("DARK", s.novelThemeDark),
+                ),
+                selectedKey = if (novelDarkMode) "DARK" else "LIGHT",
+                onSelect = { viewModel.setNovelDarkMode(it == "DARK") },
                 query = query,
             )
             SwitchRow(

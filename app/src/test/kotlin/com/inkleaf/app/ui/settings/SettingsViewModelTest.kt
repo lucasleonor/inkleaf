@@ -159,6 +159,7 @@ class SettingsViewModelTest {
         vm.setNovelTextAlign("LEFT")
         vm.setNovelHyphenationLang("de")
         vm.setNovelFontFamily("Literata")
+        vm.setNovelDarkMode(true)
         vm.setNovelOverrideStyles(false)
 
         assertEquals(1.4f, repo.novelFontSizeEmValue)
@@ -168,6 +169,7 @@ class SettingsViewModelTest {
         assertEquals("LEFT", repo.novelTextAlignValue)
         assertEquals("de", repo.novelHyphenationLangValue)
         assertEquals("Literata", repo.novelFontFamilyValue)
+        assertEquals(true, repo.novelDarkModeValue)
         assertEquals(false, repo.novelOverrideStylesValue)
     }
 
@@ -218,6 +220,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val novelTextAlign: Flow<String> = flowOf("JUSTIFY")
     override val novelHyphenationLang: Flow<String> = flowOf("")
     override val novelFontWeight: Flow<Int> = flowOf(400)
+    override val novelDarkMode: Flow<Boolean> = flowOf(false)
     override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
     override val mangaSpreadMode: Flow<String> = flowOf("OFF")
@@ -258,6 +261,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setNovelTextAlign(align: String) {}
     override suspend fun setNovelHyphenationLang(lang: String) {}
     override suspend fun setNovelFontWeight(value: Int) {}
+    override suspend fun setNovelDarkMode(dark: Boolean) {}
     override suspend fun setNovelOverrideStyles(override: Boolean) {}
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
@@ -294,6 +298,7 @@ private class CapturingSettingsRepository(
     var novelTextAlignValue: String? = null
     var novelHyphenationLangValue: String? = null
     var novelFontWeightValue: Int? = null
+    var novelDarkModeValue: Boolean? = null
     var novelOverrideStylesValue: Boolean? = null
     var libraryGridZoomValue: Float? = null
 
@@ -319,6 +324,7 @@ private class CapturingSettingsRepository(
     override val novelTextAlign: Flow<String> = flowOf(textAlign)
     override val novelHyphenationLang: Flow<String> = flowOf(hyphenationLang)
     override val novelFontWeight: Flow<Int> = flowOf(fontWeight)
+    override val novelDarkMode: Flow<Boolean> = flowOf(false)
     override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
     override val mangaSpreadMode: Flow<String> = flowOf("OFF")
@@ -359,6 +365,7 @@ private class CapturingSettingsRepository(
     override suspend fun setNovelTextAlign(align: String) { novelTextAlignValue = align }
     override suspend fun setNovelHyphenationLang(lang: String) { novelHyphenationLangValue = lang }
     override suspend fun setNovelFontWeight(value: Int) { novelFontWeightValue = value }
+    override suspend fun setNovelDarkMode(dark: Boolean) { novelDarkModeValue = dark }
     override suspend fun setNovelOverrideStyles(override: Boolean) { novelOverrideStylesValue = override }
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}

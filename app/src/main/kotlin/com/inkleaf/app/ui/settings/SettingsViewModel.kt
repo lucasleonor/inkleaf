@@ -108,6 +108,8 @@ class SettingsViewModel @Inject constructor(
         settings.mangaSpreadOffset.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     // Novel typography (global). Mirrored from the same SettingsRepository as the in-reader panel
     // — one source, both mount points write here (DRY). Defaults = SettingsRepository defaults.
+    val novelDarkMode =
+        settings.novelDarkMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
     val novelOverrideStyles =
         settings.novelOverrideStyles.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val novelFontSizeEm = settings.novelFontSizeEm.stateIn(viewModelScope, SharingStarted.Eagerly, 1.0f)
@@ -287,6 +289,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setMangaSpreadMode(mode) }.let {}
     fun setMangaSpreadOffset(offset: Boolean) =
         viewModelScope.launch { settings.setMangaSpreadOffset(offset) }.let {}
+    fun setNovelDarkMode(dark: Boolean) =
+        viewModelScope.launch { settings.setNovelDarkMode(dark) }.let {}
     fun setNovelOverrideStyles(override: Boolean) =
         viewModelScope.launch { settings.setNovelOverrideStyles(override) }.let {}
     fun setNovelFontSizeEm(value: Float) = viewModelScope.launch { settings.setNovelFontSizeEm(value) }.let {}
