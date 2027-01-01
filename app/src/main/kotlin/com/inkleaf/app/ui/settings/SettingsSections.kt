@@ -75,6 +75,7 @@ fun buildSettingsSections(
                     s.settingsScopeGeneral, s.settingsScopeNovel, s.settingsScopeWebtoon, s.settingsScopeComic,
                     s.settingsWebtoon, s.webtoonOverlap, s.webtoonOverlapHelper,
                     s.settingsShellLayout, s.shellLayoutAuto, s.shellLayoutCompact, s.shellLayoutExpanded,
+                    s.novelTheme, s.novelThemeLight, s.novelThemeDark,
                     s.novelTypography, s.novelTextHeading, s.novelFontSize, s.novelLineHeight, s.novelFontWeight,
                     s.novelMargin, s.novelTextAlign, s.novelHyphenation, s.novelFontFamily,
                     s.readerPanelOverlay,

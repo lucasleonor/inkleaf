@@ -385,6 +385,9 @@ class MapBackedStrings(
     override val invalidTypeDialogTitle: String get() = overrides["invalidTypeDialogTitle"] ?: fallback.invalidTypeDialogTitle
     override val invalidTypeDialogBody: String get() = overrides["invalidTypeDialogBody"] ?: fallback.invalidTypeDialogBody
     override val novelFontWeight: String get() = overrides["novelFontWeight"] ?: fallback.novelFontWeight
+    override val novelTheme: String get() = overrides["novelTheme"] ?: fallback.novelTheme
+    override val novelThemeLight: String get() = overrides["novelThemeLight"] ?: fallback.novelThemeLight
+    override val novelThemeDark: String get() = overrides["novelThemeDark"] ?: fallback.novelThemeDark
     override val novelMargin: String get() = overrides["novelMargin"] ?: fallback.novelMargin
     override val novelMarginNarrow: String get() = overrides["novelMarginNarrow"] ?: fallback.novelMarginNarrow
     override val novelMarginNormal: String get() = overrides["novelMarginNormal"] ?: fallback.novelMarginNormal

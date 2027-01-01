@@ -41,6 +41,10 @@ object ReflowCss {
     // bitmap (book title left, clock + page number right). Always off — the reading view
     // is book text only, all readouts are app chrome drawn on top of the page.
     private const val PROP_STATUS_LINE = "window.status.line"
+    // PROP_BACKGROUND_COLOR (lvdocviewprops.h): the color crengine clears the draw buffer
+    // with before painting the page. Must match the page CSS background — otherwise the
+    // buffer rim (page smaller than buffer) shows as a frame around the page in dark mode.
+    private const val PROP_BACKGROUND_COLOR = "background.color.default"
 
     // Dictionary-IDs from crengine-ng/include/crhyphman.h:
     private const val HYPH_DICT_ID_NONE = "@none"
@@ -101,8 +105,10 @@ object ReflowCss {
         props[PROP_FONT_FACE] = cfg.fontFamily
         props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
         applyHyphenation(props, cfg.hyphenation)
-        // Not layout, not publisher style: the engine status line is never wanted.
+        // Not layout, not publisher style: the engine status line is never wanted, and the
+        // draw-buffer clear color must match the page background (same colors as toUserCss).
         props[PROP_STATUS_LINE] = "0"
+        props[PROP_BACKGROUND_COLOR] = if (cfg.darkMode) "#121212" else "#FFFFFF"
         return props
     }
 
@@ -122,7 +128,21 @@ object ReflowCss {
         // at chapter boundaries -- unlike an h1/h2/h3 selector, which does not fit many books
         // (the title is not an h-tag). Proven approach (KOReader "render chapters on new page").
         val chapterBreaks = "DocFragment { page-break-before: always; }\n"
-        return "body { text-align: $align }\n$chapterBreaks"
+        // Always set colors (dark mode needs them regardless of the publisher stylesheet).
+        // Background also on the root element (html): the CSS canvas color comes from the
+        // root, and a publisher CSS like `html { background-color: #fff }` would otherwise
+        // keep the page white in dark mode. Foreground additionally enforced on common
+        // text containers, so rules like `p { color: #222 }` or `a { color: blue }` do not
+        // render dark-on-dark / low-contrast.
+        // `!important` is required because crengine-ng cascades by selector specificity:
+        // publisher class/ID/descendant rules (`.content p`, `#main a`) would otherwise
+        // outrank these type selectors. The user CSS is parsed with higher_importance, but
+        // only `!important` sets both importance bitmaps in crengine-ng (lvstyles.h) and
+        // thus beats EVERY publisher rule -- even a publisher `!important`.
+        val (background, foreground) = if (cfg.darkMode) "#121212" to "#E8E8E8" else "#FFFFFF" to "#000000"
+        val colors = "html, body { background-color: $background !important; }\n" +
+            "body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: $foreground !important; }\n"
+        return "body { text-align: $align }\n$colors$chapterBreaks"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

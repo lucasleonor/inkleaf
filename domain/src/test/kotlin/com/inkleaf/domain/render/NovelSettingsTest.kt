@@ -2,6 +2,7 @@ package com.inkleaf.domain.render
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -129,5 +130,10 @@ class NovelSettingsTest {
     @Test fun `fontFamily wird durchgereicht`() {
         val cfg = NovelSettings(fontFamily = "Literata").toReflowConfig()
         assertEquals("Literata", cfg.fontFamily)
+    }
+
+    @Test fun `darkMode is passed through`() {
+        assertFalse(NovelSettings().toReflowConfig().darkMode)
+        assertTrue(NovelSettings(darkMode = true).toReflowConfig().darkMode)
     }
 }
