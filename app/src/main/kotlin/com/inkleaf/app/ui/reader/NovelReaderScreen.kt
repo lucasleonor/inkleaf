@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,11 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -85,10 +82,6 @@ fun NovelReaderScreen(
     val state by novelVm.uiState.collectAsState()
     val reflowConfig by novelVm.reflowConfig.collectAsState()
     val chapters by novelVm.chapters.collectAsState()
-    val currentChapterTitle by novelVm.currentChapterTitle.collectAsState()
-    val chapterFractions by novelVm.chapterFractions.collectAsState()
-    val bookTitle by novelVm.bookTitle.collectAsState()
-    val bookAuthor by novelVm.bookAuthor.collectAsState()
     val availableNovelFonts by novelVm.availableNovelFonts.collectAsState()
     val fontSampleFiles by novelVm.fontSampleFiles.collectAsState()
     val bookmarks by novelVm.bookmarksFlow.collectAsState()
@@ -199,17 +192,9 @@ fun NovelReaderScreen(
                 )
             }
         },
-        // Permanent, own page header (author·title | clock) + page footer (chapter | page·%) —
-        // replaces the disabled crengine strip. Both from the shared ReaderInfoBar (DRY).
-        persistentBars = {
-            NovelPageHeader(author = bookAuthor, title = bookTitle)
-            NovelPageFooter(
-                currentPage = state.currentPage,
-                pageCount = state.pageCount,
-                chapterTitle = currentChapterTitle,
-                chapterFractions = chapterFractions,
-            )
-        },
+        // No persistent bars: the reading view is the book text only (Kindle-like). The
+        // toggleable overlay (tap center) and the bottom sheet (swipe up / peek bar while
+        // chrome is visible) remain the only chrome.
         bottomSheet = ReaderBottomSheet(
             expanded = sheetExpanded,
             onExpandedChange = { sheetExpanded = it },
@@ -331,110 +316,6 @@ fun NovelReaderScreen(
         }
     }
 }
-
-/**
- * Permanent **page header** at the top (replaces the crengine strip): author·title on the
- * left, the current time on the right. From the shared [ReaderInfoBar] (DRY with the footer),
- * hairline separator line down to the page.
- */
-@Composable
-private fun BoxScope.NovelPageHeader(author: String, title: String) {
-    val left = listOf(author, title).filter { it.isNotBlank() }.joinToString(" · ")
-    ReaderInfoBar(
-        align = Alignment.TopCenter,
-        dividerOnTop = false,
-        start = { ReaderInfoText(left) },
-        end = { ReaderInfoText(rememberClockText()) },
-    )
-}
-
-/**
- * Permanent **page footer** at the bottom: the current chapter on the left, **centered** the
- * KOReader-style progress bar (pill with chapter dots), page X / N on the right.
- * From the same shared [ReaderInfoBar] (DRY with the header), hairline separator line up
- * to the page. All texts localized ([LocalStrings]).
- */
-@Composable
-private fun BoxScope.NovelPageFooter(
-    currentPage: Int,
-    pageCount: Int,
-    chapterTitle: String?,
-    chapterFractions: List<Float>,
-) {
-    val last = (pageCount - 1).coerceAtLeast(1)
-    val progress = (currentPage.toFloat() / last).coerceIn(0f, 1f)
-    val pageLabel = "${currentPage + 1} / ${pageCount.coerceAtLeast(1)}"
-    ReaderInfoBar(
-        align = Alignment.BottomCenter,
-        dividerOnTop = true,
-        start = { ReaderInfoText(chapterTitle.orEmpty()) },
-        center = {
-            NovelProgressBar(
-                progress = progress,
-                chapterFractions = chapterFractions,
-            )
-        },
-        end = { ReaderInfoText(pageLabel) },
-    )
-}
-
-/**
- * KOReader-style progress bar: an elongated **oval (pill)** as an **outline** (empty = white with
- * a thin border). The progress is a **centered thin line** that grows from the left up to [progress]
- * — above and below inside the oval stays white, so it is a line *in* the oval, not a fully blackened
- * oval. On the center line sit **small chapter dots** ([chapterFractions], per start position
- * 0–1): upcoming ones stand out against the white, read ones disappear into the progress line.
- *
- * Fills the full width of its slot. **E-Ink (mandatory):** monochrome black, **no animation** —
- * the fill level follows the page directly (immediate state change).
- */
-@Composable
-private fun NovelProgressBar(
-    progress: Float,
-    chapterFractions: List<Float>,
-) {
-    Canvas(
-        Modifier
-            .fillMaxWidth()
-            .height(BAR_HEIGHT),
-    ) {
-        val h = size.height
-        val w = size.width
-        val r = h / 2f
-        val strokePx = BAR_STROKE.toPx()
-        // Oval outline (pill): thin black border, white interior.
-        drawRoundRect(
-            color = Color.Black,
-            cornerRadius = CornerRadius(r, r),
-            style = Stroke(width = strokePx),
-            topLeft = Offset(strokePx / 2f, strokePx / 2f),
-            size = Size(w - strokePx, h - strokePx),
-        )
-        // Progress as a centered thin line between the rounded ends; top/bottom stays white.
-        val left = r
-        val trackW = (w - 2f * r).coerceAtLeast(0f)
-        val lineH = h * 0.30f
-        val lineR = lineH / 2f
-        val fillW = (trackW * progress).coerceIn(0f, trackW)
-        if (fillW > 0f) {
-            drawRoundRect(
-                color = Color.Black,
-                topLeft = Offset(left, (h - lineH) / 2f),
-                size = Size(fillW, lineH),
-                cornerRadius = CornerRadius(lineR, lineR),
-            )
-        }
-        // Small chapter dots on the center line (subtle ticks, same weight as the line).
-        val dotR = lineR
-        chapterFractions.forEach { f ->
-            val cx = left + trackW * f.coerceIn(0f, 1f)
-            drawCircle(color = Color.Black, radius = dotR, center = Offset(cx, h / 2f))
-        }
-    }
-}
-
-private val BAR_HEIGHT = 12.dp
-private val BAR_STROKE = 1.5.dp
 
 /**
  * Draws the bookmark markers over the rendered page. The rects come from the
