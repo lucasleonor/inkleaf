@@ -127,7 +127,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `saveServer mit id 0 speichert eine neue Verbindung mit id 0`() = runTest {
+    fun `saveServer with id 0 stores a new connection with id 0`() = runTest {
         val repo = CapturingServerRepository()
         val vm = viewModel(repo)
 
@@ -138,7 +138,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `saveServer mit id 7 speichert die bearbeitete Verbindung mit id 7`() = runTest {
+    fun `saveServer with id 7 stores the edited connection with id 7`() = runTest {
         val repo = CapturingServerRepository()
         val vm = viewModel(repo)
 
@@ -148,7 +148,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Novel-Setter delegieren an das SettingsRepository`() = runTest {
+    fun `novel setters delegate to the SettingsRepository`() = runTest {
         val repo = CapturingSettingsRepository()
         val vm = viewModel(repo)
 
@@ -170,7 +170,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `Novel-Werte spiegeln die Flows des SettingsRepository`() = runTest {
+    fun `novel values mirror the SettingsRepository flows`() = runTest {
         val repo = CapturingSettingsRepository(
             fontSizeEm = 1.6f,
             lineHeight = 1.2f,
