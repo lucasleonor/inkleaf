@@ -392,6 +392,7 @@ interface Strings {
     val novelThemeLight: String
     val novelThemeDark: String
     val novelOverrideStyles: String
+    val novelAppearance: String
     val readerAutoAdvance: String
     val readerNoticeNoNextBook: String
     val readerNoticeNoPreviousBook: String
@@ -874,6 +875,7 @@ object StringsDe : Strings {
     override val novelThemeLight = "Hell"
     override val novelThemeDark = "Dunkel"
     override val novelOverrideStyles = "Verlags-Layout überschreiben"
+    override val novelAppearance = "Darstellung"
     override val readerAutoAdvance = "Automatisch zum nächsten Buch wechseln"
     override val readerNoticeNoNextBook = "Kein nächstes Buch in dieser Serie"
     override val readerNoticeNoPreviousBook = "Kein vorheriges Buch in dieser Serie"
@@ -1339,6 +1341,7 @@ object StringsEn : Strings {
     override val novelThemeLight = "Light"
     override val novelThemeDark = "Dark"
     override val novelOverrideStyles = "Override publisher layout"
+    override val novelAppearance = "Appearance"
     override val readerAutoAdvance = "Auto-advance to next book"
     override val readerNoticeNoNextBook = "No next book in this series"
     override val readerNoticeNoPreviousBook = "No previous book in this series"

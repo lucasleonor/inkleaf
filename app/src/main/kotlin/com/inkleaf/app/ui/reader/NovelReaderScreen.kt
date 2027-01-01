@@ -99,7 +99,7 @@ fun NovelReaderScreen(
     val highlightedBookmark by novelVm.highlightedBookmark.collectAsState()
     val strings = LocalStrings.current
     var sheetExpanded by remember { mutableStateOf(false) }
-    var sheetTab by rememberSaveable { mutableStateOf(NovelSheetTab.TYPOGRAPHY) }
+    var sheetTab by rememberSaveable { mutableStateOf(NovelSheetTab.APPEARANCE) }
     var searchPanelOpen by remember { mutableStateOf(false) }
     var tocPanelOpen by remember { mutableStateOf(false) }
     var renameId by remember { mutableStateOf<Long?>(null) }
@@ -226,6 +226,10 @@ fun NovelReaderScreen(
                     onTextAlign = novelVm::setTextAlign,
                     onHyphenation = novelVm::setHyphenation,
                     onFontFamily = novelVm::setFontFamily,
+                    darkMode = reflowConfig.darkMode,
+                    onDarkMode = novelVm::setDarkMode,
+                    overrideStyles = reflowConfig.overrideStyles,
+                    onOverrideStyles = novelVm::setOverrideStyles,
                     bookmarks = bookmarks,
                     defaultMarkerStyle = defaultMarkerStyle,
                     onDefaultMarkerStyle = novelVm::setDefaultMarkerStyle,
