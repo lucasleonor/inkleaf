@@ -162,9 +162,10 @@ fun NovelReaderScreen(
         onSettings = onSettings,
         onPrev = novelVm::prevPage,
         onNext = novelVm::nextPage,
-        // The scaffold background shows where the page bitmap letterboxes: follow the reader
-        // dark toggle so the reading area stays one uniform surface (text only, no chrome).
-        background = if (reflowConfig.darkMode) Color.Black else Color.White,
+        // The scaffold background shows where the page bitmap letterboxes: it must EXACTLY
+        // match the page background from the reader CSS (#121212 dark / #FFFFFF light), not
+        // pure black/white — otherwise any letterbox pixel reads as a frame around the page.
+        background = if (reflowConfig.darkMode) Color(0xFF121212) else Color.White,
         tapZones = if (bookmarkMode) {
             null
         } else {
