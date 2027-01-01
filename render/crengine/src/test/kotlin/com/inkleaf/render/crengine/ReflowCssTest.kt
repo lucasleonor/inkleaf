@@ -196,6 +196,18 @@ class ReflowCssTest {
     }
 
     @Test
+    fun `engine status line is always off`() {
+        // The crengine-drawn page header (book title / clock / page number inside the page
+        // bitmap) must never render: the reading view is book text only. Set regardless of
+        // overrideStyles — it is not publisher layout.
+        assertEquals("0", ReflowCss.toProperties(ReflowConfig())["window.status.line"])
+        assertEquals(
+            "0",
+            ReflowCss.toProperties(ReflowConfig(overrideStyles = false))["window.status.line"],
+        )
+    }
+
+    @Test
     fun `overrideStyles on sets all typography properties`() {
         val props = ReflowCss.toProperties(
             ReflowConfig(
