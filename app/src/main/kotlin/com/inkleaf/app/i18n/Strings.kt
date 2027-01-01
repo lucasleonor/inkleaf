@@ -124,9 +124,6 @@ interface Strings {
     val sortTitle: String
     val sortAuthor: String
     val sortRecentlyAdded: String
-    val tabGroups: String
-    val newGroup: String
-    val groupName: String
     val tag: String
     val tagManga: String
     val tagComic: String
@@ -143,14 +140,8 @@ interface Strings {
     val save: String
     val exitConfirmTitle: String
     val exitConfirmLeave: String
-    val noServerHint: String
-    val deleteGroup: String
-    val noGroupsHint: String
     // Bibliothek-Modal
-    val createLibrary: String
     val editLibrary: String
-    val selectLibraries: String
-    val fallbackType: String
     // Navigation
     val navPlugins: String
     // Settings-Landing (Kachel-Titel)
@@ -620,9 +611,6 @@ object StringsDe : Strings {
     override val sortTitle = "Titel"
     override val sortAuthor = "Autor"
     override val sortRecentlyAdded = "Zuletzt hinzugefügt"
-    override val tabGroups = "Bibliotheken"
-    override val newGroup = "Neue Bibliothek"
-    override val groupName = "Name"
     override val tag = "Typ"
     override val tagManga = "Manga"
     override val tagComic = "Comic"
@@ -637,14 +625,8 @@ object StringsDe : Strings {
     override val save = "Speichern"
     override val exitConfirmTitle = "Möchtest du InkLeaf verlassen?"
     override val exitConfirmLeave = "Verlassen"
-    override val noServerHint = "Kein Server verbunden. Bitte zuerst in den Einstellungen einen Server hinzufügen."
-    override val deleteGroup = "Bibliothek löschen"
-    override val noGroupsHint = "Noch keine Bibliotheken. Tippe auf + um eine anzulegen."
     // Bibliothek-Modal
-    override val createLibrary = "Bibliothek erstellen"
     override val editLibrary = "Bibliothek bearbeiten"
-    override val selectLibraries = "Komga-Libraries"
-    override val fallbackType = "Fallback-Typ (optional)"
     // Navigation
     override val navPlugins = "Plugins"
     // Settings-Landing
@@ -697,10 +679,8 @@ object StringsDe : Strings {
     override val filterTypePlaceholder =
         "Keine Werke mit dem gewählten Typ gefunden.\n\n" +
             "Die App muss wissen, welcher Lesemodus zu welchem Werk gehört " +
-            "(Manga, Comic, Webtoon, Roman). Lege den Typ entweder gesammelt im Tab " +
-            "\"Bibliotheken\" fest (Bibliothek bearbeiten → Werk-Typ wählen — gilt für alle " +
-            "Werke darin) oder einzeln in den Serien-Details über das Drei-Punkte-Menü oben " +
-            "rechts → \"Typ zuweisen\"."
+            "(Manga, Comic, Webtoon, Roman). Lege den Typ in den Serien-Details über das " +
+            "Drei-Punkte-Menü oben rechts → \"Typ zuweisen\" fest."
     override val filterDownloaded = "Heruntergeladen"
     override val filterDownloadedEmpty =
         "Keine heruntergeladenen Werke.\n\n" +
@@ -1092,9 +1072,6 @@ object StringsEn : Strings {
     override val sortTitle = "Title"
     override val sortAuthor = "Author"
     override val sortRecentlyAdded = "Recently added"
-    override val tabGroups = "Libraries"
-    override val newGroup = "New Library"
-    override val groupName = "Name"
     override val tag = "Type"
     override val tagManga = "Manga"
     override val tagComic = "Comic"
@@ -1109,14 +1086,8 @@ object StringsEn : Strings {
     override val save = "Save"
     override val exitConfirmTitle = "Leave InkLeaf?"
     override val exitConfirmLeave = "Leave"
-    override val noServerHint = "No server connected. Please add a server in Settings first."
-    override val deleteGroup = "Delete library"
-    override val noGroupsHint = "No libraries yet. Tap + to create one."
     // Library modal
-    override val createLibrary = "Create library"
     override val editLibrary = "Edit library"
-    override val selectLibraries = "Komga libraries"
-    override val fallbackType = "Fallback type (optional)"
     // Navigation
     override val navPlugins = "Plugins"
     // Settings landing
@@ -1169,10 +1140,8 @@ object StringsEn : Strings {
     override val filterTypePlaceholder =
         "No works found for the selected type.\n\n" +
             "The app needs to know which reading mode each work uses " +
-            "(Manga, Comic, Webtoon, Novel). Set the type either in bulk under the " +
-            "\"Libraries\" tab (edit a library → choose work type — applies to everything " +
-            "in it) or per series in the series details via the three-dot menu in the top " +
-            "right → \"Assign type\"."
+            "(Manga, Comic, Webtoon, Novel). Set the type per series in the series details " +
+            "via the three-dot menu in the top right → \"Assign type\"."
     override val filterDownloaded = "Downloaded"
     override val filterDownloadedEmpty =
         "No downloaded works.\n\n" +

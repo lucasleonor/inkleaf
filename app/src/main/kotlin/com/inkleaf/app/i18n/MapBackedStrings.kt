@@ -130,9 +130,6 @@ class MapBackedStrings(
     override val sortTitle: String get() = overrides["sortTitle"] ?: fallback.sortTitle
     override val sortAuthor: String get() = overrides["sortAuthor"] ?: fallback.sortAuthor
     override val sortRecentlyAdded: String get() = overrides["sortRecentlyAdded"] ?: fallback.sortRecentlyAdded
-    override val tabGroups: String get() = overrides["tabGroups"] ?: fallback.tabGroups
-    override val newGroup: String get() = overrides["newGroup"] ?: fallback.newGroup
-    override val groupName: String get() = overrides["groupName"] ?: fallback.groupName
     override val tag: String get() = overrides["tag"] ?: fallback.tag
     override val tagManga: String get() = overrides["tagManga"] ?: fallback.tagManga
     override val tagComic: String get() = overrides["tagComic"] ?: fallback.tagComic
@@ -149,13 +146,7 @@ class MapBackedStrings(
     override val save: String get() = overrides["save"] ?: fallback.save
     override val exitConfirmTitle: String get() = overrides["exitConfirmTitle"] ?: fallback.exitConfirmTitle
     override val exitConfirmLeave: String get() = overrides["exitConfirmLeave"] ?: fallback.exitConfirmLeave
-    override val noServerHint: String get() = overrides["noServerHint"] ?: fallback.noServerHint
-    override val deleteGroup: String get() = overrides["deleteGroup"] ?: fallback.deleteGroup
-    override val noGroupsHint: String get() = overrides["noGroupsHint"] ?: fallback.noGroupsHint
-    override val createLibrary: String get() = overrides["createLibrary"] ?: fallback.createLibrary
     override val editLibrary: String get() = overrides["editLibrary"] ?: fallback.editLibrary
-    override val selectLibraries: String get() = overrides["selectLibraries"] ?: fallback.selectLibraries
-    override val fallbackType: String get() = overrides["fallbackType"] ?: fallback.fallbackType
     override val navPlugins: String get() = overrides["navPlugins"] ?: fallback.navPlugins
     override val settingsConnection: String get() = overrides["settingsConnection"] ?: fallback.settingsConnection
     override val settingsAppearance: String get() = overrides["settingsAppearance"] ?: fallback.settingsAppearance
