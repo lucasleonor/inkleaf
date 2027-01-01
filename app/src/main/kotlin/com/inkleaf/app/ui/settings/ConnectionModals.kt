@@ -1,8 +1,3 @@
-// NOTE: CredentialsFields still uses the deprecated AutofillNode/AutofillType API on purpose.
-// The replacement (semantics-based contentType) changes autofill behavior and needs on-device
-// autofill testing before migrating — until then the DEPRECATION warnings in this file are known
-// and intentionally not suppressed.
-
 package com.inkleaf.app.ui.settings
 
 import androidx.compose.foundation.border
@@ -26,13 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.autofill.AutofillNode
-import androidx.compose.ui.autofill.AutofillType
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalAutofill
-import androidx.compose.ui.platform.LocalAutofillTree
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
@@ -254,8 +245,7 @@ internal fun EditConnectionModal(
     }
 }
 
-/** Username/password fields including the autofill wiring — as one block. */
-@OptIn(ExperimentalComposeUiApi::class)
+/** Username/password fields; autofill via semantics `contentType` (system requests fill on focus). */
 @Composable
 internal fun CredentialsFields(
     username: String,
@@ -265,43 +255,17 @@ internal fun CredentialsFields(
     usernameLabel: String,
     passwordLabel: String,
 ) {
-    val autofill = LocalAutofill.current
-    val autofillTree = LocalAutofillTree.current
-
-    val usernameNode = remember(onUsername) {
-        AutofillNode(autofillTypes = listOf(AutofillType.Username), onFill = onUsername)
-    }
-    autofillTree += usernameNode
     EinkTextField(
         value = username,
         onValueChange = onUsername,
         label = usernameLabel,
-        modifier = Modifier
-            .onGloballyPositioned { usernameNode.boundingBox = it.boundsInWindow() }
-            .onFocusChanged { focus ->
-                autofill?.run {
-                    if (focus.isFocused) requestAutofillForNode(usernameNode)
-                    else cancelAutofillForNode(usernameNode)
-                }
-            },
+        modifier = Modifier.semantics { contentType = ContentType.Username },
     )
-
-    val passwordNode = remember(onPassword) {
-        AutofillNode(autofillTypes = listOf(AutofillType.Password), onFill = onPassword)
-    }
-    autofillTree += passwordNode
     EinkTextField(
         value = password,
         onValueChange = onPassword,
         label = passwordLabel,
-        modifier = Modifier
-            .onGloballyPositioned { passwordNode.boundingBox = it.boundsInWindow() }
-            .onFocusChanged { focus ->
-                autofill?.run {
-                    if (focus.isFocused) requestAutofillForNode(passwordNode)
-                    else cancelAutofillForNode(passwordNode)
-                }
-            },
+        modifier = Modifier.semantics { contentType = ContentType.Password },
         isPassword = true,
     )
 }
