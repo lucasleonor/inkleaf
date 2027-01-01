@@ -11,9 +11,9 @@ import com.inkleaf.app.data.SyncCoordinator
 import com.inkleaf.app.data.pluginServerConfig
 import com.inkleaf.app.ui.common.holdSpinning
 import com.inkleaf.data.plugin.ColorPresetImporter
-import com.inkleaf.app.ui.reader.MIN_CONFIDENCE_KEY
-import com.inkleaf.app.ui.reader.PANEL_MIN_CONFIDENCE_FIELD
-import com.inkleaf.app.ui.reader.PANEL_YOLO_PKG
+import com.inkleaf.app.ui.reader.comic.MIN_CONFIDENCE_KEY
+import com.inkleaf.app.ui.reader.comic.PANEL_MIN_CONFIDENCE_FIELD
+import com.inkleaf.app.ui.reader.comic.PANEL_YOLO_PKG
 import com.inkleaf.data.plugin.parseConfigSchema
 import com.inkleaf.data.plugin.repo.BrowsableEntry
 import com.inkleaf.data.plugin.repo.BrowserRow

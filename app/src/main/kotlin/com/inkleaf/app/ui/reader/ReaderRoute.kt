@@ -25,6 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.common.label
+import com.inkleaf.app.ui.reader.comic.ComicReaderScreen
+import com.inkleaf.app.ui.reader.manga.MangaReaderScreen
+import com.inkleaf.app.ui.reader.manga.MangaReaderViewModel
+import com.inkleaf.app.ui.reader.novel.NovelReaderScreen
+import com.inkleaf.app.ui.reader.webtoon.WebtoonReaderScreen
+import com.inkleaf.app.ui.reader.webtoon.WebtoonReaderViewModel
 import com.inkleaf.domain.eink.EinkContext
 import com.inkleaf.domain.model.ReaderKind
 

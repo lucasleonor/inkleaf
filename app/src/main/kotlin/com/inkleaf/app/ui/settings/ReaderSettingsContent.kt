@@ -37,7 +37,7 @@ import com.inkleaf.app.ui.components.SettingsGroupIndent
 import com.inkleaf.app.ui.components.SettingsRow
 import com.inkleaf.app.ui.components.StepperRow
 import com.inkleaf.app.ui.components.SwitchRow
-import com.inkleaf.app.ui.reader.HyphenationPicker
+import com.inkleaf.app.ui.reader.novel.HyphenationPicker
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.model.WebtoonNavMode

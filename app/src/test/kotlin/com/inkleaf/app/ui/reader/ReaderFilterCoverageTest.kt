@@ -39,10 +39,10 @@ class ReaderFilterCoverageTest {
     }
 
     private val screens = listOf(
-        "MangaReaderScreen",
-        "WebtoonReaderScreen",
-        "ComicReaderScreen",
-        "NovelReaderScreen",
+        "manga/MangaReaderScreen",
+        "webtoon/WebtoonReaderScreen",
+        "comic/ComicReaderScreen",
+        "novel/NovelReaderScreen",
     )
 
     @Test
