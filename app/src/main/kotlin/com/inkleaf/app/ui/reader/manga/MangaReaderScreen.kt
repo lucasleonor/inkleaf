@@ -52,6 +52,8 @@ import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import com.inkleaf.app.ui.components.goToPage
 import com.inkleaf.app.ui.components.LocalEinkMode
 import com.inkleaf.app.ui.components.pagerFlingBehavior
+import com.inkleaf.app.ui.reader.ReaderModeAction
+import com.inkleaf.app.ui.reader.readerOverlayScrim
 import com.inkleaf.app.ui.reader.ReaderScaffold
 import com.inkleaf.app.ui.reader.ReaderViewModel
 import com.inkleaf.app.ui.reader.ReadingSessionEffect

@@ -53,9 +53,11 @@ import com.inkleaf.app.ui.components.EinkColorPicker
 import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.FilteredReaderImage
 import com.inkleaf.app.ui.components.LoadingIndicator
-import com.inkleaf.app.ui.reader.ReaderBottomSheet
+import com.inkleaf.app.ui.reader.ReaderInfoBar
+import com.inkleaf.app.ui.reader.ReaderInfoText
 import com.inkleaf.app.ui.reader.ReaderScaffold
 import com.inkleaf.app.ui.reader.ReadingSessionEffect
+import com.inkleaf.app.ui.reader.rememberClockText
 import com.inkleaf.domain.model.BookmarkMarkerStyle
 import com.inkleaf.domain.model.NovelBookmark
 import com.inkleaf.domain.model.ReaderKind
