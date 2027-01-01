@@ -85,6 +85,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_NOVEL_HYPHENATION).map { it ?: "auto" }
     override val novelFontWeight: Flow<Int> =
         dao.observe(KEY_NOVEL_FONT_WEIGHT).map { it?.toIntOrNull() ?: 400 }
+    override val novelDarkMode: Flow<Boolean> =
+        dao.observe(KEY_NOVEL_DARK_MODE).map { it?.toBooleanStrictOrNull() ?: false }
     override val novelOverrideStyles: Flow<Boolean> =
         dao.observe(KEY_NOVEL_OVERRIDE_STYLES).map { it?.toBooleanStrictOrNull() ?: true }
     override val readerAutoAdvance: Flow<Boolean> =
@@ -158,6 +160,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_NOVEL_HYPHENATION, lang))
     override suspend fun setNovelFontWeight(value: Int) =
         dao.put(SettingEntity(KEY_NOVEL_FONT_WEIGHT, value.toString()))
+    override suspend fun setNovelDarkMode(dark: Boolean) =
+        dao.put(SettingEntity(KEY_NOVEL_DARK_MODE, dark.toString()))
     override suspend fun setNovelOverrideStyles(override: Boolean) =
         dao.put(SettingEntity(KEY_NOVEL_OVERRIDE_STYLES, override.toString()))
     override suspend fun setReaderAutoAdvance(enabled: Boolean) =
@@ -221,6 +225,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_NOVEL_TEXT_ALIGN = "novel_text_align"
         const val KEY_NOVEL_HYPHENATION = "novel_hyphenation_lang"
         const val KEY_NOVEL_FONT_WEIGHT = "novel_font_weight"
+        const val KEY_NOVEL_DARK_MODE = "novel_dark_mode"
         const val KEY_NOVEL_OVERRIDE_STYLES = "novel_override_styles"
         const val KEY_READER_AUTO_ADVANCE = "reader_auto_advance"
         const val KEY_OFFICIAL_REPO_ENABLED = "official_repo_enabled"
