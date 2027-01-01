@@ -98,8 +98,8 @@ class NovelReaderViewModel @Inject constructor(
     private val _docLanguage = MutableStateFlow("")
 
     /**
-     * Global novel typography as [ReflowConfig], composed from the six persisted
-     * settings flows via the pure [NovelSettings] mapper.
+     * Global novel typography as [ReflowConfig], composed from the persisted
+     * settings flows (+ [_docLanguage]) via the pure [NovelSettings] mapper.
      * Single source of truth — the UI reads here, writes via the setters.
      *
      * The inner [combine] also takes [_docLanguage] so that when the hyphenation
@@ -117,12 +117,16 @@ class NovelReaderViewModel @Inject constructor(
             settings.novelHyphenationLang,
             settings.novelFontWeight,
             _docLanguage,
-            settings.novelDarkMode,
-        ) { align, hyph, weight, docLang, darkMode ->
-            Triple(align, resolveHyphenationLang(hyph, docLang), weight) to darkMode
+            combine(
+                settings.novelDarkMode,
+                settings.novelOverrideStyles,
+            ) { darkMode, overrideStyles -> darkMode to overrideStyles },
+        ) { align, hyph, weight, docLang, darkOverride ->
+            Triple(align, resolveHyphenationLang(hyph, docLang), weight) to darkOverride
         },
-    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeightDark ->
-        val (alignHyphWeight, darkMode) = alignHyphWeightDark
+    ) { fontSizeEm, lineHeight, marginPreset, fontFamily, alignHyphWeightDarkOverride ->
+        val (alignHyphWeight, darkOverride) = alignHyphWeightDarkOverride
+        val (darkMode, overrideStyles) = darkOverride
         NovelSettings(
             fontSizeEm = fontSizeEm,
             lineHeight = lineHeight,
@@ -132,6 +136,7 @@ class NovelReaderViewModel @Inject constructor(
             hyphenationLang = alignHyphWeight.second,
             fontWeight = alignHyphWeight.third,
             darkMode = darkMode,
+            overrideStyles = overrideStyles,
         ).toReflowConfig()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ReflowConfig.DEFAULT)
 
