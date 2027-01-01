@@ -102,7 +102,7 @@ class CuratedLibraryInstrumentedTest {
 
         // The VM path: resolve the entry via ActiveSource-style lookup + seriesDetail.
         val detail = source.seriesDetail(series.remoteId)
-        assertEquals(series.title, detail?.title)
+        assertEquals(series.title, detail.title)
 
         library.remove(source.id, series.remoteId)
         assertFalse(library.isInLibrary(source.id, series.remoteId))

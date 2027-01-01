@@ -71,7 +71,7 @@ object DataModule {
 
     @Provides @Singleton
     fun database(@ApplicationContext ctx: Context): AppDatabase {
-        LegacyDbFileMigration.migrate(ctx.getDatabasePath("inkleaf.db").parentFile)
+        LegacyDbFileMigration.migrate(ctx.getDatabasePath("inkleaf.db").parentFile!!)
         return Room.databaseBuilder(ctx, AppDatabase::class.java, "inkleaf.db")
             .addMigrations(
                 MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
@@ -82,7 +82,7 @@ object DataModule {
                 MIGRATION_23_24,
             )
             .addCallback(SEED_CALLBACK)
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
 
