@@ -381,6 +381,7 @@ class MapBackedStrings(
     override val novelThemeLight: String get() = overrides["novelThemeLight"] ?: fallback.novelThemeLight
     override val novelThemeDark: String get() = overrides["novelThemeDark"] ?: fallback.novelThemeDark
     override val novelOverrideStyles: String get() = overrides["novelOverrideStyles"] ?: fallback.novelOverrideStyles
+    override val novelAppearance: String get() = overrides["novelAppearance"] ?: fallback.novelAppearance
     override val readerAutoAdvance: String get() = overrides["readerAutoAdvance"] ?: fallback.readerAutoAdvance
     override val readerNoticeNoNextBook: String get() = overrides["readerNoticeNoNextBook"] ?: fallback.readerNoticeNoNextBook
     override val readerNoticeNoPreviousBook: String get() = overrides["readerNoticeNoPreviousBook"] ?: fallback.readerNoticeNoPreviousBook

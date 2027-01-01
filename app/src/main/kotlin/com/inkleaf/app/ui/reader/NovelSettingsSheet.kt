@@ -22,6 +22,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign as UiTextAlign
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
+import com.inkleaf.app.ui.components.SegmentOption
+import com.inkleaf.app.ui.components.SegmentedChoiceRow
+import com.inkleaf.app.ui.components.SwitchRow
 import com.inkleaf.domain.model.NovelBookmark
 import com.inkleaf.domain.render.Hyphenation
 import com.inkleaf.domain.render.NovelFont
@@ -34,7 +37,7 @@ import com.inkleaf.ui.theme.LocalDesignTokens
 import java.io.File
 
 /** Which tab of the novel settings bottom sheet is active. Novel-local; the host does not see tabs. */
-enum class NovelSheetTab { TYPOGRAPHY, BOOKMARKS }
+enum class NovelSheetTab { APPEARANCE, TYPOGRAPHY, BOOKMARKS }
 
 /**
  * Content of the novel settings bottom sheet: two tabs [Typography | Bookmarks]. Stateless — values
@@ -55,6 +58,10 @@ fun NovelSettingsSheet(
     onMargin: (String) -> Unit,
     onTextAlign: (String) -> Unit,
     onHyphenation: (String) -> Unit,
+    darkMode: Boolean = false,
+    onDarkMode: (Boolean) -> Unit = {},
+    overrideStyles: Boolean = true,
+    onOverrideStyles: (Boolean) -> Unit = {},
     onFontFamily: (String) -> Unit,
     bookmarks: List<NovelBookmark>,
     defaultMarkerStyle: String,
@@ -76,6 +83,7 @@ fun NovelSettingsSheet(
     Column(Modifier.fillMaxSize()) {
         SheetTabRow(
             tabs = listOf(
+                NovelSheetTab.APPEARANCE to strings.novelAppearance,
                 NovelSheetTab.TYPOGRAPHY to strings.novelTypography,
                 NovelSheetTab.BOOKMARKS to strings.novelBookmarks,
             ),
@@ -84,6 +92,29 @@ fun NovelSettingsSheet(
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (selectedTab) {
+                // Appearance: color mode + publisher-override, reachable without leaving the reader.
+                NovelSheetTab.APPEARANCE -> Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    SegmentedChoiceRow(
+                        label = strings.novelTheme,
+                        options = listOf(
+                            SegmentOption("LIGHT", strings.novelThemeLight),
+                            SegmentOption("DARK", strings.novelThemeDark),
+                        ),
+                        selectedKey = if (darkMode) "DARK" else "LIGHT",
+                        onSelect = { onDarkMode(it == "DARK") },
+                    )
+                    SwitchRow(
+                        label = strings.novelOverrideStyles,
+                        checked = overrideStyles,
+                        onCheckedChange = onOverrideStyles,
+                    )
+                }
                 // Typography: the shared scroll wraps the controls.
                 NovelSheetTab.TYPOGRAPHY -> Column(
                     Modifier

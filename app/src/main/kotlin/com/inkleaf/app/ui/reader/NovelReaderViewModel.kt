@@ -415,6 +415,8 @@ class NovelReaderViewModel @Inject constructor(
     fun setTextAlign(align: String) = viewModelScope.launch { settings.setNovelTextAlign(align) }.let {}
     fun setHyphenation(lang: String) = viewModelScope.launch { settings.setNovelHyphenationLang(lang) }.let {}
     fun setFontWeight(value: Int) = viewModelScope.launch { settings.setNovelFontWeight(value) }.let {}
+    fun setDarkMode(dark: Boolean) = viewModelScope.launch { settings.setNovelDarkMode(dark) }.let {}
+    fun setOverrideStyles(override: Boolean) = viewModelScope.launch { settings.setNovelOverrideStyles(override) }.let {}
 
     /**
      * Renders the reflowed page [index] (cached) into a bitmap. The cache hit
