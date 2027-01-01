@@ -26,6 +26,9 @@ import androidx.compose.runtime.setValue
 import coil.Coil
 import coil.ImageLoader
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.catalog.uitype.LocalUiType
 import com.inkleaf.ui.catalog.uitype.ProvideUiType
 import com.inkleaf.ui.catalog.uitype.UiType
@@ -45,8 +48,6 @@ import com.inkleaf.data.external.ExternalOpenTarget
 import com.inkleaf.app.eink.HardwareButtonBus
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.i18n.resolveStrings
-import com.inkleaf.app.ui.components.EinkConfirmDialog
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.LocalColorProfile
 import com.inkleaf.app.ui.components.LocalDisplayBehavior
 import com.inkleaf.app.ui.components.LocalEinkMode
@@ -403,15 +404,16 @@ class MainActivity : ComponentActivity() {
                             BackHandler(enabled = currentRoute == "home") { showExit = true }
                             if (showExit) {
                                 val exitStrings = LocalStrings.current
-                                EinkConfirmDialog(
-                                    title = exitStrings.exitConfirmTitle,
-                                    confirmLabel = exitStrings.exitConfirmLeave,
-                                    onConfirm = {
-                                        showExit = false
-                                        this@MainActivity.finish()
-                                    },
-                                    dismissLabel = exitStrings.cancel,
-                                    onDismiss = { showExit = false },
+                                AdaptiveDialog(
+                                    AdaptiveDialogSpec.Choice(
+                                        title = exitStrings.exitConfirmTitle,
+                                        dismissButton = DialogButtonSpec(exitStrings.cancel, onClick = { showExit = false }),
+                                        confirmButton = DialogButtonSpec(label = exitStrings.exitConfirmLeave, onClick = {
+                                            showExit = false
+                                            this@MainActivity.finish()
+                                        }),
+                                        content = {},
+                                    ),
                                 )
                             }
 
@@ -478,42 +480,43 @@ class MainActivity : ComponentActivity() {
 
                             promptTarget?.let { target ->
                                 var rememberChoice by remember(target) { mutableStateOf(false) }
-                                EinkModal(
-                                    title = externalStrings.externalOpenTitle,
-                                    onDismiss = {
-                                        if (rememberChoice) {
-                                            settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.READ_ONLY.name)
-                                        }
-                                        promptTarget = null
-                                        promptUri = null
-                                    },
-                                    onConfirm = {
-                                        if (rememberChoice) {
-                                            settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.IMPORT.name)
-                                        }
-                                        val uri = promptUri
-                                        val fileName = target.fileName
-                                        promptTarget = null
-                                        if (uri != null) externalScope.launch {
-                                            val folder = externalOpener.configuredFolder()
-                                            if (folder != null) {
-                                                externalOpener.importToFolder(uri, folder, fileName)
-                                                syncCoordinator.onManualReload()
-                                                promptUri = null
-                                            } else {
-                                                // No folder yet: keep promptUri for the picker callback.
-                                                importPicker.launch(null)
+                                AdaptiveDialog(
+                                    AdaptiveDialogSpec.Choice(
+                                        title = externalStrings.externalOpenTitle,
+                                        dismissButton = DialogButtonSpec(externalStrings.externalOpenReadOnly, onClick = {
+                                            if (rememberChoice) {
+                                                settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.READ_ONLY.name)
                                             }
-                                        }
-                                    },
-                                    confirmLabel = externalStrings.externalOpenImport,
-                                    dismissLabel = externalStrings.externalOpenReadOnly,
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
-                                        Text(externalStrings.externalOpenRemember)
-                                    }
-                                }
+                                            promptTarget = null
+                                            promptUri = null
+                                        }),
+                                        confirmButton = DialogButtonSpec(label = externalStrings.externalOpenImport, onClick = {
+                                            if (rememberChoice) {
+                                                settingsViewModel.setExternalOpenBehavior(ExternalOpenBehavior.IMPORT.name)
+                                            }
+                                            val uri = promptUri
+                                            val fileName = target.fileName
+                                            promptTarget = null
+                                            if (uri != null) externalScope.launch {
+                                                val folder = externalOpener.configuredFolder()
+                                                if (folder != null) {
+                                                    externalOpener.importToFolder(uri, folder, fileName)
+                                                    syncCoordinator.onManualReload()
+                                                    promptUri = null
+                                                } else {
+                                                    // No folder yet: keep promptUri for the picker callback.
+                                                    importPicker.launch(null)
+                                                }
+                                            }
+                                        }),
+                                        content = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Checkbox(checked = rememberChoice, onCheckedChange = { rememberChoice = it })
+                                                Text(externalStrings.externalOpenRemember)
+                                            }
+                                        },
+                                    ),
+                                )
                             }
                         }
                     }

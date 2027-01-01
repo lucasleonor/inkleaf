@@ -33,3 +33,4 @@ keystore.properties
 .understand-anything/fingerprints.json
 .understand-anything/knowledge-graph.json
 .understand-anything/meta.json
+gradle/gradle-daemon-jvm.properties

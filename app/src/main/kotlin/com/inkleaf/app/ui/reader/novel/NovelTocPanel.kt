@@ -22,9 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
 import androidx.compose.foundation.layout.Column
-import com.inkleaf.app.ui.components.EinkInfoDialog
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.domain.render.Chapter
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * Table of contents as a modal (opened from the reader-chrome TOC button). Wraps the frameless
@@ -40,12 +42,16 @@ fun NovelTocPanel(
     onDismiss: () -> Unit,
 ) {
     val strings = LocalStrings.current
-    EinkInfoDialog(
-        title = strings.novelToc,
-        onDismiss = onDismiss,
-        closeLabel = strings.close,
-        contentSpacing = 0.dp,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = strings.novelToc,
+            button = DialogButtonSpec(strings.close, onClick = onDismiss),
+            headerAction = {
+                IconButton(onClick = onDismiss) {
+                    Icon(AppIcons.Close, contentDescription = strings.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
         NovelTocList(
             chapters = chapters,
             onChapterSelected = {
@@ -53,7 +59,9 @@ fun NovelTocPanel(
                 onDismiss()
             },
         )
-    }
+    },
+        ),
+    )
 }
 
 /** Eine oberste TOC-Ebene mit ihren (tieferen) Unter-Einträgen. */

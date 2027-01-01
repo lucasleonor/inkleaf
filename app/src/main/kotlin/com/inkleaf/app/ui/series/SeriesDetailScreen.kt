@@ -47,12 +47,14 @@ import com.inkleaf.app.ui.collections.CollectionsViewModel
 import com.inkleaf.domain.model.CollectionKind
 import com.inkleaf.domain.model.CollectionMember
 import com.inkleaf.app.ui.components.AnchoredMenuPopup
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.domain.model.Book
 import com.inkleaf.domain.model.ContentType
 import com.inkleaf.domain.source.SourceId
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -256,21 +258,22 @@ fun SeriesDetailScreen(
     // Warning before deleting LOCAL files: unlike a server download, this is the real
     // file in the device folder — it is removed irreversibly (no recycle bin).
     pendingLocalDelete?.let { target ->
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.deleteLocalFileTitle,
-            onDismiss = { pendingLocalDelete = null },
-            confirmLabel = s.deleteLocalFileConfirm,
-            onConfirm = {
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { pendingLocalDelete = null }),
+            confirmButton = DialogButtonSpec(label = s.deleteLocalFileConfirm, onClick = {
                 when (target) {
                     is LocalDelete.One -> viewModel.removeDownload(target.bookRemoteId)
                     LocalDelete.All -> (state as? SeriesDetailUiState.Content)?.let { viewModel.removeAll(it.books) }
                 }
                 pendingLocalDelete = null
-            },
-            dismissLabel = s.cancel,
-        ) {
+            }),
+            content = {
             Text(s.deleteLocalFileWarning)
-        }
+        },
+        ),
+    )
     }
 }
 

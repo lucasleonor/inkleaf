@@ -9,10 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.inkleaf.app.i18n.LocalStrings
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.settings.PluginConfigForm
 import com.inkleaf.app.ui.settings.rememberPluginFormState
 import com.inkleaf.plugin.host.DiscoveredPlugin
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 
 /**
  * TOFU-Bestätigungs-Dialog (Schritt 1 des Plugin-Flusses). Zeigt Anzeigename, Paketname
@@ -30,13 +32,12 @@ internal fun PluginTofuModal(
 ) {
     val s = LocalStrings.current
 
-    EinkModal(
-        title = s.pluginTrustTitle,
-        onDismiss = onDismiss,
-        confirmLabel = s.pluginTrustConfirm,
-        onConfirm = onConfirm,
-        dismissLabel = s.cancel,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = s.pluginTrustTitle,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = s.pluginTrustConfirm, onClick = onConfirm),
+            content = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(s.pluginTrustBody, style = MaterialTheme.typography.bodyMedium)
             // Paketname + Zertifikat-Fingerabdruck: monospaced, damit Hex-String lesbar ist.
@@ -50,7 +51,9 @@ internal fun PluginTofuModal(
                 )
             }
         }
-    }
+    },
+        ),
+    )
 }
 
 /** Kompakte Label-/Wert-Zeile im TOFU-Dialog: Label gedämpft links, Wert rechts. */
@@ -90,14 +93,15 @@ internal fun PluginConfigModal(
     // initialValues vorbelegt = Bearbeiten (gespeicherte Plugin-Config); leer = Hinzufügen.
     val formState = rememberPluginFormState(plugin.configSchema, initialValues)
 
-    EinkModal(
-        title = plugin.metadata.displayName,
-        onDismiss = onDismiss,
-        confirmLabel = s.save,
-        onConfirm = { onSubmit(formState.snapshot()) },
-        confirmEnabled = formState.isValid,
-        dismissLabel = s.cancel,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
+            title = plugin.metadata.displayName,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = onDismiss),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = { onSubmit(formState.snapshot()) }),
+            confirmEnabled = formState.isValid,
+            content = {
         PluginConfigForm(formState)
-    }
+    },
+        ),
+    )
 }

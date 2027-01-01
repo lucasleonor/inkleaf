@@ -9,21 +9,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,90 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
-import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
-import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.slots.DialogState
-import com.inkleaf.ui.slots.LocalResolvedSlots
-
-/**
- * Thin wrapper over [AdaptiveDialog] from `:ui:catalog`: maps the historical parameters to an
- * [AdaptiveDialogSpec] (Choice when [dismissLabel] is set, Info otherwise) so every call site
- * uses the catalog standard without changes.
- *
- * @param onDismiss Handler for system dismiss (back button / tap outside). Optional: when null it
- * falls back to [onConfirm], so single-action dialogs close the same way everywhere.
- * @param dismissLabel Label of the secondary (dismiss) footer button. When null, the dialog
- * shows a single full-width action button ([confirmLabel]/[onConfirm]) — e.g. for read-only
- * modals where dismiss and confirm would be identical.
- */
-@Composable
-fun EinkModal(
-    title: String,
-    onDismiss: (() -> Unit)? = null,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    dismissLabel: String? = null,
-    confirmEnabled: Boolean = true,
-    headerAction: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val dismiss = onDismiss ?: onConfirm
-    if (dismissLabel != null) {
-        AdaptiveDialog(
-            AdaptiveDialogSpec.Choice(
-                title = title,
-                dismissButton = DialogButtonSpec(dismissLabel, onClick = dismiss),
-                confirmButton = DialogButtonSpec(confirmLabel, onClick = onConfirm),
-                confirmEnabled = confirmEnabled,
-                headerAction = headerAction,
-                content = content,
-            ),
-        )
-    } else {
-        AdaptiveDialog(
-            AdaptiveDialogSpec.Info(
-                title = title,
-                button = DialogButtonSpec(confirmLabel, onClick = onConfirm),
-                headerAction = headerAction,
-                content = content,
-            ),
-        )
-    }
-}
-
-/**
- * Pure mapping from [EinkModal] parameters to the [DialogState] surface: a null [dismissLabel]
- * means a single full-width action button, and a null [onDismiss] falls back to [onConfirm] so
- * back button / tap-outside behave like the single button. Extracted for unit testing.
- */
-internal fun modalDialogState(
-    title: String,
-    onDismiss: (() -> Unit)?,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    dismissLabel: String?,
-    confirmEnabled: Boolean,
-    headerAction: (@Composable () -> Unit)?,
-    content: @Composable ColumnScope.() -> Unit,
-): DialogState = DialogState(
-    title = title,
-    onDismiss = onDismiss ?: onConfirm,
-    confirmLabel = confirmLabel,
-    onConfirm = onConfirm,
-    dismissLabel = dismissLabel ?: confirmLabel,
-    confirmEnabled = confirmEnabled,
-    headerAction = headerAction,
-    content = content,
-    singleAction = dismissLabel == null,
-)
 
 /**
  * Built-in default rendering of the `dialog` region in the Onyx look: **always a black border**
@@ -122,6 +39,9 @@ internal fun modalDialogState(
  * Title on top, content centered, actions at the bottom, full width split (dismiss left, confirm
  * right — or a single full-width button when [DialogState.singleAction]). Exactly one modal at a
  * time. No animation (host-enforced E-Ink invariant).
+ *
+ * App dialogs use [com.inkleaf.ui.catalog.dialog.AdaptiveDialog] directly; this renderer serves
+ * the `dialog` UI slot seam ([com.inkleaf.ui.slots.LocalResolvedSlots]).
  */
 @Composable
 fun DefaultDialog(state: DialogState) {
@@ -164,86 +84,11 @@ fun DefaultDialog(state: DialogState) {
 }
 
 /**
- * Read-only modal: title on the left, **only one X on the top right** to close, content below.
- * Delegates to [AdaptiveDialog] from `:ui:catalog` with an [AdaptiveDialogSpec.Info] spec whose
- * header action is the close (X) button and whose single footer button is the close label.
- */
-@Composable
-fun EinkInfoDialog(
-    title: String,
-    onDismiss: () -> Unit,
-    closeLabel: String,
-    modifier: Modifier = Modifier,
-    contentSpacing: Dp = 12.dp,
-    widthFraction: Float = 0.6f,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    AdaptiveDialog(
-        AdaptiveDialogSpec.Info(
-            title = title,
-            button = DialogButtonSpec(closeLabel, onClick = onDismiss),
-            headerAction = {
-                IconButton(onClick = onDismiss) {
-                    Icon(AppIcons.Close, contentDescription = closeLabel, modifier = Modifier.size(22.dp))
-                }
-            },
-            content = {
-                val scrollState = rememberScrollState()
-                Box(Modifier.heightIn(max = 560.dp)) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(scrollState)
-                            .padding(end = 22.dp),
-                        verticalArrangement = Arrangement.spacedBy(contentSpacing),
-                        content = content,
-                    )
-                    ScrollAffordance(scrollState)
-                }
-            },
-        ),
-    )
-}
-
-/**
- * Compact yes/no confirm. Delegates to [AdaptiveDialog] from `:ui:catalog` with an
- * [AdaptiveDialogSpec.Choice] spec — the optional [message] becomes the dialog body.
- */
-@Composable
-fun EinkConfirmDialog(
-    title: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    dismissLabel: String,
-    onDismiss: () -> Unit,
-    message: String? = null,
-    widthFraction: Float = 0.62f,
-) {
-    AdaptiveDialog(
-        AdaptiveDialogSpec.Choice(
-            title = title,
-            dismissButton = DialogButtonSpec(dismissLabel, onClick = onDismiss),
-            confirmButton = DialogButtonSpec(confirmLabel, onClick = onConfirm),
-            content = {
-                if (message != null) {
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-        ),
-    )
-}
-
-/**
- * The shared modal action button (request 2026-06-17): the ONE flat button style for every dialog
- * footer ([DefaultDialog] + [EinkConfirmDialog]), matching the settings segmented buttons —
- * square-ish 8dp corners (not a Material pill), hairline border when outlined, filled in the device
- * accent (mono E-Ink = black) when [filled]. Secondary outlined, primary filled. [enabled] = false
- * renders an inactive (muted, non-clickable) state. Keeping all modal footers on this one button
- * makes the look sustainable — restyle here, every dialog follows.
+ * The shared modal action button (request 2026-06-17): the ONE flat button style for the dialog
+ * footer, matching the settings segmented buttons — square-ish 8dp corners (not a Material pill),
+ * hairline border when outlined, filled in the device accent (mono E-Ink = black) when [filled].
+ * Secondary outlined, primary filled. [enabled] = false renders an inactive (muted, non-clickable)
+ * state.
  */
 @Composable
 private fun FlatActionButton(
@@ -287,7 +132,7 @@ private fun FlatActionButton(
  * custom scrollbar. Nothing when the content fits completely.
  */
 @Composable
-private fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
+internal fun BoxScope.ScrollAffordance(scrollState: ScrollState) {
     if (scrollState.maxValue == 0) return
     // The indicators reach into the dialog padding → closer to the right edge.
     val toEdge = Modifier.offset(x = 12.dp)

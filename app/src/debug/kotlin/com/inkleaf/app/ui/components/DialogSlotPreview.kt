@@ -73,7 +73,7 @@ fun AlternativeDialog(state: DialogState) {
 }
 
 /**
- * Zeigt, dass derselbe [EinkModal]-Aufruf über ein Pack mit alternativem `dialog`-Slot den
+ * Zeigt, dass derselbe Dialog-Aufruf über ein Pack mit alternativem `dialog`-Slot den
  * [AlternativeDialog] rendert — gleiche Surface, anderer Dialog, Call-Site unverändert.
  */
 @Preview(widthDp = 1264, heightDp = 600)
@@ -83,14 +83,18 @@ private fun AlternativeDialogPreview() {
         LocalResolvedSlots provides
             resolveSlots(UiSlotPack(dialog = { state -> AlternativeDialog(state) })),
     ) {
-        EinkModal(
-            title = "Beispiel-Dialog",
-            onDismiss = {},
-            confirmLabel = "Bestätigen",
-            onConfirm = {},
-            dismissLabel = "Abbrechen",
-        ) {
-            Text("Inhalt des Dialogs.")
-        }
+        LocalResolvedSlots.current.dialog(
+            DialogState(
+                title = "Beispiel-Dialog",
+                onDismiss = {},
+                confirmLabel = "Bestätigen",
+                onConfirm = {},
+                dismissLabel = "Abbrechen",
+                confirmEnabled = true,
+                headerAction = null,
+                content = { Text("Inhalt des Dialogs.") },
+                singleAction = false,
+            ),
+        )
     }
 }

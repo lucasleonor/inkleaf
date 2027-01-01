@@ -4,46 +4,46 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.inkleaf.app.ui.components.EinkOutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,15 +51,17 @@ import coil.request.ImageRequest
 import com.inkleaf.app.i18n.LocalStrings
 import com.inkleaf.app.ui.components.CompactIconButton
 import com.inkleaf.app.ui.components.CompactStepperRow
-import com.inkleaf.app.ui.components.EinkInfoDialog
-import com.inkleaf.app.ui.components.EinkModal
+import com.inkleaf.app.ui.components.EinkOutlinedButton
 import com.inkleaf.app.ui.components.FilteredReaderAsyncImage
 import com.inkleaf.app.ui.components.SettingsGroup
+import com.inkleaf.domain.model.ColorProfile
+import com.inkleaf.domain.model.DitherMode
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialog
+import com.inkleaf.ui.catalog.dialog.AdaptiveDialogSpec
+import com.inkleaf.ui.catalog.dialog.DialogButtonSpec
 import com.inkleaf.ui.icons.AppIcons
 import com.inkleaf.ui.theme.EinkTokens
 import com.inkleaf.ui.theme.LocalDesignTokens
-import com.inkleaf.domain.model.ColorProfile
-import com.inkleaf.domain.model.DitherMode
 
 private const val STEP = 0.05f
 
@@ -323,26 +325,36 @@ fun ColorFilterSettingsContent(
     }
 
     if (showSaveDialog) {
-        EinkModal(
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Choice(
             title = s.colorFilterSaveAsNew,
-            onDismiss = { showSaveDialog = false },
-            confirmLabel = s.save,
-            onConfirm = { viewModel.saveAsNew(newName); showSaveDialog = false },
-            dismissLabel = s.cancel,
+            dismissButton = DialogButtonSpec(s.cancel, onClick = { showSaveDialog = false }),
+            confirmButton = DialogButtonSpec(label = s.save, onClick = { viewModel.saveAsNew(newName); showSaveDialog = false }),
             confirmEnabled = newName.isNotBlank(),
-        ) {
+            content = {
             OutlinedTextField(
                 value = newName,
                 onValueChange = { newName = it },
                 label = { Text(s.colorFilterProfileName) },
                 singleLine = true,
             )
-        }
+        },
+        ),
+    )
     }
 
     // Read-only values view (also for locked presets like Go-7), only X to close.
     infoProfile?.let { p ->
-        EinkInfoDialog(title = p.name, onDismiss = { infoProfile = null }, closeLabel = s.close) {
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = p.name,
+            button = DialogButtonSpec(s.close, onClick = { infoProfile = null }),
+            headerAction = {
+                IconButton(onClick = { infoProfile = null }) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
             InfoValueRow(s.colorFilterSaturation, format(p.saturation))
             InfoValueRow(s.colorFilterContrast, format(p.contrast))
             InfoValueRow(s.colorFilterBrightness, format(p.brightness))
@@ -359,12 +371,23 @@ fun ColorFilterSettingsContent(
             if (p.ditherMode != DitherMode.NONE) {
                 InfoValueRow(s.colorFilterDitherLevels, p.ditherLevels.toString())
             }
-        }
+        },
+        ),
+    )
     }
 
     // Read-only explanation of dithering + the modes (via the info icon of the dither row).
     if (showDitherInfo) {
-        EinkInfoDialog(title = s.colorFilterDither, onDismiss = { showDitherInfo = false }, closeLabel = s.close) {
+        AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.colorFilterDither,
+            button = DialogButtonSpec(s.close, onClick = { showDitherInfo = false }),
+            headerAction = {
+                IconButton(onClick = { showDitherInfo = false }) {
+                    Icon(AppIcons.Close, contentDescription = s.close, modifier = Modifier.size(22.dp))
+                }
+            },
+            content = {
             Text(s.colorFilterDitherAbout, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(12.dp))
             DitherModeInfo(s.colorFilterDitherNone, s.colorFilterDitherNoneDesc)
@@ -376,7 +399,9 @@ fun ColorFilterSettingsContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
+        },
+        ),
+    )
     }
 }
 

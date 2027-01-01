@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.inkleaf.app.i18n.LocalStrings
-import com.inkleaf.app.ui.components.EinkModal
 import com.inkleaf.app.ui.components.EinkSliderRow
 import com.inkleaf.app.ui.components.LocalEinkMode
 import com.inkleaf.app.ui.components.SliderLandmark
@@ -91,11 +90,11 @@ private fun EinkZoomDialog(
     onClose: () -> Unit,
 ) {
     val s = LocalStrings.current
-    EinkModal(
-        title = s.libraryGridZoomTitle,
-        confirmLabel = s.close,
-        onConfirm = onClose,
-    ) {
+    AdaptiveDialog(
+        AdaptiveDialogSpec.Info(
+            title = s.libraryGridZoomTitle,
+            button = DialogButtonSpec(label = s.close, onClick = onClose),
+            content = {
         EinkSliderRow(
             label = s.libraryGridZoomLabel,
             valueText = "x" + String.format(Locale.ROOT, "%.1f", gridZoom),
@@ -108,7 +107,9 @@ private fun EinkZoomDialog(
                 SliderLandmark(15, "2.0"),
             ),
         )
-    }
+    },
+        ),
+    )
 }
 
 @Composable
