@@ -87,6 +87,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.observe(KEY_NOVEL_FONT_WEIGHT).map { it?.toIntOrNull() ?: 400 }
     override val novelDarkMode: Flow<Boolean> =
         dao.observe(KEY_NOVEL_DARK_MODE).map { it?.toBooleanStrictOrNull() ?: false }
+    override val novelOverrideStyles: Flow<Boolean> =
+        dao.observe(KEY_NOVEL_OVERRIDE_STYLES).map { it?.toBooleanStrictOrNull() ?: true }
     override val readerAutoAdvance: Flow<Boolean> =
         dao.observe(KEY_READER_AUTO_ADVANCE).map { it?.toBooleanStrictOrNull() ?: true }
     // Default true: load the official plugin repository in the browser by default.
@@ -160,6 +162,8 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         dao.put(SettingEntity(KEY_NOVEL_FONT_WEIGHT, value.toString()))
     override suspend fun setNovelDarkMode(dark: Boolean) =
         dao.put(SettingEntity(KEY_NOVEL_DARK_MODE, dark.toString()))
+    override suspend fun setNovelOverrideStyles(override: Boolean) =
+        dao.put(SettingEntity(KEY_NOVEL_OVERRIDE_STYLES, override.toString()))
     override suspend fun setReaderAutoAdvance(enabled: Boolean) =
         dao.put(SettingEntity(KEY_READER_AUTO_ADVANCE, enabled.toString()))
     override suspend fun setLibraryGridZoom(value: Float) =
@@ -222,6 +226,7 @@ class RoomSettingsRepository(private val dao: SettingsDao) : SettingsRepository 
         const val KEY_NOVEL_HYPHENATION = "novel_hyphenation_lang"
         const val KEY_NOVEL_FONT_WEIGHT = "novel_font_weight"
         const val KEY_NOVEL_DARK_MODE = "novel_dark_mode"
+        const val KEY_NOVEL_OVERRIDE_STYLES = "novel_override_styles"
         const val KEY_READER_AUTO_ADVANCE = "reader_auto_advance"
         const val KEY_OFFICIAL_REPO_ENABLED = "official_repo_enabled"
         const val KEY_ACTIVE_UI_PACK = "active_ui_pack"
