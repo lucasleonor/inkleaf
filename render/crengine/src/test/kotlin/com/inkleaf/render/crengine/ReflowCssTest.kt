@@ -180,4 +180,59 @@ class ReflowCssTest {
         assertEquals("#FFFFFF", ReflowCss.toProperties(ReflowConfig(darkMode = false))["background.color.default"])
         assertEquals("#121212", ReflowCss.toProperties(ReflowConfig(darkMode = true))["background.color.default"])
     }
+
+    @Test
+    fun `overrideStyles off omits typography css but keeps chapter breaks`() {
+        val css = ReflowCss.toUserCss(ReflowConfig(textAlign = TextAlign.LEFT, overrideStyles = false))
+        assertFalse(css.contains("text-align"), "was: $css")
+        assertTrue(css.contains("DocFragment"), "was: $css")
+    }
+
+    @Test
+    fun `overrideStyles off still sets the colors (dark mode is not publisher layout)`() {
+        val css = ReflowCss.toUserCss(ReflowConfig(darkMode = true, overrideStyles = false))
+        assertTrue(css.contains("background-color: #121212 !important"), "was: $css")
+        assertTrue(css.contains("color: #E8E8E8 !important"), "was: $css")
+    }
+
+    @Test
+    fun `overrideStyles off suppresses the typography properties`() {
+        // "Override publisher layout" off: font face, base weight, line spacing and page
+        // margins must not be overwritten via engine properties.
+        val props = ReflowCss.toProperties(ReflowConfig(overrideStyles = false))
+        assertFalse(props.containsKey("font.face.default"), "was: $props")
+        assertFalse(props.containsKey("font.face.base.weight"), "was: $props")
+        assertFalse(props.containsKey("crengine.interline.space"), "was: $props")
+        assertFalse(props.keys.any { it.startsWith("crengine.page.margin.") }, "was: $props")
+    }
+
+    @Test
+    fun `overrideStyles off leaves hyphenation untouched`() {
+        // Hyphenation is a language setting, not publisher layout.
+        val props = ReflowCss.toProperties(
+            ReflowConfig(overrideStyles = false, hyphenation = Hyphenation.Language("de")),
+        )
+        assertEquals("hyph-de-1996.pattern", props["crengine.hyphenation.directory"])
+        assertEquals("1", props["crengine.textlang.hyphenation.enabled"])
+    }
+
+    @Test
+    fun `overrideStyles on sets all typography properties`() {
+        val props = ReflowCss.toProperties(
+            ReflowConfig(
+                overrideStyles = true,
+                lineHeight = 1.5f,
+                margin = Margins(top = 10, bottom = 20, left = 30, right = 40),
+                fontFamily = "Literata",
+                fontWeight = 700,
+            ),
+        )
+        assertEquals("150", props["crengine.interline.space"])
+        assertEquals("10", props["crengine.page.margin.top"])
+        assertEquals("20", props["crengine.page.margin.bottom"])
+        assertEquals("30", props["crengine.page.margin.left"])
+        assertEquals("40", props["crengine.page.margin.right"])
+        assertEquals("Literata", props["font.face.default"])
+        assertEquals("700", props["font.face.base.weight"])
+    }
 }
