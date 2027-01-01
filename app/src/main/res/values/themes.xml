@@ -1,0 +1,7 @@
+<resources>
+    <!-- App theme: framework Material NoActionBar with a black window background, so no white
+         can ever show at the window edges (e.g. a frame around the fullscreen reader). -->
+    <style name="Theme.InkLeaf" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

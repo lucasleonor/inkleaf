@@ -37,6 +37,14 @@ object ReflowCss {
     private const val PROP_HYPHENATION_DICT = "crengine.hyphenation.directory"
     private const val PROP_TEXTLANG_MAIN_LANG = "crengine.textlang.main.lang"
     private const val PROP_TEXTLANG_HYPHENATION_ENABLED = "crengine.textlang.hyphenation.enabled"
+    // PROP_STATUS_LINE (lvdocviewprops.h): the engine-drawn status line inside the page
+    // bitmap (book title left, clock + page number right). Always off — the reading view
+    // is book text only, all readouts are app chrome drawn on top of the page.
+    private const val PROP_STATUS_LINE = "window.status.line"
+    // PROP_BACKGROUND_COLOR (lvdocviewprops.h): the color crengine clears the draw buffer
+    // with before painting the page. Must match the page CSS background — otherwise the
+    // buffer rim (page smaller than buffer) shows as a frame around the page in dark mode.
+    private const val PROP_BACKGROUND_COLOR = "background.color.default"
 
     // Dictionary-IDs aus crengine-ng/include/crhyphman.h:
     private const val HYPH_DICT_ID_NONE = "@none"
@@ -104,6 +112,10 @@ object ReflowCss {
             props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
         }
         applyHyphenation(props, cfg.hyphenation)
+        // Not layout, not publisher style: the engine status line is never wanted, and the
+        // draw-buffer clear color must match the page background (same colors as toUserCss).
+        props[PROP_STATUS_LINE] = "0"
+        props[PROP_BACKGROUND_COLOR] = if (cfg.darkMode) "#121212" else "#FFFFFF"
         return props
     }
 

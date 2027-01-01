@@ -80,6 +80,12 @@ class CrengineDocument(
             CrengineNative.nativeRenderPage(handle, index, width, height, bitmap)
             val pixels = IntArray(width * height)
             bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            // The native draw buffer is zero-initialised (transparent); if Draw leaves an
+            // unpainted rim (page smaller than the buffer), those pixels would show the
+            // window background as a frame around the page. Patch them to the opaque page
+            // background (same colors as the reader CSS in ReflowCss.toUserCss).
+            val pageBg = if (lastConfig.darkMode) 0xFF121212.toInt() else 0xFFFFFFFF.toInt()
+            patchTransparentPixels(pixels, pageBg)
             return RenderedPage(width = width, height = height, pixels = pixels)
         } finally {
             bitmap.recycle()
@@ -167,5 +173,15 @@ class CrengineDocument(
         const val FIELD_SEP = '\u001F'
         const val BASE_FONT_PX = 24
         const val MAX_SEARCH_HITS = 200
+    }
+}
+
+/**
+ * Replaces fully transparent pixels (unpainted rim of the native draw buffer) with the opaque
+ * page background [argb], so no window background can show through as a frame around the page.
+ */
+internal fun patchTransparentPixels(pixels: IntArray, argb: Int) {
+    for (i in pixels.indices) {
+        if (pixels[i] ushr 24 == 0) pixels[i] = argb
     }
 }
