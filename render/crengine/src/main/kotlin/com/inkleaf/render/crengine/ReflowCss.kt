@@ -94,16 +94,23 @@ object ReflowCss {
      * Engine properties for [cfg]. [ReflowConfig.fontSizeEm] is deliberately not
      * included -- the font size in pixels is computed at apply time from the em size
      * and the viewport geometry and set via `setFontSize`, not via a property.
+     *
+     * With `overrideStyles = false` ("override publisher layout" off) the typography
+     * properties (font face, base weight, line spacing, page margins) are NOT set,
+     * so the publisher stylesheet stays effective. Hyphenation ([applyHyphenation])
+     * is a language setting, not layout, and is always set.
      */
     fun toProperties(cfg: ReflowConfig): Map<String, String> {
         val props = LinkedHashMap<String, String>()
-        props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
-        props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
-        props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
-        props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
-        props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
-        props[PROP_FONT_FACE] = cfg.fontFamily
-        props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        if (cfg.overrideStyles) {
+            props[PROP_INTERLINE_SPACE] = interlineSpacePercent(cfg.lineHeight).toString()
+            props[PROP_PAGE_MARGIN_TOP] = cfg.margin.top.toString()
+            props[PROP_PAGE_MARGIN_BOTTOM] = cfg.margin.bottom.toString()
+            props[PROP_PAGE_MARGIN_LEFT] = cfg.margin.left.toString()
+            props[PROP_PAGE_MARGIN_RIGHT] = cfg.margin.right.toString()
+            props[PROP_FONT_FACE] = cfg.fontFamily
+            props[PROP_FONT_BASE_WEIGHT] = cfg.fontWeight.toString()
+        }
         applyHyphenation(props, cfg.hyphenation)
         // Not layout, not publisher style: the engine status line is never wanted, and the
         // draw-buffer clear color must match the page background (same colors as toUserCss).
@@ -113,9 +120,9 @@ object ReflowCss {
     }
 
     /**
-     * User stylesheet for the styles crengine-ng cannot express as a property
-     * (currently only text-align). Set via `setStyleSheet` in addition to the
-     * default stylesheet.
+     * User stylesheet for the styles crengine-ng cannot express as a property:
+     * `text-align` (only when `overrideStyles`) and the DocFragment chapter break.
+     * Set via `setStyleSheet` in addition to the default stylesheet.
      */
     fun toUserCss(cfg: ReflowConfig): String {
         val align = when (cfg.textAlign) {
@@ -142,7 +149,9 @@ object ReflowCss {
         val (background, foreground) = if (cfg.darkMode) "#121212" to "#E8E8E8" else "#FFFFFF" to "#000000"
         val colors = "html, body { background-color: $background !important; }\n" +
             "body, p, div, span, li, a, h1, h2, h3, h4, h5, h6, blockquote, td, th { color: $foreground !important; }\n"
-        return "body { text-align: $align }\n$colors$chapterBreaks"
+        // Alignment is layout: only override it when publisher styles are overridden at all.
+        val alignCss = if (cfg.overrideStyles) "body { text-align: $align }\n" else ""
+        return "$alignCss$colors$chapterBreaks"
     }
 
     private fun interlineSpacePercent(lineHeight: Float): Int =

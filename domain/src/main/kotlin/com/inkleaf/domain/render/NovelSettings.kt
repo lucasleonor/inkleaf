@@ -17,8 +17,10 @@ data class NovelSettings(
     val hyphenationLang: String = "",
     val fontWeight: Int = FONT_WEIGHT_DEFAULT,
     val darkMode: Boolean = false,
+    val overrideStyles: Boolean = true,
 ) {
     /** Pure mapper: persisted primitives -> [ReflowConfig] (engine-neutral). */
+
     fun toReflowConfig(): ReflowConfig = ReflowConfig(
         fontSizeEm = fontSizeEm,
         lineHeight = lineHeight,
@@ -30,6 +32,7 @@ data class NovelSettings(
             ?: Hyphenation.Off,
         fontWeight = fontWeight.coerceIn(FONT_WEIGHT_MIN, FONT_WEIGHT_MAX),
         darkMode = darkMode,
+        overrideStyles = overrideStyles,
     )
 
     companion object {

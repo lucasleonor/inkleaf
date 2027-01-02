@@ -160,6 +160,7 @@ class SettingsViewModelTest {
         vm.setNovelHyphenationLang("de")
         vm.setNovelFontFamily("Literata")
         vm.setNovelDarkMode(true)
+        vm.setNovelOverrideStyles(false)
 
         assertEquals(1.4f, repo.novelFontSizeEmValue)
         assertEquals(1.3f, repo.novelLineHeightValue)
@@ -169,6 +170,7 @@ class SettingsViewModelTest {
         assertEquals("de", repo.novelHyphenationLangValue)
         assertEquals("Literata", repo.novelFontFamilyValue)
         assertEquals(true, repo.novelDarkModeValue)
+        assertEquals(false, repo.novelOverrideStylesValue)
     }
 
     @Test
@@ -219,6 +221,7 @@ private class StubSettingsRepository : SettingsRepository {
     override val novelHyphenationLang: Flow<String> = flowOf("")
     override val novelFontWeight: Flow<Int> = flowOf(400)
     override val novelDarkMode: Flow<Boolean> = flowOf(false)
+    override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
     override val mangaSpreadMode: Flow<String> = flowOf("OFF")
     override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
@@ -259,6 +262,7 @@ private class StubSettingsRepository : SettingsRepository {
     override suspend fun setNovelHyphenationLang(lang: String) {}
     override suspend fun setNovelFontWeight(value: Int) {}
     override suspend fun setNovelDarkMode(dark: Boolean) {}
+    override suspend fun setNovelOverrideStyles(override: Boolean) {}
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}
@@ -273,6 +277,8 @@ private class StubSettingsRepository : SettingsRepository {
 }
 
 /**
+ * Fängt die Novel-Setter ein und liefert konfigurierbare Novel-Flow-Werte — prüft, dass das VM
+ * die Novel-Settings spiegelt und seine Setter sauber durchreicht. Restliche Flows = Defaults.
  * Captures the novel setters and delivers configurable novel flow values - checks that the VM
  * mirrors the 7 settings and passes its setters through cleanly. Remaining flows = defaults.
  */
@@ -293,6 +299,7 @@ private class CapturingSettingsRepository(
     var novelHyphenationLangValue: String? = null
     var novelFontWeightValue: Int? = null
     var novelDarkModeValue: Boolean? = null
+    var novelOverrideStylesValue: Boolean? = null
     var libraryGridZoomValue: Float? = null
 
     override val themeMode: Flow<String> = flowOf("SYSTEM")
@@ -318,6 +325,7 @@ private class CapturingSettingsRepository(
     override val novelHyphenationLang: Flow<String> = flowOf(hyphenationLang)
     override val novelFontWeight: Flow<Int> = flowOf(fontWeight)
     override val novelDarkMode: Flow<Boolean> = flowOf(false)
+    override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
     override val readerAutoAdvance: Flow<Boolean> = flowOf(true)
     override val mangaSpreadMode: Flow<String> = flowOf("OFF")
     override val mangaSpreadOffset: Flow<Boolean> = flowOf(true)
@@ -358,6 +366,7 @@ private class CapturingSettingsRepository(
     override suspend fun setNovelHyphenationLang(lang: String) { novelHyphenationLangValue = lang }
     override suspend fun setNovelFontWeight(value: Int) { novelFontWeightValue = value }
     override suspend fun setNovelDarkMode(dark: Boolean) { novelDarkModeValue = dark }
+    override suspend fun setNovelOverrideStyles(override: Boolean) { novelOverrideStylesValue = override }
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
     override suspend fun setOfficialRepoEnabled(enabled: Boolean) {}
     override suspend fun setActiveUiPack(packageName: String) {}

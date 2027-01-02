@@ -175,6 +175,7 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
     val novelDarkMode by viewModel.novelDarkMode.collectAsState()
     val marginPreset by viewModel.novelMarginPreset.collectAsState()
     val textAlign by viewModel.novelTextAlign.collectAsState()
+    val novelOverrideStyles by viewModel.novelOverrideStyles.collectAsState()
     val hyphenationLang by viewModel.novelHyphenationLang.collectAsState()
     val fontFamily by viewModel.novelFontFamily.collectAsState()
     val bookmarkMarkerStyle by viewModel.bookmarkMarkerStyle.collectAsState()
@@ -247,6 +248,12 @@ private fun NovelScope(viewModel: SettingsViewModel, query: String) {
                 ),
                 selectedKey = textAlign,
                 onSelect = { viewModel.setNovelTextAlign(it) },
+                query = query,
+            )
+            SwitchRow(
+                label = s.novelOverrideStyles,
+                checked = novelOverrideStyles,
+                onCheckedChange = { viewModel.setNovelOverrideStyles(it) },
                 query = query,
             )
             HyphenationPicker(

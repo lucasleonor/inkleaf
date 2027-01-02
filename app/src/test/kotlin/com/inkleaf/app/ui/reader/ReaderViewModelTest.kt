@@ -228,6 +228,7 @@ class ReaderViewModelTest {
         override val novelHyphenationLang: Flow<String> = flowOf("")
         override val novelFontWeight: Flow<Int> = flowOf(400)
     override val novelDarkMode: Flow<Boolean> = flowOf(false)
+        override val novelOverrideStyles: Flow<Boolean> = flowOf(true)
         override val readerAutoAdvance: Flow<Boolean> = flowOf(autoAdvance)
         override val libraryGridZoom: Flow<Float> = flowOf(1.0f)
         override val librarySortOrder: Flow<LibrarySortOrder> = flowOf(LibrarySortOrder.LAST_READ)
@@ -266,6 +267,7 @@ class ReaderViewModelTest {
         override suspend fun setNovelHyphenationLang(lang: String) = error("not used")
         override suspend fun setNovelFontWeight(value: Int) = error("not used")
     override suspend fun setNovelDarkMode(dark: Boolean) {}
+        override suspend fun setNovelOverrideStyles(override: Boolean) = error("not used")
     override suspend fun setReaderAutoAdvance(enabled: Boolean) {}
         override suspend fun setOfficialRepoEnabled(enabled: Boolean) = error("not used")
         override suspend fun setActiveUiPack(packageName: String) = error("not used")

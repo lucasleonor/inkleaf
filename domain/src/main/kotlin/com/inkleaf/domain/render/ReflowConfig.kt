@@ -31,6 +31,8 @@ data class ReflowConfig(
     val fontWeight: Int = 400,
     /** Dark mode for the reader content: inverted page background/text colors. */
     val darkMode: Boolean = false,
+    /** false = respect publisher stylesheets (no typography override, neither via user CSS nor engine properties). */
+    val overrideStyles: Boolean = true,
 ) {
     companion object { val DEFAULT = ReflowConfig() }
 }
